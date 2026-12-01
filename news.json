@@ -1,17 +1,25 @@
 {
- "built": "2026-12-01T20:45:54Z",
+ "built": "2026-12-01T22:25:16Z",
  "items": [
   {
-   "t": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
+   "t": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow\u00ae Service, the Federal Reserve\u2019s instant payments infrastructure",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+   "src": "Federal Reserve",
+   "kind": "press releases",
+   "at": "2026-12-01T21:00:00Z",
+   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
+  {
+   "t": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-25T20:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
-   "t": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
+   "t": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-25T20:00:00Z",
@@ -215,14 +223,6 @@
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-10-08T20:30:00Z",
-   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Minutes of the Federal Open Market Committee, September 15-16, 2026",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261007a.htm",
-   "src": "Federal Reserve",
-   "kind": "press releases",
-   "at": "2026-10-07T18:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
