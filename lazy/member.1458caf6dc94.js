@@ -48,8 +48,8 @@
   function render(o, uid, f0) {
     var c = cm(); if (!c) return;
     CUR = { o: o, uid: uid, f: Object.assign({}, f0 || {}), by: 'week' };
-    clear(o.body); o.body.appendChild(h('p', { class: 'note', role: 'status', text: 'Loading the member record\u2026' }));
-    Promise.all([c.load(), X.profileOf(uid), X.loadReactions(false)]).then(function (r) {
+    if (!o.body.querySelector('.sx-skel')) { clear(o.body); o.body.appendChild(X.skel ? X.skel('Loading the member record\u2026', 'member') : h('p', { class: 'note', role: 'status', text: 'Loading the member record\u2026' })); }
+    c.load().then(function (list) { var ids = (list || c.list()).filter(function (t) { return t.uid === uid; }).map(function (t) { return t.id; }); return Promise.all([list, X.profileOf(uid), X.loadReactions(ids)]); }).then(function (r) {
       if (!CUR || CUR.uid !== uid) return;
       var all = (r[0] || c.list()).filter(function (t) { return t.uid === uid && (!t.hidden || uid === c.uid()); });
       var p = r[1] || { uid: uid, name: all[0] ? all[0].name : C.defaultName(uid), icon: all[0] ? all[0].icon : '', share: true, joinedAt: '' };
@@ -66,12 +66,26 @@
     body.appendChild(h('div', { class: 'md-head' }, c.avatar(p.name, p.icon, 'lg', p.uid),
       h('div', { class: 'md-hbody' }, h('div', { class: 'md-name', text: p.name + (CUR.mine ? ' (you)' : '') }),
         h('div', { class: 'note', text: (p.joinedAt ? 'Member since ' + C.shortDay(p.joinedAt) : first ? 'First shared trade ' + C.shortDay(first) : 'No shared trades yet') + ' \u00B7 ' + all.length + ' shared trade' + (all.length === 1 ? '' : 's') }),
-        h('div', { class: 'note', text: 'Practice trades in fake money. Only trades the member chose to share are counted.' }))));
+        h('div', { class: 'note', text: 'Practice trades in fake money. Only trades the member chose to share are counted.' })),
+      CUR.mine && all.length && X.shareButton ? h('div', { class: 'md-share' }, X.shareButton('mdRecord', {
+        card: recordCard,
+        fileName: function () { return 'apolloqlabs-my-practice-record.png'; },
+        url: function () { return location.origin + location.pathname + S.memberHash(CUR.uid, {}); },
+        text: function () { var tt = S.memberTotals(view(), X.reactions().tally); return 'My ApolloQLabs practice record: ' + C.money(tt.pnl, true) + (tt.winRate == null ? '' : ', ' + tt.winRate + '% win rate') + ', in fake money.'; }
+      })) : null));
     if (!all.length) { body.appendChild(h('div', { class: 'cm-empty' }, h('p', { class: 'cm-empty-t', text: CUR.p.share === false && !CUR.mine ? 'This member keeps their trades private' : 'No shared trades yet' }))); return; }
     var fbox = h('div', { class: 'md-filters', id: 'mdFilters' }); body.appendChild(fbox);
     var out = h('div', { class: 'md-out', id: 'mdOut', 'aria-live': 'polite' }); body.appendChild(out);
     CUR.fbox = fbox; CUR.out = out;
     paintFilters(); paintOut();
+  }
+  // Share card for your own record: the totals and running-total line for the trades in view (drawn by AQSocial.drawCard).
+  function recordCard() {
+    var list = view(), tot = S.memberTotals(list, X.reactions().tally), run = 0, pts = [0];
+    list.filter(function (t) { return C.isDone(t); }).sort(function (a, b) { return String(a.closedAt).localeCompare(String(b.closedAt)); }).forEach(function (t) { run += Number(t.pnl) || 0; pts.push(run); });
+    return X.drawCard({ kicker: 'Practice record \u00B7 ' + list.length + ' shared trade' + (list.length === 1 ? '' : 's'), title: CUR.p.name, big: C.money(tot.pnl, true), bigLabel: 'TOTAL P/L', bigSub: tot.n + ' finished', tone: tone(tot.pnl), spark: pts.length > 2 ? pts : null,
+      stats: [['Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%'], ['Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet)], ['Best trade', tot.best ? C.money(tot.best.pnl, true) : '\u2014', tot.best ? tone(tot.best.pnl) : ''], ['Reactions', String(tot.reactions)]],
+      who: '' });
   }
   function setF(k, v) { if (v) CUR.f[k] = v; else delete CUR.f[k]; X.replaceHash(S.memberHash(CUR.uid, CUR.f)); paintFilters(k); paintOut(); }
   function toggle(k, v) { var cur = (CUR.f[k] || '').split(',').filter(Boolean), i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); setF(k, cur.join(',')); }
