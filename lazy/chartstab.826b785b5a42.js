@@ -20,7 +20,7 @@ AQData.put("chartsTabCss","/* ---------- Charts tab (loaded with the tab, from l
     { k: '6m', t: '6M', months: 6 }, { k: 'ytd', t: 'YTD' }, { k: '1y', t: '1Y', months: 12 }, { k: '5y', t: '5Y', months: 60 }
   ];
   var BARS = [
-    { k: '1m', t: '1m', sec: 60 }, { k: '5m', t: '5m', sec: 300 }, { k: '15m', t: '15m', sec: 900 }, { k: '1h', t: '1h', sec: 3600 },
+    { k: '1m', t: '1m', sec: 60 }, { k: '5m', t: '5m', sec: 300 }, { k: '15m', t: '15m', sec: 900 }, { k: '30m', t: '30m', sec: 1800 }, { k: '1h', t: '1h', sec: 3600 },
     { k: '1D', t: '1D', sec: 86400 }, { k: '1W', t: '1W', sec: 604800 }
   ];
   var DEFAULT_BAR = { today: '5m', '5d': '15m', '1m': '1D', '3m': '1D', '6m': '1D', ytd: '1D', '1y': '1D', '5y': '1W' };
@@ -31,7 +31,14 @@ AQData.put("chartsTabCss","/* ---------- Charts tab (loaded with the tab, from l
   var NAME_RE = /^[A-Za-z0-9 &()._-]{1,40}$/;
   var ID_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
-  function isIntraday(bar) { return bar === '1m' || bar === '5m' || bar === '15m' || bar === '1h'; }
+  function isIntraday(bar) { return bar === '1m' || bar === '5m' || bar === '15m' || bar === '30m' || bar === '1h'; }
+  /* TradingView widget settings for a bar size. Its `range` option is not just a zoom level: it also forces TradingView's own bar
+     size for that range (1D -> 1-minute, 5D -> 5-minute, 1M -> 30-minute bars) and wins over `interval`. So `range` is only sent
+     when it already matches the bar size the visitor chose; otherwise only `interval` is sent and the widget shows that bar size. */
+  var TV_INTERVAL = { '1m': '1', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '1D': 'D', '1W': 'W' };
+  var TV_RANGE_FOR = { today: { range: '1D', bar: '1m' }, '5d': { range: '5D', bar: '5m' }, '1m': { range: '1M', bar: '30m' } };
+  function tvInterval(bar) { return TV_INTERVAL[bar] || null; }
+  function tvRange(range, bar) { var r = TV_RANGE_FOR[range]; return r && r.bar === bar ? r.range : null; }
   function rangeOf(k) { for (var i = 0; i < RANGES.length; i++) if (RANGES[i].k === k) return RANGES[i]; return null; }
   function barOf(k) { for (var i = 0; i < BARS.length; i++) if (BARS[i].k === k) return BARS[i]; return null; }
   function normSym(raw) {
@@ -77,10 +84,11 @@ AQData.put("chartsTabCss","/* ---------- Charts tab (loaded with the tab, from l
     return out;
   }
   /* Group intraday bars into bigger buckets (sec), never across a session (day) boundary. */
-  function group(bars, sec) {
-    var out = [], cur = null, key = null;
+  /* `anchor` (seconds after midnight) is where buckets start: 0 by default, 1800 for hourly bars so they run 9:30-10:30, like a broker's. */
+  function group(bars, sec, anchor) {
+    var out = [], cur = null, key = null; anchor = anchor || 0;
     (bars || []).forEach(function (b) {
-      var t = tsec(b.time), k = Math.floor(t / sec) * sec;
+      var t = tsec(b.time), k = Math.floor((t - anchor) / sec) * sec + anchor;
       if (!cur || k !== key || ymd(t) !== ymd(tsec(cur.time))) {
         if (cur) out.push(cur);
         cur = { time: k, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }; key = k;
@@ -350,7 +358,7 @@ AQData.put("chartsTabCss","/* ---------- Charts tab (loaded with the tab, from l
 
   var api = {
     RANGES: RANGES, BARS: BARS, DEFAULT_BAR: DEFAULT_BAR, STUDY_KEYS: STUDY_KEYS, LOWER: LOWER, LIMITS: LIMITS, DEFAULT_LIST: DEFAULT_LIST, DEFAULT_SYMS: DEFAULT_SYMS,
-    isIntraday: isIntraday, rangeOf: rangeOf, barOf: barOf, normSym: normSym, cleanName: cleanName, tsec: tsec, ymd: ymd, rangeStart: rangeStart, nearestIndex: nearestIndex,
+    isIntraday: isIntraday, tvInterval: tvInterval, tvRange: tvRange, rangeOf: rangeOf, barOf: barOf, normSym: normSym, cleanName: cleanName, tsec: tsec, ymd: ymd, rangeStart: rangeStart, nearestIndex: nearestIndex,
     fromRows: fromRows, group: group, lastSessions: lastSessions, quoteFrom: quoteFrom,
     sma: sma, ema: ema, rsi: rsi, macd: macd, bollinger: bollinger, vwap: vwap, volumeProfile: volumeProfile,
     defaultStudies: defaultStudies, cleanStudies: cleanStudies, cleanDrawing: cleanDrawing, defaultPanel: defaultPanel, cleanPanel: cleanPanel,
@@ -419,7 +427,7 @@ AQData.run('chartstab', function () {
     ct_cols: ['Watchlist columns', 'Last is the latest price we have. Change is how far it moved since the previous trading day\u2019s close, in dollars, and % Change is the same move as a percent. Volume is how many shares traded that day. Tap a column name to sort by it.'],
     ct_delay: ['Delayed prices', 'Prices here are free, delayed quotes: at least 15 minutes old during the trading day, or the last close after hours. Don\u2019t use them to time a live order.'],
     ct_layouts: ['Saved layouts', 'Save the whole screen under a name: the grid, each chart\u2019s symbol, time range, bar size, chart type, studies and drawings. Pick a saved layout to bring it back. The last one you used opens automatically next time.'],
-    ct_intraday: ['Intraday candles', 'An intraday candle shows what the price did during one short stretch of today\u2019s trading: one minute (1m), five minutes (5m), fifteen minutes (15m) or one hour (1h). Each candle has four prices: the open (the first trade in that stretch), the high, the low and the close (the last trade). The thick body runs from open to close and is green when the price rose and red when it fell. Shorter candles show more detail over a shorter time. Minute charts only move while the market is open, 9:30 a.m. to 4:00 p.m. New York time on weekdays; the rest of the time we show daily end-of-day bars. The free minute data is about 15 minutes behind the market, so use it for learning, not to time a live order. Studies on these charts use their standard settings.'],
+    ct_intraday: ['Intraday candles', 'An intraday candle shows what the price did during one short stretch of today\u2019s trading: one minute (1m), five minutes (5m), fifteen minutes (15m), thirty minutes (30m) or one hour (1h). Each candle has four prices: the open (the first trade in that stretch), the high, the low and the close (the last trade). The thick body runs from open to close and is green when the price rose and red when it fell. Shorter candles show more detail over a shorter time. Minute charts only move while the market is open, 9:30 a.m. to 4:00 p.m. New York time on weekdays; the rest of the time we show daily end-of-day bars. The free minute data is about 15 minutes behind the market, so use it for learning, not to time a live order. Studies on these charts use their standard settings.'],
     ct_studies: ['Studies', 'Studies (also called indicators) are extra lines and panels calculated from price and volume, like moving averages or RSI. Turn them on and off for each chart.']
   };
   try { if (typeof AQ_TIPS === 'object' && AQ_TIPS) Object.keys(TIPS).forEach(function (k) { if (!AQ_TIPS[k]) AQ_TIPS[k] = TIPS[k]; }); } catch (_) {}
@@ -478,8 +486,8 @@ AQData.run('chartstab', function () {
   var INTRA_DELAY_MIN = 15;                                  // the free minute data is this many minutes behind the market
   var TV_RANGE = { today: '1D', '5d': '5D', '1m': '1M' };    // ranges the minute and hour candles cover
   var TV_STUDY = { vwap: 'VWAP@tv-basicstudies', ma: 'MASimple@tv-basicstudies', bb: 'BB@tv-basicstudies', rsi: 'RSI@tv-basicstudies', macd: 'MACD@tv-basicstudies' };
-  var BAR_SPAN = { '1m': 'one minute', '5m': 'five minutes', '15m': 'fifteen minutes', '1h': 'one hour' };
-  var BAR_WORD = { '1m': '1-minute', '5m': '5-minute', '15m': '15-minute', '1h': '1-hour' };
+  var BAR_SPAN = { '1m': 'one minute', '5m': 'five minutes', '15m': 'fifteen minutes', '30m': 'thirty minutes', '1h': 'one hour' };
+  var BAR_WORD = { '1m': '1-minute', '5m': '5-minute', '15m': '15-minute', '30m': '30-minute', '1h': '1-hour' };
   var D = { daily: {}, dailyP: {}, intraIdx: null, intraIdxP: null, intra: {}, intraP: {}, strip: null, stripAt: 0, stripP: null };
   function getGz(url) {
     return fetch(url, { credentials: 'omit' }).then(function (r) {
@@ -587,26 +595,56 @@ AQData.run('chartstab', function () {
     return { wl: w ? C.cleanLists(w) : null, lay: l ? C.mergeLayouts({ layouts: [] }, l) : null };
   }
   function appTicker() { try { var t = window.AQTickerState && window.AQTickerState.get(); return C.normSym(t && (t.sym || t)) || ''; } catch (_) { return ''; } }
+  /* The signed-in member's id while the sign-in check is still running: the app saves it with the sign-in, so the member's own
+     device copies (layouts, the active layout) can be read right away instead of a guest's. Account data waits for the real sign-in. */
+  function peekUid() { var j = LS.get('apolloqlabs.auth.v1'); return j && typeof j.u === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(j.u) ? j.u : ''; }
+  function bootUid() { var u = curUid(); if (u) return u; var a = auth(); return a && a.isBooting && a.isBooting() ? peekUid() : ''; }
+  /* Which layout is the active one on this device: unsaved edits in progress first; otherwise the layout last picked or saved
+     (this device's, unless the account's choice from another device is newer); null when there is none yet. */
+  function chooseActive() {
+    var work = LS.get(scoped(KEYS.work, S.uid)) || (S.uid ? LS.get(KEYS.work) : null);
+    var wl = work ? C.cleanLayout(work.layout) : null, last = S.saved.last ? findLayout(S.saved.last) : null;
+    if (wl && work.dirty) return { layout: wl, dirty: true };
+    if (wl) {
+      if (last && last.id !== wl.id && S.saved.t > (work.t || 0)) return { layout: C.cleanLayout(last), dirty: false };
+      var same = wl.id ? findLayout(wl.id) : null;
+      return { layout: same ? C.cleanLayout(same) : wl, dirty: false, t: work.t };
+    }
+    return last ? { layout: C.cleanLayout(last), dirty: false } : null;
+  }
+  function useActive(a) {
+    if (!a) return false;
+    var same = JSON.stringify(a.layout) === JSON.stringify(S.layout) && a.dirty === S.dirty;
+    S.layout = a.layout; S.dirty = a.dirty; workSig = JSON.stringify(S.layout) + '|' + S.dirty; if (a.t) workTs = a.t;
+    if (!same) applyLayout();
+    return true;
+  }
   function initState() {
-    S.uid = curUid();
+    S.uid = bootUid(); S.provisional = !!S.uid && !curUid();
     var loc = loadLocal(S.uid) , g = S.uid ? loadLocal('') : null;
     S.wl = loc.wl || (g && g.wl) || C.defaultLists();
     S.saved = loc.lay || (g && g.lay) || { layouts: [], last: '', t: 0 };
-    var work = LS.get(scoped(KEYS.work, S.uid)) || (S.uid ? LS.get(KEYS.work) : null);
-    var fromLast = !work && S.saved.last ? findLayout(S.saved.last) : null;
-    S.layout = C.cleanLayout(work && work.layout) || (fromLast ? C.cleanLayout(fromLast) : null) || C.cleanLayout(C.defaultLayout(appTicker()));
-    S.dirty = !!(work && work.dirty);
-    S.untouched = !work && !fromLast;
+    var a = chooseActive();
+    S.layout = (a && a.layout) || C.cleanLayout(C.defaultLayout(appTicker()));
+    S.dirty = !!(a && a.dirty);
+    if (S.provisional) S.sync = { mode: 'saving', msg: 'Checking your sign-in\u2026' };
+    S.untouched = true;   // nothing changed in this visit yet, so the account's newer choice may still replace it
+    workSig = JSON.stringify(S.layout) + '|' + S.dirty; workTs = a && a.t || 0;
   }
   function findLayout(id) { for (var i = 0; i < S.saved.layouts.length; i++) if (S.saved.layouts[i].id === id) return S.saved.layouts[i]; return null; }
-  var workT = 0;
+  var workT = 0, workSig = '', workTs = 0;
   function touch(dirty) {
     if (dirty !== false) { S.dirty = true; S.untouched = false; }
     clearTimeout(workT);
     if (dirty === false) flushWork(); else workT = setTimeout(flushWork, 250);
     renderLayoutBar();
   }
-  function flushWork() { clearTimeout(workT); if (S.layout) LS.set(scoped(KEYS.work, S.uid), { layout: S.layout, dirty: S.dirty, t: Date.now() }); }
+  function flushWork() {
+    clearTimeout(workT); if (!S.layout) return;
+    var sig = JSON.stringify(S.layout) + '|' + S.dirty;
+    if (sig !== workSig || !workTs) { workSig = sig; workTs = Date.now(); }   // the time moves only when the layout does, so a reload never makes this device look newer than the account
+    LS.set(scoped(KEYS.work, S.uid), { layout: S.layout, dirty: S.dirty, t: workTs });
+  }
   window.addEventListener('pagehide', function () { if (built) flushWork(); });
 
   /* ---------- account sync ---------- */
@@ -624,7 +662,7 @@ AQData.run('chartstab', function () {
     return 'Saved on this device (couldn\u2019t save to your account' + (c ? ': ' + c : '') + ')';
   }
   function cloudLoad() {
-    var a = auth(), uid = S.uid; if (!a || !uid || cloudBusy) return;
+    var a = auth(), uid = S.uid; if (!a || !uid || cloudBusy || curUid() !== uid) return;
     cloudBusy = true; setSync('saving', 'Loading your saved lists\u2026');
     var guestW = LS.get(KEYS.wl), guestL = LS.get(KEYS.lay), merged = LS.get(KEYS.merged) || {};
     var gW = guestW ? C.cleanLists(guestW) : null, gL = guestL ? C.mergeLayouts({ layouts: [] }, guestL) : null;
@@ -633,13 +671,15 @@ AQData.run('chartstab', function () {
       if (S.uid !== uid) return;
       var cw = C.listsFromDoc(x[0]), cl = C.layoutsFromDoc(x[1]);
       var w = cw || S.wl, l = cl || S.saved, pushW = !cw, pushL = !cl;
+      // the newer copy wins: this device's when its last save never reached the account, else the account's (so a delete or a pick on another device shows up)
+      if (cl && S.saved.t > cl.t && S.saved.layouts.length) { l = C.mergeLayouts(S.saved, cl); pushL = true; }
       if (newGuestW) { w = cw ? C.mergeLists(cw, gW) : C.cleanLists(gW); pushW = true; }
       if (newGuestL) { l = C.mergeLayouts(cl || { layouts: [] }, gL); pushL = true; }
       S.wl = C.cleanLists(w); S.saved = l;
       LS.set(scoped(KEYS.wl, uid), S.wl); LS.set(scoped(KEYS.lay, uid), S.saved);
       if (newGuestW) merged['w.' + uid] = gW.t; if (newGuestL) merged['l.' + uid] = gL.t;
       LS.set(KEYS.merged, merged);
-      if (S.untouched && S.saved.last && findLayout(S.saved.last)) { S.layout = C.cleanLayout(findLayout(S.saved.last)); S.dirty = false; applyLayout(); }
+      if (S.untouched) useActive(chooseActive());
       renderWatchlist(); renderLayoutBar();
       setSync('cloud', 'Saved to your account');
       if (pushW && (cw || S.wl.t > 0)) queueWl(0); if (pushL && S.saved.layouts.length) queueLay(0);
@@ -654,7 +694,7 @@ AQData.run('chartstab', function () {
   function writeCloud(kind) {
     // Always try the account copy on a save, even if an earlier read or write failed (a rules publish
     // or a brief network error should not leave this device as the only option until a reload).
-    var a = auth(), uid = S.uid; if (!a || !uid) return;
+    var a = auth(), uid = S.uid; if (!a || !uid || curUid() !== uid) return;   // no account writes until the sign-in check is done (cloudLoad pushes anything newer afterwards)
     var path = kind === 'wl' ? 'watchlists/' + uid : 'chartLayouts/' + uid;
     var doc = kind === 'wl' ? C.listsToDoc(S.wl) : C.layoutsToDoc(S.saved);
     setSync('saving', 'Saving\u2026');
@@ -668,11 +708,20 @@ AQData.run('chartstab', function () {
   function saveWl() { S.wl.t = Date.now(); S.wl = C.cleanLists(S.wl); LS.set(scoped(KEYS.wl, S.uid), S.wl); if (S.uid) queueWl(); }
   function saveLayouts() { S.saved.t = Date.now(); LS.set(scoped(KEYS.lay, S.uid), S.saved); if (S.uid) queueLay(); }
   function checkAuth() {
-    var u = curUid(); if (u === S.uid) { if (u && S.sync.mode === 'local' && Date.now() - cloudErrAt > 60000) { S.sync.mode = 'retry'; cloudLoad(); } return; }
+    var u = curUid();
+    if (S.provisional) {                       // started as a returning member while the sign-in check ran
+      var a0 = auth();
+      if (u && u === S.uid) { S.provisional = false; setSync('saving', ''); cloudLoad(); return; }
+      if (!u && a0 && a0.isBooting && a0.isBooting()) return;   // still checking
+      S.provisional = false;                   // the check finished: someone else, or nobody
+    }
+    if (u === S.uid) { if (u && S.sync.mode === 'local' && Date.now() - cloudErrAt > 60000) { S.sync.mode = 'retry'; cloudLoad(); } return; }
     // signed in or out: switch to that person's copy
+    var wasMember = !!S.uid;
     S.uid = u; var loc = loadLocal(u);
-    if (u) { if (loc.wl) S.wl = loc.wl; if (loc.lay) S.saved = loc.lay; setSync('saving', ''); cloudLoad(); }
-    else { var g = loadLocal(''); S.wl = g.wl || C.defaultLists(); S.saved = g.lay || { layouts: [], last: '', t: 0 }; setSync('guest'); }
+    if (wasMember) S.untouched = true;         // another account: its own active layout, not the last person's
+    if (u) { if (loc.wl) S.wl = loc.wl; if (loc.lay) S.saved = loc.lay; useActive(S.untouched ? chooseActive() : null); setSync('saving', ''); cloudLoad(); }
+    else { var g = loadLocal(''); S.wl = g.wl || C.defaultLists(); S.saved = g.lay || { layouts: [], last: '', t: 0 }; if (wasMember) useActive(chooseActive()); setSync('guest'); }
     renderWatchlist(); renderLayoutBar(); refreshQuotes();
   }
 
@@ -779,8 +828,9 @@ AQData.run('chartstab', function () {
   function setGrid(n) {
     n = Math.max(1, Math.min(4, n | 0)); if (S.maxed >= 0) maximize(-1, true);
     S.layout.grid = n; if (S.layout.active >= n) S.layout.active = 0;
-    applyGrid(); refitSoon(); touch();
+    applyGrid(); refitSoon(); remountTv(); touch();
   }
+  function remountTv() { panels.forEach(function (p, i) { if (i < S.layout.grid && p.tvKey && p.dat && !p.el.hidden) p.render(); }); }
   function refitSoon() { setTimeout(function () { panels.forEach(function (p, k) { if (k < S.layout.grid && p.chart) p.fitRange(); }); }, 120); }
   function applyGrid() {
     var n = S.layout.grid;
@@ -795,7 +845,7 @@ AQData.run('chartstab', function () {
     panels.forEach(function (p, k) { p.el.classList.toggle('max', k === S.maxed); p.renderMaxBtn(); });
     R.grid.classList.toggle('has-max', S.maxed >= 0);
     if (!quiet && S.maxed >= 0) setActive(S.maxed);
-    refitSoon();
+    refitSoon(); remountTv();
   }
   function linkAll(sym) { if (!sym) return; S.layout.panels.forEach(function (p, i) { if (i < S.layout.grid && p.sym !== sym) { p.sym = sym; panels[i].reload(); } }); }
   function setSymbol(i, sym) {
@@ -934,7 +984,7 @@ AQData.run('chartstab', function () {
         var bar = C.isIntraday(c.bar) ? c.bar : (c.range === 'today' ? '5m' : '15m');
         var base = bar === '1m' && it.m1.length ? it.m1 : it.m5;
         if (bar === '1m' && !it.m1.length) note = '1-minute bars aren\u2019t available, so this shows 5-minute bars.';
-        bars = bar === '15m' ? C.group(base, 900) : bar === '1h' ? C.group(base, 3600) : base;
+        bars = bar === '15m' ? C.group(base, 900) : bar === '30m' ? C.group(base, 1800) : bar === '1h' ? C.group(base, 3600, 1800) : base;
         intra = true;
         if (c.range === 'today') vis = { sessions: 1 };
         else if (c.range === '5d') vis = { sessions: 5 };
@@ -988,7 +1038,7 @@ AQData.run('chartstab', function () {
     var pill, text, act = null, delayed = kind === 'live' || kind === 'last' || kind === 'own';
     function go(label, fn) { return h('button', { type: 'button', class: 'ct-feedbtn', text: label, onclick: fn }); }
     var span = BAR_SPAN[c.bar] || c.bar, what = w + ' candles: each one covers ' + span + ' of trading.';
-    if (kind === 'live') { pill = 'Market open'; text = what; }
+    if (kind === 'live') { pill = 'Market open'; text = what + (C.tvRange(c.range, c.bar) ? '' : ' Drag the chart sideways for earlier days.'); }
     else if (kind === 'own') { pill = 'Intraday'; text = what; }
     else if (kind === 'last') {
       pill = 'Market closed'; text = 'Showing the last session' + (mm.label ? ' (' + mm.label + ')' : '') + ' in ' + w + ' candles.';
@@ -1011,13 +1061,17 @@ AQData.run('chartstab', function () {
     el.appendChild(info('ct_intraday'));
     el.hidden = false;
   };
+  /* TradingView's drawing toolbar (crosshair, trendline...) has a fixed size inside its frame, so it can't be shrunk from here. In the compact
+     grid panes it crowds the chart, so it's hidden there; the single chart (or a maximized pane) keeps it. Phones never show it. */
+  Panel.prototype.hideSideTb = function () { return !!mqPhone.matches || (S.layout.grid > 1 && S.maxed !== this.i); };
   Panel.prototype.mountTv = function (tp) {
     var self = this, c = this.cfg(), st = this.studies(), AF = window.AQFree, key;
     var sym = (window.AQTickers && AQTickers.tvSymbol && AQTickers.tvSymbol(c.sym)) || c.sym;
     var studies = []; /* volume is the widget's own volume bars (hide_volume), not a study */ Object.keys(TV_STUDY).forEach(function (k) { if (st[k]) studies.push(TV_STUDY[k]); });
-    var cfg = { symbol: sym, interval: c.bar === '1h' ? '60' : c.bar.replace('m', ''), range: TV_RANGE[c.range], timezone: 'America/New_York', theme: 'dark', style: c.type === 'line' ? '2' : '1', locale: 'en',
-      allow_symbol_change: false, hide_top_toolbar: true, hide_side_toolbar: mqPhone.matches, hide_volume: !st.vol, withdateranges: false, save_image: false, calendar: false,
+    var cfg = { symbol: sym, interval: C.tvInterval(c.bar), timezone: 'America/New_York', theme: 'dark', style: c.type === 'line' ? '2' : '1', locale: 'en',
+      allow_symbol_change: false, hide_top_toolbar: true, hide_side_toolbar: this.hideSideTb(), hide_volume: !st.vol, withdateranges: false, save_image: false, calendar: false,
       backgroundColor: '#080c13', gridColor: 'rgba(39,51,70,.55)', studies: studies, support_host: 'https://www.tradingview.com' };
+    var tvr = C.tvRange(c.range, c.bar); if (tvr) cfg.range = tvr;   // only when it keeps the chosen bar size (see charts-core)
     key = JSON.stringify(cfg);
     this.renderFeed(tp.open ? 'live' : 'last', tp.m);
     this.noteEl.hidden = true; this.setMsg('');
@@ -1570,7 +1624,7 @@ AQData.run('chartstab', function () {
   /* ---------- show / hide ---------- */
   var built = false, timer = 0;
   function show() {
-    if (!built) { initState(); build(); built = true; renderSync(); applyGrid(); renderWatchlist(); renderLayoutBar(); if (S.uid) cloudLoad(); }
+    if (!built) { initState(); build(); built = true; renderSync(); applyGrid(); renderWatchlist(); renderLayoutBar(); if (curUid()) cloudLoad(); }
     else { checkAuth(); panels.forEach(function (p, i) { if (i < S.layout.grid && !p.chart && p.bars && p.bars.length) p.render(); }); }
     requestAnimationFrame(function () { size(); setTimeout(size, 300); });
     refreshQuotes();
