@@ -110,6 +110,33 @@ def fetch_one(sym: str):
     }
 
 
+
+def fetch_tbill():
+    """Latest U.S. Treasury bill rates (public domain, free, no key), or None. Same file and fields as scripts/refresh-data.py.
+    Treasury sends no CORS header, so a browser cannot read it; this job can, and ships the rates inside markets-strip.json."""
+    import csv, io
+    y = dt.date.today().year
+    for year in (y, y - 1):
+        try:
+            url = ('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/%d/all'
+                   '?type=daily_treasury_bill_rates&field_tdr_date_value=%d&page&_format=csv' % (year, year))
+            req = urllib.request.Request(url, headers={'User-Agent': 'ApolloQLabs markets refresh', 'Accept-Encoding': 'identity'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                rows = list(csv.DictReader(io.StringIO(r.read().decode())))
+        except Exception:
+            return None
+        if rows:
+            r0 = rows[0]
+            try:
+                m, d, yy = r0['Date'].split('/')
+                rates = {w: float(r0['%s WEEKS COUPON EQUIVALENT' % w]) for w in ['4', '8', '13', '26', '52'] if r0.get('%s WEEKS COUPON EQUIVALENT' % w)}
+            except Exception:
+                return None
+            if '13' in rates:
+                return {'date': '%s-%s-%s' % (yy, m, d), 'source': 'U.S. Department of the Treasury', 'basis': 'coupon equivalent', 'rates': rates}
+    return None
+
+
 def main() -> int:
     syms = sorted({s for _, _, items in GROUPS for s, *_ in items})
     out, bad = {}, {}
@@ -143,6 +170,8 @@ def main() -> int:
         'source': 'Yahoo Finance chart data (free, no key). Quotes are delayed about 15 minutes; futures and crypto follow their own venues.',
         'groups': groups,
     }
+    tb = fetch_tbill()
+    if tb: doc['tbill'] = tb
     text = json.dumps(doc, separators=(',', ':'))
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     with open(DST, 'w', encoding='utf-8') as f:
