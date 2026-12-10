@@ -1,5 +1,5 @@
 {
- "built": "2026-12-10T22:53:19Z",
+ "built": "2026-12-10T22:59:37Z",
  "items": [
   {
    "t": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
@@ -8,6 +8,14 @@
    "kind": "press releases",
    "at": "2026-12-10T16:45:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
+  {
+   "t": "Major Economic Indicators Latest Numbers",
+   "url": "https://www.bls.gov/bls/",
+   "src": "BLS",
+   "kind": "economic releases",
+   "at": "2026-12-10T15:37:57Z",
+   "home": "https://www.bls.gov/"
   },
   {
    "t": "Real Personal Consumption Expenditures by State and Real Personal Income by State, 2025",
@@ -312,18 +320,8 @@
    "kind": "press releases",
    "at": "2026-07-31T14:30:08Z",
    "home": "https://www.fdic.gov/news/"
-  },
-  {
-   "t": "Personal Income and Outlays, June 2026",
-   "url": "https://www.bea.gov/news/2026/personal-income-and-outlays-june-2026",
-   "src": "BEA",
-   "kind": "economic releases",
-   "at": "2026-07-30T12:30:00Z",
-   "home": "https://www.bea.gov/news"
   }
  ],
- "errors": [
-  "BLS: HTTP Error 403: Forbidden"
- ],
+ "errors": [],
  "credit": "Official U.S. government public information. Federal Reserve, FDIC, BLS and BEA releases are U.S. Government works (17 U.S.C. \u00a7105). Each headline links to its official page."
 }
