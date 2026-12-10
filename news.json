@@ -1,6 +1,14 @@
 {
- "built": "2026-12-10T13:12:02Z",
+ "built": "2026-12-10T15:13:19Z",
  "items": [
+  {
+   "t": "Real Personal Consumption Expenditures by State and Real Personal Income by State, 2025",
+   "url": "https://www.bea.gov/news/2026/real-personal-consumption-expenditures-state-and-real-personal-income-state-2025",
+   "src": "BEA",
+   "kind": "economic releases",
+   "at": "2026-12-10T13:30:00Z",
+   "home": "https://www.bea.gov/news"
+  },
   {
    "t": "Federal Reserve issues FOMC statement",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
@@ -311,14 +319,6 @@
    "src": "BEA",
    "kind": "economic releases",
    "at": "2026-07-30T12:30:00Z",
-   "home": "https://www.bea.gov/news"
-  },
-  {
-   "t": "Direct Investment by Country and Industry, 2025",
-   "url": "https://www.bea.gov/news/2026/direct-investment-country-and-industry-2025",
-   "src": "BEA",
-   "kind": "economic releases",
-   "at": "2026-07-21T12:30:00Z",
    "home": "https://www.bea.gov/news"
   }
  ],
