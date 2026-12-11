@@ -1,6 +1,7 @@
 # Optional scheduled job for the GitHub Pages repo (apolloqlabs).
 # Updates markets-strip.json (the Markets tab summary strip) every 10 minutes on weekdays, plus a slower pass on weekends
 # so crypto stays current. Free Yahoo Finance chart data, no key.
+# Once an hour it also refreshes vix.json and daily-report.json (Cboe VIX and put/call ratios) for the Market Mood card.
 name: Refresh market summary strip
 on:
   schedule:
@@ -20,14 +21,20 @@ jobs:
           python-version: '3.12'
       - name: Fetch market summary snapshot
         run: python3 fetch-markets.py
+      - name: Fetch Market Mood data (Cboe VIX and put/call, about once an hour; free, no key)
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%M)" -lt 10 ]; then
+            python3 fetch-putcall.py || true
+            python3 fetch-vix.py || true
+          fi
       - name: Commit markets-strip.json when updated
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add markets-strip.json
+          git add markets-strip.json vix.json daily-report.json
           if git diff --staged --quiet; then
             echo "No market summary changes."
           else
-            git commit -m "Refresh market summary strip"
+            git commit -m "Refresh market summary strip and Market Mood data"
             git push
           fi

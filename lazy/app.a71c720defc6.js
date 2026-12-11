@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.449c7095dd12.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.57f5b2394b3d.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-3qu7goPonEQFkNcl8rvgv8SlloxjAb24ZkTGvGA43hxlJrXktYicXllxDkLTOi5E","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-/c1eDk5e+6FpBMq31T558Zw3eXNA4oiRu7QsruEu/pP2IwcB7hF6N5AWfvimM+mA"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.449c7095dd12.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-3qu7goPonEQFkNcl8rvgv8SlloxjAb24ZkTGvGA43hxlJrXktYicXllxDkLTOi5E","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -805,19 +805,18 @@ var AQ_TIPS = {
   ticker: ['Ticker', 'Ticker: the symbol of the stock the options are on (the "underlying"). Used here as a label for the trade you are building.'],
   price: ['Stock price', 'Stock price: the current price of one share. Every projection on this page starts from this number.'],
   iv: ['Implied volatility (IV)', 'Implied volatility (IV): how big a yearly move the market expects, priced into the option. 30% IV implies about a \u00B130% range over a year. Higher IV = pricier options. When you enter a ticker we auto-fill the best free, legal estimate we have: live implied vol from your own data key if it returns option quotes; otherwise 30-day realized volatility. We do not use the Cboe VIX in this field (it is proprietary and not licensed for commercial redistribution here). You can always type your own number.', 'SPY without a data key fills from 30-day realized vol of our large-cap index portfolio. AAPL without a data key stays Manual until you type a number or turn on a key.'],
-  rate: ['Risk-free rate', 'Risk-free rate: the yield (interest rate) on short-term U.S. Treasury bills, the interest you could earn with almost no risk. The Treasury bill rates card shows those yields. On the Dashboard, this is a small input to option value.'],
+  rate: ['Risk-free rate', 'Risk-free rate: the yield (interest rate) on short-term U.S. Treasury bills, the interest you could earn with almost no risk. The Treasury bill rates card shows those yields. On the Trading Dashboard, this is a small input to option value.'],
   dte: ['Days to expiration', 'Days to expiration (DTE): calendar days until the options expire. Time value (the part of the price paid for time left) shrinks every day, faster near the end.'],
   presets: ['Strategy presets', 'Strategy presets: load a classic strategy around today\u2019s price with ApolloQLabs model premiums (estimated option prices). Edit any leg afterwards.'],
-  wheel: ['The Wheel (a.k.a. flywheel)', 'The Wheel is an income cycle: sell a cash-secured put, and if assigned, sell covered calls against the shares, then repeat. Each stage loads the matching legs into the Dashboard builder with cost basis (strike minus premiums collected), cash needed, and the main risks: a large drop in the stock, and capped upside once a call is sold.'],
+  wheel: ['The Wheel (a.k.a. flywheel)', 'The Wheel is an income cycle: sell a cash-secured put, and if assigned, sell covered calls against the shares, then repeat. Each stage loads the matching legs into the Trading Dashboard builder with cost basis (strike minus premiums collected), cash needed, and the main risks: a large drop in the stock, and capped upside once a call is sold.'],
   legs: ['Legs', 'Legs: each row is one piece of the trade. Buy = you pay and hold the right to buy or sell shares. Sell = you collect cash and take the obligation (you may have to buy or sell if assigned). 1 contract = 100 shares.'],
   summary: ['Trade summary', 'Trade summary: when this trade makes money at expiration, its worst and best case, and what it costs to open. Read it as a plain-English recap of the cards above.'],
   chart: ['Payout chart', 'Payout chart: profit or loss (up/down) for each possible stock price (left/right). White = on expiration day. Yellow dashed = ApolloQLabs model value before then.'],
   whatifS: ['What-if price', 'What-if price: a hypothetical stock price you choose. Move it to see how every number on this trade would look if the stock were there.'],
   whatifD: ['What-if days', 'What-if days: move time forward to see how time decay (options losing value as days pass) changes the trade.'],
   whatifIV: ['What-if implied volatility', 'What-if implied volatility (IV): move it to see what happens if options get cheaper or pricier while your premiums stay the same. IV often falls sharply right after earnings or other big news. That drop is called an IV crush, and it can make a bought option lose value even when the stock does not move. Earnings crush sets IV to 60% of today\u2019s, moves two days ahead and leaves the stock where it is.', 'You buy a straddle at 60% IV for $8.00. After earnings IV drops to 36% and the stock has not moved, so the model says the straddle is worth about $5.50: a loss of about $250 per contract from the IV change alone.'],
-  greeks: ['The Greeks', 'The Greeks: these numbers estimate how the position\u2019s value reacts to one change at a time. Delta is the move with the stock price, gamma is how fast delta changes, theta is a day passing, vega is implied volatility (IV, how big a move the market expects), and rho is interest rates. On the Dashboard table they are already scaled to your full position (\u00D7 100 shares, contracts, and buy/sell direction). On an options chain they are shown per share, so multiply by 100 for one contract.', 'A chain delta of 0.52 is about $52 per contract if the stock rises $1. The same call on the Dashboard, with quantity 1, shows a delta near 52.', 'greeks'],
+  greeks: ['The Greeks', 'The Greeks: these numbers estimate how the position\u2019s value reacts to one change at a time. Delta is the move with the stock price, gamma is how fast delta changes, theta is a day passing, vega is implied volatility (IV, how big a move the market expects), and rho is interest rates. On the Trading Dashboard table they are already scaled to your full position (\u00D7 100 shares, contracts, and buy/sell direction). On an options chain they are shown per share, so multiply by 100 for one contract.', 'A chain delta of 0.52 is about $52 per contract if the stock rises $1. The same call on the Trading Dashboard, with quantity 1, shows a delta near 52.', 'greeks'],
   heat: ['P/L heat map', 'P/L heat map: the projected profit or loss for each stock price (rows) on each date (columns). Green = profit, red = loss, darker = larger.'],
-  journal: ['Journal', 'Your private log of trades and the reasons behind them. The Journal is for signed-in members and is saved privately to your own account. Every other tab works without an account.'],
   net: ['Net debit / credit', 'Net debit / credit: debit is cash you pay to open the trade; credit is cash you receive. The net is the total after all legs.'],
   maxp: ['Max profit', 'Max profit: the most the trade can make at expiration. "Unlimited" = no ceiling.'],
   maxl: ['Max loss', 'Max loss: the most the trade can lose at expiration. "Unlimited" = no floor, so the loss can keep growing. Treat it as real.'],
@@ -840,7 +839,7 @@ var AQ_TIPS = {
   active: ['Most active', 'Most active: stocks with the most shares traded today. Heavy volume usually means tighter bid-ask spreads (a smaller gap between the buying and selling price, so trading costs less).'],
   expiration: ['Expiration', 'Expiration: pick the date the contracts expire. Nearer dates are cheaper but decay faster (time decay: they lose value faster each day); ~30\u201345 days is a common starting point.'],
   pcr: ['Put/call ratio', 'Put/call ratio: put volume \u00F7 call volume, or how many puts (bets on a drop, or protection) traded for each call (bets on a rise). On the Markets sentiment card, above 1 = more puts (caution or hedging); below 0.7 = more calls (optimism); between is the neutral range. Extremes are often read as contrarian signals. Options Flow\u2019s premium (dollar-weighted) ratio uses a 0.7 / 1.3 read instead.'],
-  chain: ['How to read this options chain', 'How to read this options chain: calls are on the left, puts are on the right, and the strike price is the column in the middle. The highlighted row marked with the stock price is the at-the-money area \u2014 the strikes closest to what the stock trades at now. Shaded cells are in the money: calls with strikes below the stock price, and puts with strikes above it. Unshaded cells are out of the money. On a MODEL chain, the numbers are Black-Scholes estimates from the stock price, volatility, rate and days to expiration you enter; they are not exchange quotes, so real bids and asks will differ. Use Expiration to pick the date the contracts end, and Strikes to choose how many rows to show around the stock price (\u00B1N). Type a stock price and volatility and tap Recalculate to rebuild the model values. Tap any contract to add it as a leg on the Dashboard.', 'If the stock is $230, the highlighted row sits near the $230 strike. A $220 call is in the money (the right to buy below the current price). A $240 call is out of the money. A $240 put is in the money; a $220 put is out of the money.', 'greeks'],
+  chain: ['How to read this options chain', 'How to read this options chain: calls are on the left, puts are on the right, and the strike price is the column in the middle. The highlighted row marked with the stock price is the at-the-money area \u2014 the strikes closest to what the stock trades at now. Shaded cells are in the money: calls with strikes below the stock price, and puts with strikes above it. Unshaded cells are out of the money. On a MODEL chain, the numbers are Black-Scholes estimates from the stock price, volatility, rate and days to expiration you enter; they are not exchange quotes, so real bids and asks will differ. Use Expiration to pick the date the contracts end, and Strikes to choose how many rows to show around the stock price (\u00B1N). Type a stock price and volatility and tap Recalculate to rebuild the model values. Tap any contract to add it as a leg on the Trading Dashboard.', 'If the stock is $230, the highlighted row sits near the $230 strike. A $220 call is in the money (the right to buy below the current price). A $240 call is out of the money. A $240 put is in the money; a $220 put is out of the money.', 'greeks'],
   sample: ['Sample data', 'Sample data: simulated prices for demonstration only. They do not reflect the market.'],
   model: ['Model chain', 'Model chain: theoretical values (estimated prices) from the ApolloQLabs Black-Scholes model, using the stock price and volatility you enter (or 30-day historical volatility from your own key) and the Treasury bill rate. Not exchange quotes: real bids and asks will differ.'],
   breadth: ['Market breadth', 'Market breadth: how many stocks in the watchlist are up vs down today. Broad gains mean a healthy rally; a rising index with few advancers (stocks that went up) is a narrower, weaker move.'],
@@ -910,7 +909,7 @@ var AQ_LEARN = [
       'Theta (\u0398): dollars lost or gained from one day passing. Long options usually have negative theta; short options usually have positive theta.',
       'Vega: dollars gained or lost if implied volatility rises 1 point (for example 30% to 31%).',
       'Rho: dollars gained or lost if interest rates rise 1 point. Usually the smallest Greek.',
-      'On an options chain, Greeks are per share. Multiply by 100 for one contract. On the Dashboard Greeks table they are already scaled to your full position.'
+      'On an options chain, Greeks are per share. Multiply by 100 for one contract. On the Trading Dashboard Greeks table they are already scaled to your full position.'
     ], ex: 'A call with delta 0.52, theta \u22120.222 and vega 0.404 moves about $0.52 if the stock rises $1, loses about $0.22 per day, and gains about $0.40 if IV rises 1 point \u2014 per share. One contract is \u00D7100: about $52, \u2212$22, and $40.' }
   ] },
   { id: 'strategies', title: 'Strategies', intro: 'The nine presets, from simplest to most complex. Examples use a $100 stock and are per 1 contract, at expiration, before fees.', strategies: [
@@ -918,7 +917,7 @@ var AQ_LEARN = [
     { key: 'long_put', name: 'Long put', outlook: 'Bearish', when: 'You expect a meaningful drop, or want to insure shares you own against a fall.', build: 'Buy 1 put.', maxP: '(Strike \u2212 premium) \u00D7 100, reached if the stock goes to $0.', maxL: 'Premium paid.', be: 'Strike \u2212 premium paid.', risks: 'Time decay and IV crush work against you. You can lose the full premium if the stock stays at or above the strike.', ex: 'Buy the 95 put for $1.80 ($180). Break-even $93.20. Stock at $85 \u2192 ($95 \u2212 $85 \u2212 $1.80) \u00D7 100 = +$820.' },
     { key: 'covered_call', name: 'Covered call', outlook: 'Neutral to mildly bullish', when: 'You own (or buy) 100 shares and are happy to sell them at a higher price while collecting income.', build: 'Own 100 shares + sell 1 call, usually out of the money.', maxP: '(Strike \u2212 stock cost + premium) \u00D7 100.', maxL: 'Substantial: (stock cost \u2212 premium) \u00D7 100 if the stock goes to $0.', be: 'Stock cost \u2212 premium received.', risks: 'Upside is capped at the strike. If the stock is above the strike, your shares can be called away, possibly early (especially just before an ex-dividend date). The premium only slightly cushions a drop.', ex: 'Own 100 shares at $100, sell the 105 call for $1.50 (+$150). Break-even $98.50. Max profit ($105 \u2212 $100 + $1.50) \u00D7 100 = $650 if called away at $105.' },
     { key: 'csp', name: 'Cash-secured put', outlook: 'Neutral to bullish', when: 'You would like to own the stock at a lower price and want to be paid while you wait.', build: 'Sell 1 put, with strike \u00D7 100 in cash set aside.', maxP: 'Premium received.', maxL: 'Substantial: (strike \u2212 premium) \u00D7 100 if the stock goes to $0.', be: 'Strike \u2212 premium received.', risks: 'If the stock falls below the strike you will likely be assigned and must buy 100 shares at the strike, even if the stock has fallen much further. Only use strikes where you truly want to own the shares.', ex: 'Sell the 95 put for $1.50 (+$150), with $9,500 reserved. Break-even $93.50. Above $95 at expiration \u2192 keep $150. If assigned, you buy at $95, an effective cost of $93.50.' },
-    { key: 'wheel', name: 'The Wheel (a.k.a. flywheel)', outlook: 'Neutral to mildly bullish, income', when: 'You want recurring option income and are willing to own the stock at a lower net cost.', build: 'A four-stage cycle: sell a cash-secured put; if assigned, you own 100 shares at strike minus the put premium; sell a covered call; if called away, repeat with a new put. The Dashboard stepper loads each stage into the builder.', maxP: 'All premiums collected, plus any gain from being called away above your cost basis (strike minus every premium).', maxL: 'Substantial: if the stock falls a lot (to $0, cost basis \u00D7 100). Premiums only cushion the drop. Upside is capped once a call is sold.', be: 'Stage 1: put strike \u2212 put premium. After the call: that cost basis minus the call premium.', risks: 'A large drop leaves you holding 100 shares below your strike. Once you sell a covered call, upside is capped at the call strike and shares can be called away.', ex: 'Sell the 95 put for $1.50 (+$150) with $9,500 reserved. If assigned, cost basis is $93.50. Sell the 105 call for $1.60 (+$160). New cost basis $91.90. If called away at $105, profit is ($105 \u2212 $91.90) \u00D7 100 = +$1,310.' },
+    { key: 'wheel', name: 'The Wheel (a.k.a. flywheel)', outlook: 'Neutral to mildly bullish, income', when: 'You want recurring option income and are willing to own the stock at a lower net cost.', build: 'A four-stage cycle: sell a cash-secured put; if assigned, you own 100 shares at strike minus the put premium; sell a covered call; if called away, repeat with a new put. The Trading Dashboard stepper loads each stage into the builder.', maxP: 'All premiums collected, plus any gain from being called away above your cost basis (strike minus every premium).', maxL: 'Substantial: if the stock falls a lot (to $0, cost basis \u00D7 100). Premiums only cushion the drop. Upside is capped once a call is sold.', be: 'Stage 1: put strike \u2212 put premium. After the call: that cost basis minus the call premium.', risks: 'A large drop leaves you holding 100 shares below your strike. Once you sell a covered call, upside is capped at the call strike and shares can be called away.', ex: 'Sell the 95 put for $1.50 (+$150) with $9,500 reserved. If assigned, cost basis is $93.50. Sell the 105 call for $1.60 (+$160). New cost basis $91.90. If called away at $105, profit is ($105 \u2212 $91.90) \u00D7 100 = +$1,310.' },
     { key: 'bull_call', name: 'Bull call spread', outlook: 'Moderately bullish', when: 'You expect a rise to about a target price and want to pay less than for a long call.', build: 'Buy 1 lower-strike call + sell 1 higher-strike call, same expiration.', maxP: '(Strike width \u2212 net debit) \u00D7 100, at or above the higher strike.', maxL: 'Net debit paid.', be: 'Lower strike + net debit.', risks: 'Profit is capped at the upper strike. Time decay hurts while the stock is below break-even. The short call can be assigned early. Close or manage both legs together.', ex: 'Buy the 100 call at $3.50, sell the 105 call at $1.50 \u2192 debit $2.00 ($200). Break-even $102. Max profit ($5 \u2212 $2) \u00D7 100 = $300 at $105 or higher. Max loss $200.' },
     { key: 'bear_put', name: 'Bear put spread', outlook: 'Moderately bearish', when: 'You expect a decline to about a target price and want a cheaper, defined-risk bearish trade.', build: 'Buy 1 higher-strike put + sell 1 lower-strike put, same expiration.', maxP: '(Strike width \u2212 net debit) \u00D7 100, at or below the lower strike.', maxL: 'Net debit paid.', be: 'Higher strike \u2212 net debit.', risks: 'Profit is capped at the lower strike. Time decay hurts while the stock is above break-even. The short put can be assigned early.', ex: 'Buy the 100 put at $3.20, sell the 95 put at $1.40 \u2192 debit $1.80 ($180). Break-even $98.20. Max profit ($5 \u2212 $1.80) \u00D7 100 = $320 at $95 or lower.' },
     { key: 'iron_condor', name: 'Iron condor', outlook: 'Neutral, range-bound', when: 'You expect the stock to stay inside a range and IV is relatively high.', build: 'Sell an OTM put spread + sell an OTM call spread, same expiration and equal widths.', maxP: 'Net credit received, if the stock finishes between the short strikes.', maxL: '(Wider spread width \u2212 net credit) \u00D7 100.', be: 'Lower: short put \u2212 credit. Upper: short call + credit.', risks: 'A big move either way produces the max loss, which is usually larger than the max profit. Short strikes can be assigned early. Finishing near a short strike at expiration creates pin risk: uncertainty about whether you will be assigned.', ex: 'Buy 90 put $0.40, sell 95 put $1.20, sell 105 call $1.20, buy 110 call $0.40 \u2192 credit $1.60 (+$160). Break-evens $93.40 and $106.60. Max loss ($5 \u2212 $1.60) \u00D7 100 = $340.' },
@@ -1085,7 +1084,7 @@ var AQ_LEARN = [
     ] }
 ];
 
-/* Extra Learn cards for the two credit verticals now on the Dashboard.
+/* Extra Learn cards for the two credit verticals now on the Trading Dashboard.
    Appended so existing Learn copy is left untouched. */
 (function () {
   var EXTRA = [
@@ -1114,8 +1113,8 @@ var AQ_LEARN = [
       { h: 'What the Trade Planner is for',
         q: 'How do I turn “I think this stock goes up” into a trade I can actually size?',
         p: ['The Trade Planner asks four questions in order, then lines up several ways to trade the same idea side by side: owning 100 shares, buying one option, and versions with extra legs (a leg is one option inside a multi-part trade). For each one you see the cost, the most you can lose, the most you can make and the win chance, then you save your favorite as a plan.',
-          'It starts from the stock, price and implied volatility (IV: how big a yearly move the market expects, priced into option prices; higher IV means pricier options) on your Dashboard. If no stock is loaded yet, it shows a clearly labeled example so you can try it first.',
-          'The Trade Planner tab is for members: sign in or create a free account, the same as the Journal. Nothing is ever bought or sold here. A plan is not an order, and its prices come from our model, not from live quotes.'],
+          'It starts from the stock, price and implied volatility (IV: how big a yearly move the market expects, priced into option prices; higher IV means pricier options) on your Trading Dashboard. If no stock is loaded yet, it shows a clearly labeled example so you can try it first.',
+          'The Trade Planner tab is for members: sign in or create a free account. Nothing is ever bought or sold here. A plan is not an order, and its prices come from our model, not from live quotes.'],
         list: ['#1 Target price and win chance: where you think the stock goes, and how often you want to win.', '#2 How much can you risk: the most you can lose on this one trade.', '#3 How long can you hold it: your exit date and the option’s expiration date.', '#4 Compare: the stock, one option and extra-leg versions side by side.'] },
       { h: 'Step #1: Target price and win chance',
         q: 'Where do I think the stock is going, and how often do I want to be right?',
@@ -1199,12 +1198,12 @@ var AQ_LEARN = [
         ],
         ex: 'Example (made-up numbers): a trade can make at most $200 and lose at most $300. Take profit at 50% of max gain: 50% × $200 = $100. Option stop at 50% of max loss: 50% × $300 = $150.',
         mistake: 'Writing the plan after the trade is open. A stop you invent while you are losing is usually later and bigger than the one you would have written beforehand.' },
-      { h: 'Saving the plan to your Journal',
-        q: 'How do I keep this plan and come back to it?',
-        p: ['Press “Save plan to Journal.” The plan appears in your Journal as a Saved plan, with every answer above, your exit plan and your checklist stored in the plan’s notes. You can reopen a Saved plan from the Journal in the Trade Planner later. “Open on Dashboard” sends the same legs to the Dashboard so you can study the payoff chart; from there, “Paper trade · fake money” lets you try it with practice money.',
-          'Saving never places a trade. It stores a plan so you can check it against what actually happens.'],
+      { h: 'Taking the plan to the Trading Dashboard',
+        q: 'How do I try this plan?',
+        p: ['Press “Open on Trading Dashboard.” It sends the same legs to the Trading Dashboard so you can study the payoff chart; from there, “Paper trade · fake money” lets you try it with practice money.',
+          'Opening a plan never places a real trade. It lets you check the plan against what actually happens.'],
         inputs: [
-          ['Plan name (must be unique)', 'Each saved trade needs its own name. If yours is already taken, we suggest the next free one.'],
+          ['Plan name', 'A label for this plan, so you can recognise it on the Trading Dashboard.'],
           ['Contracts (or Lots of 100 shares)', 'How many units to save. It starts at the number that fits the budget you entered.']
         ],
         mistake: 'Treating a saved plan as done. It is a note, not an order, and the prices in it are model prices. Open the real option quotes before you act, and review the plan on your exit date.' }
@@ -1322,7 +1321,7 @@ var AQ_LEARN = [
       { h: 'Why the VIX matters when you plan an option trade',
         q: 'How does a high or low VIX change what I see in my own trades?',
         p: ['When the VIX is high, option prices across the market tend to be richer: buyers pay more for the same contract, and sellers collect more premium for taking on bigger swings. When it is low, options tend to be cheaper. A drop in implied volatility after a scare or an event (IV crush) can lower an option’s value even if the stock does not move.',
-          'A single stock’s implied volatility can differ a lot from the VIX. Use the VIX as the backdrop for the whole market and the stock’s own IV for the trade in front of you. In the Trade Planner and on the Dashboard, a higher IV is what makes the same trade cost more or pay more.'],
+          'A single stock’s implied volatility can differ a lot from the VIX. Use the VIX as the backdrop for the whole market and the stock’s own IV for the trade in front of you. In the Trade Planner and on the Trading Dashboard, a higher IV is what makes the same trade cost more or pay more.'],
         mistake: 'Deciding to buy or sell options because the VIX is “high” or “low” and stopping there. It is one input among several, and it says nothing certain about what happens next.' },
       { h: 'The Put/Call Report tab',
         q: 'What is a put/call ratio, and what is a “normal” one?',
@@ -1379,14 +1378,14 @@ var AQ_LEARN = [
           ['Commission per contract ($)', 'A fee charged for each option contract you open or close. It starts at $0.65 per contract.'],
           ['Slippage (% of price lost to a worse fill)', 'Slippage is the gap between the price you expect and the price you get. Real fills are often worse than model prices; this setting lets you practice with that cost.'],
           ['Beginner mode: block unlimited-risk trades', 'When ticked, the Simulator refuses trades whose loss has no ceiling, such as selling an uncovered call.'],
-          ['Reset account', 'Starts the practice account over at the chosen starting balance. Open positions and stats for the account are cleared; your Journal entries stay. You are asked to confirm first.']
+          ['Reset account', 'Starts the practice account over at the chosen starting balance. Open positions and stats for the account are cleared; you are asked to confirm first.']
         ],
         ex: 'Example (made-up numbers): opening 2 contracts at $0.65 per contract costs 2 × $0.65 = $1.30 in commission.',
         mistake: 'Switching costs off to make results look better. A practice account that ignores costs teaches you a version of trading that does not exist.' },
       { h: 'How to place a practice trade',
         q: 'How do I open my first paper trade?',
-        p: ['Practice trades start on the Dashboard and are managed on the Simulator tab. Every step is journaled, so the Journal shows what you did and why.'],
-        list: ['Build a trade on the Dashboard: pick a strategy preset or edit the legs. (Or plan it in the Trade Planner, then press “Open on Dashboard.”)',
+        p: ['Practice trades start on the Trading Dashboard and are managed on the Simulator tab, where you can add a thesis (your reason for the trade) and a lesson to each one.'],
+        list: ['Open the Trading Dashboard: pick a strategy preset or edit the legs. (Or plan it in the Trade Planner, then press “Open on Dashboard.”)',
           'Press “Paper trade · fake money” next to Save trade.',
           'On the Simulator tab, check the ticket and write your thesis (your reason for the trade). The ticket also has Emotion and Confidence fields; then press “Open with fake money.”',
           'Update the price as the stock moves, then close, roll or let the trade expire. Rolling means closing a trade and opening a similar one with a later expiration.'],
@@ -1804,7 +1803,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
 /* ---------- The Wheel (a.k.a. flywheel) core: pure logic, unit-tested in Node, zero DOM. ----------
    Multi-stage income cycle: sell a cash-secured put, get assigned, sell a covered call, then
-   get called away or repeat. Uses the same Black-Scholes model premiums as the Dashboard presets. */
+   get called away or repeat. Uses the same Black-Scholes model premiums as the Trading Dashboard presets. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./math.js'));
   else root.AQWheelCore = factory(root.OptMath);
@@ -2566,7 +2565,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     ['iron_condor', 'Iron condor'], ['straddle', 'Straddle'], ['strangle', 'Strangle']
   ];
 
-  var lastTickerBox = 'XYZ'; // the Dashboard ticker box value it last proposed to the app-wide ticker (see readAll)
+  var lastTickerBox = 'XYZ'; // the Trading Dashboard ticker box value it last proposed to the app-wide ticker (see readAll)
   var state = { ticker: 'XYZ', S: 100, iv: 30, r: 4.5, dte: 30, legs: [], preset: 'long_call', wiS: 100, wiD: 30, wiIV: 30, wiIVFor: 30, wheelStage: 1, wheel: null };
 
   /* ---------- tiny DOM helpers (no innerHTML) ---------- */
@@ -3441,33 +3440,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       inputs: { ticker: cleanTicker(i.ticker), S: i.S, iv: i.iv, r: i.r, dte: i.dte }, legs: legs };
   }
   function legsText(legs) { return legs.map(function (L) { return (L.side === 'buy' ? 'Buy ' : 'Sell ') + L.qty + ' ' + (L.type === 'stock' ? '\u00D7100 sh @ ' + px(L.premium) : px(L.strike) + ' ' + L.type + ' @ ' + px(L.premium)); }).join('  \u00B7  '); }
-  function renderJournal() {
-    var box = $('jlist'); clear(box); var a = loadJournal();
-    if (!a.length) { box.appendChild(h('div', { class: 'empty', text: 'No saved trades yet. Build a trade on the Dashboard and press \u201CSave trade\u201D.' })); return; }
-    a.slice().reverse().forEach(function (t) {
-      var an = M.analyze(t.legs), pp = M.probProfit(t.legs, t.inputs.S, t.inputs.dte, t.inputs.r / 100, t.inputs.iv / 100);
-      var left = h('div', null,
-        h('h3', { text: t.name }),
-        h('div', { class: 'meta', text: t.inputs.ticker + ' @ ' + px(t.inputs.S) + ' \u00B7 ' + presetLabel(t.preset) + ' \u00B7 ' + t.inputs.dte + ' DTE \u00B7 saved ' + new Date(t.savedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) }),
-        h('div', { class: 'legsx', text: legsText(t.legs) }),
-        h('div', { class: 'nums' },
-          h('span', { class: an.netPremium >= 0 ? 'neu' : 'pos', text: (an.netPremium >= 0 ? 'Debit ' : 'Credit ') + money(Math.abs(an.netPremium)) }),
-          h('span', { class: 'pos', text: 'Max P ' + (an.unlimitedProfit ? 'Unlimited' : money(an.maxProfit)) }),
-          h('span', { class: 'neg', text: 'Max L ' + (an.unlimitedLoss ? 'Unlimited' : money(-an.maxLoss)) }),
-          h('span', { text: 'BE ' + (an.breakevens.map(px).join(' / ') || 'none') }),
-          h('span', { text: 'POP ' + (pp.prob * 100).toFixed(1) + '%' })),
-        t.notes ? h('div', { class: 'notes', text: t.notes }) : null);
-      var right = h('div', { class: 'row' },
-        h('button', { class: 'btn sm pri', type: 'button', text: 'Load', onclick: function () { loadTrade(t); } }),
-        h('button', { class: 'btn sm', type: 'button', text: 'Rename', onclick: function () { startRename(t, card); } }),
-        h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: function () {
-          window.AQConfirm.ask({ title: 'Delete this saved trade?', confirmLabel: 'Yes, delete it', cancelLabel: 'Keep it', message: '\u201C' + t.name + '\u201D will be removed from your journal. This cannot be undone.' }).then(function (yes) {
-            if (!yes) return;
-            saveJournal(loadJournal().filter(function (x) { return x.id !== t.id; })); renderJournal(); toast('Deleted \u201C' + t.name + '\u201D'); }); } }));
-      var card = h('div', { class: 'jitem' }, left, right);
-      box.appendChild(card);
-    });
-  }
   function titles() { return window.AQTitles; }
   function setSaveMsg(text, err) {
     var el = $('saveMsg'); if (!el) return;
@@ -3482,94 +3454,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       state.wheelStage = window.AQWheelCore.inferStage(state.legs);
       state.wheel = window.AQWheelCore.fromLegs(state.legs, { S: t.inputs.S, iv: t.inputs.iv, r: t.inputs.r, dte: t.inputs.dte });
     } else { state.wheel = null; state.wheelStage = 1; }
-    var T = titles(), suggested = T ? T.nextFreeName(t.name, loadJournal()) : t.name;
-    $('jName').value = suggested; $('jNotes').value = t.notes;
+    $('jName').value = t.name; $('jNotes').value = t.notes;
     renderLegs(); showTab('dash'); update();
-    if (suggested !== t.name) {
-      setSaveMsg(T.takenMessage(suggested), true);
-      toast('Loaded \u201C' + t.name + '\u201D. Name set to \u201C' + suggested + '\u201D so a new save stays unique.');
-    } else { setSaveMsg('', false); toast('Loaded \u201C' + t.name + '\u201D'); }
+    setSaveMsg('', false); toast('Loaded \u201C' + t.name + '\u201D');
   }
-  function saveCurrent() {
-    if (!readAll()) { toast('Fix the highlighted inputs first.'); return; }
-    if (journalLocked()) { lockedToast(); return; }
-    var a = loadJournal(); if (a.length >= MAX_TRADES) { toast('Journal is full (' + MAX_TRADES + ' trades). Export and clear some.'); return; }
-    var T = titles();
-    var wanted = ($('jName').value.trim() || (state.ticker + ' ' + presetLabel(state.preset)));
-    if (T && T.isTaken(wanted, a)) {
-      var suggested = T.nextFreeName(wanted, a);
-      $('jName').value = suggested;
-      setSaveMsg(T.takenMessage(suggested), true);
-      return;
-    }
-    var t = validateTrade({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), savedAt: new Date().toISOString(),
-      name: wanted, notes: $('jNotes').value, preset: state.preset,
-      inputs: { ticker: state.ticker, S: state.S, iv: state.iv, r: state.r, dte: state.dte }, legs: state.legs });
-    if (!t) { toast('Trade did not pass validation.'); return; }
-    a.push(t); if (saveJournal(a)) { setSaveMsg('Saved \u2713 (' + a.length + ' in journal)', false); window.AQConfirm.saved('Trade added to your Journal'); renderJournal(); return true; }
-    return false;
-  }
-  function exportJ() {
-    var a = loadJournal();
-    var blob = new Blob([JSON.stringify({ app: 'ApolloQLabs', version: 1, exportedAt: new Date().toISOString(), trades: a }, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob), link = h('a', { href: url, download: 'apolloqlabs-journal-' + new Date().toISOString().slice(0, 10) + '.json' });
-    document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    toast('Exported ' + a.length + ' trade' + (a.length === 1 ? '' : 's'));
-  }
-  function importJ(file) {
-    if (!file) return;
-    if (file.size > MAX_IMPORT_BYTES) { toast('File too large (max 1 MB).'); return; }
-    var rd = new FileReader();
-    rd.onload = function () {
-      var data; try { data = JSON.parse(String(rd.result)); } catch (e) { toast('Not valid JSON.'); return; }
-      var list = Array.isArray(data) ? data : (data && Array.isArray(data.trades) ? data.trades : null);
-      if (!list) { toast('No trades found in file.'); return; }
-      var cur = loadJournal(), ids = {}; cur.forEach(function (t) { ids[t.id] = 1; });
-      var added = 0, skipped = 0, renamed = 0, T = titles();
-      list.slice(0, MAX_TRADES).forEach(function (raw) {
-        var t = validateTrade(raw); if (!t || ids[t.id] || cur.length >= MAX_TRADES) { skipped++; return; }
-        if (T) { var u = T.uniquify(t, cur); if (u.name !== t.name) renamed++; t = u; }
-        ids[t.id] = 1; cur.push(t); added++;
-      });
-      if (saveJournal(cur)) { renderJournal(); toast('Imported ' + added + ' trade' + (added === 1 ? '' : 's') + (renamed ? ', renamed ' + renamed + ' so each name stays unique' : '') + (skipped ? ', skipped ' + skipped + ' invalid or duplicate' : '')); }
-    };
-    rd.onerror = function () { toast('Could not read file.'); };
-    rd.readAsText(file);
-  }
-
-  function renameTrade(id, name) {
-    var T = titles(), a = loadJournal(), wanted = (T ? T.trimName(name) : String(name || '').trim()) || (T && T.DEFAULT_NAME) || 'Untitled trade';
-    if (wanted.length > 80) wanted = wanted.slice(0, 80);
-    if (T && T.isTaken(wanted, a, id)) {
-      var suggested = T.nextFreeName(wanted, a, id);
-      return { ok: false, suggested: suggested, message: T.takenMessage(suggested) };
-    }
-    var next = a.map(function (x) { if (x.id !== id) return x; var o = {}; for (var k in x) if (Object.prototype.hasOwnProperty.call(x, k)) o[k] = x[k]; o.name = wanted; return o; });
-    if (!saveJournal(next)) return { ok: false, suggested: wanted, message: 'Could not save the new name.' };
-    return { ok: true, name: wanted };
-  }
-  function startRename(t, card) {
-    if (journalLocked()) { lockedToast(); return; }
-    var existing = card.querySelector('.jx-rename'); if (existing) { existing.classList.toggle('hidden'); return; }
-    var T = titles(), a = loadJournal();
-    var initial = T && T.isTaken(t.name, a, t.id) ? T.nextFreeName(t.name, a, t.id) : t.name;
-    var inp = h('input', { class: 'inp', maxlength: '80', 'aria-label': 'New trade name', value: initial });
-    var msg = h('div', { class: 'note' + (initial !== t.name ? ' err' : ''), text: (initial !== t.name && T) ? T.takenMessage(initial) : '' });
-    var form = h('div', { class: 'jx-rename' },
-      h('div', { class: 'f' }, h('label', { text: 'Trade name' }), inp),
-      msg,
-      h('div', { class: 'row' },
-        h('button', { class: 'btn sm pri', type: 'button', text: 'Save name', onclick: function () {
-          var r = renameTrade(t.id, inp.value);
-          if (!r.ok) { inp.value = r.suggested || inp.value; msg.textContent = r.message || ''; msg.className = 'note err'; return; }
-          window.AQConfirm.saved('Renamed to \u201C' + r.name + '\u201D'); renderJournal();
-        } }),
-        h('button', { class: 'btn sm', type: 'button', text: 'Cancel', onclick: function () { form.classList.add('hidden'); } })));
-    card.appendChild(form); inp.focus(); inp.select();
-  }
-
   /* ---------- tabs & learn ---------- */
-  var VIEWS = ['markets', 'chain', 'dash', 'journal', 'planner', 'sim', 'learn', 'trends', 'investors', 'ta', 'charts', 'tools', 'flow', 'finder', 'profile', 'mystats'];
+  var VIEWS = ['markets', 'chain', 'dash', 'planner', 'sim', 'learn', 'trends', 'investors', 'ta', 'charts', 'tools', 'flow', 'finder', 'profile', 'mystats'];
   /* Trends is a section of Markets now: old #trends links, ?tab=trends and saved Back entries land on it. */
   var trendsJump = 0;
   function jumpToTrends() {
@@ -3589,6 +3479,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }, 250);
   }
   function showTab(name) {
+    if (name === 'journal') name = 'sim'; // the Journal was removed; old links and buttons land on the Simulator
     if (name === 'challenge' || name === 'daily') name = 'profile'; // the Daily Challenge tab moved into the Profile hub
     var toTrends = name === 'trends';
     if (toTrends) name = 'markets';
@@ -3600,7 +3491,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var t = $('tab-' + n); if (t) t.setAttribute('aria-selected', (n === name || (name === 'chain' && n === 'markets')) ? 'true' : 'false');
     });
     if (name === 'dash') requestAnimationFrame(drawChart);
-    if (name === 'journal') { if (window.AQJournal) window.AQJournal.render(); else renderJournal(); }
     if (name === 'sim' && window.AQSim) window.AQSim.render();
     if (window.AQTrends) window.AQTrends.show(name);
     if (window.AQFlow && name === 'flow') window.AQFlow.show(name);
@@ -3680,11 +3570,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     el.addEventListener('change', function () { if (readAllMarketOnly()) askRecenter(); });
   })();
   window.AQApp = { quoteChain: quoteChain, showTab: function (n) { showTab(n); }, applyChainLeg: applyChainLeg, refitPreset: refitPreset, h: h, info: info, toast: toast, clear: clear, closeInfoPop: closeInfoPop, riskReward: riskReward,
-    // Simulator / journal hooks (paper-trading-sim): read-only snapshot of the Dashboard trade plus the v1 journal helpers.
+    // Simulator / journal hooks (paper-trading-sim): read-only snapshot of the Trading Dashboard trade plus the v1 journal helpers.
     snapshot: function () { if (!readAll()) return null; return { ticker: state.ticker, S: state.S, iv: state.iv, r: state.r, dte: state.dte, preset: state.preset, presetName: presetLabel(state.preset), name: $('jName').value.trim(), notes: $('jNotes').value, legs: state.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; }) }; },
-    loadTrade: function (t) { loadTrade(t); }, renameTrade: renameTrade, loadJournal: loadJournal, saveJournal: saveJournal, jget: jget, jset: jset, journalLocked: journalLocked,
+    loadTrade: function (t) { loadTrade(t); }, loadJournal: loadJournal, saveJournal: saveJournal, jget: jget, jset: jset, journalLocked: journalLocked,
     setJournalStore: function (s) { if (s && s.get && s.set && s.locked) jstore = s; }, validateTrade: validateTrade, presetLabel: presetLabel, legsText: legsText, money: money, px: px, MAX_TRADES: MAX_TRADES };
-  // Learn "Try it" buttons (tryit.js): fill the Dashboard with a lesson's worked example. Sets the market inputs and
+  // Learn "Try it" buttons (tryit.js): fill the Trading Dashboard with a lesson's worked example. Sets the market inputs and
   // legs only; it never saves, never places a trade and does not touch the Journal. A leg with no premium gets the model price.
   // o = { t, S, iv, dte, p: preset key, L: [{ side, type, strike, premium|null, qty }] }, opts.show = false keeps the current tab.
   window.AQApp.prefill = function (o, opts) {
@@ -3754,7 +3644,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var g = h('div', { class: 'lgrid' },
       h('article', { class: 'card lcard' },
         h('h3', { text: 'About ApolloQLabs & legal pages' }),
-        h('p', { text: 'ApolloQLabs is a free, ad-supported options education and analytics platform (legal entity name undecided / pending formation). Accounts are optional: every tab except the Journal works without signing in, and your settings and optional API keys stay in local storage on your own device. The Journal is for signed-in members and is saved privately to your own account.' }),
+        h('p', { text: 'ApolloQLabs is a free, ad-supported options education and analytics platform (legal entity name undecided / pending formation). Accounts are optional: every tab works without signing in, and your settings and optional API keys stay in local storage on your own device. Signed-in members can sync their practice account and lesson progress to their own private account.' }),
         h('div', { class: 'llegal' },
           extA('privacy.html', 'Privacy Policy'),
           extA('terms.html', 'Terms of Use'),
@@ -3770,7 +3660,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
           extA('https://www.theocc.com/company-information/documents-and-archives/options-disclosure-document', 'OCC Risk Disclosure (ODD)'))),
       h('article', { class: 'card lcard' },
         h('h3', { text: 'Advertising & data sources' }),
-        h('p', { text: 'ApolloQLabs is free because paid placements labeled "Sponsored" and affiliate links support the platform. Advertisers never see your journal or control our educational content or analytical outputs.' }),
+        h('p', { text: 'ApolloQLabs is free because paid placements labeled "Sponsored" and affiliate links support the platform. Advertisers never see your practice trades or control our educational content or analytical outputs.' }),
         h('p', { text: 'Market views combine TradingView embedded widgets, U.S. Treasury rates, SEC EDGAR filings, Kenneth R. French Data Library research series, and 15-minute-delayed Nasdaq option-chain snapshots.' }))
     );
     box.appendChild(h('section', { class: 'lsec', id: 'learn-legal' },
@@ -3819,31 +3709,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if ($('wiIV')) $('wiIV').addEventListener('input', function () { state.wiIV = Number(this.value); update(); });
     // Typical post-earnings IV crush: IV falls to 60% of entry, two days pass, stock unchanged.
     if ($('wiCrush')) $('wiCrush').addEventListener('click', function () { state.wiS = state.S; state.wiD = Math.max(0, state.dte - 2); state.wiIV = Math.max(1, Math.round(state.iv * 0.6 * 2) / 2); update(); });
-    // One button: save to the Journal (name and notes) and open the same trade in the Simulator with fake money.
-    // A busy flag plus the Journal's duplicate-name check and the Simulator's repeat guard stop double taps from saving twice.
+    // One button: open this trade in the Simulator with fake money (name and notes go with it). A busy flag plus the Simulator's repeat guard stop double taps from placing it twice.
     var savePaperBusy = false;
     $('saveTrade').addEventListener('click', function () {
       if (savePaperBusy) return;
       savePaperBusy = true; var b = $('saveTrade'); b.setAttribute('aria-busy', 'true');
       var done = function () { setTimeout(function () { savePaperBusy = false; b.removeAttribute('aria-busy'); }, 800); };
-      var canSim = window.AQSim && typeof window.AQSim.placeFromDashboard === 'function';
-      // Signed out: the Journal is members-only, but practice with fake money works for everyone, so open the Simulator anyway.
-      if (journalLocked()) {
-        if (!readAll()) toast('Fix the highlighted inputs first.');
-        else if (canSim && window.AQSim.placeFromDashboard()) toast('Opened in the Simulator with fake money. Sign in to also save it to your Journal.');
-        done(); return;
-      }
-      var ok = saveCurrent();
-      if (ok && window.AQSim && typeof window.AQSim.placeFromDashboard === 'function' && window.AQSim.placeFromDashboard()) window.AQConfirm.saved('Saved \u2713 to your Journal and opened in the Simulator with fake money');
+      if (!readAll()) toast('Fix the highlighted inputs first.');
+      else if (window.AQSim && typeof window.AQSim.placeFromDashboard === 'function' && window.AQSim.placeFromDashboard()) window.AQConfirm.saved('Opened in the Simulator with fake money');
       done();
     });
-    $('exportJ').addEventListener('click', function () { if (window.AQJournal) window.AQJournal.exportAll(); else exportJ(); });
-    $('importJ').addEventListener('change', function () { var f = this.files && this.files[0]; if (window.AQJournal) window.AQJournal.importFile(f); else importJ(f); this.value = ''; });
-    $('clearJ').addEventListener('click', function () {
-      window.AQConfirm.ask({ title: 'Delete every saved trade?', confirmLabel: 'Yes, delete everything', cancelLabel: 'Keep my trades',
-        message: ['All saved trades and your Simulator journal entries will be deleted from ' + (jstore.cloud ? 'your account\u2019s Journal' : 'this browser') + '. This cannot be undone.', 'Tip: choose Export JSON first if you want a backup copy.'] }).then(function (yes) {
-        if (!yes) return;
-        saveJournal([]); if (window.AQJournal) { window.AQJournal.clearAll(); window.AQJournal.render(); } else renderJournal(); toast('Journal cleared'); }); });
     Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
     if (window.AQTickerState) window.AQTickerState.on(function (ev) {
       if (!ev || ev.source === 'boot' || !ev.sym) return;
@@ -4996,7 +4871,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var w = h('span', { class: 'mr-w', text: p[1] + ' ' });
       var val = h('b', { text: v.rates[p[0]].toFixed(2) + '%' });
       var item = h('span', { class: 'mr-item' + (p[0] === '13' ? ' mr-13' : '') }, w, val);
-      if (p[0] === '13') item.title = 'Feeds the Dashboard risk-free rate (the safe interest rate used to price options).';
+      if (p[0] === '13') item.title = 'Feeds the Trading Dashboard risk-free rate (the safe interest rate used to price options).';
       bits.push(item);
     });
     var lab = h('span', { class: 'mr-label', text: 'T-bill rates' });
@@ -5006,7 +4881,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var line = h('span', { class: 'mrates-line', 'aria-label': 'Treasury bill rates' });
     bits.forEach(function (el, i) { if (i) line.appendChild(document.createTextNode(' \u00B7 ')); line.appendChild(el); });
     box.appendChild(line);
-    var tip = 'Coupon-equivalent yields (yearly interest rates) for ' + fdate(v.date) + '. Source: U.S. Department of the Treasury (public domain)' + (live ? '.' : ', bundled snapshot; live refresh pending.') + ' The 13-week rate fills the Dashboard\u2019s risk-free rate (the safe interest rate used to price options).';
+    var tip = 'Coupon-equivalent yields (yearly interest rates) for ' + fdate(v.date) + '. Source: U.S. Department of the Treasury (public domain)' + (live ? '.' : ', bundled snapshot; live refresh pending.') + ' The 13-week rate fills the Trading Dashboard\u2019s risk-free rate (the safe interest rate used to price options).';
     if (window.AQ_TIPS) window.AQ_TIPS.tbillchip = ['Treasury bill rates', tip];
     if (A.info) box.appendChild(A.info('tbillchip'));
   }
@@ -5349,7 +5224,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var box = $('fByok'); if (!box) return; clear(box);
     var b = byok();
     box.appendChild(h('h2', null, 'Your own data key ', h('span', { class: 'sp' }), h('span', { class: 'pill' + (b ? ' live' : ''), text: b ? 'ON \u00B7 ' + PROVIDERS[b.p].name : 'OFF' })));
-    box.appendChild(h('p', { class: 'note', text: 'Optional. Paste a free personal API key to auto-fill prices in the Dashboard and the model chain. The key is saved only in this browser and requests go straight from this device to the provider: ApolloQLabs never receives the key or the data, and nothing is shown to anyone but you.' }));
+    box.appendChild(h('p', { class: 'note', text: 'Optional. Paste a free personal API key to auto-fill prices in the Trading Dashboard and the model chain. The key is saved only in this browser and requests go straight from this device to the provider: ApolloQLabs never receives the key or the data, and nothing is shown to anyone but you.' }));
     var sel = h('select', { class: 'inp', id: 'byP', 'aria-label': 'Data provider' }, h('option', { value: '', text: 'Off' }), h('option', { value: 'alphavantage', text: 'Alpha Vantage (free key)' }), h('option', { value: 'finnhub', text: 'Finnhub (free key)' }));
     var key = h('input', { class: 'inp', id: 'byK', type: 'password', autocomplete: 'off', spellcheck: 'false', maxlength: '128', placeholder: 'Your API key', 'aria-label': 'Your API key' });
     var ok = h('input', { type: 'checkbox', id: 'byOk' });
@@ -6297,7 +6172,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }
     return { main: main.length ? main : (rows || []), extra: extra };
   }
+  /* A newer copy fetched at run time (daily-report.json, refreshed by the Pages workflow) replaces the copy baked into the page. */
+  var LIVE = null;
+  function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+  function setLive(raw) {
+    try {
+      if (!raw || !/^\d{4}-\d\d-\d\d$/.test(String(raw.session || '')) || !Array.isArray(raw.rows) || !raw.rows.length) return false;
+      var base = baked(); if (base && base.session && String(base.session) >= raw.session && base.ok) return false;
+      var main = { Total: 1, Equity: 1, Index: 1, SPX: 1 }, rows = [];
+      raw.rows.slice(0, 40).forEach(function (r) {
+        if (!r || typeof r.name !== 'string' || num(r.value) == null || num(r.prior) == null) return;
+        var st = ['green', 'yellow', 'red', 'none'].indexOf(r.status) >= 0 ? r.status : 'none';
+        rows.push({ name: r.name.slice(0, 40), official_name: String(r.official_name || '').slice(0, 80), value: r.value, prior: r.prior, change: num(r.change) != null ? r.change : Math.round((r.value - r.prior) * 1e4) / 1e4,
+          normal: Array.isArray(r.normal) && r.normal.length >= 2 ? [r.normal[0], r.normal[1]] : null, watch_high: num(r.watch_high), watch_high_label: String(r.watch_high_label || ''), watch_low: num(r.watch_low), watch_low_label: String(r.watch_low_label || ''),
+          status: st, status_label: String(r.status_label || (st === 'none' ? 'No range yet' : st)).slice(0, 40), group: r.group === 'main' || r.group === 'indexes' ? r.group : (main[r.name] ? 'main' : 'indexes'), note: String(r.note || '').slice(0, 280),
+          volume: r.volume && typeof r.volume === 'object' && num(r.volume.total) != null ? { call: num(r.volume.call), put: num(r.volume.put), total: r.volume.total } : null });
+      });
+      if (!rows.length) return false;
+      var srcs = (raw.sources || []).filter(function (s) { return s && /^https:\/\//.test(String(s.url || '')) && s.label; }).slice(0, 8).map(function (s) { return { label: String(s.label).slice(0, 80), url: String(s.url).slice(0, 400) }; });
+      LIVE = { ok: true, missing: false, invalid: false, stale: false, session: raw.session, prior_session: raw.prior_session || null, generated_at: String(raw.generated_at || '').slice(0, 80), example: false, message: '', rows: rows, read: String(raw.read || '').slice(0, 800),
+        explanations: (raw.explanations || (base && base.explanations) || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 12), sources: srcs.length ? srcs : (base && base.sources) || [] };
+      return true;
+    } catch (_) { return false; }
+  }
+  function baked() {
+    try { var el = $('dailyReport'); return el ? JSON.parse(el.textContent || 'null') : null; } catch (_) { return null; }
+  }
   function meta() {
+    if (LIVE) return LIVE;
     try {
       var el = $('dailyReport');
       if (!el) return { ok: false, missing: true, message: 'Not updated yet' };
@@ -6473,7 +6375,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     host.appendChild(head);
     host.appendChild(body);
   }
-  window.AQDaily = { render: render, renderBody: renderBody, meta: meta, fmt: fmt, fmtDate: fmtDate, isOk: isOk, mainRow: mainRow };
+  window.AQDaily = { setLive: setLive, render: render, renderBody: renderBody, meta: meta, fmt: fmt, fmtDate: fmtDate, isOk: isOk, mainRow: mainRow };
 })();
 
 /* ---------- VIX fear gauge (Markets tab, now a tab inside Market Mood). ----------
@@ -6524,7 +6426,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var st = d.status === 'red' ? 'red' : d.status === 'yellow' ? 'yellow' : 'green';
     return h('span', { class: 'pill dst dst-' + st, text: d.status_label || st });
   }
+  /* A newer copy fetched at run time (vix.json, refreshed by the Pages workflow) replaces the copy baked into the page. */
+  var LIVE = null;
+  function baked() {
+    try { var el = $('vixData'); return el ? JSON.parse(el.textContent || 'null') : null; } catch (_) { return null; }
+  }
+  function setLive(raw) {
+    try {
+      var stamp = String((raw && (raw.session || raw.as_of)) || '');
+      if (!raw || !/^\d{4}-\d\d-\d\d$/.test(stamp) || typeof raw.value !== 'number' || !isFinite(raw.value) || raw.value <= 0) return false;
+      var base = baked(); if (base && base.ok && String(base.session || base.as_of || '') >= stamp) return false;
+      var v = raw.value, zone = ['calm', 'normal', 'elevated', 'high'].indexOf(raw.zone) >= 0 ? raw.zone : (v >= 30 ? 'high' : v >= 20 ? 'elevated' : v >= 12 ? 'normal' : 'calm');
+      var status = ['green', 'yellow', 'red'].indexOf(raw.status) >= 0 ? raw.status : (v >= 30 ? 'red' : v >= 20 ? 'yellow' : 'green');
+      var o = {}; Object.keys(base || {}).forEach(function (k) { o[k] = base[k]; });
+      Object.keys(raw).forEach(function (k) { if (k !== 'errors') o[k] = raw[k]; });
+      o.zone = zone; o.status = status; o.ok = true; o.missing = false; o.invalid = false; o.stale = false; o.message = '';
+      if (!o.zones || !o.zones.length) o.zones = (base && base.zones) || [];
+      if (!o.sources) o.sources = (base && base.sources) || [];
+      LIVE = o; return true;
+    } catch (_) { return false; }
+  }
   function meta() {
+    if (LIVE) return LIVE;
     try {
       var el = $('vixData');
       if (!el) return { ok: false, missing: true, message: 'Not updated yet' };
@@ -6684,7 +6607,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     host.appendChild(head);
     host.appendChild(body);
   }
-  window.AQVix = { render: render, renderBody: renderBody, meta: meta, fmt: fmt, fmtDate: fmtDate, isOk: isOk, termShape: termShape };
+  window.AQVix = { setLive: setLive, render: render, renderBody: renderBody, meta: meta, fmt: fmt, fmtDate: fmtDate, isOk: isOk, termShape: termShape };
 })();
 
 /* ---------- Market Mood card (Markets tab): VIX + put/call in one tabbed card. ----------
@@ -6935,7 +6858,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     show(which);
   }
 
+  /* Free auto-refresh: vix.json and daily-report.json are republished by the Pages workflow after Cboe posts each session.
+     Fetch both (same origin, no Firestore); if either is newer than the copy baked into the page, use it. Resolves true when something changed. */
+  var liveP = null;
+  function refreshLive() {
+    if (liveP) return liveP;
+    var q = '?t=' + Math.floor(Date.now() / 600000);
+    function get(f) { return fetch(f + q, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    liveP = Promise.all([get('vix.json'), get('daily-report.json')]).then(function (a) {
+      var c1 = a[0] ? Vix.setLive(a[0]) : false, c2 = a[1] ? Daily.setLive(a[1]) : false;
+      return c1 || c2;
+    }).catch(function () { return false; });
+    return liveP;
+  }
   window.AQMood = {
+    refreshLive: refreshLive,
     render: render,
     headline: headline,
     combine: combine,
@@ -7574,6 +7511,49 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   };
   if (typeof window !== 'undefined') window.AQTrendGuides = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
+
+/* ---------- Closable cards (one shared helper) ----------
+   AQClosable.apply(root, [{ el, key, label }]) adds a top-right X (44px tap target) to each card. A closed card stays
+   hidden on this device (localStorage), and a "Show hidden cards" link at the end of root brings them all back. */
+(function () {
+  var KEY = 'apolloqlabs.hiddenCards.v1';
+  function read() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
+  function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
+  function isHidden(key) { return !!read()[key]; }
+  function setHidden(key, on) { var o = read(); if (on) o[key] = 1; else delete o[key]; write(o); }
+  function apply(root, specs) {
+    if (!root || !specs) return;
+    var mine = [];
+    specs.forEach(function (s) {
+      var el = s && s.el; if (!el || !s.key) return;
+      mine.push(s.key);
+      el.classList.add('aq-closable');
+      el.setAttribute('data-close-key', s.key);
+      if (!el.querySelector(':scope > .aq-close-x')) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'aq-close-x'; b.textContent = '\u00D7';
+        b.setAttribute('aria-label', 'Hide the ' + (s.label || 'card') + ' card'); b.title = 'Hide this card (bring it back with \u201CShow hidden cards\u201D)';
+        b.addEventListener('click', function () { setHidden(s.key, true); el.hidden = true; link(root, mine); });
+        el.insertBefore(b, el.firstChild);
+      }
+      el.hidden = isHidden(s.key);
+    });
+    link(root, mine);
+  }
+  function link(root, keys) {
+    var old = root.querySelector(':scope > .aq-close-restore'); if (old) old.remove();
+    var n = keys.filter(isHidden).length; if (!n) return;
+    var p = document.createElement('p'); p.className = 'aq-close-restore';
+    var a = document.createElement('button'); a.type = 'button'; a.className = 'txtlink';
+    a.textContent = 'Show hidden cards (' + n + ')';
+    a.addEventListener('click', function () {
+      keys.forEach(function (k) { setHidden(k, false); var e = root.querySelector('[data-close-key="' + k + '"]'); if (e) e.hidden = false; });
+      p.remove();
+    });
+    p.appendChild(a); root.appendChild(p);
+  }
+  window.AQClosable = { apply: apply, isHidden: isHidden, setHidden: setHidden, KEY: KEY };
 })();
 
 /* ApolloQLabs Technical Analysis tab.
@@ -9685,6 +9665,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('div', { class: 'tiles' }, tile('\u201CSell in May\u201D: Nov\u2013Apr', w.sellmay[0], ' years'), tile('May\u2013Oct', w.sellmay[1], ' years'))));
     root.appendChild(g2);
     root.appendChild(h('p', { class: 'note srcnote', id: 'sSource' }, 'Source: ', h('a', { href: FRENCH, target: '_blank', rel: 'noopener noreferrer', text: 'Kenneth R. French Data Library \u2197' }), ', based on CRSP data; Copyright Eugene F. Fama and Kenneth R. French (Tuck School of Business at Dartmouth; daily US portfolio returns built from the CRSP database). ApolloQLabs computes and shows only aggregate statistics (counts, averages, medians, win rates, best and worst), never the underlying return series. Returns include dividends. US stock market = value-weighted return of all NYSE, AMEX and NASDAQ stocks. Statistics built ' + DATA.source.built + '; data through ' + fdate(w.period[1]) + '. Past performance does not guarantee future results.'));
+    /* X on the four main Seasonality cards; closed ones stay hidden on this device until "Show hidden cards". */
+    if (window.AQClosable) window.AQClosable.apply(root, [{ el: head, key: 'season-main', label: 'Seasonality' }, { el: $('sToday'), key: 'season-today', label: 'Today\u2019s seasonal context' }, { el: $('sDow'), key: 'season-dow', label: 'Day of the week' }, { el: $('sMonth'), key: 'season-month', label: 'Month of the year' }]);
   }
   /* Visible data credit (required wording). */
   var FRENCH = 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html';
@@ -9825,7 +9807,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   }
   /* Jump from the section intro down to the live technical gauges (they sit below the Trend Gauge). */
   function goGaugesBtn() {
-    return h('button', { type: 'button', class: 'btn sm ghost', id: 'mToGauges', text: 'Live technical gauges \u2193', onclick: function () { var e = $('tTech') || $('tMarket'); if (e) e.scrollIntoView({ block: 'start' }); } });
+    return h('button', { type: 'button', class: 'btn sm ghost', id: 'mToGauges', text: 'Live technical gauges \u2192', title: 'Opens the live technical gauges at the bottom of Research', onclick: function () { if (A.showTab) A.showTab('ta'); setTimeout(function () { var e = $('tTech'); if (e) e.scrollIntoView({ block: 'start' }); }, 60); } });
   }
   function dockShared() {
     var map = { heat: 'mHeatSlot', etf: 'mEtfSlot', overview: 'mOverviewSlot', marketsTape: 'mTapeSlot' };
@@ -9843,7 +9825,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('span', { class: 'sp' }),
       window.AQFree.tvBadge(),
       goGaugesBtn(),
-      h('p', { class: 'note lead mt-idea-blurb', text: 'S&P 500 and ETF heatmaps (color grids of gains and losses) side by side, with a compact Sectors list beside them, then a stock ticker tape and live technical gauges (TradingView\u2019s summary of common chart indicators). Index ETF performance and the ApolloQLabs Trend Gauge are at the top of Markets. TradingView data is delayed.' })));
+      h('p', { class: 'note lead mt-idea-blurb', text: 'S&P 500 and ETF heatmaps (color grids of gains and losses) side by side, with a compact Sectors list beside them, then live technical gauges (TradingView\u2019s summary of common chart indicators). Index ETF performance and the ApolloQLabs Trend Gauge are at the top of Markets. TradingView data is delayed.' })));
     var heatSlot = slot(520); heatSlot.id = 'mHeatSlot';
     var etfSlot = slot(520); etfSlot.id = 'mEtfSlot';
     var heatRow = h('div', { class: 'mt-heat-row' });
@@ -9861,7 +9843,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       window.AQFree.tvWatch(tw, { label: 'Stock ticker tape', onRetry: mountStockTape });
     }
     tapeCard.style.minHeight = '80px';
-    root.appendChild(tapeCard);
+    /* NBHF-166: the popular-stocks ticker tape sits at the very top of the Markets tab. */
+    var mView = $('view-markets');
+    if (mView) mView.insertBefore(tapeCard, mView.firstChild); else root.appendChild(tapeCard);
     window.AQFree.whenVisible(tapeCard, mountStockTape, '300px 0px');
     var tgCard = h('div', { class: 'card', id: 'mTrendGauge' });
     root.appendChild(tgCard);
@@ -10112,14 +10096,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
           window.AQConfirm.ask({ title: 'Reset the four gauges?', confirmLabel: 'Yes, reset them', cancelLabel: 'Keep my tickers', message: 'Your four gauge tickers go back to SPY, QQQ, DIA and IWM, and the chart timeframes go back to the default.' }).then(function (yes) { if (yes) resetGauges(); });
         } }),
         window.AQFree.tvBadge()),
-      h('p', { class: 'note lead', text: 'TradingView\u2019s live summary of common moving averages and oscillators. Defaults to the four big index ETFs (funds that track the S&P 500, Nasdaq-100, Dow and Russell 2000); pick any listed US ticker on each gauge. Switch the time frame on each gauge. Compare it with the ApolloQLabs Trend Gauge just above the heatmaps, which is our own model.' }),
+      h('p', { class: 'note lead', text: 'TradingView\u2019s live summary of common moving averages and oscillators. Defaults to the four big index ETFs (funds that track the S&P 500, Nasdaq-100, Dow and Russell 2000); pick any listed US ticker on each gauge. Switch the time frame on each gauge. Compare it with the ApolloQLabs Trend Gauge on the Markets tab, which is our own model.' }),
       h('div', { class: 'tv-fallback tg-note', id: 'tTechNote', role: 'status', hidden: true },
         h('p', { class: 'tv-fallback-msg' }, h('strong', { text: 'Live gauges are not loading right now. ' }), 'TradingView did not send data to this browser. It is often busy for a minute; a privacy setting or extension can also block it. The ApolloQLabs Trend Gauge just above the heatmaps does not depend on TradingView.'),
         h('div', { class: 'tv-fallback-acts' },
           h('button', { type: 'button', class: 'btn sm pri', id: 'tTechRetryAll', text: 'Retry all gauges', onclick: tgRetryAll }),
           h('button', { type: 'button', class: 'btn sm ghost', id: 'tTechToTrend', text: 'Open the Trend Gauge', onclick: function () { A.showTab('markets'); var e = $('mTrendGrid'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); } }))),
       tg);
-    root.appendChild(tTech);
+    /* NBHF-166: the live technical gauges card lives at the bottom of Research (Technicals tab). */
+    var tgHome = $('taGaugesHome');
+    (tgHome || root).appendChild(tTech);
     root.appendChild(h('div', { class: 'card row' }, h('span', { class: 'note', text: 'Looking for stocks at all-time highs or down from their highs, with P/E and other valuation numbers?' }), h('button', { type: 'button', class: 'btn pri sm', id: 'toScreener', text: 'Open the High/Low & Valuation Screener \u2192', onclick: function () { A.showTab('tools'); var e = $('tScreener'); if (e) e.scrollIntoView(); } })));
   }
 
@@ -10445,6 +10431,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (name === 'markets') { dockShared(); renderMarket(); }
     if (name === 'tools') { renderScreener(); if (window.AQValuation && !shown.val) { shown.val = 1; window.AQValuation.render(); } }
     if (name === 'ta' && window.AQTA) { window.scrollTo(0, 0); window.AQTA.render(); }
+    if (name === 'ta' && !$('tTech') && $('tMarket')) renderMarket(); // live technical gauges live at the bottom of Research
   }
   window.AQTrends = { credit: credit, show: show, teaser: teaser, context: context, data: function () { return DATA; }, renderSeason: renderSeason, mountOnMarkets: mountOnMarkets };
 })();
@@ -11250,13 +11237,13 @@ var AQSimCore = (function (M) {
   // order: { ticker, S, iv (percent), r (percent), dte, preset, name, legs:[{side,type,strike,premium,qty}] }
   function preview(acct, order) {
     var errs = [], warns = [], st = acct.settings;
-    if (!order || !Array.isArray(order.legs) || !order.legs.length) errs.push('Add at least one leg on the Dashboard.');
+    if (!order || !Array.isArray(order.legs) || !order.legs.length) errs.push('Add at least one leg on the Trading Dashboard.');
     if (!(order && order.S > 0)) errs.push('Enter a stock price above $0.');
     if (errs.length) return { ok: false, errors: errs, warnings: warns };
     var legs = order.legs.map(function (L) {
       return { side: L.side, type: L.type, strike: L.type === 'stock' ? 0 : L.strike, qty: L.qty, quoted: L.premium, entry: fill(L.side, L.premium, st.slippagePct) };
     });
-    if (legs.some(function (L) { return isOpt(L) && !(L.quoted > 0); })) errs.push('Every option leg needs a premium above $0. Press \u201CRe-price from model\u201D on the Dashboard.');
+    if (legs.some(function (L) { return isOpt(L) && !(L.quoted > 0); })) errs.push('Every option leg needs a premium above $0. Press \u201CRe-price from model\u201D on the Trading Dashboard.');
     var hasOpt = legs.some(isOpt);
     if (hasOpt && !(order.dte >= 1)) errs.push('Pick at least 1 day to expiration. Same-day (0 DTE) trades are not supported in the simulator.');
     var req = requirement(legs, order.S, st.beginner);
@@ -11614,6 +11601,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function lessonPicks(n, old) { var p = Array.isArray(n.lessonPicks) ? n.lessonPicks : old && Array.isArray(old.lessonPicks) ? old.lessonPicks : []; p = window.AQLesson ? window.AQLesson.clean(p) : p.filter(function (x) { return typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x); }).slice(0, 6); return p; }
   // Called by the Simulator for every open, close, partial close, roll and expiration.
   function addEvent(ev, acctId, example) {
+    return null; /* removed: Simulator trades no longer create Journal entries */
     var j = load();
     var e = { id: 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'sim', type: ev.type, at: ev.at, posId: ev.posId, account: acctId, ticker: ev.ticker, preset: ev.preset,
       legs: ev.legs, S: ev.S, iv: ev.iv, dte: ev.dte, greeks: ev.greeks || null, pnl: ev.pnl, daysHeld: ev.daysHeld, commission: ev.commission, reason: ev.reason || '', explain: ev.explain || [],
@@ -11673,7 +11661,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (F.q) { var hay = [e.ticker, e.name, C.labelOf(e.preset), n.thesis, n.lesson, (n.tags || []).join(' ')].join(' ').toLowerCase(); if (hay.indexOf(F.q.toLowerCase()) < 0) return false; }
     return true;
   }
-  function render() { var list = allEntries(); filters(list); renderList(list); }
+  function render() { /* the Journal tab was removed; this store only keeps Simulator trade notes now */ }
   function renderList(list) {
     list = list || allEntries();
     var box = $('jlist'); if (!box) return; clear(box);
@@ -11824,7 +11812,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       render(); A.toast('Deleted \u201C' + title + '\u201D');
     });
   }
-  function focus(posId) { F = { q: '', kind: 'all', status: 'all', strat: 'all', tag: 'all', pos: posId || '' }; render(); var el = document.querySelector('#jlist .jx-item'); if (el) el.scrollIntoView({ block: 'start' }); }
+  function focus(posId) { return; }
+  function focusOld(posId) { F = { q: '', kind: 'all', status: 'all', strat: 'all', tag: 'all', pos: posId || '' }; render(); var el = document.querySelector('#jlist .jx-item'); if (el) el.scrollIntoView({ block: 'start' }); }
 
   /* ---- export / import / clear (keeps the v1 file format readable) ---- */
   function exportAll() {
@@ -11892,6 +11881,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function clearAll() { var j = load(); j.entries = []; j.notes = {}; j.shares = {}; save(j); }
 
   window.AQJournal = { render: render, addEvent: addEvent, notesFor: notesFor, setNotes: setNotes, isShared: isShared, setShared: setShared, unshared: unshared, focus: focus, exportAll: exportAll, importFile: importFile, mergeData: mergeData, snapshot: snapshot, clearAll: clearAll, goLearn: goLearn, EMOTIONS: EMOTIONS };
+  /* One-time clean-up (the Journal was removed): saved Journal trades and auto-created Simulator entries are removed from this browser.
+     Simulator trade notes (thesis, emotion, lesson) are kept. Runs once per browser. */
+  (function () {
+    var FLAG = 'apolloqlabs.journalRemoved.v1';
+    try {
+      if (localStorage.getItem(FLAG)) return;
+      ['apolloqlabs.journal.v1', 'optionlab.journal.v1', 'apolloqlabs.journal.legacyOwner.v1'].forEach(function (k) { localStorage.removeItem(k); });
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var j = JSON.parse(raw); if (j && typeof j === 'object') { j.entries = []; localStorage.setItem(KEY, JSON.stringify(j)); } }
+      localStorage.setItem(FLAG, '1');
+    } catch (_) {}
+  })();
 })();
 
 /* ---------- Simulator tab: practice account with fake money. Open positions are marked from the same delayed
@@ -11944,7 +11945,60 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function lim(v) { return fin(v) ? money(v) : 'Unlimited'; }
   function dshort(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function dymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '\u2014'; }
-  function notesFor(id) { return J ? J.notesFor(id) : null; }
+  /* ---- trade notes (thesis, emotion, confidence, lesson, tags): stored in the practice account itself (acct.notes, keyed by position id),
+     so they sync with the account and the "thesis and lesson" challenge reads them here. Older notes kept in the former Journal store are
+     copied in once (migrateNotes) and still read as a fallback until then. ---- */
+  var EMOS = ['Calm', 'Confident', 'Curious', 'Excited', 'Anxious', 'Fear of missing out', 'Frustrated', 'Bored'];
+  function nstr(v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, n) : ''; }
+  function cleanNote(n, old) {
+    n = n || {}; old = old || {};
+    var picks = Array.isArray(n.lessonPicks) ? n.lessonPicks : Array.isArray(old.lessonPicks) ? old.lessonPicks : [];
+    return { thesis: nstr(n.thesis, 2000), emotion: EMOS.indexOf(n.emotion) >= 0 ? n.emotion : '', confidence: n.confidence >= 1 && n.confidence <= 5 ? Math.round(n.confidence) : 0,
+      lesson: nstr(n.lesson, 2000), lessonPicks: picks.filter(function (x) { return typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x); }).slice(0, 6),
+      tags: (Array.isArray(n.tags) ? n.tags : String(n.tags || '').split(',')).map(function (t) { return nstr(String(t).trim().toLowerCase(), 24).replace(/[^a-z0-9 _-]/g, ''); }).filter(Boolean).slice(0, 8) };
+  }
+  var NOTE_SEQ = 0;
+  function legacyNotes(id) {
+    try { var n = J && J.notesFor ? J.notesFor(id) : null; if (n) return n; } catch (_) {}
+    try { var j = JSON.parse(localStorage.getItem('apolloqlabs.journal.v2') || 'null'); return j && j.notes && j.notes[id] || null; } catch (_) { return null; }
+  }
+  function legacyReady() { var Au = window.AQAuth; if (!Au || !Au.isSignedIn || !Au.isSignedIn()) return true; try { return !A.journalLocked(); } catch (_) { return true; } }
+  function notesFor(id) { var a = acct || load(); var n = a && a.notes && a.notes[id]; return n || legacyNotes(id); }
+  function setNotes(id, n, quiet) { ensure(); if (!acct.notes || typeof acct.notes !== 'object') acct.notes = {}; acct.notes[id] = cleanNote(n, acct.notes[id]); if (!quiet) save(); return acct.notes[id]; }
+  function migrateNotes() {
+    var a = acct || load(); if (!a || a.notesMigrated) return false;
+    var ids = {}; a.positions.forEach(function (p) { ids[p.id] = 1; }); a.history.forEach(function (r) { if (r.posId) ids[r.posId] = 1; });
+    var moved = 0; a.notes = a.notes && typeof a.notes === 'object' ? a.notes : {};
+    Object.keys(ids).forEach(function (id) { if (a.notes[id]) return; var old = legacyNotes(id); if (old && (old.thesis || old.lesson || old.emotion || old.confidence || (old.tags && old.tags.length))) { a.notes[id] = cleanNote(old); moved++; } });
+    if (legacyReady()) a.notesMigrated = 1; if (moved || a.notesMigrated) save(); return moved;
+  }
+  function allNotes() { var a = acct || load(); var o = {}; if (a) { Object.keys(a.notes || {}).forEach(function (k) { o[k] = a.notes[k]; }); a.positions.concat(a.history.map(function (r) { return { id: r.posId }; })).forEach(function (p) { if (p.id && !o[p.id]) { var l = legacyNotes(p.id); if (l) o[p.id] = l; } }); } return o; }
+  /* In-Simulator notes editor (thesis, how you felt, lesson learned). Opened by the "Notes" button on an open position or a closed trade. */
+  function notesEditor(id, closed) {
+    var n = notesFor(id) || {}, uid = 'simn-' + String(id).replace(/[^A-Za-z0-9_-]/g, '') + '-' + (++NOTE_SEQ);
+    var th = h('textarea', { class: 'inp', id: uid + '-th', maxlength: '2000', rows: '3', placeholder: 'Why did you open this trade? What would make you exit?' }); th.value = n.thesis || '';
+    var em = h('select', { class: 'inp', id: uid + '-em' }); [''].concat(EMOS).forEach(function (x) { em.appendChild(h('option', { value: x, text: x || 'How did you feel? (optional)' })); }); em.value = n.emotion || '';
+    var ls = h('textarea', { class: 'inp', id: uid + '-ls', maxlength: '2000', rows: '3', placeholder: closed ? 'What did this trade teach you?' : 'Fill this in after the trade closes.' }); ls.value = n.lesson || '';
+    var box = h('div', { class: 'sim-notes hidden', id: uid, role: 'region', 'aria-label': 'Trade notes' },
+      h('div', { class: 'f' }, h('label', { for: uid + '-th', text: 'Thesis (your reason for the trade)' }), th),
+      h('div', { class: 'f' }, h('label', { for: uid + '-em', text: 'Emotion' }), em),
+      h('div', { class: 'f' }, h('label', { for: uid + '-ls', text: 'Lesson learned (what you would repeat or change)' }), ls),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn pri sm', type: 'button', text: 'Save notes', onclick: function () {
+          var old = notesFor(id) || {};
+          setNotes(id, { thesis: th.value, emotion: em.value, confidence: old.confidence, lesson: ls.value, lessonPicks: old.lessonPicks, tags: old.tags });
+          if (window.AQConfirm && window.AQConfirm.saved) window.AQConfirm.saved('Notes saved'); else A.toast('Notes saved');
+          render();
+        } }),
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancel', onclick: function () { box.classList.add('hidden'); } })),
+      h('p', { class: 'note', text: 'Private to you and saved with your practice account. A closed trade with both a thesis and a lesson completes the \u201Cthesis and lesson\u201D challenge.' }));
+    return box;
+  }
+  function notesBtn(ed, id) {
+    var n = notesFor(id), has = !!(n && (n.thesis || n.lesson));
+    return h('button', { class: 'btn ghost sim-notes-btn', type: 'button', text: has ? 'Notes \u2713' : 'Notes', 'aria-expanded': 'false', title: 'Your thesis and lesson for this trade', onclick: function () {
+      var open = ed.classList.toggle('hidden') === false; this.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { var t = ed.querySelector('textarea'); if (t) t.focus(); } } });
+  }
   function learn(sec) { if (J) J.goLearn(sec); else A.showTab('learn'); }
   function lbtn(sec, text) { return h('button', { class: 'btn sm ghost sim-learn', type: 'button', text: text || 'Learn \u2192', onclick: function () { learn(sec); } }); }
 
@@ -11957,7 +12011,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   }
   function ensure() { if (!load()) acct = C.newAccount(100000, now()); return acct; }
   function save(kind) { if (!acct) return true; try { localStorage.setItem(KEY, JSON.stringify(acct)); if (window.AQAuth) window.AQAuth.simChanged(acct, kind === 'price' ? { priceOnly: true } : null); practiceHeader(); return true; } catch (e) { A.toast('Could not save the practice account: browser storage is unavailable or full.'); return false; } }
-  function log(ev) { if (J && ev) J.addEvent(ev, acct.id, acct.example); }
+  function log(ev) { /* the Journal no longer records Simulator trades */ }
 
   /* ---- header practice-money chip ---- */
   function practiceHeader() {
@@ -11976,7 +12030,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   /* ---- Dashboard hook ---- */
   function ivRankOf(sym, iv) { try { var k = window.AQIVUI && window.AQIVUI.rankNow(sym, iv); return k && k.rank != null ? k.rank : null; } catch (e) { return null; } }
   function fromDashboard() {
-    var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Dashboard first.'); return; }
+    var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Trading Dashboard first.'); return; }
     ticket = { o: { ticker: s.ticker, S: s.S, iv: s.iv, r: s.r, dte: s.dte, preset: s.preset, name: s.name, legs: s.legs, priceSource: 'Dashboard input', ivRank: ivRankOf(s.ticker, s.iv) }, presetName: s.presetName, thesis: s.notes || '', emotion: '', confidence: 0, tags: '' };
     A.showTab('sim'); window.scrollTo(0, 0);
   }
@@ -11985,7 +12039,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   // ignored, so a double tap never opens two positions.
   var lastPlaced = { sig: '', at: 0 };
   function placeFromDashboard() {
-    var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Dashboard first.'); return false; }
+    var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Trading Dashboard first.'); return false; }
     var sig = JSON.stringify([s.ticker, s.S, s.iv, s.r, s.dte, s.preset, s.legs]);
     if (sig === lastPlaced.sig && Date.now() - lastPlaced.at < 10000) { A.showTab('sim'); return false; }
     fromDashboard(); if (!ticket) return false;
@@ -12001,7 +12055,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var r = C.open(acct, ticket.o, now(), today());
     if (!r.ok) { A.toast(r.errors[0]); render(); return; }
     save(); log(r.event);
-    if (J && (ticket.thesis || ticket.emotion || ticket.confidence || ticket.tags)) J.setNotes(r.pos.id, { thesis: ticket.thesis, emotion: ticket.emotion, confidence: ticket.confidence, tags: ticket.tags });
+    if (ticket.thesis || ticket.emotion || ticket.confidence || ticket.tags) setNotes(r.pos.id, { thesis: ticket.thesis, emotion: ticket.emotion, confidence: ticket.confidence, tags: ticket.tags });
     ticket = null; pendingFocus = r.pos.id;
     A.toast('Opened with fake money: ' + r.pos.ticker + ' ' + C.labelOf(r.pos.preset));
     render();
@@ -12027,7 +12081,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       var r = C.roll(acct, p.id, dte, shift, now(), today());
       if (!r.ok) { A.toast(r.errors[0]); return; }
       save(); log(r.close.event); log(r.open.event);
-      var old = notesFor(p.id); if (J && old) J.setNotes(r.open.pos.id, old);
+      var old = notesFor(p.id); if (old) setNotes(r.open.pos.id, old);
       pendingFocus = r.open.pos.id; A.toast('Rolled: closed for ' + smoney(r.close.record.pnl) + ', reopened ' + dte + ' DTE');
       render();
     });
@@ -12054,7 +12108,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       Q().ask({ title: 'Reset your practice account?', confirmLabel: 'Yes, reset it', cancelLabel: 'Cancel',
         message: ['This starts over with ' + money(Number(startSel.value)) + ' of fake money. Your open positions, trade history and stats for this practice account are cleared.', 'Your Journal entries stay. This cannot be undone.'] }).then(function (yes) {
         if (!yes) return;
-        acct = C.newAccount(Number(startSel.value), now(), acct ? acct.settings : null); save(); ticket = null; render(); A.toast('Practice account reset'); }); } });
+        var keepNotes = acct && acct.notes; acct = C.newAccount(Number(startSel.value), now(), acct ? acct.settings : null); if (keepNotes) { acct.notes = keepNotes; acct.notesMigrated = 1; } save(); ticket = null; render(); A.toast('Practice account reset'); }); } });
     var head = h('h2', { class: 'sim-ah' }, 'Practice account ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), a && a.example ? h('span', { class: 'pill sim-expill', text: 'EXAMPLE DATA \u00B7 TEST SEED' }) : null, h('span', { class: 'sp' }),
       h('span', { class: 'note', text: a ? 'Started ' + dshort(a.createdAt) + ' with ' + money(a.start) : 'Not started yet: your first paper trade opens it' }));
     var k = h('div', { class: 'sim-kpis' },
@@ -12100,7 +12154,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function ticketCard() {
     ensure();
     var o = ticket.o, pv = C.preview(acct, o);
-    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper trade ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'From the Dashboard' })));
+    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper trade ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'From the Trading Dashboard' })));
     var tMain = h('div', { class: 'sim-tmain' }), tSide = h('div', { class: 'sim-tside' });
     var cardTop = card; card = tMain;
     card.appendChild(h('div', { class: 'sim-tsum' }, h('b', { text: o.ticker + ' \u00B7 ' + ticket.presetName }), h('span', { class: 'note', text: ' stock ' + A.px(o.S) + ' \u00B7 ' + o.dte + ' days to expiration' })));
@@ -12120,9 +12174,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (window.AQIVUI) card.appendChild(window.AQIVUI.block({ ticker: o.ticker, S: o.S, iv: o.iv, r: o.r, dte: o.dte, legs: o.legs }, { where: 'ticket', vitals: true, greeks: true, greeksOpen: false, exit: true, earn: false, chain: CH[o.ticker] || null, chainP: CH[o.ticker] ? null : window.AQIVUI.chainFor(o.ticker), onRank: function (rk) { if (rk && rk.rank != null) o.ivRank = rk.rank; } }));
     var ern = window.AQEarn && window.AQEarn.block({ ticker: o.ticker, S: o.S, iv: o.iv, r: o.r, dte: o.dte, legs: o.legs }, 'sim'); if (ern) card.appendChild(ern);
     if (window.AQDecide) card.appendChild(window.AQDecide.ticket(o, { notes: function () { return ticket ? ticket.thesis : ''; }, setUnits: function (n) { if (!ticket || !window.AQDecideCore) return; o.legs = window.AQDecideCore.scale(o.legs, n); render(); A.toast('Set to ' + n + ' contract' + (n === 1 ? '' : 's') + '.'); } })); // checkup, size and what-if (advice only)
-    card.appendChild(h('p', { class: 'note', text: 'Fills (the prices your trade opens at) use the Dashboard premiums: ApolloQLabs model estimates unless you typed your own fill or used a delayed chain price. Real fills can be worse.' }));
+    card.appendChild(h('p', { class: 'note', text: 'Fills (the prices your trade opens at) use the Trading Dashboard premiums: ApolloQLabs model estimates unless you typed your own fill or used a delayed chain price. Real fills can be worse.' }));
     var th = h('textarea', { class: 'inp', id: 'simThesis', maxlength: '2000', placeholder: 'Thesis: why this trade, and what would make you exit?' }); th.value = ticket.thesis; th.addEventListener('input', function () { ticket.thesis = th.value; });
-    var em = h('select', { class: 'inp', id: 'simEmo', 'aria-label': 'Emotion' }); [''].concat(J ? J.EMOTIONS : []).forEach(function (x) { var op = h('option', { value: x, text: x || 'How do I feel?' }); if (x === ticket.emotion) op.selected = true; em.appendChild(op); }); em.addEventListener('change', function () { ticket.emotion = em.value; });
+    var em = h('select', { class: 'inp', id: 'simEmo', 'aria-label': 'Emotion' }); [''].concat(EMOS).forEach(function (x) { var op = h('option', { value: x, text: x || 'How do I feel?' }); if (x === ticket.emotion) op.selected = true; em.appendChild(op); }); em.addEventListener('change', function () { ticket.emotion = em.value; });
     var cf = h('select', { class: 'inp', id: 'simConf', 'aria-label': 'Confidence' }); [0, 1, 2, 3, 4, 5].forEach(function (x) { var op = h('option', { value: String(x), text: x ? x + ' / 5' : 'Confidence' }); if (x === ticket.confidence) op.selected = true; cf.appendChild(op); }); cf.addEventListener('change', function () { ticket.confidence = Number(cf.value); });
     var tg = h('input', { class: 'inp', id: 'simTags', maxlength: '200', placeholder: 'tags, comma separated', value: ticket.tags }); tg.addEventListener('input', function () { ticket.tags = tg.value; });
     card = tSide;
@@ -12181,7 +12235,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('div', { class: 'f aq-auto' }, h('label', { text: 'What-if IV (implied volatility, %)' }), ivIn),
       h('button', { class: 'btn aq-auto', type: 'button', text: 'Set IV', title: 'Used only with a manual price override, when the value is estimated from a model. Implied volatility is the market\'s guess at how much the stock will swing.', onclick: function () { var v = Number(ivIn.value); if (!(v >= 1 && v <= 500)) { A.toast('IV must be 1 to 500%.'); return; } p.ivMark = Math.round(v * 10) / 10; save(); render(); } }));
     var snap = dashSnap;
-    if (snap && snap.ticker === p.ticker && Math.abs(snap.S - m.S) > 0.004) ctl.appendChild(h('button', { class: 'btn ghost', type: 'button', text: 'What-if: Dashboard ' + A.px(snap.S), title: 'Use the Dashboard stock price as a what-if, not a closing market price.', onclick: function () { setPx(p.ticker, snap.S, 'Dashboard input'); } }));
+    if (snap && snap.ticker === p.ticker && Math.abs(snap.S - m.S) > 0.004) ctl.appendChild(h('button', { class: 'btn ghost', type: 'button', text: 'What-if: Dashboard ' + A.px(snap.S), title: 'Use the Trading Dashboard stock price as a what-if, not a closing market price.', onclick: function () { setPx(p.ticker, snap.S, 'Dashboard input'); } }));
     var F = window.AQFree; if (F && typeof F.byok === 'function' && F.byok()) ctl.appendChild(h('button', { class: 'btn ghost', type: 'button', text: 'What-if: delayed quote (your key)', title: 'Use a delayed stock quote from your own data key as a what-if, not the closing option prices.', onclick: function () { F.byokQuote(p.ticker, { skipIv: true }).then(function (q) { setPx(p.ticker, q.price, 'delayed quote, ' + (q.source || 'your key')); }, function (e) { A.toast(e && e.message ? e.message : 'No quote available.'); }); } }));
     if (over) ctl.appendChild(h('button', { class: 'btn pri', type: 'button', text: 'Use closing prices', title: 'Drop the what-if and go back to delayed closing option prices, the same source as the community feed.', onclick: function () { useClose(p.ticker); } }));
 
@@ -12204,11 +12258,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('button', { class: 'btn pri', type: 'button', text: 'Close', onclick: function () { doClose(p, U); } }),
       U > 1 ? h('button', { class: 'btn', type: 'button', text: 'Partial close', onclick: function () { part.classList.toggle('hidden'); } }) : null,
       hasOpt ? h('button', { class: 'btn', type: 'button', text: 'Roll', onclick: function () { rollF.classList.toggle('hidden'); } }) : null,
-      h('button', { class: 'btn ghost', type: 'button', text: 'Journal entry', onclick: function () { A.showTab('journal'); if (J) J.focus(p.id); } }),
       window.AQDecide && hasOpt ? h('button', { class: 'btn ghost', type: 'button', text: 'What if\u2026', title: 'Drag the stock price, days left and IV to see this trade\u2019s profit or loss', onclick: function () { window.AQDecide.whatIf({ ticker: p.ticker, S: m.S, iv: p.ivMark || p.iv0, r: p.r, dte: Math.max(0, m.dl), legs: p.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, premium: L.entry }; }) }, C.labelOf(p.preset)); } }) : null,
       window.AQSimCompare ? h('button', { class: 'btn ghost', type: 'button', text: 'Compare ' + p.ticker, title: 'See ' + p.ticker + ' against SPY, QQQ and its sector, with your entry marked', onclick: function () { window.AQSimCompare.open(p.ticker); } }) : null,
       lbtn(p.preset && p.preset !== 'custom' ? 'strategies' : 'basics', 'Learn: ' + C.labelOf(p.preset) + ' \u2192')));
-    d.appendChild(part); d.appendChild(rollF);
+    var ped = notesEditor(p.id, false); d.querySelector('.sim-acts').insertBefore(notesBtn(ped, p.id), d.querySelector('.sim-acts').lastChild);
+    d.appendChild(part); d.appendChild(rollF); d.appendChild(ped);
     var fold = h('details', { class: 'sim-pmore' }, h('summary', null, h('span', { text: over ? 'Details and what-if price (what-if price is on)' : 'Details: IV, risk numbers and what-if price' })), more);
     if (over || moreOpen[p.id]) fold.open = true;
     fold.addEventListener('toggle', function () { moreOpen[p.id] = fold.open; });
@@ -12216,14 +12270,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     return d;
   }
   function positionsCard(mk) {
-    var c = h('div', { class: 'card sim-posc', id: 'simPositions' }, h('h2', null, 'Open positions ', h('span', { class: 'pill', text: (acct ? acct.positions.length : 0) + '' }), h('span', { class: 'sp' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ New paper trade on the Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }), window.AQDecide ? h('button', { class: 'btn sm ghost', type: 'button', id: 'simPickBtn', text: '\uD83E\uDDED Help me pick a strategy', onclick: function () { window.AQDecide.picker(); } }) : null));
+    var c = h('div', { class: 'card sim-posc', id: 'simPositions' }, h('h2', null, 'Open positions ', h('span', { class: 'pill', text: (acct ? acct.positions.length : 0) + '' }), h('span', { class: 'sp' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ New paper trade on the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }), window.AQDecide ? h('button', { class: 'btn sm ghost', type: 'button', id: 'simPickBtn', text: '\uD83E\uDDED Help me pick a strategy', onclick: function () { window.AQDecide.picker(); } }) : null));
     if (!acct || !acct.positions.length) {
       c.appendChild(h('div', { class: 'empty sim-empty' },
         h('p', { class: 'sim-empty-t', text: 'No open practice positions.' }),
         h('p', { class: 'note sim-empty-s', text: (acct && acct.history.length) ? 'Ready for the next one? Here is the loop again.' : 'Here is how a practice trade works, start to finish:' }),
-        h('ol', { class: 'sim-steps' }, h('li', { text: 'Build a trade on the Dashboard (pick a strategy preset or edit the legs).' }), h('li', { text: 'Press \u201CPaper trade \u00B7 fake money\u201D next to Save trade.' }), h('li', { text: 'Check the ticket here, write your thesis, and open it.' }), h('li', { text: 'Update the price as the stock moves, then close, roll or let it expire. Every step is journaled.' })),
+        h('ol', { class: 'sim-steps' }, h('li', { text: 'Open the Trading Dashboard (pick a strategy preset or edit the legs).' }), h('li', { text: 'Press \u201CPaper trade \u00B7 fake money\u201D next to Save trade.' }), h('li', { text: 'Check the ticket here, write your thesis, and open it.' }), h('li', { text: 'Update the price as the stock moves, then close, roll or let it expire. Every step is journaled.' })),
         h('div', { class: 'row sim-empty-acts' },
-          h('button', { class: 'btn pri', type: 'button', text: 'Go to the Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
+          h('button', { class: 'btn pri', type: 'button', text: 'Go to the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
           window.AQGuide ? h('button', { class: 'btn', type: 'button', id: 'simGuideBtn', text: 'Walk me through my first trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } }) : null)));
       return c;
     }
@@ -12236,14 +12290,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var c = h('div', { class: 'card sim-hist', id: 'simHistory' }, h('h2', null, 'Closed trades '));
     var list = acct ? acct.history.filter(function (x) { return !x.account || x.account === acct.id; }) : [];
     c.firstChild.appendChild(h('span', { class: 'pill', text: String(list.length) })); c.firstChild.appendChild(h('span', { class: 'sp' })); c.firstChild.appendChild(h('span', { class: 'note', text: 'newest first' }));
-    if (!list.length) { c.appendChild(h('p', { class: 'note sim-hempty', text: 'Nothing closed yet. Closes, partial closes, rolls and expirations show up here and in the Journal.' })); return c; }
+    if (!list.length) { c.appendChild(h('p', { class: 'note sim-hempty', text: 'Nothing closed yet. Closes, partial closes, rolls and expirations show up here.' })); return c; }
     var box = h('div', { class: 'sim-hlist' });
     list.slice().reverse().slice(0, 40).forEach(function (r) {
       box.appendChild(h('div', { class: 'sim-hrow', id: 'simh-' + r.posId + '-' + r.closedAt.replace(/[^0-9]/g, '') , 'data-pos': r.posId },
         h('div', { class: 'sim-hmain' }, h('b', { text: r.ticker + ' ' + C.labelOf(r.preset) }), h('span', { class: 'pill sim-r-' + r.reason, text: r.reason + (r.full ? '' : ' \u00B7 ' + Math.round(r.fraction * 100) + '%') }), h('span', { class: 'note', text: dshort(r.closedAt) + ' \u00B7 held ' + r.daysHeld + 'd' })),
         h('b', { class: 'sim-mono ' + cls(r.pnl), text: smoney(r.pnl) }),
-        h('button', { class: 'btn sm ghost', type: 'button', text: 'Journal', onclick: function () { A.showTab('journal'); if (J) J.focus(r.posId); } }),
         window.AQIVUI && r.ivAtOpen > 0 && r.legs && r.legs.some(function (L) { return L.type !== 'stock'; }) ? window.AQIVUI.review({ ticker: r.ticker, ivOpen: r.ivAtOpen, ivClose: r.ivAtClose, vegaOpen: r.vega0, pnl: r.pnl }, { noClose: !(r.ivCloseSrc || r.ivAtClose !== r.ivAtOpen) }) : null));
+      var hed = notesEditor(r.posId, true), hrow = box.lastChild; if (hrow) hrow.appendChild(notesBtn(hed, r.posId)); box.appendChild(hed);
     });
     c.appendChild(box);
     return c;
@@ -12378,6 +12432,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
 
   /* ---- main render ---- */
   function render(fromFetch) {
+    try { migrateNotes(); } catch (_) {}
     var root = $('sim'); if (!root) return;
     load();
     if (acct) {
@@ -12443,7 +12498,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var list = C.challenges(base, C.stats(base), notesFor);
     return { hasAccount: !!a, equity: hs.equity, text: hs.compactText, fullText: hs.amountText, tone: hs.tone, totalPL: hs.totalPL, open: a && a.positions ? a.positions.length : 0, closed: a && a.history ? a.history.length : 0, done: list.filter(function (x) { return x.done; }).length, total: list.length };
   }
-  window.AQSim = { placeFromDashboard: placeFromDashboard, progress: progress, render: render, focus: focus, refresh: function () { if (visible()) render(); else { practiceHeader(); remarkAndPaint(false); } }, reload: function () { acct = null; CH = {}; if (visible()) render(); else practiceHeader(); }, fromDashboard: fromDashboard, account: function () { return load(); }, refreshHeader: practiceHeader };
+  window.AQSim = { notesFor: notesFor, setNotes: setNotes, allNotes: allNotes, migrateNotes: migrateNotes, placeFromDashboard: placeFromDashboard, progress: progress, render: render, focus: focus, refresh: function () { if (visible()) render(); else { practiceHeader(); remarkAndPaint(false); } }, reload: function () { acct = null; CH = {}; if (visible()) render(); else practiceHeader(); }, fromDashboard: fromDashboard, account: function () { return load(); }, refreshHeader: practiceHeader };
   practiceHeader();
 })();
 
@@ -13785,7 +13840,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTradeSum
 
 /* ---------- AQShareMenu: one "Share" button that opens a small menu with Share… (the system share sheet with the card PNG and
    the link, where the device supports it; otherwise it copies the link), Copy link, and Download card (PNG).
-   Used by the Dashboard trade card, the Strategy Finder playbook card and the Daily Challenge streak card. ---------- */
+   Used by the Trading Dashboard trade card, the Strategy Finder playbook card and the Daily Challenge streak card. ---------- */
 var AQShareMenu = (function () {
   'use strict';
   function toast(m) { if (window.AQApp && window.AQApp.toast) window.AQApp.toast(m); }
@@ -14126,16 +14181,15 @@ var AQ_COURSE = (function () {
               { q: 'A release that differs a lot from the consensus forecast tends to\u2026', c: ['Cause a bigger market move than usual', 'Move the market mainly when it beats the forecast', 'Matter less than a release that matches the forecast', 'Lower the price of every option'], a: 0, e: 'Markets react mostly to surprises against what was expected.' },
               { q: 'Why check the calendar before opening a short-dated option trade?', c: ['Brokers do not allow orders on days when data is released', 'A scheduled event inside the trade\u2019s life can change the risk', 'The calendar tells you which strike prices are available', 'Events matter mostly for trades held longer than a month'], a: 1, e: 'Knowing what\u2019s scheduled helps you decide whether a trade covers an event.' }
             ] },
-          { id: 'l4m4', title: 'Your written plan and journal', summary: 'Write the rules before the trade, practice with fake money, and review your journal.',
+          { id: 'l4m4', title: 'Your written plan and trading log', summary: 'Write the rules before the trade, practice with fake money, and review your own notes.',
             links: [['risk', 'Position sizing'], ['dashboard', 'Max profit and max loss']],
             notes: [
               'A trading plan is a short, written set of rules you decide on before you risk money. It usually covers: what kind of setup you trade, how much you will risk per trade, where you will take a loss, when you will take a profit, and what you will do near expiration.',
               'Write the exit rules first. Deciding where you will close a losing trade before you open it keeps one bad trade from turning into a large loss.',
               'Practice with fake money first. Paper trading lets you test a plan without risking savings. Fills, emotions and liquidity are different with real money, so treat paper results as practice, not proof.',
-              'Keep a journal. Record why you entered, what the plan said, what actually happened, and what you would change. Review it on a schedule, and look for mistakes you repeat, not just your wins.',
+              'Keep a trading log in a notebook or spreadsheet. Record why you entered, what the plan said, what actually happened, and what you would change. Review it on a schedule, and look for mistakes you repeat, not just your wins.',
               'This course is general education. It is not personal financial advice. Your own situation, goals and risk tolerance matter, and a licensed professional can help with those.'
             ],
-            journal: true,
             quiz: [
               { q: 'When is the best time to decide your exit rules for a trade?', c: ['Once the trade is showing a profit and you feel confident', 'When the trade first moves against you by a few percent', 'The day before expiration, once you see the price', 'Before you open the trade, while you can think clearly'], a: 3, e: 'Exits decided in advance are less likely to be driven by emotion.' },
               { q: 'Which item belongs in a basic trading plan?', c: ['A promise to hold every loser until it recovers', 'A rule to double the size after any loss', 'A maximum risk per trade, in dollars or percent', 'A list of stocks friends say will go up'], a: 2, e: 'Risk per trade is a core part of any plan.' },
@@ -14166,14 +14220,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
     blurb: 'How to use the Trade Planner, read the Edge Scanner and Live Track Record, read the VIX and put/call gauges together, and practice with fake money.',
     modules: [
       { id: 'l5m1', title: 'How to use the Trade Planner',
-        summary: 'Plan a trade in four steps: a target price and win chance, how much you can risk, how long you can hold, then compare choices and save the plan to your Journal.',
-        links: [['planner', 'What the Trade Planner is for'], ['planner', 'Step #1: Target price and win chance'], ['planner', 'Step #2: How much can you risk?'], ['planner', 'Step #3: How long can you hold it?'], ['planner', 'Saving the plan to your Journal']],
+        summary: 'Plan a trade in four steps: a target price and win chance, how much you can risk, how long you can hold, then compare choices and open the plan on the Trading Dashboard.',
+        links: [['planner', 'What the Trade Planner is for'], ['planner', 'Step #1: Target price and win chance'], ['planner', 'Step #2: How much can you risk?'], ['planner', 'Step #3: How long can you hold it?'], ['planner', 'Taking the plan to the Trading Dashboard']],
         quiz: [
           { q: 'What does the Trade Planner do?', c: ['It walks you through planning a trade and saves the plan; it never places an order', 'It sends the trade to your broker as soon as you pick a target, so there is no extra step', 'It streams live option quotes so you can trade at the current price', 'It picks the trade with the highest profit and guarantees the result'], a: 0, e: 'The Planner answers four questions, compares ways to trade the same idea, and saves your choice as a Saved plan. Saving never buys or sells anything, and the prices are model estimates, not live quotes.' },
           { q: 'In the Trade Planner, the win chance (probability of profit, or POP) is\u2026', c: ['The chance the stock touches your target price before expiration', 'The model\u2019s estimate that the trade earns its maximum profit', 'The model\u2019s estimate that the trade ends with at least $0.01 of profit', 'How often trades like this one have made money for you before'], a: 2, e: 'POP is an estimate from implied volatility, not a promise. Some high-win-chance choices do not even need your target to be reached; they only need the stock to avoid a big move the wrong way.' },
           { q: 'You can lose $500, and a spread\u2019s max loss is $180 per contract. How many contracts fit your budget?', c: ['3 contracts', '2 contracts', '2.77 contracts', '180 contracts'], a: 1, e: '$500 \u00F7 $180 = 2.77, and the Planner rounds down to a whole number, so 2 contracts fit. Two contracts would risk 2 \u00D7 $180 = $360, which stays under $500. A third contract would be $540, over budget.' },
           { q: 'Why does the Planner want at least 30 days between your exit date and the option\u2019s expiration?', c: ['Option prices freeze for the last 30 days, which makes exits hard', 'The pricing model stops working on options with under 30 days left', 'The exchange requires you to exit 30 days before expiration', 'Time decay speeds up in the last month, so the gap keeps you out of it'], a: 3, e: 'Time decay (theta) is the value an option loses each day even if the stock does not move, and it speeds up in the final month. The 30-day cushion is a rule of thumb, not a requirement.' },
-          { q: 'Pressing \u201CSave plan to Journal\u201D does which of these?', c: ['Sends the order to your broker and logs the fill in your Journal', 'Saves the plan with your answers and checklist. Nothing is bought or sold.', 'Opens a practice trade and takes the cost out of your Practice $ balance', 'Locks in today\u2019s model prices so the trade can fill at them later'], a: 1, e: 'A saved plan is a note you can reopen later, not an order. The prices in it are model prices, so you still need to review them before you act.' }
+          { q: 'Pressing \u201COpen on Trading Dashboard\u201D does which of these?', c: ['Sends the order to your broker and logs the fill', 'Sends the plan\u2019s legs to the Trading Dashboard. Nothing is bought or sold.', 'Opens a practice trade and takes the cost out of your Practice $ balance', 'Locks in today\u2019s model prices so the trade can fill at them later'], a: 1, e: 'An opened plan is a starting point to study, not an order. The prices in it are model prices, so you still need to review them before you act.' }
         ] },
       { id: 'l5m2', title: 'Reading the Edge Scanner and Track Record',
         summary: 'How to read an Edge Score, the numbers on a setup, win rate versus average return, the avoid group, and the SPY benchmark. Results only: this quiz does not cover how scores are made.',
@@ -14201,8 +14255,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
         quiz: [
           { q: 'What is the Practice $ number in the top bar?', c: ['A real-money balance you can withdraw from the site at any time', 'A forecast of the profit you would make if you traded with real money', 'Fake money for paper trades: your cash plus open practice positions', 'Practice credit you earn by passing the course quizzes and exams'], a: 2, e: 'Practice $ is total equity in the Simulator\u2019s fake-money account. Clicking it opens the Simulator tab. On a phone the top bar hides the chip, but the same balance is on that tab.' },
           { q: 'A practice account started at $100,000. Cash is $99,300 and an open position is estimated at $750. What are total equity and total P&L?', c: ['Equity $99,300, P&L \u2212$700', 'Equity $100,050, P&L +$50', 'Equity $100,750, P&L +$750', 'Equity $750, P&L \u2212$99,250'], a: 1, e: 'Total equity = cash + open positions value: $99,300 + $750 = $100,050. Total P&L = equity \u2212 starting balance: $100,050 \u2212 $100,000 = +$50, or +0.05%. The open position\u2019s value is an estimate until you close the trade or it expires.' },
-          { q: 'How do you open a practice trade?', c: ['Plan it in the Trade Planner and press \u201CSave plan to Journal,\u201D which opens the practice trade', 'Click the Practice $ number in the top bar, which opens a ticket and places the trade for you', 'Fund the Simulator with a small real-money deposit, then press \u201CPaper trade \u00B7 fake money\u201D', 'Build it on the Dashboard, press \u201CPaper trade \u00B7 fake money,\u201D then confirm on the Simulator tab'], a: 3, e: 'Practice trades start on the Dashboard and are confirmed on the Simulator. You can also plan the trade in the Trade Planner, press \u201COpen on Dashboard,\u201D then use \u201CPaper trade \u00B7 fake money.\u201D Write a thesis (your reason) on the ticket before you open it.' },
-          { q: 'What does Reset account do on the Simulator tab?', c: ['Starts the practice account over and deletes your Journal entries along with the positions', 'Starts the practice account over at your chosen balance, clearing positions and stats. Journal entries stay.', 'Closes your open positions at today\u2019s prices but keeps your balance and stats', 'Starts the practice account over and also resets your course quiz progress'], a: 1, e: 'Reset is only for the fake-money account, and you are asked to confirm first. Course progress is stored separately, and Journal entries are not cleared.' },
+          { q: 'How do you open a practice trade?', c: ['Plan it in the Trade Planner and press \u201COpen on Trading Dashboard,\u201D which opens the practice trade for you', 'Click the Practice $ number in the top bar, which opens a ticket and places the trade for you', 'Fund the Simulator with a small real-money deposit, then press \u201CPaper trade \u00B7 fake money\u201D', 'Build it on the Trading Dashboard, press \u201CPaper trade \u00B7 fake money,\u201D then confirm on the Simulator tab'], a: 3, e: 'Practice trades start on the Trading Dashboard and are confirmed on the Simulator. You can also plan the trade in the Trade Planner, press \u201COpen on Dashboard,\u201D then use \u201CPaper trade \u00B7 fake money.\u201D Write a thesis (your reason) on the ticket before you open it.' },
+          { q: 'What does Reset account do on the Simulator tab?', c: ['Starts the practice account over and deletes your saved notes along with the positions', 'Starts the practice account over at your chosen balance, clearing positions and stats.', 'Closes your open positions at today\u2019s prices but keeps your balance and stats', 'Starts the practice account over and also resets your course quiz progress'], a: 1, e: 'Reset is only for the fake-money account, and you are asked to confirm first. Course progress is stored separately, and nothing else is cleared.' },
           { q: 'If you make money with Practice $, will you make money with real money?', c: ['Yes. Practice prices and fills are the same as in a live account.', 'Yes, once you have made money on at least ten practice trades.', 'Not necessarily. Models, delays and real-money stress all change the result.', 'Yes, as long as your practice win rate stays above 50% for a month.'], a: 2, e: 'Practice is for learning the mechanics, practicing position size and exits, and building the habit of writing a plan. Real fills, thin markets and your own emotions all behave differently, so a practice profit is not a forecast.' }
         ] }
     ],
@@ -14765,7 +14819,6 @@ var AQ_VIDEOS = {
     m.links.forEach(function (l) { links.appendChild(h('button', { class: 'btn course-link', type: 'button', onclick: function () { goLearn(l[0], l[1]); } }, h('span', { text: l[1] }), h('span', { class: 'course-arrow', 'aria-hidden': 'true', text: '\u2192' }))); });
     body.appendChild(h('h3', { class: 'course-sub', text: 'Read first (opens the lesson in Learn)' })); body.appendChild(links);
     var acts = h('div', { class: 'course-macts' }, h('button', { class: 'btn pri', type: 'button', text: ms.passed ? 'Retake the quiz' : 'Start the ' + m.quiz.length + '-question quiz', onclick: function () { startQuiz(id); } }));
-    if (m.journal) acts.appendChild(h('button', { class: 'btn', type: 'button', text: 'Open the Journal', onclick: function () { closeModal(); A.showTab('journal'); window.scrollTo(0, 0); } }));
     body.appendChild(acts);
     if (ms.best) body.appendChild(h('p', { class: 'note', text: 'Best score so far: ' + pct(ms.best) + (ms.passed ? ' (complete).' : '. ' + pct(C.quizPass) + ' completes the module.') }));
   }
@@ -16273,7 +16326,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       sel && window.AQEarn ? window.AQEarn.block(earnTrade(sel), 'finder') : null, (window.AQIVUI && sel ? window.AQIVUI.block(earnTrade(sel), { where: 'finder', vitals: false, greeks: false, earn: false, countdown: false, ivSub: 'used for these ideas' }) : null),
       zeroWarn ? h('p', { class: 'fdr-zwarn sm', text: 'Education only: same-day (0DTE) options. Modeled as 1 day left.' }) : null,
       matches.length ? listWrap : null, notes,
-      h('p', { class: 'note fdr-next' }, 'Next step: press ', h('b', { text: 'Load in Dashboard' }), ' on a card. The Dashboard shows its playbook card, the pre-trade checklist and a market check, with Share and Practice (fake money).')));
+      h('p', { class: 'note fdr-next' }, 'Next step: press ', h('b', { text: 'Load in Dashboard' }), ' on a card. The Trading Dashboard shows its playbook card, the pre-trade checklist and a market check, with Share and Practice (fake money).')));
 
     grid.appendChild(col1);
     grid.appendChild(col2);
@@ -16357,7 +16410,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     card.appendChild(h('h2', null, 'Playbook card ', A.info('findercard'), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'MODEL ESTIMATE' })));
     if (!rec) { card.appendChild(h('p', { class: 'note', text: 'Fix the highlighted inputs to see this trade\u2019s playbook card.' })); return; }
     var cv = h('canvas', { class: 'fdr-canvas', id: 'dashPbCanvas', role: 'img', 'aria-label': rec.trade.inputs.ticker + ' ' + rec.name + ' playbook card' });
-    // Dec 10, 2026 (Joseph): the Dashboard keeps only the Save card's "Share this trade"; no separate playbook share button.
+    // Dec 10, 2026 (Joseph): the Trading Dashboard keeps only the Save card's "Share this trade"; no separate playbook share button.
     var simBtn = h('button', { class: 'btn sim-paperbtn', type: 'button', id: 'dashPbPractice', text: 'Practice (fake money)', onclick: function () { if (window.AQSim && typeof window.AQSim.fromDashboard === 'function') window.AQSim.fromDashboard(); } });
     card.appendChild(h('div', { class: 'dpb-grid' },
       h('div', { class: 'dpb-left' }, h('div', { class: 'fdr-cvwrap' }, cv), h('div', { class: 'fdr-share-acts' }, simBtn), h('p', { class: 'note share-sum', id: 'dashPbSummary', text: playbookSummary(rec).text })),
@@ -16410,12 +16463,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       watchout: 'Model numbers use Black-Scholes estimates and do not reflect live bid/ask fills or commissions.',
       trade: trade
     };
-    // Dec 10, 2026: the playbook card lives on the Dashboard, so a shared playbook link opens the trade there.
+    // Dec 10, 2026: the playbook card lives on the Trading Dashboard, so a shared playbook link opens the trade there.
     dashPB.why[String(trade.inputs.ticker).toUpperCase() + '|' + trade.preset] = ST.sharedRec.why;
     A.loadTrade(trade);
     A.showTab('dash');
     try { renderDashPlaybook(true); } catch (_) {}
-    A.toast('Loaded shared playbook: ' + trade.inputs.ticker + ' ' + ST.sharedRec.name + ' (on the Dashboard)');
+    A.toast('Loaded shared playbook: ' + trade.inputs.ticker + ' ' + ST.sharedRec.name + ' (on the Trading Dashboard)');
   }
 
   function boot() {
@@ -16429,7 +16482,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     if (!v || !v.rates || !isFinite(Number(v.rates['13']))) return;
     var sameDate = RATES && RATES.date === v.date;
     RATES = v;
-    try { renderDashPlaybook(false); } catch (_) {} // the Dashboard's Market check shows the same rate
+    try { renderDashPlaybook(false); } catch (_) {} // the Trading Dashboard's Market check shows the same rate
     if (!rateAuto || (ST.r === Number(v.rates['13']) && sameDate)) return;
     ST.r = Number(v.rates['13']);
     if (document.body.getAttribute('data-tab') === 'finder') render();
@@ -16697,7 +16750,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       h('div', { class: 'tgt-go' }, h('button', { class: 'btn pri', type: 'submit', id: 'tgtGo', text: 'Find trades' })));
     root.appendChild(h('div', { class: 'card tgt-card' },
       h('h2', null, 'Target-price finder ', A.info('targetfinder'), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'MODEL ESTIMATE' })),
-      h('p', { class: 'note', id: 'tgtHint', text: 'Think a stock will reach a price by a date? Enter it and ApolloQLabs ranks simple trades that can pay off if you are right and that cap what you can lose. Type the IV from your broker or the Dashboard for the best match.' }),
+      h('p', { class: 'note', id: 'tgtHint', text: 'Think a stock will reach a price by a date? Enter it and ApolloQLabs ranks simple trades that can pay off if you are right and that cap what you can lose. Type the IV from your broker or the Trading Dashboard for the best match.' }),
       form, h('div', { id: 'tgtResults', 'aria-live': 'polite' })));
     if (ST.last) { var c0 = { ticker: ST.ticker, S: ST.S, iv: ST.iv, r: defaultRate(), target: ST.target, days: daysUntil(ST.date) }; renderResult(ST.last, c0); }
   }
@@ -18332,9 +18385,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
     var dp = h('section', { class: 'ph-sub', 'aria-labelledby': 'phDpH' }, h('h3', { id: 'phDpH', text: 'Data & privacy' }));
     var canJ = !!window.AQJournal && (!u.journalNeedsAccount || u.journalReady);
     dp.appendChild(h('div', { class: 'ph-row' },
-      canJ ? btn('Export my Journal (JSON)', function () { window.AQJournal.exportAll(); }, 'sm', { id: 'phExport', title: 'Downloads your saved trades and Simulator journal entries as a JSON file (a plain data file)' }) : null,
       btn('Practice account tools', go('sim'), 'sm ghost', { title: 'Reset the practice account on the Simulator tab' })));
-    dp.appendChild(info(canJ ? 'The export is a JSON file: a plain data file with your saved trades and Simulator entries.' : 'Journal export is available to signed-in members.'));
     dp.appendChild(h('p', { class: 'ph-legal' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener noreferrer', text: 'Privacy Policy' }), ' \u00B7 ', h('a', { href: 'terms.html', target: '_blank', rel: 'noopener noreferrer', text: 'Terms of Use' }), ' \u00B7 ', h('a', { href: 'disclosures.html', target: '_blank', rel: 'noopener noreferrer', text: 'Disclosures' })));
     box.appendChild(dp);
   }
@@ -19900,7 +19951,7 @@ var AQDecideCore = (function () {
       return s;
     }).sort(function (x, y) { return (x.overBudget ? 1 : 0) - (y.overBudget ? 1 : 0) || x.rank - y.rank; }).map(function (s, i) { s.rank = i; return s; });
   }
-  // Spreads: start with the Dashboard preset's width, and narrow it (to a finer strike grid) until one contract fits the risk budget.
+  // Spreads: start with the Trading Dashboard preset's width, and narrow it (to a finer strike grid) until one contract fits the risk budget.
   function fineStep(S) { var st = niceStep(S), c = [0.5, 1, 2.5, 5, 10, 25, 50], t = st / 5; for (var i = 0; i < c.length; i++) if (c[i] >= t) return c[i]; return st; }
   var SPREADS = { bull_call: ['buy', 'call', 0, 'sell', 1], bull_put: ['sell', 'put', -1, 'buy', -1], bear_put: ['buy', 'put', 0, 'sell', -1], bear_call: ['sell', 'call', 1, 'buy', 1] };
   function fitLegs(p, S, ivPct, rPct, dte, budget) {
@@ -19920,7 +19971,7 @@ var AQDecideCore = (function () {
     }
     return best;
   }
-  // Same strike rules as the Dashboard presets (one strike step is about 2.5% of the price), with model prices.
+  // Same strike rules as the Trading Dashboard presets (one strike step is about 2.5% of the price), with model prices.
   function niceStep(S) { var c = [0.5, 1, 2.5, 5, 10, 25, 50, 100, 250], t = S * 0.025; for (var i = 0; i < c.length; i++) if (c[i] >= t) return c[i]; return 500; }
   function legsFor(p, S, ivPct, rPct, dte) {
     var st = niceStep(S), a = Math.max(st, Math.round(S / st) * st);
@@ -19953,7 +20004,7 @@ var AQDecideCore = (function () {
 if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCore;
 
 /* ---------- AQDecide: trade-decision tools on screen (DOM via textContent only). ----------
-   Trade checkup + position size on the Dashboard builder and the practice ticket, a what-if lab on any trade (Dashboard,
+   Trade checkup + position size on the Trading Dashboard builder and the practice ticket, a what-if lab on any trade (Dashboard,
    practice ticket, open practice positions) and a strategy picker that opens its pick in the practice ticket.
    Math lives in decide-core.js (AQDecideCore). IV rank, closing bid/ask and earnings dates come from the same free sources as
    the IV highlight (AQIVUI / AQEarn). Nothing here reads or writes Firestore; the size settings stay in this browser. ---------- */
@@ -20068,7 +20119,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       clear(el);
       var s = settings(), ac = account(), pr = practice(), res = K.size(t, { account: ac.v, mode: s.mode, pct: s.pct, usd: s.usd });
       el.appendChild(h('div', { class: 'dk-hd' }, h('h3', null, 'Position size ', A.info('dksize')), h('span', { class: 'sp' }), res && !res.unlimited && isFinite(res.max) ? h('span', { class: 'dk-pill ' + (res.max >= res.units ? 'lv-green' : 'lv-red'), text: 'Up to ' + res.max + ' contract' + (res.max === 1 ? '' : 's') }) : null));
-      if (!res) { el.appendChild(h('p', { class: 'dk-sub', text: 'Build a trade to size it.' })); return; }
+      if (!res) { el.appendChild(h('p', { class: 'dk-sub', text: 'Open a trade on the Trading Dashboard to size it.' })); return; }
       var accIn = h('input', { class: 'inp', id: 'dkAcct' + (o.idSuffix || ''), type: 'number', inputmode: 'decimal', min: '100', step: '100', value: String(ac.v), 'aria-label': 'Account size in dollars' });
       accIn.addEventListener('change', function () { var v = Number(accIn.value); var ss = settings(); ss.acct = v > 0 ? Math.round(v) : null; saveSettings(ss); refreshAll(); });
       var chips = h('div', { class: 'dk-chips' },
@@ -20291,7 +20342,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
   }
   function numIn(id) { var e = $(id), m = e && /-?\$?\s*([0-9][0-9,]*(?:\.[0-9]+)?)/.exec(e.textContent || ''); return m ? Number(m[1].replace(/,/g, '')) : NaN; }
   function shown(id) { var e = $(id); return !!(e && e.offsetParent !== null); }
-  // The plain sentence under the Dashboard's own what-if sliders (stock price, days remaining; IV from the hidden IV slider when set).
+  // The plain sentence under the Trading Dashboard's own what-if sliders (stock price, days remaining; IV from the hidden IV slider when set).
   function dashWiLine() {
     var pc = $('payCard'), sl = pc && pc.querySelector('.sliders'); if (!sl || !dashT) { var old = $('dkWiLine'); if (old) old.textContent = ''; return; }
     var line = $('dkWiLine');
@@ -20300,7 +20351,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       line = h('div', { class: 'dk-wiline', id: 'dkWiLine', 'aria-live': 'polite' });
       var wb = sl.querySelector('.wi-btns'); if (wb) wb.appendChild(line); else sl.parentNode.insertBefore(line, sl.nextSibling);
     }
-    // read the values the Dashboard shows next to its sliders (the slider positions are rounded to their steps)
+    // read the values the Trading Dashboard shows next to its sliders (the slider positions are rounded to their steps)
     var S2 = numIn('wiSv'), d2 = numIn('wiDv'), v2 = shown('wiIV') ? numIn('wiIVv') : NaN;
     if (!(S2 > 0)) S2 = Number(($('wiS') || {}).value); if (!isFinite(d2)) d2 = Number(($('wiD') || {}).value);
     var r = K.whatIf(dashT, { S: S2 > 0 ? S2 : dashT.S, daysLeft: isFinite(d2) ? d2 : dashT.dte, iv: v2 > 0 ? v2 : dashT.iv });
@@ -20316,7 +20367,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
     var pr = $('presets'); if (!pr || $('dkPickBtn')) return;
     pr.parentNode.insertBefore(h('button', { class: 'btn sm dk-pickbtn', type: 'button', id: 'dkPickBtn', onclick: function () { picker(); } }, h('span', { 'aria-hidden': 'true', text: '\uD83E\uDDED ' }), 'Help me pick a strategy'), pr.nextSibling);
   }
-  // Keep the Dashboard in step: the builder calls AQIVUI.dash(trade) on every change (null when inputs are invalid).
+  // Keep the Trading Dashboard in step: the builder calls AQIVUI.dash(trade) on every change (null when inputs are invalid).
   (function hook() {
     var u = UI(); if (!u || u._dkHooked) return;
     var orig = u.dash; u._dkHooked = true;
@@ -20477,16 +20528,16 @@ var AQReportCore = (function () {
       why: function (n) { return 'You bought options ' + n + ' time' + (n === 1 ? '' : 's') + ' while IV was in the top third of its past-year range (\uD83D\uDD34), so you paid extra and a drop in IV could cost you.'; },
       fix: function () { return 'Check the \uD83D\uDFE2/\uD83D\uDFE1/\uD83D\uDD34 IV badge before you buy. When it is red, try a spread or a strategy that sells options, which gains when IV falls.'; } },
     exit: { title: 'No exit plan written down', term: 'Exit plan', plain: 'when you will take profit, cut a loss and the last day you will hold',
-      why: function (n) { return n + ' of your trades had no exit plan in the Journal notes. Without one, it is easy to hold a loser too long or sell a winner too early.'; },
-      fix: function () { return 'Before each trade, write one line in the Journal, like \u201CTake profit at +50%, cut the loss at \u221250%, close 3 weeks before expiration.\u201D'; } },
+      why: function (n) { return n + ' of your trades had no exit plan in their trade notes. Without one, it is easy to hold a loser too long or sell a winner too early.'; },
+      fix: function () { return 'Before each trade, write one line in the trade\u2019s notes on the Simulator, like \u201CTake profit at +50%, cut the loss at \u221250%, close 3 weeks before expiration.\u201D'; } },
     expired: { title: 'Letting bought options expire at a loss', term: 'Expiration', plain: 'the option\u2019s last day, when it settles automatically',
       why: function (n) { return n + ' bought option trade' + (n === 1 ? '' : 's') + ' ran all the way to expiration and lost money there.'; },
       fix: function () { return 'Pick a \u201Clast day I\u2019ll hold\u201D and close or roll (swap for a later expiration) a bought option at least a week before it expires.'; } },
     held: { title: 'Holding trades too long', term: 'Exit plan', plain: 'when you will take profit, cut a loss and the last day you will hold',
-      why: function (n) { return 'You told the Journal ' + n + ' time' + (n === 1 ? '' : 's') + ' that you held a trade past your plan.'; },
+      why: function (n) { return 'Your trade notes said ' + n + ' time' + (n === 1 ? '' : 's') + ' that you held a trade past your plan.'; },
       fix: function () { return 'Write the exit before you enter and close when the price or date hits it, even when it feels early.'; } },
     early: { title: 'Closing winners too early', term: 'Exit plan', plain: 'when you will take profit, cut a loss and the last day you will hold',
-      why: function (n) { return 'You told the Journal ' + n + ' time' + (n === 1 ? '' : 's') + ' that you closed before your plan said to.'; },
+      why: function (n) { return 'Your trade notes said ' + n + ' time' + (n === 1 ? '' : 's') + ' that you closed before your plan said to.'; },
       fix: function () { return 'Set a profit target before you enter (for example +50% of what you paid) and let the trade reach it.'; } },
     spread: { title: 'Options that rarely trade', term: 'Liquidity', plain: 'how easy it is to get in and out at a fair price',
       why: function (n) { return 'You noted ' + n + ' time' + (n === 1 ? '' : 's') + ' that the options you picked did not trade much.'; },
@@ -20643,7 +20694,7 @@ var AQReportCore = (function () {
     var lesson;
     if (mistake) lesson = { title: lessonTitle(top), text: mistake.fix, from: 'mistake' };
     else if (iv.known && iv.effect < -4) lesson = { title: 'Match the trade to the IV level', text: 'IV cost you this week. Before you enter, check the \uD83D\uDFE2/\uD83D\uDFE1/\uD83D\uDD34 IV badge: buy options when it is green, and favor selling options or spreads when it is red.', from: 'iv' };
-    else if (!checked) lesson = { title: 'Place three practice trades', text: 'Place three practice trades this week, each with an exit plan written in the Journal: when you will take profit, when you will cut the loss, and the last day you will hold.', from: 'start' };
+    else if (!checked) lesson = { title: 'Place three practice trades', text: 'Place three practice trades this week, each with an exit plan written in its notes: when you will take profit, when you will cut the loss, and the last day you will hold.', from: 'start' };
     else lesson = { title: 'Try a trade that sells options', text: 'Clean week: no beginner mistakes found. Next, try one defined-risk trade that sells options, like a bull put spread (sell one put, buy a lower one), when the IV badge is yellow or red, and compare how time decay (theta) works for you.', from: 'clean' };
     return { range: R, account: account, taken: opened.length, plans: plans, closed: done.length, wins: wins.length, losses: losses.length, flat: done.length - wins.length - losses.length,
       winRate: done.length ? Math.round(wins.length / done.length * 100) : null, pnl: r2(realized), openNow: all.filter(function (t) { return t.open; }).length,
@@ -20678,8 +20729,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQReportCo
   function read() {
     var acct = null, journal = null, plans = [];
     try { acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : JSON.parse(localStorage.getItem(SIM) || 'null'); } catch (_) { acct = null; }
-    try { if (!(A.journalLocked && A.journalLocked())) journal = JSON.parse(A.jget(J2) || 'null'); } catch (_) { journal = null; }
-    try { if (!(A.journalLocked && A.journalLocked())) plans = A.loadJournal() || []; } catch (_) { plans = []; }
+    /* Trade notes now live in the practice account (AQSim.allNotes); the Journal was removed, so there are no saved plans to read. */
+    try { journal = window.AQSim && window.AQSim.allNotes ? { v: 2, entries: [], notes: window.AQSim.allNotes() } : null; } catch (_) { journal = null; }
     return { acct: acct, journal: journal, plans: plans };
   }
   function report(which) { var d = read(); return R.build({ acct: d.acct, journal: d.journal, plans: d.plans, which: which }); }
@@ -20756,7 +20807,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQReportCo
     return h('article', { class: 'rc-card rc-lesson t-info', id: 'rcLesson' }, h('span', { class: 'rc-ck', text: 'One lesson to try next week' }), h('h3', { class: 'rc-ct', text: L.title }), h('p', { class: 'rc-cp', text: L.text }),
       h('div', { class: 'rc-acts' },
         h('button', { type: 'button', class: 'btn pri', id: 'rcPractice', text: L.from === 'start' ? 'Place a practice trade' : 'Practice it in the Simulator', onclick: go('sim') }),
-        h('button', { type: 'button', class: 'btn', id: 'rcJournal', text: 'Open the Journal', onclick: go('journal') })));
+        h('button', { type: 'button', class: 'btn', id: 'rcJournal', text: 'Open the Simulator', onclick: go('sim') })));
   }
 
   function paint() {
@@ -20768,11 +20819,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQReportCo
     var body = $('phReportBody'); clear(body);
     $('rcRange').textContent = r.range.label;
     $('rcSum').textContent = r.empty ? 'No trades this week yet' : r.closed + ' finished \u00B7 ' + money(r.pnl);
-    var head = h('div', { class: 'rc-head' }, tabs(which), h('p', { class: 'ph-shint rc-lead', text: 'Your practice and Journal trades for ' + (which === 'last' ? 'last week' : 'this week') + ' (Monday to Sunday, Central Time), in plain English. Built from what is already on this device, so it loads instantly. Fake money only.' }));
+    var head = h('div', { class: 'rc-head' }, tabs(which), h('p', { class: 'ph-shint rc-lead', text: 'Your practice trades for ' + (which === 'last' ? 'last week' : 'this week') + ' (Monday to Sunday, Central Time), in plain English. Built from what is already on this device, so it loads instantly. Fake money only.' }));
     var wr = r.winRate == null ? 'No finished trades' : 'Win rate ' + r.winRate + '%';
     var grid = h('div', { class: 'rc-grid' }, gradeCard(r),
       h('div', { class: 'rc-tiles', role: 'list', 'aria-label': 'This week in numbers' },
-        tile('Trades taken', String(r.taken), '', (r.openNow ? r.openNow + ' still open' : 'none open') + (r.plans ? ' \u00B7 ' + r.plans + ' plan' + (r.plans === 1 ? '' : 's') + ' saved' : ''), 'Practice trades you opened in the Simulator this week. Saved plans are Dashboard trades you kept in the Journal.', 'rcTaken'),
+        tile('Trades taken', String(r.taken), '', (r.openNow ? r.openNow + ' still open' : 'none open') + (r.plans ? ' \u00B7 ' + r.plans + ' plan' + (r.plans === 1 ? '' : 's') + ' saved' : ''), 'Practice trades you opened in the Simulator this week.', 'rcTaken'),
         tile('Wins and losses', r.wins + ' W \u00B7 ' + r.losses + ' L', '', wr, 'Finished trades that made money (W) or lost money (L). Win rate: the share of finished trades that made money.', 'rcWL'),
         tile('Profit or loss', money(r.pnl), tone(r.pnl), r.closed ? 'from ' + r.closed + ' finished trade' + (r.closed === 1 ? '' : 's') : 'nothing closed yet', 'Realized P/L: the profit or loss locked in by closing trades this week, in fake practice dollars. Open trades count once they close.', 'rcPL'),
         tile('Best and worst', r.best ? r.best.ticker + ' ' + money(r.best.pnl) : '\u2013', r.best ? tone(r.best.pnl) : '', r.worst && r.worst !== r.best ? 'Worst: ' + r.worst.ticker + ' ' + money(r.worst.pnl) : '', 'Your best and worst finished trade of the week, by dollars made or lost.', 'rcBest')));
@@ -21061,7 +21112,7 @@ var AQPlanCore = (function () {
       if (sp.pick) {
         add('csp', 'Sell a put \u00B7 cash-secured', 'Get paid now to agree to buy 100 shares at $' + sp.pick.short + ' if the stock falls there. Set aside the cash to buy them.',
           [L('sell', 'put', sp.pick.short, modelPrice('put', c.S, sp.pick.short, c.dte, c.r, c.iv))], { preset: 'csp' });
-        add('wheel', 'The Wheel \u00B7 cash-secured put, then covered calls', 'An income cycle if you are willing to own the stock: sell a cash-secured put now, and if assigned, sell covered calls against the shares. This row shows Stage 1, the cash-secured put at $' + sp.pick.short + '. Load it on the Dashboard to walk the later stages.',
+        add('wheel', 'The Wheel \u00B7 cash-secured put, then covered calls', 'An income cycle if you are willing to own the stock: sell a cash-secured put now, and if assigned, sell covered calls against the shares. This row shows Stage 1, the cash-secured put at $' + sp.pick.short + '. Load it on the Trading Dashboard to walk the later stages.',
           [L('sell', 'put', sp.pick.short, modelPrice('put', c.S, sp.pick.short, c.dte, c.r, c.iv))], { preset: 'wheel' });
         add('credit', 'Put credit spread', 'Sell the $' + sp.pick.short + ' put and buy the $' + sp.pick.long + ' put below it as protection. You keep the payment if the stock stays above $' + sp.pick.short + '.',
           [L('sell', 'put', sp.pick.short, modelPrice('put', c.S, sp.pick.short, c.dte, c.r, c.iv)), L('buy', 'put', sp.pick.long, modelPrice('put', c.S, sp.pick.long, c.dte, c.r, c.iv))], { preset: 'bull_put' });
@@ -21151,7 +21202,7 @@ var AQPlanCore = (function () {
     return out;
   }
 
-  /* ---- where the planner's stock comes from: the Dashboard's ticker, price and IV, else the SPCX example ---- */
+  /* ---- where the planner's stock comes from: the Trading Dashboard's ticker, price and IV, else the SPCX example ---- */
   var EXAMPLE = { ticker: 'SPCX', S: 128.96, iv: 60, target: 150, strike: 200, premium: 15 };
   function seedFrom(d) {
     var t = d && String(d.ticker || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '').slice(0, 10), S = d ? Number(d.S) : NaN, iv = d ? Number(d.iv) : NaN;
@@ -21217,7 +21268,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     return { ticker: E.ticker, S: E.S, iv: E.iv, r: RATE, source: 'example', target: E.target, goal: 87, budget: 1500, account: '', exit: P.addDaysIso(t, 182), expiry: '2027-12-17',
       strike: E.strike, premium: E.premium, take: 50, stop: 50, stockDrop: 10, checks: {}, pick: 'single', units: '', name: '' };
   }
-  // Read the Dashboard's ticker, price and IV straight from its inputs (no side effects). Returns true when the planner's stock changed.
+  // Read the Trading Dashboard's ticker, price and IV straight from its inputs (no side effects). Returns true when the planner's stock changed.
   function dashNow() {
     function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
     return { ticker: v('inTicker'), S: v('inS'), iv: v('inIV') };
@@ -21225,7 +21276,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   var lastDashKey = '';
   function syncDash() {
     var seed = P.seedFrom(dashNow()), key = [seed.ticker, seed.S, seed.iv, seed.source].join('|');
-    if ((st.source === 'plan' || st.source === 'lesson') && key === lastDashKey) return false; // a reopened Saved plan (or a Learn example) stays until the Dashboard stock changes
+    if ((st.source === 'plan' || st.source === 'lesson') && key === lastDashKey) return false; // a reopened Saved plan (or a Learn example) stays until the Trading Dashboard stock changes
     lastDashKey = key;
     if (seed.ticker === st.ticker && seed.S === st.S && seed.iv === st.iv && seed.source === st.source) return false;
     var sameStock = seed.ticker === st.ticker && seed.source === st.source;
@@ -21320,7 +21371,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     var sW = step('Extra', 'If you\u2019re wrong', 'What each choice does if the stock moves against you instead. \u201COn your exit date\u201D uses our model; \u201Cat expiration\u201D is exact.');
     sW.appendChild(slot('wrong'));
     var sX = step('Extra', 'Your exit plan in dollars', null); sX.appendChild(slot('exit'));
-    var sS = step('Save', 'Save the plan to your Journal', 'Saves as a Saved plan with every answer above. Each saved trade needs its own name.');
+    var sS = step('Next', 'Take the plan to the Trading Dashboard', 'Opens this exact trade on the Trading Dashboard, where you can place it in the Simulator with fake money.');
     sS.appendChild(slot('save'));
     [s4, sL, sW, sX, sS].forEach(function (s) { box.appendChild(s); });
   }
@@ -21367,7 +21418,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     var prevH = out.cards ? out.cards.offsetHeight : 0; // keeps the cards area from collapsing while it re-renders
     var c = ctx();
     Object.keys(out).forEach(function (k) { clear(out[k]); });
-    out.ctx.appendChild(h('p', { class: 'tp-ctx' }, h('b', { text: c.ticker + ' ' + $m(c.S) }), ' \u00B7 ' + (st.source === 'dash' ? 'from your Dashboard' : st.source === 'plan' ? 'from your Saved plan' : st.source === 'lesson' ? 'Learn example (made-up numbers) \u2014 change any answer to try your own' : 'example \u2014 pick a stock on the Dashboard to plan your own')));
+    out.ctx.appendChild(h('p', { class: 'tp-ctx' }, h('b', { text: c.ticker + ' ' + $m(c.S) }), ' \u00B7 ' + (st.source === 'dash' ? 'from your Trading Dashboard' : st.source === 'plan' ? 'from your Saved plan' : st.source === 'lesson' ? 'Learn example (made-up numbers) \u2014 change any answer to try your own' : 'example \u2014 pick a stock on the Trading Dashboard to plan your own')));
     if (c.errs.length) { out.goal.appendChild(h('div', { class: 'err tp-err', text: c.errs.join(' ') })); lastSet = []; return; }
     var up = c.target > c.S, set = P.structures(c); lastSet = set;
     var budget = n(st.budget), account = n(st.account);
@@ -21535,7 +21586,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   }
   function defaultName(c, m) { return c.ticker + ' ' + m.name.split(' \u00B7 ')[0] + ' plan'; }
   function renderSave(c, m, ex, budget, account) {
-    var T = window.AQTitles, a = A.loadJournal(), z = P.size(m, budget, account);
+    var T = window.AQTitles, a = [], z = P.size(m, budget, account);
     var units = Math.max(1, Math.min(100, Math.floor(n(st.units)) || (m.id === 'stock' ? 1 : (z.units || 1))));
     if (!nameTouched || !String(st.name || '').trim()) { st.name = T ? T.nextFreeName(defaultName(c, m), a) : defaultName(c, m); nameTouched = false; }
     var nameIn = h('input', { class: 'inp', id: 'tp-name', maxlength: '80', 'aria-describedby': 'tp-savemsg' }); nameIn.value = st.name;
@@ -21543,44 +21594,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     var unitIn = h('input', { class: 'inp', id: 'tp-units', type: 'number', min: '1', max: '100', step: '1', inputmode: 'numeric' }); unitIn.value = units;
     unitIn.addEventListener('change', function () { st.units = unitIn.value; compute(); });
     var msg = h('span', { class: 'note', id: 'tp-savemsg', 'aria-live': 'polite' });
-    function doSave() {
-      if (A.journalLocked()) {
-        if (memberState() === 'in') { A.toast('Your Journal is not loaded yet, so the plan was not saved. Open the Journal tab to retry, then save again.'); return; }
-        A.toast('Sign in or create a free account to save plans to your Journal.'); if (window.AQAuth && window.AQAuth.open) window.AQAuth.open('signin'); return;
-      }
-      var list = A.loadJournal(); if (list.length >= A.MAX_TRADES) { A.toast('Journal is full (' + A.MAX_TRADES + ' trades). Export and clear some.'); return; }
-      var wanted = (T ? T.trimName(nameIn.value) : nameIn.value.trim()) || defaultName(c, m);
-      if (T && T.isTaken(wanted, list)) { var sug = T.nextFreeName(wanted, list); nameIn.value = sug; st.name = sug; nameTouched = true; msg.textContent = T.takenMessage(sug); msg.className = 'note err'; return; }
-      var text = planText(c, m, ex, z, units), t = A.validateTrade(buildTrade(c, m, units, wanted, text));
-      if (!t) { A.toast('This plan did not pass validation. Check the dates and prices.'); return; }
-      list.push(t);
-      if (!A.saveJournal(list)) return;
-      if (window.AQJournal && window.AQJournal.setNotes) window.AQJournal.setNotes(t.id, { thesis: text, tags: ['trade-plan', c.ticker.toLowerCase()] });
-      nameTouched = false; st.name = '';
-      if (window.AQJournal) window.AQJournal.render();
-      window.AQConfirm.saved('Plan added to your Journal as \u201C' + t.name + '\u201D');
-      compute();
-      var done = document.getElementById('tp-savemsg'); if (done) { done.textContent = 'Saved \u2713 \u201C' + t.name + '\u201D is in your Journal below as a Saved plan.'; done.className = 'note'; }
-    }
     function toDash() { var t = A.validateTrade(buildTrade(c, m, units, nameIn.value.trim() || defaultName(c, m), planText(c, m, ex, z, units))); if (t) A.loadTrade(t); }
     out.save.appendChild(h('div', { class: 'tp-save' },
       h('p', null, 'Plan: ', h('b', { text: m.name }), ' \u00B7 ' + A.legsText(m.legs)),
       h('div', { class: 'tp-row' },
-        h('div', { class: 'f tp-f' }, h('label', { for: 'tp-name', text: 'Plan name (must be unique)' }), nameIn),
+        h('div', { class: 'f tp-f' }, h('label', { for: 'tp-name', text: 'Plan name' }), nameIn),
         h('div', { class: 'f tp-f tp-fs' }, h('label', { for: 'tp-units', text: m.id === 'stock' ? 'Lots of 100 shares' : 'Contracts' }), unitIn)),
       h('div', { class: 'row tp-btns' },
-        h('button', { class: 'btn pri', type: 'button', id: 'tp-save', text: 'Save plan to Journal', onclick: doSave }),
-        h('button', { class: 'btn', type: 'button', text: 'Open on Dashboard', onclick: toDash }), msg),
-      h('p', { class: 'tp-plain', text: 'Saving stores the trade, every answer above, your exit plan and checklist in the plan\u2019s notes. Nothing is bought or sold; this is a plan, not an order.' })));
+        h('button', { class: 'btn pri', type: 'button', id: 'tp-save', text: 'Open on Trading Dashboard', onclick: toDash }), msg),
+      h('p', { class: 'tp-plain', text: 'Opening it on the Trading Dashboard fills in the trade and your exit plan. Nothing is bought or sold; this is a plan, not an order.' })));
   }
 
   /* ---- wiring ---- */
   function rebuild() {
     clear(root);
     var body = h('div', { class: 'tp-body', id: 'tp-body' });
-    root.appendChild(h('h2', null, 'Trade Planner', h('span', { class: 'pill tp-pill', text: 'STEP BY STEP \u00B7 MODEL PRICES' }), h('span', { class: 'sp' }),
-      h('button', { class: 'btn sm', type: 'button', text: 'Open Journal', onclick: function () { A.showTab('journal'); } })));
-    root.appendChild(h('p', { class: 'note tp-intro', text: 'Plan it before you place it: four questions, then compare the stock, one option and multi-leg versions, and save the plan to your Journal.' }));
+    root.appendChild(h('h2', null, 'Trade Planner', h('span', { class: 'pill tp-pill', text: 'STEP BY STEP \u00B7 MODEL PRICES' }), h('span', { class: 'sp' })));
+    root.appendChild(h('p', { class: 'note tp-intro', text: 'Plan it before you place it: four questions, then compare the stock, one option and multi-leg versions, and take the plan to the Trading Dashboard.' }));
     var left = h('div', { class: 'tp-in' }), right = h('div', { class: 'tp-out' });
     out = {}; buildInputs(left); buildOutputs(right);
     body.appendChild(left); body.appendChild(right); root.appendChild(body);
@@ -21639,7 +21669,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   }
   // Learn "Try it" buttons (tryit.js): open the Planner with a lesson's worked example. It only fills the answers in
   // memory; nothing is saved to the Journal. Signed-out visitors still land on the tab and see the members sign-in
-  // prompt; the example waits in memory and shows once they sign in (syncDash keeps a 'lesson' source while the Dashboard is unchanged).
+  // prompt; the example waits in memory and shows once they sign in (syncDash keeps a 'lesson' source while the Trading Dashboard is unchanged).
   function prefill(o) {
     if (!o || !(o.S > 0)) return false;
     var base = demo(), t = todayIso();
@@ -21656,7 +21686,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   window.AQPlanner = { setWinModel: function (fn) { winModel = typeof fn === 'function' ? fn : null; if (gated === false) compute(); }, refresh: function () { refreshView(false); }, open: open };
   window.AQPlanner.prefill = prefill;
   syncDash(); refreshView(true);
-  var view = document.getElementById('view-planner'), jv = document.getElementById('view-journal');
+  var view = document.getElementById('view-planner'), jv = null;
   if (window.MutationObserver) {
     if (view) new MutationObserver(function () { if (!view.classList.contains('hidden')) refreshView(false); }).observe(view, { attributes: true, attributeFilter: ['class'] });
     if (jv) new MutationObserver(function () { refreshView(false); }).observe(jv, { attributes: true, attributeFilter: ['class'] }); // sign-in / sign-out toggles the Journal lock
@@ -21664,7 +21694,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
 })();
 
 /* ---------- "Try it" buttons in Learn lessons: pure helpers (no DOM). A lesson's worked example becomes a small,
-   readable hash such as  #tryit=dash&t=XYZ&S=100&iv=30&dte=30&L=bc105@2.5x1  that the Dashboard, Trade Planner or
+   readable hash such as  #tryit=dash&t=XYZ&S=100&iv=30&dte=30&L=bc105@2.5x1  that the Trading Dashboard, Trade Planner or
    Simulator reads on load. Everything is validated and clamped here, because a hash can be typed by anyone.
    Prefilling never places a trade or writes to storage; the user still clicks. ---------- */
 var AQTryCore = (function () {
@@ -21742,9 +21772,9 @@ var AQTryCore = (function () {
 if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
 /* ---------- Learn "Try it" buttons. Adds one button under selected worked examples (additions only: lesson text is
-   untouched) that opens the Dashboard, Trade Planner or Simulator with the example's numbers filled in, through a
+   untouched) that opens the Trading Dashboard, Trade Planner or Simulator with the example's numbers filled in, through a
    shareable #tryit=... hash that this module also reads on load. Prefilling never places a trade, never saves and never
-   writes to storage: the Dashboard gets inputs and legs, the Planner gets answers in memory, and the Simulator gets an
+   writes to storage: the Trading Dashboard gets inputs and legs, the Planner gets answers in memory, and the Simulator gets an
    unconfirmed paper ticket (the user still clicks "Open with fake money"). The Trade Planner is members-only, so a
    signed-out visitor lands on its sign-in prompt and the example appears after signing in. ---------- */
 (function () {
@@ -21780,7 +21810,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     bear_call: ['sc100@3x1', 'bc105@1.2x1'], iron_condor: ['bp90@0.4x1', 'sp95@1.2x1', 'sc105@1.2x1', 'bc110@0.4x1'],
     straddle: ['bc100@4x1', 'bp100@3.8x1'], strangle: ['bp95@1.5x1', 'bc105@1.6x1']
   };
-  var LABEL = { dash: 'Try it in the Dashboard \u2192', planner: 'Try it in the Trade Planner \u2192', sim: 'Practice it in the Simulator \u2192' };
+  var LABEL = { dash: 'Try it in the Trading Dashboard \u2192', planner: 'Try it in the Trade Planner \u2192', sim: 'Practice it in the Simulator \u2192' };
   var NOTE = {
     dash: 'Opens with this example\u2019s numbers filled in. Nothing is bought or saved.',
     planner: 'Opens the planner with these numbers. Members only: if you\u2019re signed out, you\u2019ll see the sign-in prompt first. Nothing is saved until you click Save.',
@@ -21790,7 +21820,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function toast(m) { if (window.AQApp && window.AQApp.toast) window.AQApp.toast(m); }
   function apply(c) {
     var A = window.AQApp; if (!c || !A) return false;
-    if (c.to === 'dash') { if (!A.prefill || !A.prefill(c)) return false; toast('Example loaded in the Dashboard. Change any number to see what happens.'); return true; }
+    if (c.to === 'dash') { if (!A.prefill || !A.prefill(c)) return false; toast('Example loaded in the Trading Dashboard. Change any number to see what happens.'); return true; }
     if (c.to === 'sim') {
       if (!A.prefill || !window.AQSim || !A.prefill(c, { show: false })) return false;
       window.AQSim.fromDashboard(); toast('Practice ticket filled in. Review it, then click \u201COpen with fake money\u201D if you want to try it.'); return true;
@@ -22056,7 +22086,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     var chips = h('div', { class: 'scp-chips' });
     pt.forEach(function (t) { chips.appendChild(chipBtn(t, t === sym, 'Compare ' + t + ' (you have practice trades on it)', function () { setTicker(t); })); });
     if (pt.indexOf(sym) < 0) chips.appendChild(chipBtn(sym, true, sym + ' is the app-wide ticker', function () {}));
-    if (!pt.length) prac.appendChild(h('p', { class: 'note', text: 'No practice trades yet. The chart follows the app-wide ticker (' + sym + '). Open a paper trade from the Dashboard and its entry and exit are marked on the chart.' }));
+    if (!pt.length) prac.appendChild(h('p', { class: 'note', text: 'No practice trades yet. The chart follows the app-wide ticker (' + sym + '). Open a paper trade from the Trading Dashboard and its entry and exit are marked on the chart.' }));
     prac.appendChild(chips); p.appendChild(prac);
     // trades
     var tb = h('div', { class: 'scp-block' }, h('h3', null, 'Your practice trades on ' + sym, ' ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' })));
@@ -22065,7 +22095,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       tb.appendChild(h('p', { class: 'note', text: 'Green dot = your entry, amber dot = your exit, drawn at the price you traded on the day you traded. They show on Patterns & lines.' + (all.length > 6 ? ' Showing the 6 newest.' : '') }));
     } else {
       tb.appendChild(h('p', { class: 'note', text: 'None yet for ' + sym + '.' }));
-      tb.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Build a trade on the Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }));
+      tb.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Open the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }));
     }
     p.appendChild(tb);
     // vs market
@@ -22421,14 +22451,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-10', tag: 'Pricing', title: 'Break-even on a call',
       concept: ["Break-even is the stock price at expiration where you neither make nor lose money.",
-        "For a call you bought, break-even = strike + premium paid. The stock has to finish above that for the trade to be profitable at expiration. The Dashboard shows it in the Break-even box."],
+        "For a call you bought, break-even = strike + premium paid. The stock has to finish above that for the trade to be profitable at expiration. The Trading Dashboard shows it in the Break-even box."],
       terms: [["Break-even", "the price where profit and loss are both zero"], ["Long call", "a call you bought"], ["At expiration", "on the last day, when only intrinsic value is left"]],
       example: { head: "A $100 call bought for $3.20", lines: ["Break-even = $100 + $3.20 = $103.20.", "At $103.20 the call is worth exactly the $3.20 you paid. At $108 it is worth $8, a $480 profit."],
         tryit: T(100, 30, 30, 'long_call', [B('buy', 'call', 100, 3.2)]) },
       quiz: [
         { q: "You buy a $40 call for $2. What is the break-even at expiration?", c: "$42", w: ["$40", "$38"], why: "Strike + premium: $40 + $2 = $42." },
         { q: "Your $40 call's break-even is $42 and the stock ends at $41. Are you profitable at expiration?", c: "No, you lose part of the premium", w: ["Yes, because it is above the strike", "Yes, you double your money"], why: "The call is worth $1, but you paid $2. You lose $1 per share ($100)." },
-        { q: "Where does the Dashboard show this number?", c: "In the Break-even box of the trade summary", w: ["In the Days to expiration field", "Only in the Journal"], why: "Every trade you build shows its break-even right in the results boxes." }] },
+        { q: "Where does the Trading Dashboard show this number?", c: "In the Break-even box of the trade summary", w: ["In the Days to expiration field", "Only in the Journal"], why: "Every trade you build shows its break-even right in the results boxes." }] },
 
     { id: 'dl-11', tag: 'Pricing', title: 'Break-even on a put',
       concept: ["For a put you bought, break-even = strike \u2212 premium paid.",
@@ -22464,7 +22494,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-14', tag: 'Volatility', title: 'The expected move',
       concept: ["You can turn IV into a dollar range. A common rule of thumb: expected move \u2248 stock price \u00D7 IV \u00D7 \u221A(days \u00F7 365).",
-        "Under the model's assumptions, the stock ends inside that \u00B1 range about 68% of the time. It is a yardstick for strikes, not a promise. The Dashboard's IV card shows the expected move for your trade."],
+        "Under the model's assumptions, the stock ends inside that \u00B1 range about 68% of the time. It is a yardstick for strikes, not a promise. The Trading Dashboard's IV card shows the expected move for your trade."],
       terms: [["Expected move", "the \u00B1 dollar range option prices suggest"], ["\u221A (square root)", "the time part of the formula; 30 days is about 0.29 of a year's worth"], ["One standard deviation", "statistics talk for the range that holds about 68% of the time"]],
       example: { head: "A $200 stock, 30% IV, 30 days", lines: ["$200 \u00D7 0.30 \u00D7 \u221A(30 \u00F7 365) \u2248 $200 \u00D7 0.30 \u00D7 0.29 \u2248 $17.", "So the market is pricing a range of about $183 to $217 over the next 30 days."] },
       quiz: [
@@ -22476,7 +22506,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       concept: ["Before a big event like an earnings report (a company's quarterly results), IV often rises because nobody knows the news yet.",
         "Right after the news, the uncertainty is gone and IV usually drops fast. That drop is called IV crush. An option can lose value even if the stock moves the way you hoped, because the IV part of its price shrinks."],
       terms: [["Earnings report", "a company's results, released every quarter"], ["IV crush", "a sharp IV drop after news, which lowers option prices"], ["Event risk", "the risk of a big move from scheduled news"]],
-      example: { head: "A call bought the day before earnings", lines: ["IV is 80% and the call costs $6. The stock rises $2 after the report, but IV falls to 40%.", "The call drops to about $3.50. The stock went your way and you still lost money. The Dashboard's \u201CIV crush\u201D what-if button shows this on any trade."] },
+      example: { head: "A call bought the day before earnings", lines: ["IV is 80% and the call costs $6. The stock rises $2 after the report, but IV falls to 40%.", "The call drops to about $3.50. The stock went your way and you still lost money. The Trading Dashboard's \u201CIV crush\u201D what-if button shows this on any trade."] },
       quiz: [
         { q: "What usually happens to IV right after earnings come out?", c: "It drops", w: ["It jumps higher", "It stays the same for a month"], why: "The unknown event is over, so traders stop paying extra for a big surprise." },
         { q: "You bought a call before earnings. The stock rose a little, but the call lost value. The most likely reason is…", c: "IV crush", w: ["The strike price changed", "The contract size changed"], why: "The IV part of the price fell more than the small stock move added." },
@@ -22513,7 +22543,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         { q: "Delta 0.40, gamma 0.10. The stock rises $1. About what is the new delta?", c: "0.50", w: ["0.30", "0.41"], why: "Gamma is how much delta changes for each $1 move: 0.40 + 0.10 = 0.50." }] },
 
     { id: 'dl-19', tag: 'Risk', title: 'Chance of profit',
-      concept: ["The Dashboard's Prob. of profit box is a model estimate of how often the trade would make money at expiration, based on the price and IV.",
+      concept: ["The Trading Dashboard's Prob. of profit box is a model estimate of how often the trade would make money at expiration, based on the price and IV.",
         "Cheap out-of-the-money options usually have a low chance of profit but a big payoff when they win. Selling options usually has a higher chance of profit but smaller gains and bigger losses when it goes wrong. It is an estimate, not a promise."],
       terms: [["Prob. of profit", "the model's estimate of how often the trade ends with a gain"], ["Model estimate", "math based on assumptions, not a forecast"], ["Payoff", "how much you make when the trade works"]],
       example: { head: "Two trades on a $100 stock", lines: ["Buying a far-away $115 call for $0.25 shows a chance of profit near 5%, but it can return many times its cost.", "Selling a $90 put for $0.40 shows about 90%, but one bad drop can cost many times the $40 collected."],
@@ -22619,7 +22649,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-29', tag: 'Planning', title: 'Your exit plan',
       concept: ["Decide when you will get out before you get in. An exit plan has three parts: a target (take profit), a stop (cut the loss) and a time exit (a leave-by date).",
-        "The Dashboard's Exit plan card fills in rules of thumb for any trade, such as taking profit at +50% on a bought option, cutting it at \u221250%, and leaving well before expiration week."],
+        "The Trading Dashboard's Exit plan card fills in rules of thumb for any trade, such as taking profit at +50% on a bought option, cutting it at \u221250%, and leaving well before expiration week."],
       terms: [["Target (take profit)", "the gain at which you close the trade"], ["Stop", "the loss at which you close the trade"], ["Leave by", "the date you exit no matter what"]],
       example: { head: "A call bought for $2.50 ($250)", lines: ["Target: +50% (sell when it is worth about $375). Stop: \u221250% (sell at about $125).", "Leave by: about three weeks before expiration, before time decay speeds up. Write all three in your notes."],
         tryit: T(100, 24, 45, 'long_call', [B('buy', 'call', 102.5, 2.5)]) },
@@ -22752,7 +22782,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     left.appendChild(words);
     var ex = h('div', { class: 'aqdl-ex' }, h('div', { class: 'aqdl-h3' }, 'Real example ', h('span', { class: 'aqdl-exh', text: '\u00B7 ' + L.example.head })));
     L.example.lines.forEach(function (p) { ex.appendChild(h('p', { text: p })); });
-    if (L.example.tryit) ex.appendChild(h('div', { class: 'aqdl-exbar' }, btn('Try it on the Dashboard', function () { var o = L.example.tryit; close(); if (A.prefill) A.prefill(o); }, 'sm', { id: 'aqdlTry' }), h('span', { class: 'note', text: 'Opens this example as a trade you can change. Nothing is placed.' })));
+    if (L.example.tryit) ex.appendChild(h('div', { class: 'aqdl-exbar' }, btn('Try it on the Trading Dashboard', function () { var o = L.example.tryit; close(); if (A.prefill) A.prefill(o); }, 'sm', { id: 'aqdlTry' }), h('span', { class: 'note', text: 'Opens this example as a trade you can change. Nothing is placed.' })));
     left.appendChild(ex);
     var right = h('div', { class: 'aqdl-col aqdl-quizcol' }, h('div', { class: 'aqdl-h3', text: 'Quick check \u00B7 ' + L.quiz.length + ' questions' }));
     var qs = L.quiz.map(function (item, qi) { return K.quizView(L.id, qi, item); }), answers = qs.map(function () { return -1; });
@@ -22891,7 +22921,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         h('div', { class: 'aqn-txt' }, h('b', { text: act ? 'Finish your guided trade' : 'Guided first trade' }), h('small', { text: act ? 'Step ' + (g.step + 1) + ' of ' + (window.AQGuide ? window.AQGuide.total() : 8) + ' \u00B7 fake money' : 'New here? 5 min, fake money' })),
         btn(act ? 'Continue' : 'Start', function () { if (window.AQGuide) { if (act) window.AQGuide.resume(); else window.AQGuide.start(); } }, 'sm', { id: 'aqNudgeGuide' }))); }
     var phone = !!(window.matchMedia && window.matchMedia('(max-width:700px)').matches);
-    if (phone) rows = rows.slice(0, 1); // phones: one slim row, placed after the inputs so the Dashboard inputs and legs do not move
+    if (phone) rows = rows.slice(0, 1); // phones: one slim row, placed after the inputs so the Trading Dashboard inputs and legs do not move
     var card = h('div', { class: 'aqn', id: 'aqLearnNudge', role: 'region', 'aria-label': 'Learning reminders' },
       h('button', { class: 'aqn-x', type: 'button', 'aria-label': 'Hide these reminders for today', title: 'Hide for today', text: '\u00D7', onclick: function () { setUi({ hide: today() }); mountNudge(); } }));
     rows.forEach(function (r) { card.appendChild(r); });
@@ -23046,7 +23076,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       target: function () { return (document.body.getAttribute('data-tab') === 'sim' && $('simTicket')) || $('saveCard') || $('saveTrade'); },
       enter: function () { mem.placed0 = positions().length; },
       body: function (card) {
-        card.appendChild(line('Press ', h('b', { text: 'Save paper trade \u00B7 fake money' }), '. It opens this trade in your ', term('practice account', 'pretend money in the Simulator; no real money is involved'), '. It is not a real order. Signed in, it is saved to your Journal too.'));
+        card.appendChild(line('Press ', h('b', { text: 'Paper trade \u00B7 fake money' }), '. It opens this trade in your ', term('practice account', 'pretend money in the Simulator; no real money is involved'), '. It is not a real order. Signed in, it is saved to your Journal too.'));
         card.appendChild(h('div', { class: 'aqg-row' }, btn('Place it for me', function () { var b = $('saveTrade'); if (b) b.click(); }, 'sm pri', { id: 'aqgPlace' })));
         card.appendChild(h('p', { class: 'aqg-status', 'aria-live': 'polite', text: 'We move on as soon as your practice trade opens.' }));
       },
@@ -23056,7 +23086,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       target: function () { var p = positions(), last = p[p.length - 1]; return (last && $('simpos-' + last.id)) || $('simPositions'); },
       body: function (card) {
         card.appendChild(line('This is your open practice trade. It shows today\u2019s value, its ', term('IV', 'implied volatility, the move option prices expect'), ' and your exit plan.'));
-        card.appendChild(line('Check it every day or two. Close it when it hits your target or your stop, or by your leave-by date. Then write what you learned in your Journal.'));
+        card.appendChild(line('Check it every day or two. Close it when it hits your target or your stop, or by your leave-by date. Then write what you learned in the trade\u2019s notes on the Simulator.'));
       }, next: 'Finish' }
   ];
   var TOTAL = STEPS.length;
@@ -23318,7 +23348,7 @@ var AQEarnCore = (function () {
 if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore;
 
 /* ApolloQLabs earnings-week guardrail: UI. Shows a beginner warning when an option's expiration falls on or after
-   the next ESTIMATED earnings report, plus an "IV crush" what-if, in the Strategy Finder results, the Dashboard
+   the next ESTIMATED earnings report, plus an "IV crush" what-if, in the Strategy Finder results, the Trading Dashboard
    trade summary and the Simulator ticket. Data: the #earnData block (data/earnings.json, SEC EDGAR, free). */
 (function () {
   'use strict';
@@ -23422,7 +23452,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     if (!r || r.status === 'clear') return null;
     var box = h('div', { class: 'ern ern-' + r.status + ' ern-' + where, role: 'note', 'data-earn': r.status });
     if (r.status === 'unknown' || r.status === 'none') {
-      if (where === 'dash') return null; // keep the Dashboard quiet; Finder and Simulator show the note
+      if (where === 'dash') return null; // keep the Trading Dashboard quiet; Finder and Simulator show the note
       box.appendChild(h('p', { class: 'ern-unk', text: 'There is no estimated earnings date on file for ' + r.ticker + '. Dates are estimated for about ' + (data && data.count ? Math.round(data.count / 10) * 10 : 150) + ' large U.S. companies. ETFs (funds that hold many stocks) don\u2019t report earnings of their own. For a single stock, the company\u2019s investor-relations page is the place to confirm the date.' }));
       return box;
     }
@@ -23499,7 +23529,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
   }
 
   window.AQEarn = { block: block, anchorDash: anchorDash, info: info, onDash: onDash, cardNote: cardNote, crush: function () { return crush; } };
-  // app.js may have rendered the Dashboard before this module loaded: render it once now.
+  // app.js may have rendered the Trading Dashboard before this module loaded: render it once now.
   function first() { if (lastDash || !A() || !document.getElementById('earnDash')) return; var s = A().snapshot && A().snapshot(); if (s) onDash(s); }
   if (document.readyState !== 'loading') setTimeout(first, 0); else document.addEventListener('DOMContentLoaded', function () { setTimeout(first, 0); });
 })();
@@ -23568,13 +23598,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
 
 /* ---------- Intrinsic Value card (Dashboard). Public method; DOM via textContent only. ----------
    Data: per-company values precomputed from SEC filings by scripts/build-intrinsic.py (embedded by build.py).
-   Price: the Dashboard's Stock price box (no prices are shipped). */
+   Price: the Trading Dashboard's Stock price box (no prices are shipped). */
 (function () {
   'use strict';
   var A = window.AQApp, C = window.AQIVCore; if (!A || !C) return;
   var h = A.h, clear = A.clear;
   var D = {"built":"2026-11-28","asOf":"2026-11-24","source":"SEC EDGAR XBRL company facts (data.sec.gov), U.S. Government work","cases":{"low":{"dg":-4.0,"r":0.1,"gt":0.02},"base":{"dg":0.0,"r":0.09,"gt":0.025},"high":{"dg":3.0,"r":0.08,"gt":0.03}},"gMin":-5.0,"gMax":20.0,"rows":{"NVDA":{"q":"2026-07-26","sh":24100000000,"nd":10923000000,"eps":7.91,"bv":9.501,"gr":41.12,"sti":0,"kind":"dcf","fcf":88195500000,"fcfTTM":127006000000,"sbc":7241000000,"fcf3":56626000000,"revG":83.375,"rev3":110.0717,"gRaw":96.72,"g1":20.0,"v":{"low":98.89,"base":151.09,"high":232.39}},"AAPL":{"q":"2026-09-26","sh":14532182000,"nd":21392000000,"eps":8.97,"bv":7.713,"gr":39.45,"sti":20417000000,"kind":"dcf","fcf":112015166667,"fcfTTM":136056000000,"sbc":13789000000,"fcf3":101763333333,"revG":15.06,"rev3":7.7013,"gRaw":11.38,"g1":11.38,"v":{"low":130.37,"base":198.49,"high":304.08}},"MSFT":{"q":"2026-09-30","sh":7426194552,"nd":-29028000000,"eps":19.16,"bv":63.358,"gr":165.27,"sti":44228000000,"kind":"dcf","fcf":53293166667,"fcfTTM":59957000000,"sbc":12556000000,"fcf3":59185333333,"revG":17.914,"rev3":16.6416,"gRaw":17.28,"g1":17.28,"v":{"low":172.51,"base":260.75,"high":397.99}},"AMZN":{"q":"2026-09-30","sh":10813138306,"nd":65726000000,"eps":12.37,"bv":56.746,"gr":125.67,"sti":58443000000,"kind":"none","why":"negfcf","fcf":-53380166667},"GOOG":{"q":"2026-09-30","sh":12368000000,"nd":-138980000000,"eps":19.16,"bv":54.782,"gr":153.68,"sti":208764000000,"kind":"dcf","fcf":18890166667,"fcfTTM":19747000000,"sbc":30409000000,"fcf3":48442333333,"revG":22.212,"rev3":16.6059,"gRaw":19.41,"g1":19.41,"v":{"low":51.42,"base":72.52,"high":105.37}},"META":{"q":"2026-09-30","sh":2573000000,"nd":1220000000,"eps":29.32,"bv":105.863,"gr":264.27,"sti":71227000000,"kind":"dcf","fcf":16370500000,"fcfTTM":28649000000,"sbc":26943000000,"fcf3":31035000000,"revG":27.526,"rev3":23.9232,"gRaw":25.72,"g1":20.0,"v":{"low":172.25,"base":263.0,"high":404.34}},"AVGO":{"q":"2026-08-02","sh":4773629865,"nd":35444000000,"eps":7.84,"bv":20.883,"gr":60.69,"sti":0,"kind":"dcf","fcf":23540666667,"fcfTTM":39403000000,"sbc":8482000000,"fcf3":16160333333,"revG":48.69,"rev3":35.9598,"gRaw":42.32,"g1":20.0,"v":{"low":126.45,"base":196.79,"high":306.34}},"TSLA":{"q":"2026-09-30","sh":3952757946,"nd":-36180000000,"eps":0.91,"bv":22.589,"gr":21.51,"sti":27594000000,"kind":"dcf","fcf":755166667,"fcfTTM":3303000000,"sbc":4300000000,"fcf3":2507333333,"revG":8.299,"rev3":2.5893,"gRaw":5.44,"g1":5.44,"v":{"low":11.52,"base":12.71,"high":14.56}},"LLY":{"q":"2026-09-30","sh":940745031,"nd":44618000000,"eps":30.81,"bv":42.808,"gr":172.27,"sti":0,"kind":"dcf","fcf":29947000000,"fcfTTM":30645000000,"sbc":698000000,"fcf3":null,"revG":45.507,"rev3":39.1759,"gRaw":42.34,"g1":20.0,"v":{"low":816.75,"base":1270.81,"high":1977.99}},"JPM":{"q":"2026-09-30","sh":2655609509,"nd":-254932000000,"eps":23.85,"bv":140.219,"gr":274.31,"sti":0,"kind":"book","roe":18.01,"roeUsed":18.01,"v":{"low":280.67,"base":334.65,"high":421.02}},"NFLX":{"q":"2026-09-30","sh":4106325903,"nd":6909441000,"eps":3.46,"bv":7.132,"gr":23.56,"sti":28678000,"kind":"dcf","fcf":9138870000,"fcfTTM":11375063000,"sbc":540064000,"fcf3":7442741000,"revG":14.652,"rev3":14.9517,"gRaw":14.8,"g1":14.8,"v":{"low":44.11,"base":67.97,"high":105.02}},"MA":{"q":"2026-09-30","sh":876000000,"nd":13791000000,"eps":19.12,"bv":7.709,"gr":57.59,"sti":0,"kind":"dcf","fcf":14637666667,"fcfTTM":16082000000,"sbc":637000000,"fcf3":13830333333,"revG":15.295,"rev3":14.1967,"gRaw":14.75,"g1":14.75,"v":{"low":327.04,"base":505.6,"high":782.95}},"WMT":{"q":"2026-07-31","sh":7933746241,"nd":28403000000,"eps":2.77,"bv":12.382,"gr":27.78,"sti":0,"kind":"dcf","fcf":12460833333,"fcfTTM":13509000000,"sbc":null,"fcf3":11412666667,"revG":6.158,"rev3":5.2685,"gRaw":5.71,"g1":5.71,"v":{"low":16.13,"base":26.12,"high":41.54}},"HD":{"q":"2026-11-01","sh":997852247,"nd":46570000000,"eps":14.39,"bv":18.173,"gr":76.71,"sti":0,"kind":"dcf","fcf":14861000000,"fcfTTM":15106000000,"sbc":575000000,"fcf3":15191000000,"revG":3.028,"rev3":3.661,"gRaw":3.34,"g1":3.34,"v":{"low":117.41,"base":199.71,"high":326.43}},"MU":{"q":"2026-09-03","sh":1131423212,"nd":-40151000000,"eps":74.27,"bv":122.304,"gr":452.08,"sti":5070000000,"kind":"dcf","fcf":38417333333,"fcfTTM":58963000000,"sbc":1333000000,"fcf3":19204666667,"revG":256.327,"rev3":104.6467,"gRaw":180.49,"g1":20.0,"v":{"low":957.26,"base":1441.58,"high":2195.89}},"JNJ":{"q":"2026-09-27","sh":2407310266,"nd":27423000000,"eps":6.59,"bv":33.867,"gr":70.86,"sti":318000000,"kind":"dcf","fcf":18599000000,"fcfTTM":20590000000,"sbc":1424000000,"fcf3":18032000000,"revG":7.798,"rev3":5.8735,"gRaw":6.84,"g1":6.84,"v":{"low":91.74,"base":144.24,"high":225.34}},"BAC":{"q":"2026-09-30","sh":6900209006,"nd":69044000000,"eps":4.2,"bv":43.006,"gr":63.75,"sti":0,"kind":"book","roe":10.76,"roeUsed":10.76,"v":{"low":47.1,"base":54.66,"high":66.75}},"ORCL":{"q":"2026-08-31","sh":3023736000,"nd":-29878000000,"eps":6.38,"bv":22.083,"gr":56.3,"sti":708000000,"kind":"none","why":"negfcf","fcf":-21055666667},"PG":{"q":"2026-09-30","sh":2317783143,"nd":23560000000,"eps":6.64,"bv":23.875,"gr":59.72,"sti":0,"kind":"dcf","fcf":14778333333,"fcfTTM":15340000000,"sbc":501000000,"fcf3":14717666667,"revG":3.52,"rev3":1.831,"gRaw":2.68,"g1":2.68,"v":{"low":57.54,"base":91.39,"high":143.47}},"ABBV":{"q":"2026-09-30","sh":1767616306,"nd":61456000000,"eps":5.81,"bv":-2.593,"sti":0,"kind":"dcf","fcf":18155333333,"fcfTTM":18872000000,"sbc":927000000,"fcf3":18365666667,"revG":10.68,"rev3":6.1846,"gRaw":8.43,"g1":8.43,"v":{"low":114.85,"base":191.46,"high":309.96}},"KO":{"q":"2026-10-02","sh":4301902335,"nd":22938000000,"eps":3.4,"bv":8.687,"gr":25.78,"sti":231000000,"kind":"dcf","fcf":10167333333,"fcfTTM":14282000000,"sbc":269000000,"fcf3":6321666667,"revG":7.115,"rev3":4.274,"gRaw":5.69,"g1":5.69,"v":{"low":24.3,"base":39.32,"high":62.49}},"PLTR":{"q":"2026-09-30","sh":2573926000,"nd":-10561531000,"eps":1.42,"bv":4.362,"gr":11.81,"sti":6942117000,"kind":"dcf","fcf":1883816667,"fcfTTM":4053956000,"sbc":982095000,"fcf3":695772333,"revG":87.063,"rev3":50.8003,"gRaw":68.93,"g1":20.0,"v":{"low":23.97,"base":34.41,"high":50.67}},"CSCO":{"q":"2026-10-24","sh":3942448184,"nd":5530000000,"eps":3.76,"bv":13.09,"gr":33.28,"sti":8067000000,"kind":"dcf","fcf":9310166667,"fcfTTM":13733000000,"sbc":3686000000,"fcf3":8573333333,"revG":16.055,"rev3":4.8839,"gRaw":10.47,"g1":10.47,"v":{"low":37.04,"base":56.85,"high":87.54}},"PM":{"q":"2026-09-30","sh":1558655629,"nd":37551000000,"eps":6.85,"bv":-5.092,"sti":0,"kind":"dcf","fcf":11684166667,"fcfTTM":13595000000,"sbc":null,"fcf3":9773333333,"revG":7.867,"rev3":-9.1122,"gRaw":-0.62,"g1":-0.62,"v":{"low":42.26,"base":74.83,"high":124.77}},"UNH":{"q":"2026-09-30","sh":896022611,"nd":48486000000,"eps":17.52,"bv":116.212,"gr":214.03,"sti":0,"kind":"book","roe":15.44,"roeUsed":15.44,"v":{"low":195.29,"base":231.42,"high":289.23}},"IBM":{"q":"2026-09-30","sh":945120805,"nd":54584000000,"eps":11.75,"bv":37.6,"gr":99.7,"sti":0,"kind":"dcf","fcf":11847833333,"fcfTTM":14656000000,"sbc":1969000000,"fcf3":11008666667,"revG":6.827,"rev3":4.5319,"gRaw":5.68,"g1":5.68,"v":{"low":99.29,"base":178.88,"high":301.69}},"GE":{"q":"2026-09-30","sh":1033351921,"nd":10562000000,"eps":8.66,"bv":16.956,"gr":57.48,"sti":0,"kind":"book","roe":50.11,"roeUsed":25.0,"v":{"low":48.75,"base":58.69,"high":74.61}},"WFC":{"q":"2026-09-30","sh":3001850317,"nd":41683000000,"eps":7.09,"bv":58.551,"gr":96.65,"sti":0,"kind":"book","roe":12.87,"roeUsed":12.87,"v":{"low":79.58,"base":93.44,"high":115.61}},"CVX":{"q":"2026-09-30","sh":1965421686,"nd":-13188000000,"eps":13.64,"bv":98.873,"gr":174.2,"sti":0,"kind":"dcf","fcf":25606333333,"fcfTTM":34074000000,"sbc":null,"fcf3":17138666667,"revG":20.037,"rev3":3.5346,"gRaw":11.79,"g1":11.79,"v":{"low":234.5,"base":352.33,"high":535.02}},"AMD":{"q":"2026-09-26","sh":1640087251,"nd":-8697000000,"eps":4.6,"bv":41.698,"gr":65.69,"sti":8372000000,"kind":"dcf","fcf":3500500000,"fcfTTM":7056000000,"sbc":1999000000,"fcf3":1944000000,"revG":41.868,"rev3":27.1346,"gRaw":34.5,"g1":20.0,"v":{"low":63.24,"base":93.69,"high":141.1}},"ABT":{"q":"2026-09-30","sh":1731941601,"nd":26861000000,"eps":2.69,"bv":29.462,"gr":42.23,"sti":246000000,"kind":"dcf","fcf":5815000000,"fcfTTM":6757000000,"sbc":735000000,"fcf3":5608000000,"revG":10.004,"rev3":6.471,"gRaw":8.24,"g1":8.24,"v":{"low":32.88,"base":57.64,"high":95.94}},"AXP":{"q":"2026-09-30","sh":670552018,"nd":16750000000,"eps":17.76,"bv":53.384,"gr":146.06,"sti":0,"kind":"book","roe":35.93,"roeUsed":25.0,"v":{"low":153.48,"base":184.79,"high":234.89}},"LIN":{"q":"2026-09-30","sh":459083779,"nd":18110000000,"eps":15.06,"bv":85.871,"gr":170.58,"sti":0,"kind":"dcf","fcf":4983833333,"fcfTTM":5080000000,"sbc":135000000,"fcf3":5022666667,"revG":8.16,"rev3":3.7478,"gRaw":5.95,"g1":5.95,"v":{"low":98.62,"base":168.66,"high":276.78}},"MS":{"q":"2026-09-30","sh":1563043865,"nd":239421000000,"eps":12.6,"bv":74.924,"gr":145.74,"sti":0,"kind":"book","roe":18.02,"roeUsed":18.02,"v":{"low":150.0,"base":178.85,"high":225.01}},"GS":{"q":"2026-09-30","sh":288434583,"nd":-176767000000,"eps":69.53,"bv":433.128,"gr":823.16,"sti":0,"kind":"book","roe":17.78,"roeUsed":17.78,"v":{"low":854.51,"base":1018.38,"high":1280.59}},"MCD":{"q":"2026-09-30","sh":705784744,"nd":38627000000,"eps":12.64,"bv":-0.486,"sti":0,"kind":"dcf","fcf":7088000000,"fcfTTM":7491000000,"sbc":182000000,"fcf3":6867000000,"revG":5.776,"rev3":3.5591,"gRaw":4.67,"g1":4.67,"v":{"low":64.28,"base":124.33,"high":216.91}},"T":{"q":"2026-09-30","sh":6736473433,"nd":148860000000,"eps":1.85,"bv":18.222,"gr":27.54,"sti":0,"kind":"none","why":"data","fcf":null},"MRK":{"q":"2026-09-30","sh":2465245688,"nd":44127000000,"eps":0.98,"bv":18.21,"gr":20.04,"sti":100000000,"kind":"dcf","fcf":13073333333,"fcfTTM":14746000000,"sbc":1057000000,"fcf3":12457666667,"revG":4.893,"rev3":4.3407,"gRaw":4.62,"g1":4.62,"v":{"low":44.77,"base":76.38,"high":125.12}},"RTX":{"q":"2026-09-30","sh":1349440548,"nd":21820000000,"eps":6.16,"bv":51.318,"gr":84.34,"sti":707000000,"kind":"dcf","fcf":7192166667,"fcfTTM":9501000000,"sbc":637000000,"fcf3":5520333333,"revG":11.628,"rev3":12.6835,"gRaw":12.16,"g1":12.16,"v":{"low":78.9,"base":128.13,"high":204.47}},"ISRG":{"q":"2026-09-30","sh":346643718,"nd":-4042500000,"eps":8.26,"bv":46.117,"gr":92.58,"sti":1064400000,"kind":"dcf","fcf":1795733333,"fcfTTM":3598000000,"sbc":835300000,"fcf3":828766667,"revG":20.454,"rev3":19.1144,"gRaw":19.78,"g1":19.78,"v":{"low":150.7,"base":223.73,"high":337.46}},"CRM":{"q":"2026-07-31","sh":823000000,"nd":27885000000,"eps":10.97,"bv":46.632,"gr":107.28,"sti":3093000000,"kind":"dcf","fcf":10220333333,"fcfTTM":15154000000,"sbc":3665000000,"fcf3":8951666667,"revG":11.23,"rev3":9.9337,"gRaw":10.58,"g1":10.58,"v":{"low":169.5,"base":274.36,"high":436.79}},"TXN":{"q":"2026-09-30","sh":913770316,"nd":5413000000,"eps":7.71,"bv":20.995,"gr":60.35,"sti":3931000000,"kind":"dcf","fcf":4166666667,"fcfTTM":7318000000,"sbc":412000000,"fcf3":1427333333,"revG":20.271,"rev3":4.6636,"gRaw":12.47,"g1":12.47,"v":{"low":76.8,"base":119.66,"high":186.15}},"UBER":{"q":"2026-09-30","sh":2041898070,"nd":5596000000,"eps":1.71,"bv":13.546,"gr":22.83,"sti":510000000,"kind":"dcf","fcf":6588500000,"fcfTTM":10421000000,"sbc":2065000000,"fcf3":4821000000,"revG":13.941,"rev3":16.2809,"gRaw":15.11,"g1":15.11,"v":{"low":64.76,"base":99.95,"high":154.62}},"BKNG":{"q":"2026-09-30","sh":743701257,"nd":4247000000,"eps":168.21,"bv":-13.994,"sti":0,"kind":"dcf","fcf":8615166667,"fcfTTM":9237000000,"sbc":null,"fcf3":7993333333,"revG":8.015,"rev3":10.8842,"gRaw":9.45,"g1":9.45,"v":{"low":172.67,"base":264.31,"high":406.17}},"VZ":{"q":"2026-09-30","sh":4144598336,"nd":161738000000,"eps":3.92,"bv":25.887,"gr":47.78,"sti":0,"kind":"dcf","fcf":39050000000,"fcfTTM":39050000000,"sbc":null,"fcf3":null,"revG":1.379,"rev3":1.2985,"gRaw":1.34,"g1":1.34,"v":{"low":53.91,"base":100.05,"high":170.94}},"CAT":{"q":"2026-09-30","sh":457594174,"nd":-7929000000,"eps":25.49,"bv":46.946,"gr":164.09,"sti":0,"kind":"dcf","fcf":10433500000,"fcfTTM":11274000000,"sbc":267000000,"fcf3":9860000000,"revG":20.259,"rev3":5.3125,"gRaw":12.79,"g1":12.79,"v":{"low":438.16,"base":656.39,"high":994.98}},"LRCX":{"q":"2026-09-27","sh":1249171000,"nd":-3705279000,"eps":6.71,"bv":11.134,"gr":41.0,"sti":0,"kind":"dcf","fcf":5323117167,"fcfTTM":6537364000,"sbc":403836000,"fcf3":4512706333,"revG":33.362,"rev3":18.1632,"gRaw":25.76,"g1":20.0,"v":{"low":118.65,"base":179.43,"high":274.1}},"NOW":{"q":"2026-09-30","sh":1038000000,"nd":2917000000,"eps":1.39,"bv":12.617,"gr":19.86,"sti":2214000000,"kind":"dcf","fcf":2111833333,"fcfTTM":4750000000,"sbc":2323000000,"fcf3":1796666667,"revG":21.82,"rev3":22.1149,"gRaw":21.97,"g1":20.0,"v":{"low":52.42,"base":81.44,"high":126.64}},"DIS":{"q":"2026-10-03","sh":1708029668,"nd":37794000000,"eps":5.63,"bv":65.338,"gr":90.98,"sti":0,"kind":"dcf","fcf":8602500000,"fcfTTM":10572000000,"sbc":1645000000,"fcf3":8278000000,"revG":8.387,"rev3":4.807,"gRaw":6.6,"g1":6.6,"v":{"low":44.23,"base":77.98,"high":130.1}},"SPGI":{"q":"2026-09-30","sh":289900000,"nd":10621000000,"eps":16.82,"bv":67.989,"gr":160.41,"sti":0,"kind":"none","why":"data","fcf":null},"KLAC":{"q":"2026-09-30","sh":1302962435,"nd":4191339000,"eps":-3.62,"bv":5.007,"sti":0,"kind":"dcf","fcf":3482961000,"fcfTTM":4037620000,"sbc":324062000,"fcf3":3252364000,"revG":15.821,"rev3":12.5711,"gRaw":14.2,"g1":14.2,"v":{"low":50.02,"base":77.72,"high":120.73}},"BLK":{"q":"2026-09-30","sh":164500000,"nd":-137000000,"eps":43.92,"bv":353.38,"gr":590.94,"sti":0,"kind":"dcf","fcf":3290000000,"fcfTTM":4784000000,"sbc":1332000000,"fcf3":3128000000,"revG":24.719,"rev3":null,"gRaw":24.72,"g1":20.0,"v":{"low":543.77,"base":829.05,"high":1273.35}},"BSX":{"q":"2026-09-30","sh":1449473222,"nd":11344000000,"eps":2.36,"bv":17.682,"gr":30.64,"sti":0,"kind":"dcf","fcf":2725166667,"fcfTTM":3331000000,"sbc":313000000,"fcf3":2432333333,"revG":8.884,"rev3":15.2675,"gRaw":12.08,"g1":12.08,"v":{"low":25.57,"base":42.85,"high":69.66}},"BA":{"q":"2026-09-30","sh":792449940,"nd":29461000000,"eps":9.69,"bv":8.262,"gr":42.44,"sti":11216000000,"kind":"none","why":"negfcf","fcf":-2426833333},"SCHW":{"q":"2026-09-30","sh":1726007705,"nd":-12849000000,"eps":5.85,"bv":29.806,"gr":62.64,"sti":0,"kind":"book","roe":21.11,"roeUsed":21.11,"v":{"low":71.21,"base":85.35,"high":107.98}},"PGR":{"q":"2026-09-30","sh":579362175,"nd":-156000000,"eps":19.86,"bv":59.522,"gr":163.09,"sti":0,"kind":"book","roe":33.24,"roeUsed":25.0,"v":{"low":171.13,"base":206.04,"high":261.9}},"TMO":{"q":"2026-09-26","sh":370515868,"nd":37309000000,"eps":18.96,"bv":147.797,"gr":251.1,"sti":600000000,"kind":"dcf","fcf":6891833333,"fcfTTM":7596000000,"sbc":345000000,"fcf3":6532666667,"revG":8.266,"rev3":2.9303,"gRaw":5.6,"g1":5.6,"v":{"low":131.29,"base":248.81,"high":430.16}},"AMGN":{"q":"2026-09-30","sh":540911490,"nd":40817000000,"eps":17.25,"bv":26.533,"gr":101.48,"sti":0,"kind":"dcf","fcf":8610333333,"fcfTTM":9581000000,"sbc":493000000,"fcf3":8132666667,"revG":8.151,"rev3":13.1804,"gRaw":10.67,"g1":10.67,"v":{"low":186.44,"base":321.49,"high":530.71}},"HON":{"q":"2026-09-30","sh":317358518,"nd":10407000000,"eps":21.02,"bv":70.636,"gr":182.78,"sti":492000000,"kind":"dcf","fcf":2796166667,"fcfTTM":967000000,"sbc":263000000,"fcf3":4888333333,"revG":3.923,"rev3":-2.6264,"gRaw":0.65,"g1":0.65,"v":{"low":50.87,"base":92.24,"high":155.76}},"ADBE":{"q":"2026-08-28","sh":389200000,"nd":724000000,"eps":17.91,"bv":30.226,"gr":110.36,"sti":1280000000,"kind":"dcf","fcf":7456166667,"fcfTTM":10592000000,"sbc":2071000000,"fcf3":6391333333,"revG":12.031,"rev3":11.2015,"gRaw":11.62,"g1":11.62,"v":{"low":330.03,"base":501.63,"high":767.65}},"SYK":{"q":"2026-09-30","sh":380691004,"nd":11659000000,"eps":9.39,"bv":61.617,"gr":114.1,"sti":0,"kind":"dcf","fcf":3863333333,"fcfTTM":4573000000,"sbc":256000000,"fcf3":3409666667,"revG":7.871,"rev3":9.7682,"gRaw":8.82,"g1":8.82,"v":{"low":120.36,"base":197.78,"high":317.55}},"GEV":{"q":"2026-09-30","sh":264677066,"nd":-13969000000,"eps":38.0,"bv":43.003,"gr":191.75,"sti":0,"kind":"dcf","fcf":9532833333,"fcfTTM":17115000000,"sbc":null,"fcf3":1950666667,"revG":16.91,"rev3":null,"gRaw":16.91,"g1":16.91,"v":{"low":882.49,"base":1316.46,"high":1991.34}},"NEE":{"q":"2026-03-31","sh":2085341456,"nd":95787000000,"eps":3.93,"bv":26.481,"gr":48.39,"sti":0,"kind":"dcf","fcf":12330000000,"fcfTTM":12330000000,"sbc":null,"fcf3":null,"revG":8.333,"rev3":3.281,"gRaw":5.81,"g1":5.81,"v":{"low":28.66,"base":66.48,"high":124.85}},"SHOP":{"q":"2026-09-30","sh":1290726742,"nd":-4727000000,"eps":1.64,"bv":9.877,"gr":19.09,"sti":2859000000,"kind":"dcf","fcf":1575500000,"fcfTTM":2661000000,"sbc":515000000,"fcf3":1005000000,"revG":32.451,"rev3":null,"gRaw":32.45,"g1":20.0,"v":{"low":36.8,"base":54.21,"high":81.33}},"TJX":{"q":"2026-08-01","sh":1099974061,"nd":-3133000000,"eps":5.4,"bv":9.683,"gr":34.3,"sti":0,"kind":"dcf","fcf":4975333333,"fcfTTM":5876000000,"sbc":223000000,"fcf3":4297666667,"revG":7.662,"rev3":6.7759,"gRaw":7.22,"g1":7.22,"v":{"low":64.5,"base":95.94,"high":144.51}},"ETN":{"q":"2026-09-30","sh":388500000,"nd":19288000000,"eps":10.01,"bv":53.992,"gr":110.27,"sti":290000000,"kind":"dcf","fcf":3554000000,"fcfTTM":3795000000,"sbc":null,"fcf3":3313000000,"revG":20.092,"rev3":12.2513,"gRaw":16.17,"g1":16.17,"v":{"low":152.94,"base":258.76,"high":423.26}},"PFE":{"q":"2026-09-27","sh":5699853733,"nd":51659000000,"eps":0.7,"bv":15.615,"gr":15.68,"sti":9118000000,"kind":"dcf","fcf":8922666667,"fcfTTM":11786000000,"sbc":1108000000,"fcf3":7167333333,"revG":1.338,"rev3":-3.1877,"gRaw":-0.92,"g1":-0.92,"v":{"low":4.56,"base":11.24,"high":21.47}},"UNP":{"q":"2026-09-30","sh":594250416,"nd":26824000000,"eps":12.83,"bv":37.052,"gr":103.42,"sti":0,"kind":"dcf","fcf":5915166667,"fcfTTM":6694000000,"sbc":130000000,"fcf3":5266333333,"revG":7.402,"rev3":2.9799,"gRaw":5.19,"g1":5.19,"v":{"low":76.26,"base":137.65,"high":232.36}},"INTU":{"q":"2026-10-31","sh":264015000,"nd":2880000000,"eps":17.57,"bv":69.068,"gr":165.24,"sti":0,"kind":"book","roe":25.64,"roeUsed":25.0,"v":{"low":198.57,"base":239.08,"high":303.9}},"COF":{"q":"2026-09-30","sh":601533153,"nd":443000000,"eps":17.48,"bv":182.294,"gr":267.76,"sti":0,"kind":"book","roe":9.73,"roeUsed":9.73,"v":{"low":176.05,"base":202.65,"high":245.22}},"QCOM":{"q":"2026-09-27","sh":1070000000,"nd":6932000000,"eps":12.7,"bv":28.412,"gr":90.1,"sti":3045000000,"kind":"dcf","fcf":6557666667,"fcfTTM":8651000000,"sbc":3452000000,"fcf3":7916333333,"revG":-2.628,"rev3":6.3778,"gRaw":1.87,"g1":1.87,"v":{"low":55.79,"base":86.79,"high":134.45}},"CCZ":{"q":"2026-09-30","sh":3562000000,"nd":79755000000,"eps":3.17,"bv":25.977,"gr":43.04,"sti":15000000,"kind":"dcf","fcf":17434000000,"fcfTTM":19667000000,"sbc":1408000000,"fcf3":16609000000,"revG":-0.249,"rev3":0.5848,"gRaw":0.17,"g1":0.17,"v":{"low":22.87,"base":45.19,"high":79.44}},"ACN":{"q":"2026-08-31","sh":605283767,"nd":-2726011000,"eps":13.56,"bv":52.153,"gr":126.14,"sti":6298000,"kind":"dcf","fcf":8922345000,"fcfTTM":11620598000,"sbc":2100433000,"fcf3":8324525000,"revG":6.474,"rev3":4.984,"gRaw":5.73,"g1":5.73,"v":{"low":189.67,"base":283.53,"high":428.38}},"LOW":{"q":"2026-07-31","sh":561054019,"nd":32177000000,"eps":11.83,"bv":-13.255,"sti":235000000,"kind":"dcf","fcf":6843500000,"fcfTTM":7000000000,"sbc":262000000,"fcf3":6949000000,"revG":8.155,"rev3":-1.0095,"gRaw":3.57,"g1":3.57,"v":{"low":78.74,"base":147.07,"high":252.3}},"DHR":{"q":"2026-09-25","sh":703530815,"nd":20800000000,"eps":6.11,"bv":76.217,"gr":102.36,"sti":0,"kind":"dcf","fcf":5273166667,"fcfTTM":5727000000,"sbc":329000000,"fcf3":5148333333,"revG":5.522,"rev3":1.3215,"gRaw":3.42,"g1":3.42,"v":{"low":53.37,"base":94.98,"high":159.05}},"DE":{"q":"2026-08-02","sh":269625412,"nd":8187000000,"eps":18.0,"bv":103.811,"gr":205.05,"sti":0,"kind":"book","roe":18.33,"roeUsed":18.33,"v":{"low":211.93,"base":252.85,"high":318.33}},"PANW":{"q":"2026-10-31","sh":821000000,"nd":-3055000000,"eps":0.57,"bv":34.915,"gr":21.16,"sti":461000000,"kind":"dcf","fcf":2223666667,"fcfTTM":4268000000,"sbc":2000000000,"fcf3":2179333333,"revG":30.295,"rev3":19.9891,"gRaw":25.14,"g1":20.0,"v":{"low":77.25,"base":115.88,"high":176.05}},"MELI":{"q":"2026-09-30","sh":50696802,"nd":9028000000,"eps":37.28,"bv":161.746,"gr":368.34,"sti":0,"kind":"book","roe":26.22,"roeUsed":25.0,"v":{"low":465.02,"base":559.89,"high":711.68}},"AMAT":{"q":"2026-07-26","sh":793597443,"nd":-2789000000,"eps":11.59,"bv":32.291,"gr":91.76,"sti":2196000000,"kind":"dcf","fcf":5635000000,"fcfTTM":5623000000,"sbc":701000000,"fcf3":6348000000,"revG":7.773,"rev3":5.1253,"gRaw":6.45,"g1":6.45,"v":{"low":96.31,"base":143.48,"high":216.32}},"MDT":{"q":"2026-07-31","sh":1279137890,"nd":19334000000,"eps":4.07,"bv":39.27,"gr":59.97,"sti":7128000000,"kind":"dcf","fcf":5240000000,"fcfTTM":6132000000,"sbc":496000000,"fcf3":4844000000,"revG":9.769,"rev3":5.9565,"gRaw":7.86,"g1":7.86,"v":{"low":42.73,"base":72.29,"high":117.99}},"CB":{"q":"2026-09-30","sh":382079222,"nd":15648000000,"eps":28.55,"bv":191.654,"gr":350.88,"sti":0,"kind":"book","roe":15.48,"roeUsed":15.48,"v":{"low":322.89,"base":382.66,"high":478.29}},"VRTX":{"q":"2026-09-30","sh":253537674,"nd":-1806700000,"eps":15.53,"bv":82.463,"gr":169.75,"sti":1324000000,"kind":"dcf","fcf":1895983333,"fcfTTM":3202300000,"sbc":668600000,"fcf3":1258266667,"revG":10.477,"rev3":10.2899,"gRaw":10.38,"g1":10.38,"v":{"low":128.29,"base":190.71,"high":287.41}},"TMUS":{"q":"2026-09-30","sh":1059272571,"nd":723000000,"eps":10.38,"bv":53.156,"gr":111.42,"sti":0,"kind":"dcf","fcf":15251500000,"fcfTTM":18652000000,"sbc":836000000,"fcf3":12687000000,"revG":9.283,"rev3":6.1876,"gRaw":7.74,"g1":7.74,"v":{"low":201.21,"base":304.34,"high":463.75}},"COP":{"q":"2026-09-30","sh":1182335057,"nd":13333000000,"eps":9.52,"bv":55.814,"gr":109.34,"sti":2164000000,"kind":"dcf","fcf":23242000000,"fcfTTM":23242000000,"sbc":null,"fcf3":null,"revG":13.315,"rev3":4.1493,"gRaw":8.73,"g1":8.73,"v":{"low":279.8,"base":429.0,"high":659.82}},"PH":{"q":"2026-09-30","sh":126096795,"nd":15835000000,"eps":29.11,"bv":126.633,"gr":288.0,"sti":0,"kind":"dcf","fcf":3459833333,"fcfTTM":3855000000,"sbc":181000000,"fcf3":3245666667,"revG":11.867,"rev3":4.4211,"gRaw":8.14,"g1":8.14,"v":{"low":267.86,"base":469.12,"high":780.33}},"CRWD":{"q":"2026-10-31","sh":1030596521,"nd":-4620063000,"eps":-0.31,"bv":5.737,"sti":0,"kind":"dcf","fcf":375498000,"fcfTTM":1796992000,"sbc":1319349000,"fcf3":273353000,"revG":25.851,"rev3":26.3608,"gRaw":26.11,"g1":20.0,"v":{"low":14.37,"base":19.57,"high":27.66}},"BX":{"q":"2026-09-30","sh":751115317,"nd":10484359000,"eps":4.5,"bv":11.767,"gr":34.52,"sti":0,"kind":"dcf","fcf":3479026333,"fcfTTM":5829488000,"sbc":1604452000,"fcf3":2733016667,"revG":22.108,"rev3":23.9724,"gRaw":23.04,"g1":20.0,"v":{"low":111.78,"base":177.85,"high":280.74}},"MRSH":{"q":"2026-09-30","sh":475514327,"nd":17068000000,"eps":8.36,"bv":31.356,"gr":76.8,"sti":0,"kind":"dcf","fcf":3818666667,"fcfTTM":4154000000,"sbc":418000000,"fcf3":3901333333,"revG":7.583,"rev3":8.6249,"gRaw":8.1,"g1":8.1,"v":{"low":79.01,"base":137.77,"high":228.65}},"LMT":{"q":"2026-09-27","sh":231004640,"nd":14538000000,"eps":28.15,"bv":43.562,"gr":166.11,"sti":0,"kind":"dcf","fcf":6941166667,"fcfTTM":8381000000,"sbc":358000000,"fcf3":5859333333,"revG":7.862,"rev3":5.3378,"gRaw":6.6,"g1":6.6,"v":{"low":332.99,"base":534.38,"high":845.4}},"APH":{"q":"2026-09-30","sh":2469261188,"nd":11868700000,"eps":5.01,"bv":6.935,"gr":27.96,"sti":1128300000,"kind":"dcf","fcf":3867000000,"fcfTTM":5121400000,"sbc":167200000,"fcf3":2779800000,"revG":57.565,"rev3":38.3984,"gRaw":47.98,"g1":20.0,"v":{"low":37.71,"base":60.04,"high":94.83}},"ANET":{"q":"2026-09-30","sh":1263402335,"nd":-14359000000,"eps":3.72,"bv":13.018,"gr":33.01,"sti":12070900000,"kind":"dcf","fcf":4726800000,"fcfTTM":5239300000,"sbc":512500000,"fcf3":null,"revG":40.74,"rev3":28.5645,"gRaw":34.65,"g1":20.0,"v":{"low":112.93,"base":166.3,"high":249.41}},"ICE":{"q":"2026-09-30","sh":558858412,"nd":22368000000,"eps":7.33,"bv":53.5,"gr":93.93,"sti":0,"kind":"dcf","fcf":4349000000,"fcfTTM":5277000000,"sbc":285000000,"fcf3":3706000000,"revG":12.141,"rev3":13.4785,"gRaw":12.81,"g1":12.81,"v":{"low":103.79,"base":178.38,"high":294.1}},"ADP":{"q":"2026-09-30","sh":394759432,"nd":1653100000,"eps":11.28,"bv":12.899,"gr":57.22,"sti":50000000,"kind":"dcf","fcf":5198800000,"fcfTTM":5449900000,"sbc":251100000,"fcf3":null,"revG":6.504,"rev3":6.7349,"gRaw":6.62,"g1":6.62,"v":{"low":169.53,"base":257.9,"high":394.37}},"AMT":{"q":"2026-09-30","sh":463763555,"nd":35706800000,"eps":7.1,"bv":7.583,"gr":34.8,"sti":0,"kind":"dcf","fcf":3541650000,"fcfTTM":3960700000,"sbc":155700000,"fcf3":3278300000,"revG":5.307,"rev3":6.1856,"gRaw":5.75,"g1":5.75,"v":{"low":19.03,"base":67.7,"high":142.82}},"GILD":{"q":"2026-09-30","sh":1240338614,"nd":19794000000,"eps":-3.16,"bv":10.513,"sti":0,"kind":"dcf","fcf":10548000000,"fcfTTM":13780000000,"sbc":913000000,"fcf3":8229000000,"revG":6.536,"rev3":4.1986,"gRaw":5.37,"g1":5.37,"v":{"low":88.77,"base":141.77,"high":223.54}},"APP":{"q":"2026-09-30","sh":334769000,"nd":342405000,"eps":14.86,"bv":9.854,"gr":57.4,"sti":0,"kind":"dcf","fcf":4569617000,"fcfTTM":4903009000,"sbc":333392000,"fcf3":null,"revG":57.787,"rev3":35.8911,"gRaw":46.84,"g1":20.0,"v":{"low":369.54,"base":564.24,"high":867.47}},"WELL":{"q":"2026-09-30","sh":733609863,"nd":15879188000,"eps":2.3,"bv":66.223,"gr":58.54,"sti":0,"kind":"dcf","fcf":697758500,"fcfTTM":2079947000,"sbc":1566002000,"fcf3":881572000,"revG":39.216,"rev3":29.1249,"gRaw":34.17,"g1":20.0,"v":{"low":4.18,"base":17.74,"high":38.87}},"SO":{"q":"2026-03-31","sh":1127301098,"nd":67840000000,"eps":3.91,"bv":35.405,"gr":55.81,"sti":0,"kind":"none","why":"negfcf","fcf":-2340333333},"CEG":{"q":"2026-06-30","sh":354307379,"nd":18777000000,"eps":10.26,"bv":90.252,"gr":144.34,"sti":0,"kind":"none","why":"negfcf","fcf":-1963333333},"INTC":{"q":"2026-09-26","sh":5315000000,"nd":-3871000000,"eps":-2.42,"bv":21.621,"sti":32159000000,"kind":"none","why":"negfcf","fcf":-6658166667},"SBUX":{"q":"2026-09-27","sh":1140100000,"nd":9412700000,"eps":2.21,"bv":-6.727,"sti":184300000,"kind":"dcf","fcf":3093050000,"fcfTTM":3724800000,"sbc":368600000,"fcf3":2829900000,"revG":1.953,"rev3":1.7617,"gRaw":1.86,"g1":1.86,"v":{"low":19.28,"base":32.99,"high":54.07}},"CME":{"q":"2026-09-30","sh":358641000,"nd":-2329500000,"eps":12.19,"bv":74.058,"gr":142.52,"sti":131000000,"kind":"dcf","fcf":3933466667,"fcfTTM":4333100000,"sbc":99600000,"fcf3":3633433333,"revG":8.99,"rev3":9.2474,"gRaw":9.12,"g1":9.12,"v":{"low":172.36,"base":257.49,"high":389.22}},"MO":{"q":"2026-09-30","sh":1663436915,"nd":21364000000,"eps":4.85,"bv":-1.338,"sti":0,"kind":"dcf","fcf":8998166667,"fcfTTM":9071000000,"sbc":null,"fcf3":8925333333,"revG":0.47,"rev3":-1.5149,"gRaw":-0.52,"g1":-0.52,"v":{"low":35.3,"base":58.95,"high":95.21}},"PLD":{"q":"2026-03-31","sh":932338000,"nd":33808448000,"eps":3.97,"bv":57.386,"gr":71.6,"sti":0,"kind":"dcf","fcf":4942880000,"fcfTTM":5135817000,"sbc":192937000,"fcf3":null,"revG":6.721,"rev3":11.1115,"gRaw":8.92,"g1":8.92,"v":{"low":43.03,"base":83.7,"high":146.63}},"TT":{"q":"2026-09-30","sh":218895337,"nd":4217600000,"eps":14.17,"bv":41.618,"gr":115.19,"sti":0,"kind":"dcf","fcf":4088500000,"fcfTTM":4186100000,"sbc":97600000,"fcf3":null,"revG":10.335,"rev3":10.2611,"gRaw":10.3,"g1":10.3,"v":{"low":281.95,"base":437.11,"high":677.42}},"MCK":{"q":"2026-09-30","sh":115456664,"nd":2680000000,"eps":38.83,"bv":-34.247,"sti":0,"kind":"dcf","fcf":5969333333,"fcfTTM":7107000000,"sbc":null,"fcf3":4831666667,"revG":8.188,"rev3":12.8892,"gRaw":10.54,"g1":10.54,"v":{"low":821.56,"base":1257.01,"high":1931.59}},"BMY":{"q":"2026-09-30","sh":2044085831,"nd":30036000000,"eps":4.51,"bv":11.45,"gr":34.09,"sti":3007000000,"kind":"dcf","fcf":10677000000,"fcfTTM":9286000000,"sbc":552000000,"fcf3":12620000000,"revG":4.162,"rev3":3.6471,"gRaw":3.9,"g1":3.9,"v":{"low":44.66,"base":74.5,"high":120.48}},"FISV":{"q":"2026-09-30","sh":532047720,"nd":26518000000,"eps":-7.42,"bv":39.583,"sti":0,"kind":"dcf","fcf":3390500000,"fcfTTM":3158000000,"sbc":400000000,"fcf3":4023000000,"revG":-1.706,"rev3":3.4128,"gRaw":0.85,"g1":0.85,"v":{"low":11.36,"base":41.66,"high":88.19}},"WM":{"q":"2026-09-30","sh":397634916,"nd":23123000000,"eps":7.62,"bv":24.814,"gr":65.23,"sti":0,"kind":"dcf","fcf":2853333333,"fcfTTM":3740000000,"sbc":173000000,"fcf3":2139666667,"revG":5.189,"rev3":8.9762,"gRaw":7.08,"g1":7.08,"v":{"low":38.94,"base":88.41,"high":164.85}},"DUK":{"q":"2026-03-31","sh":779596217,"nd":85732000000,"eps":6.53,"bv":69.853,"gr":101.31,"sti":0,"kind":"none","why":"negfcf","fcf":-2466333333},"DASH":{"q":"2026-09-30","sh":440314000,"nd":-5982000000,"eps":2.42,"bv":24.339,"gr":36.4,"sti":929000000,"kind":"dcf","fcf":1203000000,"fcfTTM":2691000000,"sbc":1123000000,"fcf3":838000000,"revG":35.03,"rev3":27.9231,"gRaw":31.48,"g1":20.0,"v":{"low":87.76,"base":126.73,"high":187.42}},"CI":{"q":"2026-09-30","sh":263502561,"nd":24956000000,"eps":22.68,"bv":164.64,"gr":289.85,"sti":0,"kind":"book","roe":14.06,"roeUsed":14.06,"v":{"low":248.26,"base":292.88,"high":364.28}},"ELV":{"q":"2026-09-30","sh":216055891,"nd":20409000000,"eps":23.52,"bv":206.803,"gr":330.82,"sti":0,"kind":"book","roe":11.6,"roeUsed":11.6,"v":{"low":248.06,"base":289.4,"high":355.54}},"MDLZ":{"q":"2026-09-30","sh":1265838379,"nd":18338000000,"eps":3.18,"bv":21.02,"gr":38.78,"sti":0,"kind":"dcf","fcf":3406333333,"fcfTTM":3658000000,"sbc":163000000,"fcf3":3317666667,"revG":5.985,"rev3":4.0706,"gRaw":5.03,"g1":5.03,"v":{"low":18.04,"base":34.48,"high":59.83}},"MCO":{"q":"2026-09-30","sh":172400000,"nd":5290000000,"eps":16.41,"bv":18.956,"gr":83.66,"sti":108000000,"kind":"dcf","fcf":2427166667,"fcfTTM":2977000000,"sbc":233000000,"fcf3":2110333333,"revG":8.999,"rev3":12.6064,"gRaw":10.8,"g1":10.8,"v":{"low":202.68,"base":323.06,"high":509.58}},"CVS":{"q":"2026-09-30","sh":1279474188,"nd":45485000000,"eps":8.61,"bv":62.914,"gr":110.4,"sti":0,"kind":"book","roe":14.39,"roeUsed":14.39,"v":{"low":97.41,"base":115.06,"high":143.28}},"SHW":{"q":"2026-09-30","sh":241588072,"nd":9177300000,"eps":10.88,"bv":16.461,"gr":63.48,"sti":0,"kind":"dcf","fcf":2645933333,"fcfTTM":3077800000,"sbc":117000000,"fcf3":2331066667,"revG":7.031,"rev3":2.6528,"gRaw":4.84,"g1":4.84,"v":{"low":93.05,"base":159.22,"high":261.25}},"CDNS":{"q":"2026-09-30","sh":274379000,"nd":1031222000,"eps":5.03,"bv":25.057,"gr":53.25,"sti":0,"kind":"dcf","fcf":1073610167,"fcfTTM":1763636000,"sbc":543000000,"fcf3":926584333,"revG":17.639,"rev3":16.0723,"gRaw":16.86,"g1":16.86,"v":{"low":86.12,"base":133.13,"high":206.22}},"ADI":{"q":"2026-08-01","sh":484565465,"nd":5791545000,"eps":8.42,"bv":69.239,"gr":114.53,"sti":159064000,"kind":"dcf","fcf":3972495000,"fcfTTM":4937495000,"sbc":350103000,"fcf3":3357598000,"revG":33.648,"rev3":2.643,"gRaw":18.15,"g1":18.15,"v":{"low":189.76,"base":295.47,"high":459.97}},"MMM":{"q":"2026-09-30","sh":516729574,"nd":10162000000,"eps":6.71,"bv":7.987,"gr":34.73,"sti":0,"kind":"dcf","fcf":2285333333,"fcfTTM":2677000000,"sbc":210000000,"fcf3":2103666667,"revG":1.7,"rev3":10.6839,"gRaw":6.19,"g1":6.19,"v":{"low":37.32,"base":66.26,"high":110.94}},"NKE":{"q":"2026-08-31","sh":1484200000,"nd":990000000,"eps":2.08,"bv":10.255,"gr":21.91,"sti":0,"kind":"dcf","fcf":2348666667,"fcfTTM":2105000000,"sbc":688000000,"fcf3":3280333333,"revG":-1.182,"rev3":-3.7515,"gRaw":-2.47,"g1":-2.47,"v":{"low":13.05,"base":18.12,"high":27.51}},"JCI":{"q":"2026-09-30","sh":600199736,"nd":8691000000,"eps":4.68,"bv":22.677,"gr":48.87,"sti":0,"kind":"dcf","fcf":2679833333,"fcfTTM":3407000000,"sbc":124000000,"fcf3":2076666667,"revG":8.773,"rev3":4.749,"gRaw":6.76,"g1":6.76,"v":{"low":44.87,"base":75.08,"high":121.74}},"RCL":{"q":"2026-09-30","sh":267470925,"nd":21504000000,"eps":16.91,"bv":43.792,"gr":129.08,"sti":0,"kind":"dcf","fcf":1229333333,"fcfTTM":1510000000,"sbc":133000000,"fcf3":1081666667,"revG":9.738,"rev3":13.2521,"gRaw":11.5,"g1":11.5,"v":{"low":0.0,"base":39.59,"high":102.97}},"EQIX":{"q":"2026-09-30","sh":98988318,"nd":19242000000,"eps":16.65,"bv":146.856,"gr":234.55,"sti":1235000000,"kind":"dcf","fcf":1623166667,"fcfTTM":4171000000,"sbc":542000000,"fcf3":-382666667,"revG":11.062,"rev3":7.1578,"gRaw":9.11,"g1":9.11,"v":{"low":53.48,"base":180.68,"high":377.53}},"RSG":{"q":"2026-09-30","sh":304639653,"nd":13915000000,"eps":7.22,"bv":40.172,"gr":80.78,"sti":0,"kind":"dcf","fcf":2315500000,"fcfTTM":2560000000,"sbc":44000000,"fcf3":2115000000,"revG":4.072,"rev3":5.15,"gRaw":4.61,"g1":4.61,"v":{"low":44.11,"base":89.41,"high":159.24}},"AON":{"q":"2026-09-30","sh":212157176,"nd":12725000000,"eps":18.25,"bv":47.611,"gr":139.82,"sti":13299000000,"kind":"dcf","fcf":2761333333,"fcfTTM":3266000000,"sbc":368000000,"fcf3":2624666667,"revG":3.835,"rev3":10.4256,"gRaw":7.13,"g1":7.13,"v":{"low":116.58,"base":206.57,"high":345.6}},"HWM":{"q":"2026-09-30","sh":397660490,"nd":3546000000,"eps":5.11,"bv":14.49,"gr":40.82,"sti":0,"kind":"dcf","fcf":1449000000,"fcfTTM":1930000000,"sbc":null,"fcf3":968000000,"revG":22.019,"rev3":14.8583,"gRaw":18.44,"g1":18.44,"v":{"low":82.15,"base":129.89,"high":204.2}},"CTAS":{"q":"2026-08-31","sh":397075093,"nd":2185246000,"eps":5.07,"bv":13.107,"gr":38.67,"sti":0,"kind":"dcf","fcf":1772976833,"fcfTTM":2033450000,"sbc":128775000,"fcf3":1641278667,"revG":9.51,"rev3":8.7378,"gRaw":9.12,"g1":9.12,"v":{"low":62.04,"base":96.71,"high":150.35}},"UPS":{"q":"2026-09-30","sh":852000000,"nd":19241000000,"eps":5.2,"bv":17.599,"gr":45.38,"sti":0,"kind":"dcf","fcf":5735500000,"fcfTTM":6351000000,"sbc":127000000,"fcf3":5247000000,"revG":2.107,"rev3":-0.6148,"gRaw":0.75,"g1":0.75,"v":{"low":41.68,"base":73.48,"high":122.31}},"COIN":{"q":"2026-09-30","sh":287979000,"nd":-2873039000,"eps":-2.74,"bv":48.407,"sti":217092000,"kind":"dcf","fcf":459288000,"fcfTTM":1409211000,"sbc":949923000,"fcf3":null,"revG":-26.618,"rev3":26.4608,"gRaw":-0.08,"g1":-0.08,"v":{"low":24.52,"base":31.69,"high":42.68}},"SNOW":{"q":"2026-07-31","sh":352800000,"nd":-2344695000,"eps":-3.19,"bv":6.093,"sti":637508000,"kind":"none","why":"negfcf","fcf":-456664167},"CL":{"q":"2026-09-30","sh":794920513,"nd":5657000000,"eps":2.56,"bv":0.362,"gr":4.57,"sti":0,"kind":"dcf","fcf":3444666667,"fcfTTM":3789000000,"sbc":169000000,"fcf3":3269333333,"revG":5.906,"rev3":3.6098,"gRaw":4.76,"g1":4.76,"v":{"low":44.49,"base":70.54,"high":110.71}},"EMR":{"q":"2026-09-30","sh":548600000,"nd":6468000000,"eps":4.79,"bv":37.805,"gr":63.83,"sti":0,"kind":"dcf","fcf":3041500000,"fcfTTM":3535000000,"sbc":237000000,"fcf3":2785000000,"revG":5.368,"rev3":7.7705,"gRaw":6.57,"g1":6.57,"v":{"low":61.14,"base":98.23,"high":155.51}},"PNC":{"q":"2026-09-30","sh":396778009,"nd":49332000000,"eps":18.78,"bv":157.148,"gr":257.69,"sti":0,"kind":"none","why":"data"},"ITW":{"q":"2026-09-30","sh":284200000,"nd":8563000000,"eps":11.22,"bv":11.056,"gr":52.83,"sti":0,"kind":"dcf","fcf":2801500000,"fcfTTM":2868000000,"sbc":77000000,"fcf3":2812000000,"revG":4.804,"rev3":null,"gRaw":4.8,"g1":4.8,"v":{"low":87.56,"base":146.98,"high":238.61}},"NOC":{"q":"2026-09-30","sh":142064489,"nd":11453000000,"eps":31.67,"bv":131.511,"gr":306.12,"sti":0,"kind":"dcf","fcf":3136833333,"fcfTTM":3829000000,"sbc":129000000,"fcf3":2573666667,"revG":6.507,"rev3":4.0602,"gRaw":5.28,"g1":5.28,"v":{"low":190.04,"base":326.99,"high":538.23}},"PYPL":{"q":"2026-09-30","sh":830658298,"nd":2992000000,"eps":5.24,"bv":23.455,"gr":52.59,"sti":3120000000,"kind":"dcf","fcf":4801666667,"fcfTTM":6299000000,"sbc":977000000,"fcf3":4281333333,"revG":4.361,"rev3":5.5942,"gRaw":4.98,"g1":4.98,"v":{"low":66.07,"base":101.28,"high":155.58}},"HOOD":{"q":"2026-09-30","sh":911000000,"nd":-3169000000,"eps":2.17,"bv":11.063,"gr":23.24,"sti":0,"kind":"dcf","fcf":2693000000,"fcfTTM":3046000000,"sbc":353000000,"fcf3":null,"revG":20.885,"rev3":42.0235,"gRaw":31.45,"g1":20.0,"v":{"low":83.73,"base":125.89,"high":191.56}},"AJG":{"q":"2026-09-30","sh":256400000,"nd":11530000000,"eps":6.54,"bv":93.752,"gr":117.45,"sti":0,"kind":"dcf","fcf":2400833333,"fcfTTM":2888000000,"sbc":67000000,"fcf3":1980666667,"revG":25.594,"rev3":19.176,"gRaw":22.38,"g1":20.0,"v":{"low":209.23,"base":342.79,"high":550.8}},"USB":{"q":"2026-09-30","sh":1558208825,"nd":-28479000000,"eps":5.14,"bv":42.629,"gr":70.21,"sti":0,"kind":"book","roe":12.9,"roeUsed":12.9,"v":{"low":58.08,"base":68.2,"high":84.4}},"ZTS":{"q":"2026-09-30","sh":406316147,"nd":7516000000,"eps":5.93,"bv":8.129,"gr":32.93,"sti":200000000,"kind":"dcf","fcf":2065000000,"fcfTTM":2235000000,"sbc":100000000,"fcf3":1995000000,"revG":0.882,"rev3":4.2855,"gRaw":2.58,"g1":2.58,"v":{"low":35.2,"base":62.03,"high":103.31}},"WMB":{"q":"2026-06-30","sh":1223167472,"nd":28393000000,"eps":2.51,"bv":10.783,"gr":24.68,"sti":0,"kind":"none","why":"debt","fcf":997666667},"ECL":{"q":"2026-09-30","sh":280467785,"nd":12461500000,"eps":7.35,"bv":37.166,"gr":78.4,"sti":0,"kind":"dcf","fcf":1658366667,"fcfTTM":1795100000,"sbc":143100000,"fcf3":1664733333,"revG":9.326,"rev3":4.8926,"gRaw":7.11,"g1":7.11,"v":{"low":35.69,"base":76.52,"high":139.6}},"RBLX":{"q":"2026-09-30","sh":715936000,"nd":-2187000000,"eps":-1.38,"bv":-0.001,"sti":2103000000,"kind":"dcf","fcf":61487667,"fcfTTM":1568380000,"sbc":1153004000,"fcf3":-292400667,"revG":32.108,"rev3":30.9172,"gRaw":31.51,"g1":20.0,"v":{"low":5.39,"base":6.61,"high":8.52}},"BDX":{"q":"2026-06-30","sh":272386800,"nd":16100000000,"eps":3.32,"bv":89.637,"gr":81.83,"sti":0,"kind":"dcf","fcf":2380333333,"fcfTTM":null,"sbc":283000000,"fcf3":2380333333,"revG":17.359,"rev3":6.8742,"gRaw":12.12,"g1":12.12,"v":{"low":96.45,"base":176.98,"high":301.87}},"VST":{"q":"2026-09-30","sh":339394683,"nd":18403000000,"eps":7.4,"bv":18.58,"gr":55.62,"sti":0,"kind":"dcf","fcf":2455000000,"fcfTTM":2607000000,"sbc":127000000,"fcf3":2430000000,"revG":21.048,"rev3":8.9022,"gRaw":14.98,"g1":14.98,"v":{"low":96.01,"base":174.3,"high":295.92}},"EOG":{"q":"2026-09-30","sh":518484224,"nd":2175000000,"eps":15.49,"bv":63.842,"gr":149.17,"sti":0,"kind":"dcf","fcf":13827000000,"fcfTTM":14060000000,"sbc":233000000,"fcf3":null,"revG":31.662,"rev3":6.59,"gRaw":19.13,"g1":19.13,"v":{"low":687.04,"base":1049.81,"high":1614.59}},"STX":{"q":"2026-10-02","sh":229561109,"nd":1093000000,"eps":19.07,"bv":15.042,"gr":80.34,"sti":0,"kind":"dcf","fcf":2641000000,"fcfTTM":4157000000,"sbc":224000000,"fcf3":1349000000,"revG":44.371,"rev3":26.585,"gRaw":35.48,"g1":20.0,"v":{"low":307.55,"base":471.65,"high":727.22}},"ADSK":{"q":"2026-07-31","sh":209000000,"nd":-661000000,"eps":7.72,"bv":16.187,"gr":53.03,"sti":57000000,"kind":"dcf","fcf":1580500000,"fcfTTM":2839000000,"sbc":706000000,"fcf3":1028000000,"revG":17.941,"rev3":14.3346,"gRaw":16.14,"g1":16.14,"v":{"low":170.32,"base":257.64,"high":393.36}},"MRVL":{"q":"2026-08-01","sh":876900000,"nd":1030100000,"eps":3.03,"bv":21.133,"gr":37.96,"sti":0,"kind":"dcf","fcf":788800000,"fcfTTM":1730100000,"sbc":828900000,"fcf3":676400000,"revG":30.621,"rev3":18.9262,"gRaw":24.77,"g1":20.0,"v":{"low":23.24,"base":36.08,"high":56.06}},"NEM":{"q":"2026-09-30","sh":1039193185,"nd":-3740000000,"eps":8.6,"bv":34.33,"gr":81.5,"sti":0,"kind":"dcf","fcf":6669000000,"fcfTTM":10074000000,"sbc":99000000,"fcf3":3363000000,"revG":23.732,"rev3":34.0109,"gRaw":28.87,"g1":20.0,"v":{"low":177.81,"base":269.35,"high":411.92}},"CMG":{"q":"2026-09-30","sh":1264975000,"nd":-902564000,"eps":1.07,"bv":1.941,"gr":6.84,"sti":268354000,"kind":"dcf","fcf":1333412000,"fcfTTM":1509930000,"sbc":111946000,"fcf3":1268840000,"revG":7.856,"rev3":10.0611,"gRaw":8.96,"g1":8.96,"v":{"low":16.52,"base":24.62,"high":37.16}},"APD":{"q":"2026-09-30","sh":222693409,"nd":-1254700000,"eps":2.38,"bv":64.128,"gr":58.6,"sti":0,"kind":"none","why":"negfcf","fcf":-891400000},"ORLY":{"q":"2026-09-30","sh":802048733,"nd":7517053000,"eps":3.27,"bv":-2.609,"sti":0,"kind":"none","why":"data"},"TDG":{"q":"2026-09-30","sh":54589836,"nd":31758000000,"eps":35.52,"bv":-183.184,"sti":0,"kind":"dcf","fcf":1737333333,"fcfTTM":1913000000,"sbc":146000000,"fcf3":1707666667,"revG":19.57,"rev3":17.0421,"gRaw":18.31,"g1":18.31,"v":{"low":208.01,"base":622.01,"high":1266.29}},"HCA":{"q":"2026-09-30","sh":208892500,"nd":49585000000,"eps":30.14,"bv":-38.666,"sti":0,"kind":"dcf","fcf":5617000000,"fcfTTM":5973000000,"sbc":404000000,"fcf3":5665000000,"revG":5.821,"rev3":7.6072,"gRaw":6.71,"g1":6.71,"v":{"low":119.17,"base":300.6,"high":580.83}},"AXON":{"q":"2026-09-30","sh":81432712,"nd":1212882000,"eps":3.12,"bv":46.209,"gr":56.95,"sti":196338000,"kind":"none","why":"negfcf","fcf":-383699167},"CRH":{"q":"2026-09-30","sh":665230751,"nd":14395000000,"eps":5.32,"bv":37.576,"gr":67.07,"sti":0,"kind":"dcf","fcf":5034000000,"fcfTTM":5186000000,"sbc":152000000,"fcf3":null,"revG":5.577,"rev3":null,"gRaw":5.58,"g1":5.58,"v":{"low":72.63,"base":120.38,"high":194.07}},"HLT":{"q":"2026-09-30","sh":222504355,"nd":11957000000,"eps":7.41,"bv":-29.631,"sti":0,"kind":"dcf","fcf":1736333333,"fcfTTM":1931000000,"sbc":200000000,"fcf3":1741666667,"revG":8.138,"rev3":8.0133,"gRaw":8.08,"g1":8.08,"v":{"low":57.74,"base":114.75,"high":202.91}},"MAR":{"q":"2026-09-30","sh":257504397,"nd":-430000000,"eps":10.04,"bv":-19.743,"sti":0,"kind":"dcf","fcf":3815000000,"fcfTTM":4068000000,"sbc":253000000,"fcf3":null,"revG":5.767,"rev3":5.2158,"gRaw":5.49,"g1":5.49,"v":{"low":185.36,"base":278.38,"high":421.9}},"MSI":{"q":"2026-10-03","sh":165333940,"nd":9337000000,"eps":12.43,"bv":18.562,"gr":72.05,"sti":0,"kind":"dcf","fcf":2031666667,"fcfTTM":2534000000,"sbc":387000000,"fcf3":1916333333,"revG":11.403,"rev3":8.6102,"gRaw":10.01,"g1":10.01,"v":{"low":138.58,"base":238.96,"high":394.41}},"CSX":{"q":"2026-09-30","sh":1843398210,"nd":15497000000,"eps":1.92,"bv":7.802,"gr":18.36,"sti":382000000,"kind":"dcf","fcf":2826333333,"fcfTTM":3213000000,"sbc":71000000,"fcf3":2510666667,"revG":5.799,"rev3":0.5298,"gRaw":3.16,"g1":3.16,"v":{"low":8.32,"base":16.7,"high":29.6}},"ROP":{"q":"2026-09-30","sh":99036429,"nd":9408700000,"eps":25.34,"bv":193.591,"gr":332.23,"sti":0,"kind":"dcf","fcf":2418700000,"fcfTTM":2620200000,"sbc":201500000,"fcf3":null,"revG":9.242,"rev3":12.0522,"gRaw":10.65,"g1":10.65,"v":{"low":306.4,"base":513.38,"high":834.04}},"TRV":{"q":"2026-09-30","sh":204946347,"nd":-766000000,"eps":38.06,"bv":141.476,"gr":348.07,"sti":0,"kind":"book","roe":27.5,"roeUsed":25.0,"v":{"low":406.74,"base":489.72,"high":622.49}},"SNPS":{"q":"2026-07-31","sh":191636646,"nd":6429691000,"eps":5.72,"bv":162.56,"gr":144.64,"sti":1383000,"kind":"dcf","fcf":1229084500,"fcfTTM":2747706000,"sbc":950016000,"fcf3":660479000,"revG":46.325,"rev3":25.2106,"gRaw":35.77,"g1":20.0,"v":{"low":140.56,"base":232.04,"high":374.52}},"TEL":{"q":"2026-09-25","sh":286695097,"nd":3942000000,"eps":11.06,"bv":47.343,"gr":108.54,"sti":0,"kind":"dcf","fcf":3110666667,"fcfTTM":3403000000,"sbc":168000000,"fcf3":2986333333,"revG":15.195,"rev3":7.4388,"gRaw":11.32,"g1":11.32,"v":{"low":171.19,"base":266.73,"high":414.82}},"DLR":{"q":"2026-03-31","sh":351406070,"nd":-2426631000,"eps":3.78,"bv":66.501,"gr":75.21,"sti":0,"kind":"dcf","fcf":2545472000,"fcfTTM":2545472000,"sbc":null,"fcf3":null,"revG":12.586,"rev3":8.945,"gRaw":10.77,"g1":10.77,"v":{"low":126.73,"base":188.54,"high":284.3}},"CARR":{"q":"2026-09-30","sh":818160206,"nd":9898000000,"eps":-2.21,"bv":12.737,"sti":0,"kind":"dcf","fcf":1839500000,"fcfTTM":2378000000,"sbc":59000000,"fcf3":1360000000,"revG":3.328,"rev3":11.1298,"gRaw":7.23,"g1":7.23,"v":{"low":18.57,"base":34.2,"high":58.36}},"APO":{"q":"2026-09-30","sh":590432584,"nd":-8102000000,"eps":-1.83,"bv":27.012,"sti":0,"kind":"none","why":"loss"},"NSC":{"q":"2026-09-30","sh":224616686,"nd":14366000000,"eps":11.93,"bv":74.482,"gr":141.4,"sti":0,"kind":"dcf","fcf":1538166667,"fcfTTM":1647000000,"sbc":83000000,"fcf3":1512333333,"revG":5.993,"rev3":1.7103,"gRaw":3.85,"g1":3.85,"v":{"low":13.63,"base":52.63,"high":112.72}},"KMI":{"q":"2026-09-30","sh":2227715229,"nd":32155000000,"eps":1.62,"bv":14.183,"gr":22.74,"sti":0,"kind":"dcf","fcf":3219500000,"fcfTTM":3082000000,"sbc":null,"fcf3":3357000000,"revG":11.745,"rev3":4.9365,"gRaw":8.34,"g1":8.34,"v":{"low":6.51,"base":17.24,"high":33.82}},"FTNT":{"q":"2026-09-30","sh":734709741,"nd":-3253500000,"eps":3.07,"bv":3.058,"gr":14.53,"sti":0,"kind":"dcf","fcf":3382500000,"fcfTTM":3686900000,"sbc":304400000,"fcf3":null,"revG":20.233,"rev3":15.0675,"gRaw":17.65,"g1":17.65,"v":{"low":114.76,"base":172.54,"high":262.42}},"AEP":{"q":"2026-03-31","sh":544104955,"nd":49038000000,"eps":6.77,"bv":58.459,"gr":94.37,"sti":210000000,"kind":"dcf","fcf":3730166667,"fcfTTM":2595000000,"sbc":null,"fcf3":4865333333,"revG":9.342,"rev3":4.3583,"gRaw":6.85,"g1":6.85,"v":{"low":1.46,"base":48.08,"high":120.11}},"AFL":{"q":"2026-09-30","sh":494607060,"nd":-5623000000,"eps":6.83,"bv":59.205,"gr":95.39,"sti":0,"kind":"book","roe":12.16,"roeUsed":12.16,"v":{"low":75.23,"base":88.03,"high":108.52}},"PWR":{"q":"2026-09-30","sh":150677145,"nd":4675806000,"eps":11.04,"bv":69.922,"gr":131.79,"sti":0,"kind":"dcf","fcf":2084539667,"fcfTTM":3155895000,"sbc":246765000,"fcf3":1259949333,"revG":37.135,"rev3":24.09,"gRaw":30.61,"g1":20.0,"v":{"low":344.53,"base":541.86,"high":849.2}},"REGN":{"q":"2026-09-30","sh":105600000,"nd":-7314100000,"eps":45.3,"bv":317.221,"gr":568.62,"sti":5642000000,"kind":"dcf","fcf":2870233333,"fcfTTM":3826300000,"sbc":1005500000,"fcf3":2919666667,"revG":18.588,"rev3":8.8602,"gRaw":13.72,"g1":13.72,"v":{"low":597.0,"base":871.28,"high":1297.07}},"NXPI":{"q":"2026-09-27","sh":252052988,"nd":7035000000,"eps":12.72,"bv":47.958,"gr":117.16,"sti":0,"kind":"dcf","fcf":2509166667,"fcfTTM":3503000000,"sbc":428000000,"fcf3":1943333333,"revG":14.554,"rev3":1.5751,"gRaw":8.06,"g1":8.06,"v":{"low":114.22,"base":186.9,"high":299.28}},"LNG":{"q":"2026-09-30","sh":204203914,"nd":22268000000,"eps":14.19,"bv":32.1,"gr":101.24,"sti":0,"kind":"dcf","fcf":3669333333,"fcfTTM":3787000000,"sbc":211000000,"fcf3":3762666667,"revG":26.057,"rev3":-0.9748,"gRaw":12.54,"g1":12.54,"v":{"low":218.24,"base":387.87,"high":650.99}},"MET":{"q":"2026-09-30","sh":628442143,"nd":-19497000000,"eps":7.67,"bv":35.367,"gr":78.12,"sti":0,"kind":"book","roe":20.04,"roeUsed":20.04,"v":{"low":79.75,"base":95.43,"high":120.52}},"ALL":{"q":"2026-09-30","sh":247449496,"nd":6945000000,"eps":44.16,"bv":130.576,"gr":360.19,"sti":0,"kind":"book","roe":38.92,"roeUsed":25.0,"v":{"low":375.41,"base":451.99,"high":574.53}},"O":{"q":"2026-09-30","sh":950997048,"nd":1131466000,"eps":1.46,"bv":41.527,"gr":36.93,"sti":0,"kind":"none","why":"lowroe"},"SPG":{"q":"2026-09-30","sh":323370997,"nd":27853962000,"eps":13.86,"bv":12.633,"gr":62.77,"sti":0,"kind":"dcf","fcf":3243712833,"fcfTTM":3354497000,"sbc":null,"fcf3":3132928667,"revG":16.221,"rev3":8.9519,"gRaw":12.59,"g1":12.59,"v":{"low":97.02,"base":191.95,"high":339.22}},"OKE":{"q":"2026-09-30","sh":630450437,"nd":28249000000,"eps":6.44,"bv":36.983,"gr":73.2,"sti":0,"kind":"dcf","fcf":2577833333,"fcfTTM":2528000000,"sbc":null,"fcf3":2627666667,"revG":36.824,"rev3":35.2031,"gRaw":36.01,"g1":20.0,"v":{"low":66.19,"base":124.52,"high":215.35}},"MPC":{"q":"2026-09-30","sh":272282280,"nd":19413000000,"eps":51.12,"bv":85.239,"gr":313.12,"sti":804000000,"kind":"dcf","fcf":14190666667,"fcfTTM":20842000000,"sbc":null,"fcf3":7539333333,"revG":31.17,"rev3":4.7834,"gRaw":17.98,"g1":17.98,"v":{"low":1199.58,"base":1865.45,"high":2901.53}},"FLUT":{"q":"2026-09-30","sh":173871245,"nd":10600000000,"eps":-5.27,"bv":45.562,"sti":5000000,"kind":"dcf","fcf":946833333,"fcfTTM":1237000000,"sbc":241000000,"fcf3":897666667,"revG":11.679,"rev3":null,"gRaw":11.68,"g1":11.68,"v":{"low":33.7,"base":82.65,"high":158.54}},"AMP":{"q":"2026-09-30","sh":86812469,"nd":-10067000000,"eps":44.43,"bv":58.863,"gr":242.58,"sti":0,"kind":"book","roe":71.98,"roeUsed":25.0,"v":{"low":169.23,"base":203.76,"high":259.0}},"WDAY":{"q":"2026-07-31","sh":246307000,"nd":-414000000,"eps":4.94,"bv":26.227,"gr":53.99,"sti":2742000000,"kind":"dcf","fcf":986500000,"fcfTTM":2844000000,"sbc":1646000000,"fcf3":775000000,"revG":13.35,"rev3":14.7743,"gRaw":14.06,"g1":14.06,"v":{"low":80.88,"base":122.07,"high":186.02}},"SRE":{"q":"2026-03-31","sh":653690046,"nd":33761000000,"eps":2.95,"bv":49.318,"gr":57.21,"sti":0,"kind":"none","why":"negfcf","fcf":-4928666667},"PCAR":{"q":"2026-09-30","sh":526505329,"nd":0,"eps":5.25,"bv":39.752,"gr":68.53,"sti":0,"kind":"dcf","fcf":3326666667,"fcfTTM":3045300000,"sbc":25900000,"fcf3":3633933333,"revG":-1.527,"rev3":-5.2436,"gRaw":-3.39,"g1":-3.39,"v":{"low":54.77,"base":71.16,"high":106.51}},"VRT":{"q":"2026-09-30","sh":385060421,"nd":-584400000,"eps":5.35,"bv":14.289,"gr":41.47,"sti":0,"kind":"dcf","fcf":2163616667,"fcfTTM":3147200000,"sbc":57700000,"fcf3":1237733333,"revG":35.274,"rev3":25.3952,"gRaw":30.33,"g1":20.0,"v":{"low":154.05,"base":234.2,"high":359.02}},"D":{"q":"2026-03-31","sh":879455403,"nd":47857000000,"eps":3.38,"bv":33.142,"gr":50.2,"sti":0,"kind":"dcf","fcf":5060000000,"fcfTTM":5060000000,"sbc":null,"fcf3":null,"revG":18.138,"rev3":4.4058,"gRaw":11.27,"g1":11.27,"v":{"low":43.41,"base":93.95,"high":172.27}},"PSX":{"q":"2026-09-30","sh":390072362,"nd":12682000000,"eps":31.27,"bv":88.012,"gr":248.84,"sti":0,"kind":"dcf","fcf":15028000000,"fcfTTM":15028000000,"sbc":null,"fcf3":null,"revG":27.464,"rev3":4.0265,"gRaw":15.75,"g1":15.75,"v":{"low":801.39,"base":1236.63,"high":1913.06}},"WCN":{"q":"2026-09-30","sh":250175523,"nd":9331375000,"eps":4.47,"bv":31.514,"gr":56.3,"sti":0,"kind":"dcf","fcf":1146551500,"fcfTTM":1249667000,"sbc":80840000,"fcf3":1124276000,"revG":6.305,"rev3":8.1735,"gRaw":7.24,"g1":7.24,"v":{"low":25.24,"base":57.13,"high":106.41}},"FAST":{"q":"2026-09-30","sh":1147301488,"nd":-111900000,"eps":1.23,"bv":3.616,"gr":10.0,"sti":0,"kind":"dcf","fcf":1122333333,"fcfTTM":1176800000,"sbc":10000000,"fcf3":1077866667,"revG":13.527,"rev3":7.6218,"gRaw":10.57,"g1":10.57,"v":{"low":16.11,"base":24.37,"high":37.16}},"AIG":{"q":"2026-09-30","sh":518438878,"nd":-1787000000,"eps":6.14,"bv":75.0,"gr":101.79,"sti":0,"kind":"book","roe":8.23,"roeUsed":8.23,"v":{"low":58.39,"base":66.09,"high":78.42}},"WDC":{"q":"2026-10-02","sh":374323269,"nd":-525000000,"eps":25.79,"bv":24.973,"gr":120.38,"sti":0,"kind":"dcf","fcf":2570333333,"fcfTTM":4289000000,"sbc":230000000,"fcf3":1081666667,"revG":43.018,"rev3":57.4108,"gRaw":50.21,"g1":20.0,"v":{"low":187.81,"base":285.75,"high":438.3}},"TTWO":{"q":"2026-09-30","sh":187213488,"nd":846200000,"eps":-1.29,"bv":19.623,"sti":524200000,"kind":"none","why":"negfcf","fcf":-269316667},"GM":{"q":"2026-09-30","sh":843549423,"nd":-27805000000,"eps":4.59,"bv":74.454,"gr":87.69,"sti":4609000000,"kind":"dcf","fcf":12958000000,"fcfTTM":14395000000,"sbc":418000000,"fcf3":11939000000,"revG":-0.258,"rev3":2.8235,"gRaw":1.28,"g1":1.28,"v":{"low":184.02,"base":258.99,"high":374.17}},"LHX":{"q":"2026-10-02","sh":186200733,"nd":6160000000,"eps":10.74,"bv":108.7,"gr":162.07,"sti":550000000,"kind":"dcf","fcf":2811666667,"fcfTTM":3641000000,"sbc":78000000,"fcf3":2060333333,"revG":5.349,"rev3":28.4601,"gRaw":16.9,"g1":16.9,"v":{"low":314.68,"base":496.57,"high":779.43}},"EW":{"q":"2026-09-30","sh":575000000,"nd":-4045900000,"eps":1.77,"bv":18.889,"gr":27.43,"sti":1533900000,"kind":"dcf","fcf":926966667,"fcfTTM":1424100000,"sbc":172800000,"fcf3":602633333,"revG":13.442,"rev3":16.9438,"gRaw":15.19,"g1":15.19,"v":{"low":40.91,"base":58.57,"high":86.01}},"SLB":{"q":"2026-09-30","sh":1476029613,"nd":7596000000,"eps":2.06,"bv":17.649,"gr":28.6,"sti":930000000,"kind":"dcf","fcf":4319833333,"fcfTTM":4558000000,"sbc":326000000,"fcf3":4407666667,"revG":4.65,"rev3":4.8263,"gRaw":4.74,"g1":4.74,"v":{"low":29.67,"base":47.24,"high":74.34}},"TGT":{"q":"2026-08-01","sh":454296736,"nd":8810000000,"eps":9.62,"bv":39.276,"gr":92.2,"sti":0,"kind":"dcf","fcf":3792000000,"fcfTTM":4456000000,"sbc":302000000,"fcf3":3430000000,"revG":1.955,"rev3":-0.0936,"gRaw":0.93,"g1":0.93,"v":{"low":61.11,"base":100.98,"high":162.22}},"CMI":{"q":"2026-09-30","sh":137077890,"nd":2603000000,"eps":23.96,"bv":97.251,"gr":228.97,"sti":614000000,"kind":"dcf","fcf":2588666667,"fcfTTM":3462000000,"sbc":null,"fcf3":1715333333,"revG":6.694,"rev3":2.4782,"gRaw":4.59,"g1":4.59,"v":{"low":203.79,"base":316.17,"high":489.41}},"GLW":{"q":"2026-09-30","sh":861401106,"nd":5663000000,"eps":2.47,"bv":15.871,"gr":29.7,"sti":0,"kind":"dcf","fcf":1417333333,"fcfTTM":2461000000,"sbc":368000000,"fcf3":741666667,"revG":18.8,"rev3":10.8746,"gRaw":14.84,"g1":14.84,"v":{"low":27.35,"base":45.02,"high":72.47}},"KDP":{"q":"2026-09-30","sh":1360948350,"nd":23145000000,"eps":1.09,"bv":18.683,"gr":21.41,"sti":0,"kind":"dcf","fcf":1728166667,"fcfTTM":2327000000,"sbc":122000000,"fcf3":1251333333,"revG":42.995,"rev3":16.1757,"gRaw":29.59,"g1":20.0,"v":{"low":17.47,"base":35.58,"high":63.79}},"CCI":{"q":"2026-09-30","sh":425481189,"nd":17663000000,"eps":1.9,"bv":-8.047,"sti":0,"kind":"dcf","fcf":2198666667,"fcfTTM":1725000000,"sbc":83000000,"fcf3":2755333333,"revG":-5.288,"rev3":-16.7211,"gRaw":-11.0,"g1":-5.0,"v":{"low":3.28,"base":11.52,"high":37.59}},"PSA":{"q":"2026-09-30","sh":186843449,"nd":11631654000,"eps":9.54,"bv":77.618,"gr":129.08,"sti":0,"kind":"dcf","fcf":2960924000,"fcfTTM":3005678000,"sbc":44754000,"fcf3":null,"revG":5.158,"rev3":4.2148,"gRaw":4.69,"g1":4.69,"v":{"low":125.73,"base":220.59,"high":366.85}},"ROST":{"q":"2026-08-01","sh":319453110,"nd":-3269612000,"eps":8.26,"bv":21.109,"gr":62.63,"sti":0,"kind":"dcf","fcf":2149018333,"fcfTTM":2790186000,"sbc":198492000,"fcf3":1706342667,"revG":14.02,"rev3":8.4645,"gRaw":11.24,"g1":11.24,"v":{"low":124.44,"base":183.42,"high":274.84}},"MSCI":{"q":"2026-09-30","sh":71500000,"nd":6455900000,"eps":18.9,"bv":-42.187,"sti":0,"kind":"dcf","fcf":1383219333,"fcfTTM":1575227000,"sbc":126143000,"fcf3":1317354667,"revG":12.337,"rev3":12.4322,"gRaw":12.38,"g1":12.38,"v":{"low":259.1,"base":440.11,"high":720.87}},"DDOG":{"q":"2026-09-30","sh":375014000,"nd":-5233587000,"eps":0.72,"bv":12.575,"gr":14.27,"sti":4352357000,"kind":"dcf","fcf":294339000,"fcfTTM":1226504000,"sbc":859660000,"fcf3":221834000,"revG":33.206,"rev3":28.6738,"gRaw":30.94,"g1":20.0,"v":{"low":35.26,"base":46.46,"high":63.89}},"IDXX":{"q":"2026-09-30","sh":78786265,"nd":177341000,"eps":14.84,"bv":23.725,"gr":89.0,"sti":0,"kind":"dcf","fcf":1029242333,"fcfTTM":1303893000,"sbc":64755000,"fcf3":819346667,"revG":11.873,"rev3":9.1231,"gRaw":10.5,"g1":10.5,"v":{"low":210.73,"base":320.5,"high":490.55}},"KMB":{"q":"2026-09-30","sh":332614474,"nd":4617000000,"eps":9.91,"bv":8.815,"gr":44.33,"sti":0,"kind":"dcf","fcf":1987833333,"fcfTTM":1944000000,"sbc":131000000,"fcf3":2162666667,"revG":0.577,"rev3":-6.7422,"gRaw":-3.08,"g1":-3.08,"v":{"low":37.93,"base":54.61,"high":88.69}},"VEEV":{"q":"2026-07-31","sh":161908850,"nd":-7242947000,"eps":6.11,"bv":45.899,"gr":79.44,"sti":5430935000,"kind":"dcf","fcf":1170870000,"fcfTTM":1665459000,"sbc":494589000,"fcf3":null,"revG":16.504,"rev3":15.7077,"gRaw":16.11,"g1":16.11,"v":{"low":204.32,"base":287.67,"high":417.23}},"VRSK":{"q":"2026-09-30","sh":128286417,"nd":3938500000,"eps":6.6,"bv":-8.68,"sti":0,"kind":"dcf","fcf":984633333,"fcfTTM":1100400000,"sbc":60000000,"fcf3":928866667,"revG":4.859,"rev3":6.4343,"gRaw":5.65,"g1":5.65,"v":{"low":65.28,"base":113.91,"high":188.96}},"FIS":{"q":"2026-09-30","sh":515470244,"nd":16125000000,"eps":6.69,"bv":31.482,"gr":68.84,"sti":0,"kind":"dcf","fcf":2295833333,"fcfTTM":2780000000,"sbc":191000000,"fcf3":2002666667,"revG":23.643,"rev3":9.5344,"gRaw":16.59,"g1":16.59,"v":{"low":69.57,"base":122.3,"high":204.27}},"F":{"q":"2026-09-30","sh":4076000000,"nd":-34107000000,"eps":-1.98,"bv":9.059,"sti":11832000000,"kind":"dcf","fcf":6427833333,"fcfTTM":5145000000,"sbc":425000000,"fcf3":8135666667,"revG":-1.384,"rev3":2.3798,"gRaw":0.5,"g1":0.5,"v":{"low":23.22,"base":30.56,"high":41.82}},"PEG":{"q":"2026-06-30","sh":498420030,"nd":23399000000,"eps":4.02,"bv":34.768,"gr":56.08,"sti":0,"kind":"none","why":"negfcf","fcf":-2166667},"VLO":{"q":"2026-09-30","sh":278884400,"nd":1161000000,"eps":44.41,"bv":100.307,"gr":316.59,"sti":0,"kind":"dcf","fcf":15895000000,"fcfTTM":15959000000,"sbc":64000000,"fcf3":null,"revG":24.584,"rev3":0.4893,"gRaw":12.54,"g1":12.54,"v":{"low":1033.7,"base":1571.6,"high":2405.98}},"AME":{"q":"2026-09-30","sh":229317998,"nd":6003235000,"eps":7.09,"bv":51.004,"gr":90.2,"sti":0,"kind":"dcf","fcf":1746179333,"fcfTTM":1932402000,"sbc":50212000,"fcf3":1610168667,"revG":14.339,"rev3":8.061,"gRaw":11.2,"g1":11.2,"v":{"low":102.79,"base":169.4,"high":272.63}},"CBRE":{"q":"2026-09-30","sh":288196254,"nd":4096000000,"eps":4.67,"bv":30.091,"gr":56.23,"sti":0,"kind":"dcf","fcf":786166667,"fcfTTM":938000000,"sbc":168000000,"fcf3":802333333,"revG":14.764,"rev3":12.9986,"gRaw":13.88,"g1":13.88,"v":{"low":39.2,"base":66.98,"high":110.09}},"OXY":{"q":"2026-09-30","sh":999894745,"nd":7741000000,"eps":7.42,"bv":43.17,"gr":84.9,"sti":0,"kind":"dcf","fcf":5473000000,"fcfTTM":5865000000,"sbc":null,"fcf3":5081000000,"revG":37.323,"rev3":-4.3477,"gRaw":16.49,"g1":16.49,"v":{"low":115.54,"base":179.97,"high":280.15}},"GWW":{"q":"2026-09-30","sh":46814148,"nd":1917000000,"eps":45.51,"bv":92.728,"gr":308.14,"sti":0,"kind":"dcf","fcf":1538500000,"fcfTTM":1717000000,"sbc":73000000,"fcf3":1433000000,"revG":9.121,"rev3":5.9557,"gRaw":7.54,"g1":7.54,"v":{"low":414.93,"base":647.63,"high":1007.3}},"YUM":{"q":"2026-09-30","sh":268258657,"nd":9497000000,"eps":12.46,"bv":-22.982,"sti":0,"kind":"dcf","fcf":1468000000,"fcfTTM":1618000000,"sbc":67000000,"fcf3":1385000000,"revG":9.13,"rev3":7.6128,"gRaw":8.37,"g1":8.37,"v":{"low":44.05,"base":84.72,"high":147.63}},"NDAQ":{"q":"2026-09-30","sh":554962751,"nd":8224000000,"eps":3.66,"bv":21.621,"gr":42.2,"sti":151000000,"kind":"dcf","fcf":1845666667,"fcfTTM":2258000000,"sbc":177000000,"fcf3":1610333333,"revG":11.492,"rev3":15.1061,"gRaw":13.3,"g1":13.3,"v":{"low":48.29,"base":81.06,"high":131.91}},"SNDK":{"q":"2026-10-02","sh":142289365,"nd":-5136000000,"eps":125.12,"bv":127.445,"gr":598.99,"sti":0,"kind":"dcf","fcf":10270166667,"fcfTTM":17365000000,"sbc":270000000,"fcf3":3445333333,"revG":272.378,"rev3":null,"gRaw":272.38,"g1":20.0,"v":{"low":1995.52,"base":3025.04,"high":4628.48}},"ROK":{"q":"2026-09-30","sh":109758673,"nd":2138000000,"eps":12.54,"bv":32.362,"gr":95.56,"sti":0,"kind":"dcf","fcf":1374666667,"fcfTTM":1701000000,"sbc":92000000,"fcf3":1140333333,"revG":7.756,"rev3":-0.2546,"gRaw":3.75,"g1":3.75,"v":{"low":121.63,"base":192.54,"high":301.77}},"CRWV":{"q":"2026-09-30","sh":559000000,"nd":-4184000000,"eps":-4.75,"bv":7.2,"sti":62000000,"kind":"none","why":"negfcf","fcf":-13026333333},"XYZ":{"q":"2026-09-30","sh":614778000,"nd":-2136287000,"eps":0.74,"bv":37.261,"gr":24.91,"sti":0,"kind":"dcf","fcf":1171576500,"fcfTTM":3453385000,"sbc":1164743000,"fcf3":54511000,"revG":6.977,"rev3":7.2423,"gRaw":7.11,"g1":7.11,"v":{"low":29.3,"base":42.46,"high":62.79}},"DELL":{"q":"2026-07-31","sh":652000000,"nd":22897000000,"eps":17.2,"bv":-2.189,"sti":0,"kind":"dcf","fcf":6242333333,"fcfTTM":8560000000,"sbc":727000000,"fcf3":4651666667,"revG":49.035,"rev3":17.3269,"gRaw":33.18,"g1":20.0,"v":{"low":224.79,"base":361.35,"high":574.04}},"OTIS":{"q":"2026-09-30","sh":380710513,"nd":7367000000,"eps":4.02,"bv":-14.263,"sti":0,"kind":"dcf","fcf":1491666667,"fcfTTM":1673000000,"sbc":74000000,"fcf3":1384333333,"revG":5.765,"rev3":2.5641,"gRaw":4.16,"g1":4.16,"v":{"low":25.81,"base":48.55,"high":83.59}},"DHI":{"q":"2026-09-30","sh":267595589,"nd":-2060400000,"eps":10.13,"bv":86.36,"gr":140.3,"sti":0,"kind":"dcf","fcf":2985016667,"fcfTTM":3346800000,"sbc":134000000,"fcf3":2757233333,"revG":-3.525,"rev3":-2.3257,"gRaw":-2.93,"g1":-2.93,"v":{"low":104.4,"base":136.69,"high":200.96}},"CTSH":{"q":"2026-09-30","sh":447030425,"nd":0,"eps":5.48,"bv":32.942,"gr":63.73,"sti":37000000,"kind":"dcf","fcf":2068833333,"fcfTTM":2363000000,"sbc":193000000,"fcf3":1967666667,"revG":4.958,"rev3":4.0482,"gRaw":4.5,"g1":4.5,"v":{"low":54.35,"base":81.75,"high":123.99}},"COR":{"q":"2026-06-30","sh":190827165,"nd":8907950000,"eps":13.47,"bv":15.988,"gr":69.61,"sti":0,"kind":"dcf","fcf":3495191833,"fcfTTM":4060102000,"sbc":148732000,"fcf3":3079013667,"revG":5.09,"rev3":9.3609,"gRaw":7.23,"g1":7.23,"v":{"low":203.08,"base":330.42,"high":527.19}},"PFH":{"q":"2026-09-30","sh":343000000,"nd":2038000000,"eps":10.99,"bv":86.041,"gr":145.86,"sti":0,"kind":"book","roe":12.58,"roeUsed":12.58,"v":{"low":113.79,"base":133.43,"high":164.85}},"CRCL":{"q":"2026-09-30","sh":267776000,"nd":-1699951000,"eps":2.32,"bv":14.424,"gr":27.44,"sti":0,"kind":"book","roe":13.45,"roeUsed":13.45,"v":{"low":20.64,"base":24.29,"high":30.13}},"PCG":{"q":"2026-06-30","sh":2680110496,"nd":61871000000,"eps":1.38,"bv":12.649,"gr":19.82,"sti":0,"kind":"none","why":"negfcf","fcf":-3958500000},"ETR":{"q":"2026-03-31","sh":457832070,"nd":29105036000,"eps":3.92,"bv":37.889,"gr":57.81,"sti":0,"kind":"none","why":"negfcf","fcf":-1921880167},"CHTR":{"q":"2026-09-30","sh":116944459,"nd":106479000000,"eps":9.59,"bv":93.916,"gr":142.35,"sti":0,"kind":"none","why":"debt","fcf":3114166667},"TRGP":{"q":"2026-09-30","sh":214554011,"nd":19701900000,"eps":11.3,"bv":17.784,"gr":67.24,"sti":0,"kind":"none","why":"debt","fcf":745466667},"HIG":{"q":"2026-09-30","sh":267413397,"nd":4197000000,"eps":16.52,"bv":70.576,"gr":161.97,"sti":0,"kind":"book","roe":24.69,"roeUsed":24.69,"v":{"low":200.2,"base":240.97,"high":306.2}},"PAYX":{"q":"2026-08-31","sh":355980473,"nd":3623800000,"eps":5.05,"bv":10.409,"gr":34.39,"sti":333300000,"kind":"dcf","fcf":1880416667,"fcfTTM":2016700000,"sbc":88600000,"fcf3":1832733333,"revG":13.97,"rev3":9.0817,"gRaw":11.53,"g1":11.53,"v":{"low":80.88,"base":127.96,"high":200.93}},"CPRT":{"q":"2026-07-31","sh":926330452,"nd":-1907901000,"eps":1.55,"bv":9.821,"gr":18.51,"sti":0,"kind":"dcf","fcf":1172056667,"fcfTTM":1267129000,"sbc":38818000,"fcf3":1115802333,"revG":0.414,"rev3":6.4394,"gRaw":3.43,"g1":3.43,"v":{"low":16.06,"base":23.09,"high":33.91}},"NET":{"q":"2026-09-30","sh":357126000,"nd":-5128693000,"eps":-0.68,"bv":4.102,"sti":3159193000,"kind":"none","why":"negfcf","fcf":-176444833},"SYY":{"q":"2026-09-26","sh":492270756,"nd":9679000000,"eps":3.76,"bv":8.211,"gr":26.36,"sti":10000000,"kind":"dcf","fcf":1936333333,"fcfTTM":2193000000,"sbc":115000000,"fcf3":1794666667,"revG":3.796,"rev3":3.4918,"gRaw":3.64,"g1":3.64,"v":{"low":24.4,"base":46.52,"high":80.61}},"RMD":{"q":"2026-09-30","sh":140657071,"nd":-601138000,"eps":10.98,"bv":42.285,"gr":102.21,"sti":0,"kind":"dcf","fcf":1470915833,"fcfTTM":1608870000,"sbc":112663000,"fcf3":1445624667,"revG":9.04,"rev3":9.4273,"gRaw":9.23,"g1":9.23,"v":{"low":163.42,"base":245.12,"high":371.58}},"EQT":{"q":"2026-09-30","sh":625549000,"nd":5473837000,"eps":4.22,"bv":40.709,"gr":62.17,"sti":0,"kind":"dcf","fcf":2576081833,"fcfTTM":3802898000,"sbc":84616000,"fcf3":1433881667,"revG":18.605,"rev3":3.8495,"gRaw":11.23,"g1":11.23,"v":{"low":61.1,"base":97.18,"high":153.09}},"COHR":{"q":"2026-09-30","sh":196958669,"nd":2247669000,"eps":4.83,"bv":57.525,"gr":79.07,"sti":200000000,"kind":"none","why":"negfcf","fcf":-1209250167},"VMC":{"q":"2026-09-30","sh":128344422,"nd":4259000000,"eps":8.44,"bv":65.5,"gr":111.53,"sti":0,"kind":"dcf","fcf":771666667,"fcfTTM":781200000,"sbc":46500000,"fcf3":808633333,"revG":1.607,"rev3":1.4094,"gRaw":1.51,"g1":1.51,"v":{"low":26.68,"base":56.43,"high":102.14}},"VICI":{"q":"2026-09-30","sh":1101085584,"nd":16646613000,"eps":2.17,"bv":26.348,"gr":35.87,"sti":0,"kind":"book","roe":8.28,"roeUsed":8.28,"v":{"low":20.68,"base":23.42,"high":27.81}},"GRMN":{"q":"2026-09-26","sh":192695298,"nd":-2339472000,"eps":10.41,"bv":49.558,"gr":107.74,"sti":299693000,"kind":"dcf","fcf":1210079333,"fcfTTM":1468029000,"sbc":174526000,"fcf3":1126655667,"revG":13.589,"rev3":16.0039,"gRaw":14.8,"g1":14.8,"v":{"low":141.32,"base":208.61,"high":313.14}},"DXCM":{"q":"2026-09-30","sh":372950922,"nd":-961400000,"eps":2.54,"bv":6.798,"gr":19.71,"sti":0,"kind":"dcf","fcf":761933333,"fcfTTM":1098300000,"sbc":154100000,"fcf3":579666667,"revG":13.032,"rev3":14.4707,"gRaw":13.75,"g1":13.75,"v":{"low":42.3,"base":62.95,"high":95.0}},"EBAY":{"q":"2026-09-30","sh":439000000,"nd":4818000000,"eps":4.6,"bv":10.05,"gr":32.25,"sti":0,"kind":"dcf","fcf":1469333333,"fcfTTM":2412000000,"sbc":670000000,"fcf3":1196666667,"revG":15.68,"rev3":7.2024,"gRaw":11.44,"g1":11.44,"v":{"low":46.46,"base":76.14,"high":122.15}},"GEHC":{"q":"2026-09-30","sh":452137831,"nd":7146000000,"eps":4.74,"bv":25.687,"gr":52.34,"sti":0,"kind":"none","why":"data","fcf":null},"MCHP":{"q":"2026-09-30","sh":544223627,"nd":5060200000,"eps":1.33,"bv":12.202,"gr":19.11,"sti":0,"kind":"dcf","fcf":1189983333,"fcfTTM":1455400000,"sbc":287900000,"fcf3":1212466667,"revG":33.022,"rev3":-14.4355,"gRaw":9.29,"g1":9.29,"v":{"low":24.09,"base":41.23,"high":67.76}},"CSGP":{"q":"2026-09-30","sh":402337328,"nd":494000000,"eps":0.44,"bv":19.822,"gr":14.01,"sti":0,"kind":"dcf","fcf":124666667,"fcfTTM":422000000,"sbc":153000000,"fcf3":-19666667,"revG":20.215,"rev3":15.4376,"gRaw":17.83,"g1":17.83,"v":{"low":6.27,"base":10.19,"high":16.3}},"CPNG":{"q":"2026-09-30","sh":1795000000,"nd":-4671000000,"eps":-0.77,"bv":1.581,"sti":0,"kind":"none","why":"negfcf","fcf":-150666667},"ACGL":{"q":"2026-09-30","sh":325525336,"nd":-1152000000,"eps":12.22,"bv":70.63,"gr":139.35,"sti":0,"kind":"book","roe":18.74,"roeUsed":18.74,"v":{"low":147.8,"base":176.48,"high":222.36}},"IR":{"q":"2026-09-30","sh":384019778,"nd":3393800000,"eps":3.55,"bv":27.35,"gr":46.74,"sti":0,"kind":"dcf","fcf":1326050000,"fcfTTM":1517100000,"sbc":57000000,"fcf3":1192000000,"revG":7.962,"rev3":6.4336,"gRaw":7.2,"g1":7.2,"v":{"low":38.18,"base":62.15,"high":99.18}},"EFX":{"q":"2026-09-30","sh":117017174,"nd":5013800000,"eps":6.18,"bv":38.223,"gr":72.9,"sti":0,"kind":"dcf","fcf":879333333,"fcfTTM":1104000000,"sbc":89000000,"fcf3":743666667,"revG":10.916,"rev3":8.6716,"gRaw":9.79,"g1":9.79,"v":{"low":75.06,"base":135.7,"high":229.59}},"DAL":{"q":"2026-09-30","sh":657912380,"nd":8318000000,"eps":5.01,"bv":34.219,"gr":62.11,"sti":0,"kind":"dcf","fcf":5190000000,"fcfTTM":8000000000,"sbc":null,"fcf3":2380000000,"revG":14.113,"rev3":7.8345,"gRaw":10.97,"g1":10.97,"v":{"low":119.34,"base":187.45,"high":293.0}},"TTD":{"q":"2026-09-30","sh":470197000,"nd":-1649668000,"eps":0.68,"bv":5.748,"gr":9.38,"sti":420380000,"kind":"dcf","fcf":303412667,"fcfTTM":862189000,"sbc":425868000,"fcf3":170504333,"revG":7.03,"rev3":17.714,"gRaw":12.37,"g1":12.37,"v":{"low":15.15,"base":21.19,"high":30.55}},"BRO":{"q":"2026-09-30","sh":331691829,"nd":6660000000,"eps":3.16,"bv":37.99,"gr":51.97,"sti":0,"kind":"book","roe":9.74,"roeUsed":9.74,"v":{"low":36.76,"base":42.32,"high":51.22}},"NUE":{"q":"2026-10-03","sh":224944177,"nd":2874000000,"eps":15.71,"bv":101.407,"gr":189.33,"sti":173000000,"kind":"dcf","fcf":2102500000,"fcfTTM":2658000000,"sbc":160000000,"fcf3":1707000000,"revG":21.786,"rev3":2.8085,"gRaw":12.3,"g1":12.3,"v":{"low":155.23,"base":242.26,"high":377.23}},"WAB":{"q":"2026-09-30","sh":167802384,"nd":5890000000,"eps":8.06,"bv":67.538,"gr":110.67,"sti":0,"kind":"dcf","fcf":1501000000,"fcfTTM":1783000000,"sbc":97000000,"fcf3":1316000000,"revG":13.25,"rev3":8.9017,"gRaw":11.08,"g1":11.08,"v":{"low":115.39,"base":193.08,"high":313.47}},"XYL":{"q":"2026-09-30","sh":229334592,"nd":2187000000,"eps":4.52,"bv":44.777,"gr":67.48,"sti":0,"kind":"dcf","fcf":807833333,"fcfTTM":921000000,"sbc":55000000,"fcf3":749666667,"revG":0.756,"rev3":10.2933,"gRaw":5.52,"g1":5.52,"v":{"low":34.22,"base":56.38,"high":90.57}},"EXR":{"q":"2026-09-30","sh":208719831,"nd":-114824000,"eps":4.92,"bv":61.548,"gr":82.54,"sti":0,"kind":"dcf","fcf":1403303333,"fcfTTM":1553855000,"sbc":38157000,"fcf3":1290908667,"revG":4.054,"rev3":15.2912,"gRaw":9.67,"g1":9.67,"v":{"low":105.35,"base":159.23,"high":242.64}},"ATO":{"q":"2026-09-30","sh":170210681,"nd":9940724000,"eps":8.5,"bv":90.661,"gr":131.68,"sti":0,"kind":"none","why":"negfcf","fcf":-1857773333},"ODFL":{"q":"2026-09-30","sh":206039886,"nd":-446226000,"eps":5.57,"bv":22.675,"gr":53.31,"sti":0,"kind":"dcf","fcf":1017767667,"fcfTTM":1173670000,"sbc":11337000,"fcf3":873202333,"revG":3.799,"rev3":-0.4314,"gRaw":1.68,"g1":1.68,"v":{"low":51.83,"base":76.53,"high":114.49}},"STT":{"q":"2026-09-30","sh":272078043,"nd":-4796000000,"eps":12.25,"bv":105.521,"gr":170.54,"sti":0,"kind":"book","roe":13.08,"roeUsed":13.08,"v":{"low":146.13,"base":171.74,"high":212.71}},"IT":{"q":"2026-09-30","sh":63081351,"nd":1347464000,"eps":13.97,"bv":-0.55,"sti":0,"kind":"dcf","fcf":1097125333,"fcfTTM":1294853000,"sbc":157442000,"fcf3":1056839667,"revG":-0.239,"rev3":3.4222,"gRaw":1.59,"g1":1.59,"v":{"low":152.6,"base":239.09,"high":372.01}},"CRDO":{"q":"2026-08-01","sh":187951918,"nd":-764258000,"eps":2.82,"bv":14.517,"gr":30.35,"sti":297389000,"kind":"dcf","fcf":127399333,"fcfTTM":438598000,"sbc":235162000,"fcf3":51362667,"revG":165.115,"rev3":109.5855,"gRaw":137.35,"g1":20.0,"v":{"low":22.47,"base":32.14,"high":47.19}},"WTW":{"q":"2026-09-30","sh":92216232,"nd":4554000000,"eps":16.29,"bv":84.193,"gr":175.67,"sti":32000000,"kind":"dcf","fcf":1343666667,"fcfTTM":1743000000,"sbc":228000000,"fcf3":1172333333,"revG":4.762,"rev3":3.4092,"gRaw":4.09,"g1":4.09,"v":{"low":117.84,"base":202.0,"high":331.68}},"LPLA":{"q":"2026-09-30","sh":77868413,"nd":6743898000,"eps":17.46,"bv":74.643,"gr":171.24,"sti":0,"kind":"book","roe":25.66,"roeUsed":25.0,"v":{"low":214.6,"base":258.38,"high":328.43}},"IRM":{"q":"2026-09-30","sh":297833786,"nd":17784042000,"eps":1.53,"bv":-4.661,"sti":0,"kind":"none","why":"negfcf","fcf":-684600000},"MTB":{"q":"2026-09-30","sh":143434433,"nd":3883000000,"eps":19.15,"bv":196.32,"gr":290.84,"sti":0,"kind":"book","roe":10.6,"roeUsed":10.6,"v":{"low":211.12,"base":244.74,"high":298.52}},"HUM":{"q":"2026-09-30","sh":120103250,"nd":5569000000,"eps":10.3,"bv":156.74,"gr":190.59,"sti":0,"kind":"book","roe":6.67,"roeUsed":6.67,"v":{"low":91.56,"base":100.63,"high":115.14}},"MLM":{"q":"2026-09-30","sh":71118485,"nd":12683000000,"eps":37.79,"bv":248.304,"gr":459.49,"sti":0,"kind":"dcf","fcf":795333333,"fcfTTM":875000000,"sbc":53000000,"fcf3":768666667,"revG":19.622,"rev3":2.7629,"gRaw":11.19,"g1":11.19,"v":{"low":11.0,"base":108.78,"high":260.32}},"VTR":{"q":"2026-09-30","sh":528820000,"nd":-185009000,"eps":0.52,"bv":29.891,"gr":18.7,"sti":0,"kind":"none","why":"lowroe"},"HEI":{"q":"2026-07-31","sh":141269000,"nd":2300214000,"eps":6.01,"bv":35.023,"gr":68.82,"sti":0,"kind":"dcf","fcf":827605000,"fcfTTM":1030280000,"sbc":null,"fcf3":624930000,"revG":20.69,"rev3":25.145,"gRaw":22.92,"g1":20.0,"v":{"low":142.75,"base":226.32,"high":356.46}},"RJF":{"q":"2026-06-30","sh":192361711,"nd":-9977000000,"eps":11.47,"bv":66.016,"gr":130.53,"sti":0,"kind":"book","roe":18.48,"roeUsed":18.48,"v":{"low":135.98,"base":162.29,"high":204.37}},"TEAM":{"q":"2026-09-30","sh":256850000,"nd":-130459000,"eps":0.33,"bv":3.546,"gr":5.13,"sti":0,"kind":"dcf","fcf":44127833,"fcfTTM":1667027000,"sbc":1611921000,"fcf3":33149667,"revG":26.59,"rev3":23.103,"gRaw":24.85,"g1":20.0,"v":{"low":5.17,"base":7.62,"high":11.44}},"AMRZ":{"q":"2026-09-30","sh":532391396,"nd":4645000000,"eps":2.27,"bv":23.984,"gr":35.0,"sti":0,"kind":"dcf","fcf":1259666667,"fcfTTM":1076000000,"sbc":37000000,"fcf3":1480333333,"revG":3.529,"rev3":null,"gRaw":3.53,"g1":3.53,"v":{"low":17.61,"base":30.83,"high":51.19}},"CNC":{"q":"2026-09-30","sh":495068000,"nd":-5158000000,"eps":2.92,"bv":44.856,"gr":54.29,"sti":0,"kind":"book","roe":6.77,"roeUsed":6.77,"v":{"low":26.72,"base":29.44,"high":33.79}},"NRG":{"q":"2026-09-30","sh":210021280,"nd":23983000000,"eps":5.71,"bv":25.102,"gr":56.79,"sti":0,"kind":"none","why":"debt","fcf":505166667},"A":{"q":"2026-07-31","sh":281928854,"nd":2191000000,"eps":5.07,"bv":26.117,"gr":54.58,"sti":0,"kind":"dcf","fcf":1173166667,"fcfTTM":1267000000,"sbc":131000000,"fcf3":1210333333,"revG":8.603,"rev3":1.77,"gRaw":5.19,"g1":5.19,"v":{"low":42.97,"base":68.63,"high":108.2}},"TPR":{"q":"2026-09-26","sh":196516496,"nd":1815000000,"eps":7.78,"bv":1.75,"gr":17.5,"sti":183000000,"kind":"dcf","fcf":1512733333,"fcfTTM":1880500000,"sbc":113500000,"fcf3":1258466667,"revG":13.671,"rev3":7.1112,"gRaw":10.39,"g1":10.39,"v":{"low":115.53,"base":179.82,"high":279.4}},"IQV":{"q":"2026-09-30","sh":164800000,"nd":13645000000,"eps":8.22,"bv":40.413,"gr":86.45,"sti":173000000,"kind":"dcf","fcf":1720500000,"fcfTTM":2079000000,"sbc":303000000,"fcf3":1665000000,"revG":8.847,"rev3":5.2325,"gRaw":7.04,"g1":7.04,"v":{"low":58.12,"base":129.92,"high":240.85}},"EL":{"q":"2026-09-30","sh":366100000,"nd":4053000000,"eps":1.0,"bv":11.03,"gr":15.75,"sti":0,"kind":"dcf","fcf":1027166667,"fcfTTM":1517000000,"sbc":292000000,"fcf3":829333333,"revG":5.794,"rev3":-0.4646,"gRaw":2.66,"g1":2.66,"v":{"low":18.7,"base":33.59,"high":56.49}},"AEE":{"q":"2026-06-30","sh":276843251,"nd":20576000000,"eps":5.68,"bv":49.44,"gr":79.49,"sti":0,"kind":"none","why":"negfcf","fcf":-1289333333},"BR":{"q":"2026-09-30","sh":113106236,"nd":3062100000,"eps":9.03,"bv":23.111,"gr":68.52,"sti":900000,"kind":"dcf","fcf":1141600000,"fcfTTM":1329200000,"sbc":101600000,"fcf3":1055600000,"revG":7.092,"rev3":6.7658,"gRaw":6.93,"g1":6.93,"v":{"low":108.34,"base":177.31,"high":283.84}},"FANG":{"q":"2026-09-30","sh":279167841,"nd":12672000000,"eps":7.44,"bv":139.579,"gr":152.86,"sti":0,"kind":"dcf","fcf":10282000000,"fcfTTM":10359000000,"sbc":77000000,"fcf3":null,"revG":21.144,"rev3":31.3377,"gRaw":26.24,"g1":20.0,"v":{"low":954.46,"base":1479.8,"high":2298.0}},"GIS":{"q":"2026-08-30","sh":534687144,"nd":12135700000,"eps":-1.66,"bv":13.934,"sti":0,"kind":"dcf","fcf":1760216667,"fcfTTM":1546100000,"sbc":86100000,"fcf3":2060433333,"revG":-4.486,"rev3":-3.3745,"gRaw":-3.93,"g1":-3.93,"v":{"low":5.84,"base":13.23,"high":31.02}},"VLTO":{"q":"2026-10-02","sh":243141824,"nd":1135000000,"eps":4.05,"bv":13.289,"gr":34.8,"sti":0,"kind":"dcf","fcf":934333333,"fcfTTM":1093000000,"sbc":74000000,"fcf3":849666667,"revG":6.401,"rev3":5.2112,"gRaw":5.81,"g1":5.81,"v":{"low":43.81,"base":68.39,"high":106.32}},"PPG":{"q":"2026-09-30","sh":220900000,"nd":5199000000,"eps":7.01,"bv":38.416,"gr":77.84,"sti":49000000,"kind":"dcf","fcf":1218166667,"fcfTTM":1280000000,"sbc":48000000,"fcf3":1204333333,"revG":6.386,"rev3":1.3307,"gRaw":3.86,"g1":3.86,"v":{"low":38.97,"base":70.39,"high":118.8}},"UAL":{"q":"2026-09-30","sh":324894375,"nd":17902000000,"eps":10.92,"bv":54.645,"gr":115.87,"sti":0,"kind":"book","roe":22.31,"roeUsed":22.31,"v":{"low":138.74,"base":166.56,"high":211.06}},"TYL":{"q":"2026-09-30","sh":39759524,"nd":-879394000,"eps":7.94,"bv":70.18,"gr":111.97,"sti":91172000,"kind":"dcf","fcf":494342167,"fcfTTM":740991000,"sbc":158680000,"fcf3":406373333,"revG":7.965,"rev3":8.8679,"gRaw":8.42,"g1":8.42,"v":{"low":203.07,"base":295.73,"high":439.03}},"ADM":{"q":"2026-09-30","sh":475919192,"nd":6871000000,"eps":5.13,"bv":50.13,"gr":76.07,"sti":0,"kind":"dcf","fcf":1444666667,"fcfTTM":346000000,"sbc":166000000,"fcf3":2709333333,"revG":1.023,"rev3":0.9962,"gRaw":1.01,"g1":1.01,"v":{"low":14.97,"base":29.54,"high":51.92}},"CCL":{"q":"2026-08-31","sh":1344610129,"nd":22692000000,"eps":2.29,"bv":10.552,"gr":23.32,"sti":0,"kind":"dcf","fcf":2318833333,"fcfTTM":3176000000,"sbc":101000000,"fcf3":1562666667,"revG":5.2,"rev3":11.2575,"gRaw":8.23,"g1":8.23,"v":{"low":7.97,"base":20.68,"high":40.34}},"SBAC":{"q":"2026-09-30","sh":104427989,"nd":12452429000,"eps":9.27,"bv":-46.298,"sti":25980000,"kind":"dcf","fcf":1024945333,"fcfTTM":1051807000,"sbc":82881000,"fcf3":1080964667,"revG":2.257,"rev3":1.5617,"gRaw":1.91,"g1":1.91,"v":{"low":0.0,"base":30.42,"high":106.91}},"DOV":{"q":"2026-09-30","sh":133007687,"nd":1571415000,"eps":8.58,"bv":57.41,"gr":105.28,"sti":0,"kind":"dcf","fcf":1068226833,"fcfTTM":1189883000,"sbc":39788000,"fcf3":986358667,"revG":8.244,"rev3":4.0534,"gRaw":6.15,"g1":6.15,"v":{"low":91.42,"base":143.84,"high":224.77}},"GDDY":{"q":"2026-09-30","sh":121274701,"nd":2651500000,"eps":7.29,"bv":-1.145,"sti":0,"kind":"dcf","fcf":1215133333,"fcfTTM":1743800000,"sbc":289600000,"fcf3":976066667,"revG":6.382,"rev3":7.2986,"gRaw":6.84,"g1":6.84,"v":{"low":111.91,"base":180.02,"high":285.23}},"MKL":{"q":"2026-09-30","sh":12229365,"nd":758263000,"eps":140.63,"bv":1513.35,"gr":2188.27,"sti":0,"kind":"book","roe":9.81,"roeUsed":9.81,"v":{"low":1477.41,"base":1701.94,"high":2061.18}},"MPWR":{"q":"2026-09-30","sh":48768000,"nd":-1091234000,"eps":18.14,"bv":76.561,"gr":176.77,"sti":530690000,"kind":"dcf","fcf":395310333,"fcfTTM":609362000,"sbc":254166000,"fcf3":435424667,"revG":40.49,"rev3":26.953,"gRaw":33.72,"g1":20.0,"v":{"low":242.43,"base":358.05,"high":538.12}},"IP":{"q":"2026-09-30","sh":529602540,"nd":8876000000,"eps":-6.56,"bv":24.822,"sti":0,"kind":"none","why":"debt","fcf":252500000},"CBOE":{"q":"2026-09-30","sh":104330235,"nd":-1259500000,"eps":14.06,"bv":56.805,"gr":134.05,"sti":41200000,"kind":"dcf","fcf":2570800000,"fcfTTM":2626000000,"sbc":55200000,"fcf3":null,"revG":14.306,"rev3":11.4837,"gRaw":12.89,"g1":12.89,"v":{"low":469.56,"base":706.87,"high":1075.06}},"STE":{"q":"2026-03-31","sh":97107020,"nd":1492100000,"eps":7.93,"bv":73.976,"gr":114.89,"sti":0,"kind":"dcf","fcf":819283333,"fcfTTM":972400000,"sbc":63100000,"fcf3":729266667,"revG":8.728,"rev3":8.5905,"gRaw":8.66,"g1":8.66,"v":{"low":109.07,"base":172.83,"high":271.47}},"MTD":{"q":"2026-09-30","sh":19890405,"nd":1971447000,"eps":46.1,"bv":3.904,"gr":63.64,"sti":0,"kind":"dcf","fcf":842519333,"fcfTTM":870567000,"sbc":23271000,"fcf3":837742667,"revG":6.512,"rev3":2.3924,"gRaw":4.45,"g1":4.45,"v":{"low":396.91,"base":646.97,"high":1032.42}},"HPQ":{"q":"2026-07-31","sh":901790969,"nd":4991000000,"eps":2.61,"bv":-0.102,"sti":0,"kind":"dcf","fcf":2954833333,"fcfTTM":3881000000,"sbc":479000000,"fcf3":2507666667,"revG":8.135,"rev3":2.664,"gRaw":5.4,"g1":5.4,"v":{"low":34.89,"base":55.35,"high":86.92}},"HBAN":{"q":"2026-09-30","sh":2015387251,"nd":6591000000,"eps":1.21,"bv":15.967,"gr":20.85,"sti":0,"kind":"book","roe":9.15,"roeUsed":9.15,"v":{"low":14.27,"base":16.34,"high":19.64}},"NTRS":{"q":"2026-03-31","sh":181117806,"nd":-5816000000,"eps":9.55,"bv":71.706,"gr":124.13,"sti":0,"kind":"book","roe":14.46,"roeUsed":14.46,"v":{"low":111.7,"base":131.96,"high":164.38}},"LYV":{"q":"2026-09-30","sh":235696543,"nd":-367987000,"eps":-0.17,"bv":1.938,"sti":0,"kind":"dcf","fcf":687099667,"fcfTTM":892992000,"sbc":170458000,"fcf3":651665333,"revG":13.468,"rev3":9.5608,"gRaw":11.51,"g1":11.51,"v":{"low":51.79,"base":77.75,"high":117.99}},"JBL":{"q":"2026-08-31","sh":102974470,"nd":1640000000,"eps":9.76,"bv":15.664,"gr":58.65,"sti":0,"kind":"dcf","fcf":1140666667,"fcfTTM":1374000000,"sbc":140000000,"fcf3":1047333333,"revG":20.643,"rev3":1.1884,"gRaw":10.92,"g1":10.92,"v":{"low":168.82,"base":264.15,"high":411.87}},"CNP":{"q":"2026-03-31","sh":654169480,"nd":21282000000,"eps":1.63,"bv":17.502,"gr":25.34,"sti":555000000,"kind":"none","why":"negfcf","fcf":-2216333333},"TDY":{"q":"2026-09-27","sh":46036417,"nd":1465400000,"eps":21.86,"bv":241.882,"gr":344.92,"sti":0,"kind":"dcf","fcf":1057750000,"fcfTTM":1147700000,"sbc":null,"fcf3":967800000,"revG":8.566,"rev3":5.0208,"gRaw":6.79,"g1":6.79,"v":{"low":274.15,"base":429.9,"high":670.48}},"AWK":{"q":"2026-09-30","sh":199104661,"nd":15315000000,"eps":5.77,"bv":59.923,"gr":88.2,"sti":0,"kind":"none","why":"negfcf","fcf":-1023833333},"IBKR":{"q":"2026-09-30","sh":453923924,"nd":-5935000000,"eps":2.61,"bv":13.692,"gr":28.36,"sti":0,"kind":"book","roe":20.79,"roeUsed":20.79,"v":{"low":32.16,"base":38.53,"high":48.72}},"ES":{"q":"2026-06-30","sh":376674754,"nd":27292300000,"eps":3.86,"bv":43.38,"gr":61.38,"sti":0,"kind":"none","why":"negfcf","fcf":-709140667},"CDW":{"q":"2026-09-30","sh":124809323,"nd":5585600000,"eps":8.57,"bv":21.119,"gr":63.81,"sti":0,"kind":"dcf","fcf":997366667,"fcfTTM":933700000,"sbc":89400000,"fcf3":1150433333,"revG":10.943,"rev3":4.0003,"gRaw":7.47,"g1":7.47,"v":{"low":65.69,"base":122.06,"high":209.17}},"FE":{"q":"2026-03-31","sh":578431175,"nd":27584000000,"eps":1.83,"bv":21.876,"gr":30.01,"sti":0,"kind":"none","why":"negfcf","fcf":-1557500000},"ON":{"q":"2026-10-02","sh":389284489,"nd":95300000,"eps":1.71,"bv":19.423,"gr":27.34,"sti":210000000,"kind":"dcf","fcf":1178150000,"fcfTTM":1616600000,"sbc":149600000,"fcf3":889300000,"revG":2.932,"rev3":-8.5889,"gRaw":-2.83,"g1":-2.83,"v":{"low":25.99,"base":34.95,"high":52.49}},"TOST":{"q":"2026-09-30","sh":592000000,"nd":-1203000000,"eps":0.92,"bv":3.863,"gr":8.94,"sti":0,"kind":"dcf","fcf":234166667,"fcfTTM":604000000,"sbc":214000000,"fcf3":78333333,"revG":22.089,"rev3":25.7464,"gRaw":23.92,"g1":20.0,"v":{"low":12.77,"base":18.41,"high":27.2}},"CHD":{"q":"2026-09-30","sh":236032052,"nd":1760000000,"eps":3.26,"bv":18.997,"gr":37.33,"sti":0,"kind":"dcf","fcf":941033333,"fcfTTM":1057800000,"sbc":74300000,"fcf3":898566667,"revG":1.703,"rev3":2.6404,"gRaw":2.17,"g1":2.17,"v":{"low":33.72,"base":54.25,"high":85.83}},"CINF":{"q":"2026-09-30","sh":153510324,"nd":-448000000,"eps":17.05,"bv":105.413,"gr":201.09,"sti":0,"kind":"book","roe":16.87,"roeUsed":16.87,"v":{"low":195.9,"base":233.0,"high":292.35}},"CPAY":{"q":"2026-09-30","sh":63971827,"nd":13321491000,"eps":18.18,"bv":51.536,"gr":145.19,"sti":0,"kind":"dcf","fcf":1385629000,"fcfTTM":1333198000,"sbc":120739000,"fcf3":1558799000,"revG":21.215,"rev3":12.1868,"gRaw":16.7,"g1":16.7,"v":{"low":285.19,"base":543.19,"high":944.35}},"WSM":{"q":"2026-08-02","sh":117779173,"nd":-1028936000,"eps":9.75,"bv":18.177,"gr":63.15,"sti":0,"kind":"dcf","fcf":1177151667,"fcfTTM":1343494000,"sbc":121078000,"fcf3":1131887333,"revG":2.24,"rev3":-1.054,"gRaw":0.59,"g1":0.59,"v":{"low":103.35,"base":150.12,"high":221.93}},"SW":{"q":"2026-09-30","sh":524526976,"nd":13326000000,"eps":0.9,"bv":34.303,"gr":26.36,"sti":0,"kind":"none","why":"debt","fcf":614833333},"PODD":{"q":"2026-09-30","sh":69371043,"nd":377700000,"eps":6.13,"bv":22.763,"gr":56.03,"sti":0,"kind":"book","roe":28.94,"roeUsed":25.0,"v":{"low":65.44,"base":78.8,"high":100.16}},"TSCO":{"q":"2026-09-26","sh":518573690,"nd":2031448000,"eps":1.86,"bv":5.13,"gr":14.65,"sti":0,"kind":"dcf","fcf":412015167,"fcfTTM":290258000,"sbc":64555000,"fcf3":598327333,"revG":3.525,"rev3":2.2739,"gRaw":2.9,"g1":2.9,"v":{"low":4.62,"base":8.9,"high":15.48}},"KHC":{"q":"2026-09-26","sh":1183828946,"nd":15181000000,"eps":-2.93,"bv":30.389,"sti":16000000,"kind":"dcf","fcf":3288666667,"fcfTTM":3532000000,"sbc":101000000,"fcf3":3146333333,"revG":-1.534,"rev3":-3.0145,"gRaw":-2.27,"g1":-2.27,"v":{"low":11.26,"base":20.52,"high":37.2}},"WRB":{"q":"2026-09-30","sh":371515776,"nd":-2113040000,"eps":4.73,"bv":25.868,"gr":52.47,"sti":0,"kind":"book","roe":19.2,"roeUsed":19.2,"v":{"low":55.61,"base":66.45,"high":83.8}},"DLTR":{"q":"2026-10-31","sh":185919516,"nd":1968000000,"eps":8.2,"bv":18.651,"gr":58.66,"sti":0,"kind":"dcf","fcf":1528483333,"fcfTTM":2156800000,"sbc":71300000,"fcf3":971466667,"revG":7.587,"rev3":6.7545,"gRaw":7.17,"g1":7.17,"v":{"low":101.19,"base":158.16,"high":246.19}},"NTRA":{"q":"2026-09-30","sh":145004521,"nd":-1016900000,"eps":-1.13,"bv":12.893,"sti":0,"kind":"none","why":"negfcf","fcf":-326952000},"LH":{"q":"2026-09-30","sh":81200000,"nd":5590100000,"eps":12.19,"bv":108.963,"gr":172.88,"sti":0,"kind":"dcf","fcf":1047366667,"fcfTTM":1286900000,"sbc":127100000,"fcf3":934933333,"revG":6.024,"rev3":6.5707,"gRaw":6.3,"g1":6.3,"v":{"low":98.32,"base":183.25,"high":314.37}},"HUBB":{"q":"2026-09-30","sh":52835035,"nd":4765200000,"eps":17.06,"bv":77.706,"gr":172.71,"sti":20500000,"kind":"dcf","fcf":831083333,"fcfTTM":928000000,"sbc":36000000,"fcf3":770166667,"revG":15.96,"rev3":7.9148,"gRaw":11.94,"g1":11.94,"v":{"low":187.1,"base":330.59,"high":553.09}},"QSR":{"q":"2026-09-30","sh":457000000,"nd":12266000000,"eps":4.3,"bv":8.621,"gr":28.88,"sti":0,"kind":"dcf","fcf":1291833333,"fcfTTM":1580000000,"sbc":142000000,"fcf3":1145666667,"revG":5.516,"rev3":12.3599,"gRaw":8.94,"g1":8.94,"v":{"low":15.49,"base":37.2,"high":70.8}},"RDDT":{"q":"2026-09-30","sh":201860245,"nd":-3033432000,"eps":4.9,"bv":17.744,"gr":44.23,"sti":1675849000,"kind":"dcf","fcf":343293167,"fcfTTM":1198116000,"sbc":385772000,"fcf3":-125757667,"revG":62.179,"rev3":null,"gRaw":62.18,"g1":20.0,"v":{"low":61.19,"base":85.45,"high":123.23}},"HPE":{"q":"2026-07-31","sh":1327464779,"nd":13264000000,"eps":1.93,"bv":19.973,"gr":29.45,"sti":0,"kind":"dcf","fcf":2130500000,"fcfTTM":4156000000,"sbc":795000000,"fcf3":900000000,"revG":26.594,"rev3":12.1859,"gRaw":19.39,"g1":19.39,"v":{"low":32.19,"base":54.34,"high":88.83}},"DG":{"q":"2026-07-31","sh":220616790,"nd":2968555000,"eps":7.69,"bv":42.103,"gr":85.35,"sti":0,"kind":"dcf","fcf":1716984833,"fcfTTM":2010656000,"sbc":99689000,"fcf3":1523002667,"revG":4.769,"rev3":3.9886,"gRaw":4.38,"g1":4.38,"v":{"low":77.31,"base":123.06,"high":193.57}},"INSM":{"q":"2026-09-30","sh":219380309,"nd":-591532000,"eps":-2.81,"bv":3.31,"sti":750063000,"kind":"none","why":"negfcf","fcf":-821960667},"FLEX":{"q":"2026-09-25","sh":369460804,"nd":2130000000,"eps":2.77,"bv":15.717,"gr":31.3,"sti":0,"kind":"dcf","fcf":731500000,"fcfTTM":783000000,"sbc":165000000,"fcf3":845000000,"revG":17.548,"rev3":3.3223,"gRaw":10.44,"g1":10.44,"v":{"low":26.4,"base":42.98,"high":68.66}},"LDOS":{"q":"2026-10-02","sh":121994697,"nd":5397000000,"eps":11.17,"bv":42.395,"gr":103.22,"sti":0,"kind":"dcf","fcf":1534166667,"fcfTTM":1959000000,"sbc":102000000,"fcf3":1211333333,"revG":2.671,"rev3":5.4988,"gRaw":4.08,"g1":4.08,"v":{"low":100.08,"base":172.71,"high":284.63}},"WAT":{"q":"2026-10-03","sh":98285634,"nd":3890000000,"eps":2.33,"bv":155.577,"gr":90.31,"sti":0,"kind":"dcf","fcf":349162333,"fcfTTM":290810000,"sbc":81127000,"fcf3":488641667,"revG":80.683,"rev3":23.2732,"gRaw":51.98,"g1":20.0,"v":{"low":56.86,"base":107.53,"high":186.45}},"FICO":{"q":"2026-09-30","sh":21380929,"nd":5041505000,"eps":36.4,"bv":-181.153,"sti":0,"kind":"dcf","fcf":770955167,"fcfTTM":1069925000,"sbc":185457000,"fcf3":657442333,"revG":27.325,"rev3":18.7552,"gRaw":23.04,"g1":20.0,"v":{"low":743.08,"base":1257.4,"high":2058.43}},"TROW":{"q":"2026-09-30","sh":213325929,"nd":-3774300000,"eps":9.89,"bv":53.301,"gr":108.91,"sti":0,"kind":"dcf","fcf":1177233333,"fcfTTM":1598400000,"sbc":218200000,"fcf3":974266667,"revG":6.914,"rev3":6.693,"gRaw":6.8,"g1":6.8,"v":{"low":91.22,"base":128.65,"high":186.47}},"AFRM":{"q":"2026-09-30","sh":351783888,"nd":8183881000,"eps":5.77,"bv":16.349,"gr":46.07,"sti":0,"kind":"book","roe":44.49,"roeUsed":25.0,"v":{"low":47.0,"base":56.59,"high":71.94}},"PHM":{"q":"2026-09-30","sh":184086754,"nd":-1369902000,"eps":9.37,"bv":71.14,"gr":122.47,"sti":0,"kind":"dcf","fcf":1497390167,"fcfTTM":1298557000,"sbc":56320000,"fcf3":1752543333,"revG":-9.345,"rev3":null,"gRaw":-9.35,"g1":-5.0,"v":{"low":77.95,"base":90.91,"high":131.95}},"CMS":{"q":"2026-06-30","sh":313577136,"nd":18795000000,"eps":3.33,"bv":31.169,"gr":48.33,"sti":0,"kind":"dcf","fcf":2148000000,"fcfTTM":2148000000,"sbc":null,"fcf3":null,"revG":9.929,"rev3":2.6791,"gRaw":6.3,"g1":6.3,"v":{"low":28.87,"base":73.99,"high":143.65}},"NVR":{"q":"2026-09-30","sh":2645788,"nd":-1169531000,"eps":362.39,"bv":1298.287,"gr":3253.6,"sti":0,"kind":"dcf","fcf":985759333,"fcfTTM":818245000,"sbc":70904000,"fcf3":1224177667,"revG":-10.849,"rev3":-1.6441,"gRaw":-6.25,"g1":-5.0,"v":{"low":3671.82,"base":4265.43,"high":6145.09}},"DVN":{"q":"2026-09-30","sh":1139714310,"nd":10284000000,"eps":4.0,"bv":36.863,"gr":57.6,"sti":0,"kind":"dcf","fcf":3933333333,"fcfTTM":5218000000,"sbc":166000000,"fcf3":2814666667,"revG":34.942,"rev3":14.822,"gRaw":24.88,"g1":20.0,"v":{"low":84.67,"base":133.89,"high":210.56}},"INVH":{"q":"2026-09-30","sh":576154556,"nd":8661276000,"eps":1.14,"bv":15.309,"gr":19.82,"sti":0,"kind":"dcf","fcf":1112000500,"fcfTTM":1189226000,"sbc":38801000,"fcf3":1073576000,"revG":7.214,"rev3":6.6703,"gRaw":6.94,"g1":6.94,"v":{"low":10.88,"base":24.08,"high":44.47}},"DRI":{"q":"2026-08-30","sh":113143224,"nd":2395300000,"eps":10.23,"bv":18.281,"gr":64.87,"sti":0,"kind":"dcf","fcf":982733333,"fcfTTM":1054400000,"sbc":80700000,"fcf3":991766667,"revG":8.105,"rev3":7.4574,"gRaw":7.78,"g1":7.78,"v":{"low":100.93,"base":163.31,"high":259.74}},"DGX":{"q":"2026-09-30","sh":110019073,"nd":4753000000,"eps":10.04,"bv":69.37,"gr":125.18,"sti":0,"kind":"book","roe":15.16,"roeUsed":15.16,"v":{"low":114.16,"base":135.16,"high":168.78}},"TPL":{"q":"2026-09-30","sh":68974683,"nd":-369558000,"eps":8.5,"bv":26.127,"gr":70.69,"sti":0,"kind":"dcf","fcf":623557000,"fcfTTM":640932000,"sbc":17375000,"fcf3":null,"revG":25.305,"rev3":16.1509,"gRaw":20.73,"g1":20.0,"v":{"low":250.78,"base":379.73,"high":580.56}},"SOFI":{"q":"2026-09-30","sh":1297840447,"nd":-2809582000,"eps":0.56,"bv":8.703,"gr":10.47,"sti":0,"kind":"book","roe":7.35,"roeUsed":7.35,"v":{"low":5.82,"base":6.5,"high":7.57}},"Q":{"q":"2026-09-30","sh":209043355,"nd":2895000000,"eps":2.65,"bv":36.313,"gr":46.53,"sti":0,"kind":"dcf","fcf":775000000,"fcfTTM":777000000,"sbc":45000000,"fcf3":818000000,"revG":17.685,"rev3":null,"gRaw":17.68,"g1":17.68,"v":{"low":75.16,"base":121.78,"high":194.3}},"EXPE":{"q":"2026-09-30","sh":122280000,"nd":-107000000,"eps":17.16,"bv":13.51,"gr":72.22,"sti":527000000,"kind":"dcf","fcf":2654333333,"fcfTTM":3746000000,"sbc":442000000,"fcf3":2004666667,"revG":12.916,"rev3":8.8827,"gRaw":10.9,"g1":10.9,"v":{"low":362.58,"base":549.22,"high":838.42}},"ZM":{"q":"2026-07-31","sh":299746342,"nd":-7249721000,"eps":10.79,"bv":37.711,"gr":95.68,"sti":6317729000,"kind":"dcf","fcf":1007451333,"fcfTTM":1925657000,"sbc":729245000,"fcf3":818490667,"revG":5.037,"rev3":3.806,"gRaw":4.42,"g1":4.42,"v":{"low":63.48,"base":83.28,"high":113.81}},"USFD":{"q":"2026-09-26","sh":214691759,"nd":4898000000,"eps":3.58,"bv":20.192,"gr":40.33,"sti":0,"kind":"dcf","fcf":882500000,"fcfTTM":1053000000,"sbc":95000000,"fcf3":807000000,"revG":3.142,"rev3":4.6753,"gRaw":3.91,"g1":3.91,"v":{"low":23.9,"base":47.4,"high":83.59}},"EXE":{"q":"2026-09-30","sh":230957348,"nd":4514000000,"eps":11.54,"bv":84.431,"gr":148.06,"sti":0,"kind":"dcf","fcf":1653666667,"fcfTTM":2592000000,"sbc":45000000,"fcf3":760333333,"revG":28.213,"rev3":8.484,"gRaw":18.35,"g1":18.35,"v":{"low":158.54,"base":251.9,"high":397.19}},"RBA":{"q":"2026-09-30","sh":181300000,"nd":2654300000,"eps":2.59,"bv":29.225,"gr":41.27,"sti":0,"kind":"dcf","fcf":554033333,"fcfTTM":619000000,"sbc":49500000,"fcf3":538566667,"revG":11.053,"rev3":17.7251,"gRaw":14.39,"g1":14.39,"v":{"low":46.86,"base":78.87,"high":128.58}},"KEY":{"q":"2026-09-30","sh":1055979769,"nd":9933000000,"eps":1.82,"bv":16.865,"gr":26.28,"sti":0,"kind":"book","roe":11.18,"roeUsed":11.18,"v":{"low":19.36,"base":22.53,"high":27.6}},"MKC":{"q":"2026-08-31","sh":269400000,"nd":3346900000,"eps":5.53,"bv":25.996,"gr":56.87,"sti":0,"kind":"dcf","fcf":1097400000,"fcfTTM":1140800000,"sbc":43400000,"fcf3":null,"revG":13.226,"rev3":5.1804,"gRaw":9.2,"g1":9.2,"v":{"low":49.47,"base":81.24,"high":130.41}},"GPN":{"q":"2026-09-30","sh":264635810,"nd":17044919000,"eps":-4.55,"bv":87.426,"sti":0,"kind":"dcf","fcf":814712333,"fcfTTM":-169029000,"sbc":130302000,"fcf3":1928755667,"revG":48.451,"rev3":6.6546,"gRaw":27.55,"g1":20.0,"v":{"low":19.17,"base":63.08,"high":131.47}},"AMCR":{"q":"2026-09-30","sh":462345690,"nd":13837000000,"eps":2.33,"bv":25.375,"gr":36.47,"sti":0,"kind":"dcf","fcf":687000000,"fcfTTM":772000000,"sbc":85000000,"fcf3":null,"revG":37.291,"rev3":18.3133,"gRaw":27.8,"g1":20.0,"v":{"low":10.41,"base":31.6,"high":64.61}},"CFG":{"q":"2026-09-30","sh":419195029,"nd":4866000000,"eps":4.96,"bv":60.025,"gr":81.85,"sti":0,"kind":"book","roe":8.9,"roeUsed":8.9,"v":{"low":51.74,"base":59.06,"high":70.78}},"DKNG":{"q":"2026-09-30","sh":496932000,"nd":-1100921000,"eps":-0.79,"bv":0.361,"sti":0,"kind":"none","why":"negfcf","fcf":-20936500},"CASY":{"q":"2026-07-31","sh":36960167,"nd":1906464000,"eps":20.76,"bv":110.766,"gr":227.46,"sti":0,"kind":"dcf","fcf":546018500,"fcfTTM":648926000,"sbc":65116000,"fcf3":508227000,"revG":13.784,"rev3":8.7726,"gRaw":11.28,"g1":11.28,"v":{"low":199.7,"base":329.5,"high":530.68}},"NI":{"q":"2026-09-30","sh":479668642,"nd":17103300000,"eps":1.95,"bv":19.954,"gr":29.59,"sti":0,"kind":"none","why":"negfcf","fcf":-1155133333},"IFF":{"q":"2026-09-30","sh":250391293,"nd":6001000000,"eps":0.71,"bv":52.953,"gr":29.08,"sti":0,"kind":"dcf","fcf":471166667,"fcfTTM":501000000,"sbc":87000000,"fcf3":528333333,"revG":24.325,"rev3":0.1975,"gRaw":12.26,"g1":12.26,"v":{"low":9.79,"base":27.28,"high":54.39}},"WWD":{"q":"2026-09-30","sh":58337934,"nd":631575000,"eps":9.49,"bv":41.83,"gr":94.51,"sti":0,"kind":"dcf","fcf":296836167,"fcfTTM":326659000,"sbc":36017000,"fcf3":303030333,"revG":22.143,"rev3":14.341,"gRaw":18.24,"g1":18.24,"v":{"low":115.01,"base":180.97,"high":283.62}},"TRMB":{"q":"2026-10-02","sh":229243001,"nd":1319000000,"eps":-0.69,"bv":21.705,"sti":0,"kind":"dcf","fcf":482850000,"fcfTTM":798300000,"sbc":153700000,"fcf3":321100000,"revG":6.876,"rev3":1.1131,"gRaw":3.99,"g1":3.99,"v":{"low":18.3,"base":30.4,"high":49.04}},"TWLO":{"q":"2026-09-30","sh":154734032,"nd":-1897865000,"eps":7.96,"bv":59.267,"gr":103.03,"sti":1829940000,"kind":"dcf","fcf":600257000,"fcfTTM":1186310000,"sbc":586053000,"fcf3":null,"revG":19.104,"rev3":12.4365,"gRaw":15.77,"g1":15.77,"v":{"low":96.34,"base":140.23,"high":208.44}},"PINS":{"q":"2026-09-30","sh":582652000,"nd":-1470021000,"eps":0.25,"bv":5.328,"gr":5.47,"sti":815677000,"kind":"dcf","fcf":175739667,"fcfTTM":1262251000,"sbc":1078324000,"fcf3":167552333,"revG":15.38,"rev3":16.6196,"gRaw":16.0,"g1":16.0,"v":{"low":9.14,"base":12.6,"high":17.97}},"FIX":{"q":"2026-09-30","sh":34985904,"nd":-2108472000,"eps":46.31,"bv":95.331,"gr":315.17,"sti":0,"kind":"dcf","fcf":1579170167,"fcfTTM":2441393000,"sbc":37311000,"fcf3":754258333,"revG":-36.648,"rev3":2.017,"gRaw":-17.32,"g1":-5.0,"v":{"low":451.55,"base":523.47,"high":751.19}},"WY":{"q":"2026-09-30","sh":720344000,"nd":5005000000,"eps":0.63,"bv":13.024,"gr":13.59,"sti":0,"kind":"dcf","fcf":670500000,"fcfTTM":478000000,"sbc":44000000,"fcf3":907000000,"revG":-1.061,"rev3":-3.2372,"gRaw":-2.15,"g1":-2.15,"v":{"low":1.12,"base":4.31,"high":9.94}},"ZS":{"q":"2026-07-31","sh":163054698,"nd":-928354000,"eps":-0.39,"bv":15.935,"sti":0,"kind":"dcf","fcf":62690167,"fcfTTM":852350000,"sbc":821923000,"fcf3":94953333,"revG":25.416,"rev3":27.5141,"gRaw":26.47,"g1":20.0,"v":{"low":16.13,"base":21.61,"high":30.16}},"BIIB":{"q":"2026-09-30","sh":147820223,"nd":5988100000,"eps":2.32,"bv":128.008,"gr":81.74,"sti":0,"kind":"dcf","fcf":1750200000,"fcfTTM":2070700000,"sbc":302500000,"fcf3":1732200000,"revG":2.299,"rev3":1.0039,"gRaw":1.65,"g1":1.65,"v":{"low":78.31,"base":137.4,"high":228.22}},"AVAV":{"q":"2026-08-01","sh":50820702,"nd":149830000,"eps":-4.01,"bv":86.501,"sti":301837000,"kind":"none","why":"negfcf","fcf":-69492833},"LII":{"q":"2026-09-30","sh":34208431,"nd":1256700000,"eps":21.55,"bv":38.496,"gr":136.62,"sti":2200000,"kind":"dcf","fcf":709400000,"fcfTTM":835700000,"sbc":23300000,"fcf3":606400000,"revG":1.919,"rev3":3.4495,"gRaw":2.68,"g1":2.68,"v":{"low":183.58,"base":293.72,"high":463.2}},"FTV":{"q":"2026-10-02","sh":297644456,"nd":3136900000,"eps":2.1,"bv":19.981,"gr":30.73,"sti":0,"kind":"dcf","fcf":1065150000,"fcfTTM":1085500000,"sbc":86000000,"fcf3":1130800000,"revG":6.979,"rev3":-9.9055,"gRaw":-1.46,"g1":-1.46,"v":{"low":20.48,"base":34.47,"high":57.08}},"TEVA":{"q":"2026-09-30","sh":1166826784,"nd":-47000000,"eps":0.43,"bv":6.838,"gr":8.13,"sti":0,"kind":"dcf","fcf":921666667,"fcfTTM":1236000000,"sbc":172000000,"fcf3":779333333,"revG":2.706,"rev3":4.1007,"gRaw":3.4,"g1":3.4,"v":{"low":8.77,"base":13.15,"high":19.9}},"MTSI":{"q":"2026-10-02","sh":76787562,"nd":-451664000,"eps":4.31,"bv":22.096,"gr":46.29,"sti":680396000,"kind":"dcf","fcf":171247833,"fcfTTM":292666000,"sbc":87797000,"fcf3":137626667,"revG":37.256,"rev3":26.9821,"gRaw":32.12,"g1":20.0,"v":{"low":66.42,"base":98.23,"high":147.78}},"ESS":{"q":"2026-06-30","sh":64268439,"nd":6328199000,"eps":6.43,"bv":82.826,"gr":109.47,"sti":0,"kind":"dcf","fcf":1107047000,"fcfTTM":1118023000,"sbc":10976000,"fcf3":null,"revG":4.738,"rev3":5.2321,"gRaw":4.99,"g1":4.99,"v":{"low":109.25,"base":214.21,"high":376.07}},"ZBH":{"q":"2026-09-30","sh":189253888,"nd":7104300000,"eps":3.96,"bv":67.188,"gr":77.37,"sti":0,"kind":"dcf","fcf":1401150000,"fcfTTM":1643500000,"sbc":97100000,"fcf3":1255900000,"revG":6.983,"rev3":5.5935,"gRaw":6.29,"g1":6.29,"v":{"low":58.36,"base":107.08,"high":182.3}},"CLS":{"q":"2026-09-30","sh":126111808,"nd":-3169800000,"eps":10.56,"bv":49.274,"gr":108.2,"sti":0,"kind":"dcf","fcf":360583333,"fcfTTM":545400000,"sbc":84100000,"fcf3":259866667,"revG":61.591,"rev3":null,"gRaw":61.59,"g1":20.0,"v":{"low":102.75,"base":143.54,"high":207.06}},"PFG":{"q":"2026-09-30","sh":212376467,"nd":53100000,"eps":8.98,"bv":55.638,"gr":106.03,"sti":0,"kind":"book","roe":16.84,"roeUsed":16.84,"v":{"low":103.19,"base":122.73,"high":153.98}},"FSLR":{"q":"2026-09-30","sh":107481151,"nd":-1516407000,"eps":17.28,"bv":101.234,"gr":198.39,"sti":48072000,"kind":"dcf","fcf":105870000,"fcfTTM":232790000,"sbc":25414000,"fcf3":4364000,"revG":-0.722,"rev3":16.6071,"gRaw":7.94,"g1":7.94,"v":{"low":28.08,"base":35.22,"high":46.26}},"LULU":{"q":"2026-08-02","sh":105594064,"nd":-1389737000,"eps":12.17,"bv":45.374,"gr":111.47,"sti":0,"kind":"dcf","fcf":1282166000,"fcfTTM":1354336000,"sbc":91231000,"fcf3":1301227000,"revG":1.742,"rev3":7.8697,"gRaw":4.81,"g1":4.81,"v":{"low":158.15,"base":231.35,"high":344.23}},"SSNC":{"q":"2026-09-30","sh":234815941,"nd":6924100000,"eps":3.47,"bv":28.527,"gr":47.19,"sti":0,"kind":"dcf","fcf":1359050000,"fcfTTM":1812300000,"sbc":270600000,"fcf3":1176400000,"revG":8.749,"rev3":7.187,"gRaw":7.97,"g1":7.97,"v":{"low":52.71,"base":94.73,"high":159.7}},"FCNCA":{"q":"2026-09-30","sh":11250519,"nd":23489000000,"eps":194.92,"bv":1917.867,"gr":2900.21,"sti":0,"kind":"book","roe":10.98,"roeUsed":10.98,"v":{"low":2153.29,"base":2502.67,"high":3061.68}},"EME":{"q":"2026-09-30","sh":43782004,"nd":-774752000,"eps":34.6,"bv":97.663,"gr":275.74,"sti":0,"kind":"dcf","fcf":1298302333,"fcfTTM":1482102000,"sbc":null,"fcf3":1114502667,"revG":22.129,"rev3":17.9362,"gRaw":20.03,"g1":20.0,"v":{"low":822.71,"base":1245.68,"high":1904.44}},"BURL":{"q":"2026-08-01","sh":62815195,"nd":1189725000,"eps":11.13,"bv":31.875,"gr":89.34,"sti":0,"kind":"dcf","fcf":187897500,"fcfTTM":412538000,"sbc":120883000,"fcf3":84140000,"revG":10.89,"rev3":10.3285,"gRaw":10.61,"g1":10.61,"v":{"low":30.12,"base":55.42,"high":94.61}},"TRU":{"q":"2026-09-30","sh":190700000,"nd":4573000000,"eps":4.11,"bv":25.431,"gr":48.49,"sti":400000,"kind":"dcf","fcf":569883333,"fcfTTM":910100000,"sbc":152300000,"fcf3":381966667,"revG":13.45,"rev3":10.0664,"gRaw":11.76,"g1":11.76,"v":{"low":28.19,"base":55.18,"high":97.01}},"NTAP":{"q":"2026-07-31","sh":196419005,"nd":-1096000000,"eps":7.09,"bv":7.611,"gr":34.84,"sti":2011000000,"kind":"dcf","fcf":1228500000,"fcfTTM":1650000000,"sbc":397000000,"fcf3":1204000000,"revG":12.155,"rev3":6.0207,"gRaw":9.09,"g1":9.09,"v":{"low":100.01,"base":148.47,"high":223.45}},"FN":{"q":"2026-09-25","sh":35717516,"nd":-681014000,"eps":13.25,"bv":70.443,"gr":144.92,"sti":363427000,"kind":"none","why":"negfcf","fcf":-33451000},"KEYS":{"q":"2026-07-31","sh":170244745,"nd":-88000000,"eps":7.3,"bv":38.597,"gr":79.62,"sti":0,"kind":"dcf","fcf":1120166667,"fcfTTM":1469000000,"sbc":214000000,"fcf3":985333333,"revG":25.539,"rev3":5.5585,"gRaw":15.55,"g1":15.55,"v":{"low":141.44,"base":214.97,"high":329.23}},"P":{"q":"2026-08-02","sh":333227251,"nd":-385694000,"eps":0.73,"bv":4.624,"gr":8.71,"sti":0,"kind":"none","why":"negfcf","fcf":-145715667},"GPC":{"q":"2026-09-30","sh":137864682,"nd":3958998000,"eps":0.26,"bv":33.721,"gr":14.05,"sti":0,"kind":"dcf","fcf":666545833,"fcfTTM":762849000,"sbc":56759000,"fcf3":627001667,"revG":5.285,"rev3":3.2299,"gRaw":4.26,"g1":4.26,"v":{"low":27.3,"base":55.51,"high":98.99}},"EQH":{"q":"2026-09-30","sh":266677313,"nd":-13686000000,"eps":5.11,"bv":-6.761,"sti":0,"kind":"none","why":"data"},"TW":{"q":"2026-09-30","sh":210903847,"nd":-2114895000,"eps":4.26,"bv":31.398,"gr":54.86,"sti":0,"kind":"dcf","fcf":931359000,"fcfTTM":1154558000,"sbc":109547000,"fcf3":817707000,"revG":14.431,"rev3":21.861,"gRaw":18.15,"g1":18.15,"v":{"low":118.69,"base":175.63,"high":264.25}},"LUV":{"q":"2026-09-30","sh":489602380,"nd":110000000,"eps":2.05,"bv":14.969,"gr":26.28,"sti":0,"kind":"none","why":"negfcf","fcf":-726000000},"ULTA":{"q":"2026-08-01","sh":42757471,"nd":126127000,"eps":27.42,"bv":61.831,"gr":195.31,"sti":55000000,"kind":"dcf","fcf":1051754500,"fcfTTM":1149452000,"sbc":27489000,"fcf3":981546000,"revG":11.163,"rev3":6.4854,"gRaw":8.82,"g1":8.82,"v":{"low":363.12,"base":550.81,"high":841.2}},"RPRX":{"q":"2026-09-30","sh":557001000,"nd":8042638000,"eps":1.53,"bv":17.586,"gr":24.6,"sti":31200000,"kind":"dcf","fcf":2500207000,"fcfTTM":2959918000,"sbc":459711000,"fcf3":null,"revG":11.361,"rev3":4.0313,"gRaw":7.7,"g1":7.7,"v":{"low":48.37,"base":80.44,"high":130.03}},"PKG":{"q":"2026-09-30","sh":89094661,"nd":3284800000,"eps":8.12,"bv":53.936,"gr":99.27,"sti":150300000,"kind":"dcf","fcf":642216667,"fcfTTM":686600000,"sbc":56000000,"fcf3":653833333,"revG":11.984,"rev3":7.7931,"gRaw":9.89,"g1":9.89,"v":{"low":76.81,"base":135.3,"high":225.86}},"PNR":{"q":"2026-09-30","sh":159654682,"nd":1410100000,"eps":3.78,"bv":24.176,"gr":45.34,"sti":0,"kind":"dcf","fcf":619566667,"fcfTTM":646600000,"sbc":33300000,"fcf3":625833333,"revG":-3.929,"rev3":-1.2825,"gRaw":-2.61,"g1":-2.61,"v":{"low":24.81,"base":36.87,"high":59.69}},"YUMC":{"q":"2026-09-30","sh":336860181,"nd":-118000000,"eps":2.88,"bv":15.915,"gr":32.11,"sti":1132000000,"kind":"dcf","fcf":814166667,"fcfTTM":948000000,"sbc":43000000,"fcf3":723333333,"revG":9.854,"rev3":6.3256,"gRaw":8.09,"g1":8.09,"v":{"low":34.9,"base":52.58,"high":79.9}},"LITE":{"q":"2026-09-26","sh":90700000,"nd":-580000000,"eps":-89.62,"bv":50.415,"sti":707400000,"kind":"none","why":"negfcf","fcf":-16850000},"RS":{"q":"2026-09-30","sh":50941910,"nd":1393300000,"eps":21.47,"bv":151.618,"gr":270.63,"sti":0,"kind":"dcf","fcf":633083333,"fcfTTM":491900000,"sbc":68000000,"fcf3":842266667,"revG":24.748,"rev3":4.8223,"gRaw":14.79,"g1":14.79,"v":{"low":228.13,"base":361.22,"high":567.95}},"PTC":{"q":"2026-09-30","sh":108506261,"nd":1376911000,"eps":8.9,"bv":31.447,"gr":79.36,"sti":0,"kind":"dcf","fcf":605817333,"fcfTTM":872661000,"sbc":252092000,"fcf3":591065667,"revG":-0.212,"rev3":9.2361,"gRaw":4.51,"g1":4.51,"v":{"low":52.91,"base":85.99,"high":136.98}},"CW":{"q":"2026-09-30","sh":36272260,"nd":676026000,"eps":14.98,"bv":70.565,"gr":154.22,"sti":0,"kind":"dcf","fcf":510889667,"fcfTTM":589738000,"sbc":29033000,"fcf3":461074333,"revG":10.711,"rev3":9.8777,"gRaw":10.29,"g1":10.29,"v":{"low":208.46,"base":325.44,"high":506.62}},"OKTA":{"q":"2026-07-31","sh":178808000,"nd":-2299000000,"eps":1.66,"bv":38.997,"gr":38.16,"sti":1536000000,"kind":"dcf","fcf":292666667,"fcfTTM":979000000,"sbc":503000000,"fcf3":109333333,"revG":11.22,"rev3":14.1688,"gRaw":12.69,"g1":12.69,"v":{"low":42.92,"base":58.5,"high":82.68}},"COO":{"q":"2026-07-31","sh":190155294,"nd":2387900000,"eps":2.92,"bv":43.797,"gr":53.64,"sti":0,"kind":"dcf","fcf":427616667,"fcfTTM":678000000,"sbc":65800000,"fcf3":243033333,"revG":4.726,"rev3":6.4324,"gRaw":5.58,"g1":5.58,"v":{"low":15.46,"base":29.65,"high":51.55}},"BAX":{"q":"2026-09-30","sh":517348188,"nd":-1975000000,"eps":-1.42,"bv":12.568,"sti":0,"kind":"dcf","fcf":1073833333,"fcfTTM":1640000000,"sbc":110000000,"fcf3":617666667,"revG":5.334,"rev3":0.6839,"gRaw":3.01,"g1":3.01,"v":{"low":26.27,"base":37.51,"high":54.81}},"MOH":{"q":"2026-09-30","sh":52200000,"nd":-708000000,"eps":-0.68,"bv":79.598,"sti":0,"kind":"none","why":"loss"},"SNA":{"q":"2026-10-03","sh":51581233,"nd":-782800000,"eps":19.24,"bv":118.161,"gr":226.17,"sti":0,"kind":"dcf","fcf":1037166667,"fcfTTM":1073500000,"sbc":31400000,"fcf3":1032233333,"revG":2.93,"rev3":1.3432,"gRaw":2.14,"g1":2.14,"v":{"low":222.44,"base":325.77,"high":484.68}},"LOGI":{"q":"2026-09-30","sh":141818544,"nd":-1507647000,"eps":5.55,"bv":15.254,"gr":43.64,"sti":0,"kind":"dcf","fcf":850642167,"fcfTTM":953351000,"sbc":107433000,"fcf3":855366333,"revG":5.735,"rev3":5.1406,"gRaw":5.44,"g1":5.44,"v":{"low":84.78,"base":122.32,"high":180.24}},"ROL":{"q":"2026-09-30","sh":478045280,"nd":598099000,"eps":1.09,"bv":2.909,"gr":8.45,"sti":0,"kind":"dcf","fcf":587045667,"fcfTTM":671818000,"sbc":41629000,"fcf3":543902333,"revG":8.349,"rev3":10.1885,"gRaw":9.27,"g1":9.27,"v":{"low":17.47,"base":27.09,"high":41.97}},"CSL":{"q":"2026-09-30","sh":38647658,"nd":2346000000,"eps":17.73,"bv":37.216,"gr":121.85,"sti":0,"kind":"dcf","fcf":831233333,"fcfTTM":750500000,"sbc":34800000,"fcf3":946766667,"revG":3.956,"rev3":4.1913,"gRaw":4.07,"g1":4.07,"v":{"low":185.97,"base":310.11,"high":501.4}},"FFIV":{"q":"2026-09-30","sh":56936090,"nd":-1590528000,"eps":12.53,"bv":70.346,"gr":140.83,"sti":0,"kind":"dcf","fcf":608256333,"fcfTTM":868944000,"sbc":261013000,"fcf3":608581667,"revG":10.641,"rev3":6.6929,"gRaw":8.67,"g1":8.67,"v":{"low":185.56,"base":266.34,"high":391.3}},"SFM":{"q":"2026-09-27","sh":92232635,"nd":-228664000,"eps":5.22,"bv":16.581,"gr":44.13,"sti":0,"kind":"dcf","fcf":328352500,"fcfTTM":337258000,"sbc":28523000,"fcf3":347970000,"revG":5.254,"rev3":10.6938,"gRaw":7.97,"g1":7.97,"v":{"low":53.05,"base":78.91,"high":118.89}},"SUI":{"q":"2026-09-30","sh":119365784,"nd":-699300000,"eps":-6.12,"bv":43.756,"sti":0,"kind":"dcf","fcf":721383333,"fcfTTM":856900000,"sbc":53300000,"fcf3":639166667,"revG":18.374,"rev3":-8.7429,"gRaw":4.82,"g1":4.82,"v":{"low":78.06,"base":114.51,"high":170.73}},"WST":{"q":"2026-09-30","sh":69661036,"nd":-261200000,"eps":8.91,"bv":42.609,"gr":92.42,"sti":0,"kind":"dcf","fcf":394783333,"fcfTTM":453400000,"sbc":28500000,"fcf3":364666667,"revG":12.552,"rev3":5.092,"gRaw":8.82,"g1":8.82,"v":{"low":88.08,"base":131.32,"high":198.21}},"CRS":{"q":"2026-09-30","sh":49540733,"nd":531500000,"eps":11.34,"bv":44.061,"gr":106.03,"sti":0,"kind":"dcf","fcf":283083333,"fcfTTM":340800000,"sbc":27200000,"fcf3":252566667,"revG":10.214,"rev3":-5.3235,"gRaw":2.45,"g1":2.45,"v":{"low":49.18,"base":79.1,"high":125.12}},"EVRG":{"q":"2026-03-31","sh":230513025,"nd":13495600000,"eps":3.76,"bv":44.061,"gr":61.05,"sti":0,"kind":"none","why":"negfcf","fcf":-811850000},"WSO":{"q":"2026-09-30","sh":38558158,"nd":-648698000,"eps":11.41,"bv":78.559,"gr":142.01,"sti":150000000,"kind":"dcf","fcf":600011333,"fcfTTM":666448000,"sbc":34487000,"fcf3":568061667,"revG":0.303,"rev3":0.7978,"gRaw":0.55,"g1":0.55,"v":{"low":163.78,"base":236.42,"high":347.93}},"GEN":{"q":"2026-10-02","sh":593276080,"nd":7527000000,"eps":1.98,"bv":4.62,"gr":14.35,"sti":0,"kind":"dcf","fcf":1480333333,"fcfTTM":1764000000,"sbc":225000000,"fcf3":1421666667,"revG":16.879,"rev3":11.7124,"gRaw":14.3,"g1":14.3,"v":{"low":37.27,"base":63.28,"high":103.65}},"LNT":{"q":"2026-03-31","sh":258277037,"nd":10892000000,"eps":3.19,"bv":28.737,"gr":45.42,"sti":0,"kind":"dcf","fcf":1264000000,"fcfTTM":1288000000,"sbc":24000000,"fcf3":null,"revG":8.335,"rev3":1.604,"gRaw":4.97,"g1":4.97,"v":{"low":16.79,"base":46.58,"high":92.53}},"ZBRA":{"q":"2026-10-03","sh":47087454,"nd":2389000000,"eps":12.4,"bv":75.774,"gr":145.4,"sti":0,"kind":"book","roe":16.46,"roeUsed":16.46,"v":{"low":136.95,"base":162.73,"high":203.97}},"EXPD":{"q":"2026-09-30","sh":129110669,"nd":-1092464000,"eps":7.88,"bv":18.135,"gr":56.7,"sti":0,"kind":"dcf","fcf":836937833,"fcfTTM":927871000,"sbc":73388000,"fcf3":819392667,"revG":18.635,"rev3":8.1839,"gRaw":13.41,"g1":13.41,"v":{"low":132.2,"base":196.47,"high":296.22}},"L":{"q":"2026-09-30","sh":202225230,"nd":7912000000,"eps":7.23,"bv":90.513,"gr":121.34,"sti":0,"kind":"book","roe":8.14,"roeUsed":8.14,"v":{"low":69.45,"base":78.51,"high":93.01}},"BALL":{"q":"2026-09-30","sh":260291542,"nd":6632000000,"eps":1.98,"bv":21.975,"gr":31.29,"sti":0,"kind":"dcf","fcf":474250000,"fcfTTM":602000000,"sbc":24500000,"fcf3":371000000,"revG":19.23,"rev3":12.1487,"gRaw":15.69,"g1":15.69,"v":{"low":13.84,"base":34.36,"high":66.25}},"SMCI":{"q":"2026-09-30","sh":659227367,"nd":-6912596000,"eps":4.74,"bv":24.375,"gr":50.99,"sti":15099000,"kind":"none","why":"negfcf","fcf":-4961766667},"DOCU":{"q":"2026-07-31","sh":186902452,"nd":-528161000,"eps":1.64,"bv":9.195,"gr":18.42,"sti":0,"kind":"dcf","fcf":465474500,"fcfTTM":1198291000,"sbc":606168000,"fcf3":338826000,"revG":8.588,"rev3":8.191,"gRaw":8.39,"g1":8.39,"v":{"low":39.02,"base":57.55,"high":86.21}},"Z":{"q":"2026-09-30","sh":225305000,"nd":-707000000,"eps":-0.52,"bv":18.77,"sti":105000000,"kind":"none","why":"negfcf","fcf":-110166667},"RKLB":{"q":"2026-09-30","sh":632020915,"nd":-4606239000,"eps":-0.36,"bv":9.181,"sti":160290000,"kind":"none","why":"negfcf","fcf":-333704833},"J":{"q":"2026-10-02","sh":116151741,"nd":2322802000,"eps":3.33,"bv":28.799,"gr":46.45,"sti":0,"kind":"dcf","fcf":534727667,"fcfTTM":528501000,"sbc":77879000,"fcf3":618833333,"revG":31.148,"rev3":13.2864,"gRaw":22.22,"g1":20.0,"v":{"low":104.98,"base":170.64,"high":272.92}},"LYB":{"q":"2026-09-30","sh":323242496,"nd":6119000000,"eps":3.96,"bv":34.807,"gr":55.69,"sti":2094000000,"kind":"dcf","fcf":2073500000,"fcfTTM":2414000000,"sbc":101000000,"fcf3":1834000000,"revG":3.544,"rev3":-8.2493,"gRaw":-2.35,"g1":-2.35,"v":{"low":36.68,"base":57.73,"high":96.05}},"CF":{"q":"2026-09-30","sh":146284911,"nd":397000000,"eps":14.16,"bv":39.177,"gr":111.72,"sti":0,"kind":"dcf","fcf":1970166667,"fcfTTM":2081000000,"sbc":39000000,"fcf3":1898333333,"revG":17.874,"rev3":1.1687,"gRaw":9.52,"g1":9.52,"v":{"low":205.49,"base":312.48,"high":478.1}},"APTV":{"q":"2026-09-30","sh":202430074,"nd":4686000000,"eps":3.63,"bv":43.413,"gr":59.55,"sti":0,"kind":"book","roe":8.51,"roeUsed":8.51,"v":{"low":35.33,"base":40.15,"high":47.85}},"DECK":{"q":"2026-09-30","sh":133479987,"nd":-1209722000,"eps":7.56,"bv":17.392,"gr":54.39,"sti":0,"kind":"dcf","fcf":983177167,"fcfTTM":1052593000,"sbc":46051000,"fcf3":959812333,"revG":6.344,"rev3":12.6151,"gRaw":9.48,"g1":9.48,"v":{"low":122.67,"base":181.04,"high":271.4}},"ONC":{"q":"2026-09-30","sh":1484939031,"nd":-4707047000,"eps":0.6,"bv":3.92,"gr":7.27,"sti":0,"kind":"dcf","fcf":10954167,"fcfTTM":1449248000,"sbc":517008000,"fcf3":-910331667,"revG":32.856,"rev3":44.1748,"gRaw":38.52,"g1":20.0,"v":{"low":3.37,"base":3.48,"high":3.64}},"DT":{"q":"2026-09-30","sh":286944133,"nd":-2132127000,"eps":0.54,"bv":7.924,"gr":9.81,"sti":56498000,"kind":"dcf","fcf":227108167,"fcfTTM":578732000,"sbc":302654000,"fcf3":178138333,"revG":17.766,"rev3":18.9422,"gRaw":18.35,"g1":18.35,"v":{"low":27.12,"base":37.44,"high":53.51}},"BJ":{"q":"2026-08-01","sh":126314692,"nd":599263000,"eps":4.57,"bv":17.396,"gr":42.29,"sti":0,"kind":"dcf","fcf":279885167,"fcfTTM":358216000,"sbc":51341000,"fcf3":252895333,"revG":9.086,"rev3":5.5455,"gRaw":7.32,"g1":7.32,"v":{"low":25.62,"base":41.11,"high":65.04}},"XPO":{"q":"2026-09-30","sh":116508895,"nd":2735000000,"eps":4.23,"bv":16.934,"gr":40.15,"sti":0,"kind":"none","why":"data","fcf":null},"TXT":{"q":"2026-10-03","sh":169399979,"nd":-1696000000,"eps":5.55,"bv":47.91,"gr":77.35,"sti":0,"kind":"dcf","fcf":771500000,"fcfTTM":809000000,"sbc":null,"fcf3":734000000,"revG":null,"rev3":4.7847,"gRaw":4.78,"g1":4.78,"v":{"low":64.33,"base":91.75,"high":134.03}},"EG":{"q":"2026-09-30","sh":37042996,"nd":-987000000,"eps":47.29,"bv":384.742,"gr":639.82,"sti":0,"kind":"book","roe":12.77,"roeUsed":12.77,"v":{"low":517.72,"base":607.6,"high":751.4}},"RIVN":{"q":"2026-09-30","sh":1446000000,"nd":-1056000000,"eps":-2.24,"bv":3.954,"sti":1993000000,"kind":"none","why":"negfcf","fcf":-4756666667},"SN":{"q":"2026-09-30","sh":140911501,"nd":218816000,"eps":5.96,"bv":22.429,"gr":54.84,"sti":0,"kind":"none","why":"data","fcf":318334333},"UNM":{"q":"2026-09-30","sh":154982030,"nd":3485800000,"eps":1.41,"bv":69.438,"gr":46.94,"sti":0,"kind":"none","why":"lowroe"},"FNF":{"q":"2026-09-30","sh":268192827,"nd":1522000000,"eps":3.92,"bv":27.484,"gr":49.24,"sti":0,"kind":"book","roe":13.32,"roeUsed":13.32,"v":{"low":38.88,"base":45.73,"high":56.7}},"OMC":{"q":"2026-09-30","sh":272847468,"nd":-3735900000,"eps":1.03,"bv":36.47,"gr":29.07,"sti":0,"kind":"dcf","fcf":2284116667,"fcfTTM":2863300000,"sbc":111000000,"fcf3":1815933333,"revG":54.102,"rev3":19.5221,"gRaw":36.81,"g1":20.0,"v":{"low":240.95,"base":360.36,"high":546.33}},"SGI":{"q":"2026-09-30","sh":230249931,"nd":4664100000,"eps":2.42,"bv":20.124,"gr":33.1,"sti":0,"kind":"dcf","fcf":569050000,"fcfTTM":698700000,"sbc":48000000,"fcf3":487400000,"revG":15.085,"rev3":16.6469,"gRaw":15.87,"g1":15.87,"v":{"low":33.58,"base":61.69,"high":105.38}},"AVY":{"q":"2026-09-30","sh":75511437,"nd":3343600000,"eps":9.24,"bv":31.632,"gr":81.09,"sti":0,"kind":"dcf","fcf":826000000,"fcfTTM":1038100000,"sbc":27500000,"fcf3":641400000,"revG":6.774,"rev3":4.1879,"gRaw":5.48,"g1":5.48,"v":{"low":91.27,"base":159.91,"high":265.81}},"CG":{"q":"2026-09-30","sh":353914742,"nd":-1583500000,"eps":0.94,"bv":18.639,"gr":19.85,"sti":0,"kind":"book","roe":5.29,"roeUsed":5.29,"v":{"low":7.66,"base":7.99,"high":8.53}},"RPM":{"q":"2026-08-31","sh":127533690,"nd":2090483000,"eps":5.41,"bv":27.278,"gr":57.62,"sti":3200000,"kind":"dcf","fcf":673634667,"fcfTTM":705583000,"sbc":36974000,"fcf3":678660333,"revG":5.955,"rev3":2.7814,"gRaw":4.37,"g1":4.37,"v":{"low":45.18,"base":76.2,"high":124.03}},"MAS":{"q":"2026-09-30","sh":192769103,"nd":2635000000,"eps":4.62,"bv":-2.324,"sti":0,"kind":"dcf","fcf":971833333,"fcfTTM":1043000000,"sbc":47000000,"fcf3":947666667,"revG":0.948,"rev3":-1.4315,"gRaw":-0.24,"g1":-0.24,"v":{"low":31.9,"base":54.33,"high":88.72}},"DUOL":{"q":"2026-09-30","sh":49930000,"nd":-1239607000,"eps":3.03,"bv":29.673,"gr":44.98,"sti":0,"kind":"dcf","fcf":200283167,"fcfTTM":407025000,"sbc":156596000,"fcf3":150137333,"revG":22.61,"rev3":34.6819,"gRaw":28.65,"g1":20.0,"v":{"low":133.72,"base":190.94,"high":280.05}},"TLN":{"q":"2026-09-30","sh":43505312,"nd":9234000000,"eps":-5.54,"bv":36.317,"sti":0,"kind":"none","why":"negfcf","fcf":-75166667},"RBRK":{"q":"2026-07-31","sh":206097000,"nd":-1747649000,"eps":-1.27,"bv":-2.423,"sti":1331483000,"kind":"none","why":"negfcf","fcf":-182467833},"IEX":{"q":"2026-09-30","sh":73452801,"nd":1149400000,"eps":7.2,"bv":54.681,"gr":94.12,"sti":0,"kind":"dcf","fcf":613233333,"fcfTTM":667100000,"sbc":31200000,"fcf3":590566667,"revG":6.927,"rev3":3.5406,"gRaw":5.23,"g1":5.23,"v":{"low":86.41,"base":138.04,"high":217.67}},"BWXT":{"q":"2026-09-30","sh":91625197,"nd":1453357000,"eps":4.08,"bv":15.48,"gr":37.7,"sti":0,"kind":"dcf","fcf":285014667,"fcfTTM":372321000,"sbc":35238000,"fcf3":232946333,"revG":17.713,"rev3":14.5584,"gRaw":16.14,"g1":16.14,"v":{"low":52.89,"base":88.8,"high":144.63}},"ALAB":{"q":"2026-09-30","sh":174782075,"nd":-1378243000,"eps":2.51,"bv":11.44,"gr":25.42,"sti":1168847000,"kind":"dcf","fcf":47813167,"fcfTTM":344690000,"sbc":236869000,"fcf3":-12194667,"revG":115.237,"rev3":null,"gRaw":115.24,"g1":20.0,"v":{"low":15.31,"base":19.21,"high":25.29}},"RGA":{"q":"2026-09-30","sh":65049910,"nd":662000000,"eps":25.88,"bv":178.878,"gr":322.74,"sti":0,"kind":"book","roe":13.9,"roeUsed":13.9,"v":{"low":266.15,"base":313.81,"high":390.06}},"SOLV":{"q":"2026-09-30","sh":169739335,"nd":4617000000,"eps":0.88,"bv":28.308,"gr":23.67,"sti":0,"kind":"none","why":"debt","fcf":267333333},"JKHY":{"q":"2026-09-30","sh":69618713,"nd":59644000,"eps":7.28,"bv":30.159,"gr":70.29,"sti":0,"kind":"dcf","fcf":627058333,"fcfTTM":717440000,"sbc":31057000,"fcf3":567733667,"revG":7.528,"rev3":7.0579,"gRaw":7.29,"g1":7.29,"v":{"low":122.42,"base":185.29,"high":282.44}},"LVS":{"q":"2026-09-30","sh":626990133,"nd":11020000000,"eps":2.44,"bv":-0.549,"sti":0,"kind":"dcf","fcf":2094833333,"fcfTTM":2406000000,"sbc":66000000,"fcf3":1849666667,"revG":10.926,"rev3":16.6347,"gRaw":13.78,"g1":13.78,"v":{"low":47.49,"base":81.31,"high":133.82}},"STLD":{"q":"2026-09-30","sh":142217487,"nd":3275335000,"eps":13.55,"bv":69.207,"gr":145.26,"sti":0,"kind":"dcf","fcf":869690333,"fcfTTM":1094833000,"sbc":69690000,"fcf3":714237667,"revG":26.001,"rev3":4.649,"gRaw":15.32,"g1":15.32,"v":{"low":106.38,"base":173.87,"high":278.74}},"TER":{"q":"2026-09-27","sh":156124751,"nd":-460742000,"eps":8.7,"bv":23.621,"gr":68.0,"sti":0,"kind":"dcf","fcf":667100667,"fcfTTM":1024864000,"sbc":80087000,"fcf3":389424333,"revG":74.878,"rev3":22.2435,"gRaw":48.56,"g1":20.0,"v":{"low":118.95,"base":179.89,"high":274.82}},"GLPI":{"q":"2026-09-30","sh":290923261,"nd":7914794000,"eps":3.28,"bv":17.032,"gr":35.45,"sti":0,"kind":"book","roe":19.62,"roeUsed":19.62,"v":{"low":37.52,"base":44.87,"high":56.62}},"APG":{"q":"2026-09-30","sh":425258453,"nd":3201000000,"eps":-0.56,"bv":8.202,"sti":0,"kind":"dcf","fcf":565666667,"fcfTTM":673000000,"sbc":49000000,"fcf3":507333333,"revG":16.355,"rev3":9.0309,"gRaw":12.69,"g1":12.69,"v":{"low":16.9,"base":29.57,"high":49.21}},"IOT":{"q":"2026-08-01","sh":590464665,"nd":-291392000,"eps":0.15,"bv":2.713,"gr":3.03,"sti":0,"kind":"none","why":"negfcf","fcf":-126536333},"BLDR":{"q":"2026-09-30","sh":107606319,"nd":4560038000,"eps":0.38,"bv":37.925,"gr":18.01,"sti":0,"kind":"dcf","fcf":772530500,"fcfTTM":251324000,"sbc":43196000,"fcf3":1336933000,"revG":-8.251,"rev3":-6.0238,"gRaw":-7.14,"g1":-5.0,"v":{"low":19.86,"base":31.3,"high":67.52}},"TXRH":{"q":"2026-09-29","sh":65625375,"nd":-91412000,"eps":6.36,"bv":24.228,"gr":58.88,"sti":0,"kind":"dcf","fcf":313242000,"fcfTTM":402758000,"sbc":53027000,"fcf3":276753000,"revG":9.158,"rev3":12.4647,"gRaw":10.81,"g1":10.81,"v":{"low":80.55,"base":121.38,"high":184.65}}},"alias":{"GOOGL":"GOOG","CMCSA":"CCZ","PRU":"PFH","ZG":"Z"}};
-  var REMOVED = true; // Dec 10, 2026: the whole Intrinsic value box (and its option intrinsic vs time value line) is off the Dashboard; data and math stay for other views
+  var REMOVED = true; // Dec 10, 2026: the whole Intrinsic value box (and its option intrinsic vs time value line) is off the Trading Dashboard; data and math stay for other views
   var TIPS = {
     ivalue: ['Intrinsic value', 'Intrinsic value is an estimate of what one share of a business is really worth, based on the cash the company can hand its owners over time, not on what other traders will pay today. The share price moves every second; intrinsic value moves slowly, as the business itself changes. When the price is well below it, investors say there is a margin of safety (a cushion if the estimate is too high). It is an estimate, not a fact: small changes in growth or interest rates move it a lot, so we show a range. Options have their own intrinsic value too: for a call it is the stock price minus the strike, if that is above zero; for a put it is the strike minus the stock price, if above zero. Everything else in an option\u2019s price is time value.', 'A company expected to hand owners $10 a share every year, growing slowly, might be worth about $150 a share today. If the stock trades at $100, it sits below that estimate. Option: stock at $110, a $100 call costs $12. Intrinsic value $10 ($110 \u2212 $100), time value $2.'],
     ivdcf: ['Discounted cash flow (DCF)', 'A way to value a business by adding up the cash it should produce in future years, then shrinking each future dollar back to today\u2019s money, because a dollar later is worth less than a dollar now. The shrink rate is the discount rate (the yearly return an investor wants for taking the risk).', '$100 received in one year, discounted at 9%, is worth about $91.74 today ($100 \u00F7 1.09).'],
@@ -23623,7 +23653,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     if (anchor && anchor.parentNode && card.nextSibling !== anchor) anchor.parentNode.insertBefore(card, anchor);
   }
   function mount() {
-    if (REMOVED) { var old = document.getElementById('ivCard'); if (old) old.remove(); return null; } // Dec 10, 2026: card removed from the Dashboard (Joseph)
+    if (REMOVED) { var old = document.getElementById('ivCard'); if (old) old.remove(); return null; } // Dec 10, 2026: card removed from the Trading Dashboard (Joseph)
     if (card && card.isConnected) return card;
     if (!document.getElementById('heatCard') && !document.getElementById('payCard')) return null;
     card = h('div', { class: 'card', id: 'ivCard', role: 'region', 'aria-label': 'Intrinsic value' });
@@ -23709,7 +23739,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     clear(host);
     host.appendChild(h('h2', null, 'Intrinsic value ', A.info('ivalue'), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'PUBLIC METHOD' })));
     if (!snap) { host.appendChild(h('p', { class: 'ivmsg', text: 'Fix the highlighted Market inputs to see what the business may be worth per share.' })); return; }
-    if (!t || t === 'XYZ') { host.appendChild(h('p', { class: 'ivmsg', text: noneMsg('', 'missing') })); var oz = optLine(snap); if (oz) host.appendChild(oz); return; } // XYZ is the Dashboard's demo ticker
+    if (!t || t === 'XYZ') { host.appendChild(h('p', { class: 'ivmsg', text: noneMsg('', 'missing') })); var oz = optLine(snap); if (oz) host.appendChild(oz); return; } // XYZ is the Trading Dashboard's demo ticker
     var row = D && D.rows ? (D.rows[t] || (D.alias && D.alias[t] ? D.rows[D.alias[t]] : null)) : null, a = D ? C.assess(row, S, D.cases) : { state: 'none', why: 'data' };
     if (a.state !== 'ok') {
       host.appendChild(h('p', { class: 'ivmsg', text: a.state === 'noprice' ? 'Enter a stock price to compare it with the business\u2019s estimated value.' : noneMsg(t, a.why) }));
@@ -25523,183 +25553,6 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   window.AQEvents = { mount: mount, render: render, compose: compose, SHOW: 3, LS: 'apolloqlabs.events.open.v1', PANEL_LS: 'apolloqlabs.events.panel.v1' };
 })();
 
-/* ---------- Markets: "Today in 30 seconds" banner (top of the Markets tab, under the ad slot). ----------
-   Three plain-English lines for a beginner, each keeping the real term in bold:
-     1. Stocks: what the S&P 500, Nasdaq and Russell 2000 did (markets-strip.json, free Yahoo Finance chart data)
-     2. Fear: the VIX and what its level means for option prices (markets-strip.json ^VIX, else the bundled #vixData, Cboe daily history)
-     3. Next big event: the next high-importance official U.S. release (Fed decision, CPI, jobs...) from the Upcoming Events list
-        (window.AQEvents.compose over #calData + the bundled earnings list)
-   No new network sources and no Firestore reads. Missing or stale data is said plainly instead of guessed. Education only. */
-(function () {
-  'use strict';
-  var A = window.AQApp;
-  var TZ = 'America/Chicago';
-  var STRIP = 'markets-strip.json';
-  var state = { strip: null, stripErr: false, host: null };
-
-  function block(id) { try { var e = document.getElementById(id); return e ? JSON.parse(e.textContent || 'null') : null; } catch (_) { return null; } }
-  function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
-  function pct(v) { return (v > 0 ? '+' : (v < 0 ? '\u2212' : '')) + Math.abs(v).toFixed(2) + '%'; }
-  function dirWord(v) { return v > 0.05 ? 'up' : (v < -0.05 ? 'down' : 'flat'); }
-
-  function ctDay(ms) {
-    try { return new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(ms)); } catch (_) { return ''; }
-  }
-  function ctTime(ms) {
-    try { return new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date(ms)) + ' CT'; } catch (_) { return ''; }
-  }
-  function dayLabel(ymd) {
-    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(ymd || '')); if (!m) return '';
-    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
-    try { return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }).format(d); } catch (_) { return ymd; }
-  }
-
-  function findItem(strip, sym) {
-    var gs = (strip && strip.groups) || [];
-    for (var i = 0; i < gs.length; i++) {
-      var it = (gs[i].items || []).filter(function (t) { return t && t.sym === sym && num(t.price) != null && num(t.pct) != null; })[0];
-      if (it) return it;
-    }
-    return null;
-  }
-  function usGroup(strip) {
-    return ((strip && strip.groups) || []).filter(function (g) { return g && g.id === 'us'; })[0] || null;
-  }
-
-  /* Data-freshness from the strip's own clock helpers when available (session-aware), else a simple 4-day age check. */
-  function stripStatus(strip, now) {
-    var g = usGroup(strip);
-    var M = window.AQMStrip;
-    if (!g || !g.items || !g.items.length) return { ok: false };
-    var newest = Math.max.apply(null, g.items.map(function (t) { return Date.parse(t.asOf) || 0; }));
-    var current = true;
-    if (M && M.dataIsCurrent) { try { current = M.dataIsCurrent(newest, now); } catch (_) { current = true; } }
-    else current = (now - newest) < 4 * 864e5;
-    var ss = 'unknown';
-    if (M && M.sessionState) { try { ss = M.sessionState(now); } catch (_) {} }
-    return { ok: true, newest: newest, current: current, session: ss };
-  }
-
-  function stocksLine(strip, now) {
-    var st = stripStatus(strip, now);
-    if (!st.ok) return { key: 'stocks', term: 'Stocks', text: state.stripErr ? 'Stock index prices are unavailable right now. They will try again in a few minutes.' : 'Loading stock index prices\u2026', muted: true };
-    var sp = findItem(strip, '^GSPC'), nq = findItem(strip, '^IXIC'), ru = findItem(strip, '^RUT');
-    var parts = [];
-    [['S&P 500', sp], ['Nasdaq', nq], ['Russell 2000 (small caps)', ru]].forEach(function (p) { if (p[1]) parts.push(p[0] + ' ' + pct(p[1].pct)); });
-    if (!parts.length) return { key: 'stocks', term: 'Stocks', text: 'Stock index prices are unavailable right now.', muted: true };
-    var dirs = [sp, nq, ru].filter(Boolean).map(function (t) { return dirWord(t.pct); });
-    var allUp = dirs.every(function (d) { return d === 'up'; }), allDn = dirs.every(function (d) { return d === 'down'; });
-    var when = st.session === 'open' ? 'so far today' : 'in the last session';
-    var lead = allDn ? 'Stocks fell ' + when : allUp ? 'Stocks rose ' + when : 'Stocks were mixed ' + when;
-    if (dirs.every(function (d) { return d === 'flat'; })) lead = 'Stocks were about flat ' + when;
-    var text = lead + ': ' + parts.join(', ') + '.';
-    if (!st.current) text += ' These prices are from ' + ctDay(st.newest) + ' and may be out of date.';
-    return { key: 'stocks', term: 'Stocks', text: text, stale: !st.current };
-  }
-
-  var VIX_MEAN = {
-    calm: 'Calm: option prices are usually lower than usual.',
-    normal: 'Normal range: option prices are around their usual level.',
-    elevated: 'Elevated fear: traders are paying more for protection, so option prices are usually higher than usual.',
-    high: 'High fear: traders expect big swings, so option prices are usually much higher than usual.'
-  };
-  function zoneOf(v, zones) {
-    var z = Array.isArray(zones) && zones.length ? zones : [{ id: 'calm', max: 12 }, { id: 'normal', max: 20 }, { id: 'elevated', max: 30 }, { id: 'high', max: null }];
-    for (var i = 0; i < z.length; i++) if (z[i].max == null || v < z[i].max) return z[i].id;
-    return 'high';
-  }
-  function fearLine(strip, now) {
-    var vx = block('vixData');
-    var zones = vx && vx.zones;
-    var t = findItem(strip, '^VIX');
-    var val = null, asOf = null, chg = null, src = '';
-    if (t) { val = t.price; asOf = Date.parse(t.asOf); chg = t.pct; src = 'strip'; }
-    else if (vx && num(vx.value) != null) { val = vx.value; asOf = Date.parse((vx.as_of || vx.session || '') + 'T21:00:00Z'); chg = num(vx.change_pct); src = 'bundled'; }
-    if (val == null) return { key: 'fear', term: 'VIX', text: state.strip && !state.stripErr ? 'The VIX is unavailable right now.' : (state.stripErr ? 'The VIX is unavailable right now.' : 'Loading the VIX\u2026'), muted: true };
-    var z = zoneOf(val, zones);
-    var text = 'The VIX is ' + val.toFixed(2) + (chg != null ? ' (' + pct(chg) + ')' : '') + '. ' + (VIX_MEAN[z] || '');
-    var stale = false;
-    if (asOf && !isNaN(asOf)) {
-      var M = window.AQMStrip, cur = true;
-      if (M && M.dataIsCurrent) { try { cur = M.dataIsCurrent(asOf, now); } catch (_) {} }
-      else cur = (now - asOf) < 4 * 864e5;
-      if (!cur) { stale = true; text += ' This VIX reading is from ' + ctDay(asOf) + ' and may be out of date.'; }
-    }
-    return { key: 'fear', term: 'VIX', text: text, stale: stale, gloss: 'VIX = the market\u2019s fear gauge: how big a swing in the S&P 500 options traders expect over the next 30 days.' };
-  }
-
-  function eventLine(now) {
-    var out = null;
-    try {
-      if (window.AQEvents && window.AQEvents.compose) out = window.AQEvents.compose({ cal: block('calData'), ev: window.AQEventsData || null, nyse: window.AQNyse }, new Date(now));
-    } catch (_) { out = null; }
-    if (!out || !Array.isArray(out.groups)) return { key: 'event', term: 'Next big event', text: 'The event calendar is unavailable right now.', muted: true };
-    var best = null;
-    out.groups.forEach(function (g) {
-      (g.items || []).forEach(function (it) {
-        if (best || !it) return;
-        if (it.kind === 'Fed' || it.kind === 'Economy') { if (it.status === 'Out today') return; best = { day: g.day, rel: g.rel, it: it }; }
-      });
-    });
-    if (!best) {
-      var note = (out.notes || []).filter(function (n) { return /calendar/i.test(n); })[0];
-      return { key: 'event', term: 'Next big event', text: note || 'No big official U.S. report is listed in the next two weeks.', muted: true };
-    }
-    var it = best.it;
-    var whenTxt = (best.rel && /^(today|tomorrow)$/i.test(best.rel) ? best.rel.toLowerCase() + ' (' + dayLabel(best.day) + ')' : dayLabel(best.day)) + (it.time ? ', ' + it.time : '');
-    var text = it.name + ', ' + whenTxt + '.';
-    if (it.why) text += ' ' + it.why;
-    return { key: 'event', term: 'Next big event', text: text };
-  }
-
-  function paint() {
-    var host = state.host; if (!host || !A) return;
-    var h = A.h, now = Date.now();
-    A.clear(host);
-    host.classList.remove('hidden');
-    var head = h('div', { class: 't30-head' }, h('h2', { class: 't30-title', text: 'Today in 30 seconds' }));
-    var st = stripStatus(state.strip, now);
-    if (st.ok) {
-      var lab = st.session === 'open' ? 'Delayed ~15 min' : 'Closed \u00B7 last session';
-      if (!st.current) lab = 'Older data';
-      head.appendChild(h('span', { class: 't30-asof', text: lab + ' \u00B7 as of ' + ctDay(st.newest) + ', ' + ctTime(st.newest) }));
-    }
-    host.appendChild(head);
-    var list = h('ul', { class: 't30-list' });
-    [stocksLine(state.strip, now), fearLine(state.strip, now), eventLine(now)].forEach(function (l) {
-      var li = h('li', { class: 't30-item t30-' + l.key + (l.muted ? ' t30-muted' : '') + (l.stale ? ' t30-stale' : '') });
-      li.appendChild(h('span', { class: 't30-term', text: l.term }));
-      var body = h('span', { class: 't30-text', text: l.text });
-      if (l.gloss) li.title = l.gloss;
-      li.appendChild(body);
-      list.appendChild(li);
-    });
-    host.appendChild(list);
-    host.appendChild(h('p', { class: 't30-src', text: 'Stocks and VIX: free delayed market data (about 15 minutes). VIX = the market\u2019s fear gauge: how big a swing in the S&P 500 options traders expect over the next 30 days. Events: official U.S. release schedules. Education only, not advice.' }));
-  }
-
-  function pull() {
-    fetch(STRIP + '?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('strip ' + r.status);
-      return r.json();
-    }).then(function (d) { state.strip = d; state.stripErr = false; paint(); }).catch(function () { state.stripErr = true; if (!state.strip) paint(); });
-  }
-
-  function boot() {
-    var host = document.getElementById('today30');
-    if (!host || host.getAttribute('data-mounted') || !A) return;
-    host.setAttribute('data-mounted', '1');
-    state.host = host;
-    try { var ms = window.AQMStrip && window.AQMStrip.data && window.AQMStrip.data(); if (ms) state.strip = ms; } catch (_) {}
-    paint();
-    if (!state.strip) pull();
-    document.addEventListener('aq:mstrip', function (ev) { if (ev && ev.detail) { state.strip = ev.detail; state.stripErr = false; paint(); } });
-    setInterval(function () { if (!document.hidden) paint(); }, 5 * 60 * 1000); // re-check the session clock (open vs closed)
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.AQToday = { stocksLine: stocksLine, fearLine: fearLine, eventLine: eventLine, zoneOf: zoneOf, _state: state };
-})();
-
 /* ---------- Share-a-trade core (pure logic, unit-tested in Node, zero DOM). ----------
    Encodes one Dashboard trade into a URL fragment, #t=<base64url(JSON)>, and decodes it back with strict checks.
    Only market inputs and legs go into the link: no trade name, notes, journal id, account id, timestamps or what-if values.
@@ -25714,7 +25567,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   var PRESET_IDS = ['long_call', 'long_put', 'covered_call', 'csp', 'bull_call', 'bull_put', 'bear_put', 'bear_call', 'iron_condor', 'straddle', 'strangle', 'custom'];
   var LABELS = { long_call: 'Long call', long_put: 'Long put', covered_call: 'Covered call', csp: 'Cash-secured put', bull_call: 'Bull call spread', bull_put: 'Bull put spread',
     bear_put: 'Bear put spread', bear_call: 'Bear call spread', iron_condor: 'Iron condor', straddle: 'Straddle', strangle: 'Strangle', custom: 'Custom trade' };
-  var TICKER_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/; // same alphabet and length as the Dashboard's cleanTicker()
+  var TICKER_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/; // same alphabet and length as the Trading Dashboard's cleanTicker()
 
   function b64e(s) {
     var bin = typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(s))) : Buffer.from(s, 'utf8').toString('base64');
@@ -25777,7 +25630,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
 }));
 
 /* ---------- Share-a-trade (Dashboard): copy a #t= link and download a 1200x680 PNG trade card. ----------
-   Uses AQShareCore (codec), AQApp.snapshot() (read the Dashboard trade) and AQApp.loadTrade() (open a shared link).
+   Uses AQShareCore (codec), AQApp.snapshot() (read the Trading Dashboard trade) and AQApp.loadTrade() (open a shared link).
    DOM built with textContent only; the card is drawn on a canvas. No network requests and no personal data in the link. */
 (function () {
   'use strict';
@@ -25914,7 +25767,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     // The link carries its own rate: stop the Treasury auto-fill (which may arrive after this) from replacing it.
     var ir = $('inR'); if (ir) ir.dataset.touched = '1';
     window.scrollTo(0, 0);
-    toast('Opened a shared trade: ' + t.ticker + ' ' + K.label(t.preset) + '. Save it to your journal if you want to keep it.');
+    toast('Opened a shared trade: ' + t.ticker + ' ' + K.label(t.preset) + '. Open it on the Trading Dashboard to study it, or practice it with fake money.');
     return true;
   }
 
@@ -25932,7 +25785,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
 })();
 
 /* "Members only" heads-up. Signed-out guests are sent to the sign-in prompt when they use the Trade Planner "Try it"
-   buttons (Learn) or the Dashboard "Save trade" button. This adds a short visible note beside those buttons, shown only
+   buttons (Learn) or the Trading Dashboard "Save trade" button. This adds a short visible note beside those buttons, shown only
    to guests, so the prompt is not a surprise. Display only: no click handler, sign-in rule or storage is changed. */
 (function () {
   'use strict';
@@ -26810,7 +26663,18 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       try { window.AQTickerDrawer.close(); } catch (_) {}
     }
   }
-  window.AQNavQuick = { closeOverlays: closeOverlays, layout: function () {}, closeMore: function () {}, restoreFocus: function (el) { if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} } }, syncOverlayTop: function () {} };
+  window.AQNavQuick = { closeOverlays: closeOverlays, layout: function () {}, closeMore: function () {}, restoreFocus: function (el) { if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} } }, syncOverlayTop: baseSyncTop };
+  /* The dialogs must start below the sticky top bar, or the bar covers their title and close X. This runs even when the
+     old #navQuick pill bar is not on the page (the pills now live in the Markets tools row). */
+  function baseSyncTop() {
+    var root = document.documentElement;
+    if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+    if (!root.classList.contains('cal-ov-open')) { try { root.style.removeProperty('--cal-ov-top'); } catch (_) {} return; }
+    var header = document.querySelector('header.top'), y = 0;
+    if (header) { var hr = header.getBoundingClientRect(); if (hr.height) y = Math.max(0, Math.ceil(hr.bottom)); }
+    try { root.style.setProperty('--cal-ov-top', (y ? y + 8 : 0) + 'px'); } catch (_) {}
+  }
+  window.addEventListener('resize', function () { if (window.AQNavQuick && window.AQNavQuick.syncOverlayTop === baseSyncTop) baseSyncTop(); });
 
   var bar = $('navQuick');
   if (!bar) return;
@@ -27250,6 +27114,8 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (!rendered && window.AQMood && typeof window.AQMood.render === 'function') {
       window.AQMood.render(card);
       rendered = true;
+      /* Newer Cboe data than the page was built with? Fetch it once and redraw the card. */
+      if (window.AQMood.refreshLive) window.AQMood.refreshLive().then(function (changed) { if (changed && card) { while (card.firstChild) card.removeChild(card.firstChild); window.AQMood.render(card); } });
     }
     var tog = $('dailyTog');
     var moodBody = $('moodBody');
@@ -28702,7 +28568,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   /* ---------- publishing my trades ---------- */
   function readAcct() { var w = window.AQSim; try { return w && w.account ? w.account() : JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); } catch (_) { return null; } }
   function unsharedMap() { var J = window.AQJournal; return J && J.unshared ? J.unshared() : {}; }
-  function manualTrades() { try { return (window.AQApp && window.AQApp.loadJournal) ? window.AQApp.loadJournal() : []; } catch (_) { return []; } }
+  function manualTrades() { return []; } // Journal-saved trades are no longer published: the Journal was removed
   function logIt(t, tid, action) {
     var snap = JSON.stringify({ ticker: t.ticker, strategy: t.strategy, legs: t.legs, openedAt: t.openedAt, closedAt: t.closedAt, entry: t.entry, exit: t.exit, pnl: t.pnl, pnlPct: t.pnlPct, status: t.status, note: t.note || '' }).slice(0, 6000);
     return F().add('tradeLog', { uid: t.uid, by: uid(), tradeId: tid, action: action, at: nowIso(), snap: snap }).catch(function () {});
@@ -30460,7 +30326,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   'use strict';
 
   var LABELS = {
-    markets: 'Markets', chain: 'Quote', dash: 'Build a trade', journal: 'Journal',
+    markets: 'Markets', chain: 'Quote', dash: 'Trading Dashboard',
     planner: 'Plan & checklist', sim: 'Practice account', learn: 'Learn', trends: 'Heatmaps & trends',
     investors: 'Who invests', ta: 'Technicals', charts: 'Charts', tools: 'Valuation & screener', flow: 'Options flow',
     finder: 'Find a strategy', profile: 'Account', mystats: 'My Stats'
@@ -30803,7 +30669,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var ALIAS = {
     markets: 'markets',
     dash: 'dash', dashboard: 'dash',
-    journal: 'journal',
+    journal: 'sim', // the Journal was removed; old links land on the Simulator
     planner: 'planner',
     sim: 'sim', simulator: 'sim',
     learn: 'learn',
@@ -30818,7 +30684,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   // Hash written when moving between tab deep links. Simulator uses the
   // marketing URL (#simulator); every other tab uses its data-tab name.
   var CANON = {
-    markets: 'markets', dash: 'dash', journal: 'journal', planner: 'planner',
+    markets: 'markets', dash: 'dash', journal: 'sim', planner: 'planner',
     sim: 'simulator', learn: 'learn', trends: 'trends', investors: 'investors',
     ta: 'ta', charts: 'charts', tools: 'tools', flow: 'flow', finder: 'finder'
   };
@@ -30898,8 +30764,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (!nav || !sub || !window.AQApp) return;
   var GROUPS = [
     { k: 'learn', t: 'Learn', views: [['learn', 'Lessons'], ['investors', 'Who invests']] },
-    { k: 'trade', t: 'Trade', views: [['dash', 'Build a trade'], ['finder', 'Find a strategy'], ['planner', 'Plan & checklist']] },
-    { k: 'practice', t: 'Practice', views: [['sim', 'Simulator'], ['journal', 'Journal']] },
+    { k: 'trade', t: 'Trade', views: [['dash', 'Trading Dashboard'], ['finder', 'Find a strategy'], ['planner', 'Plan & checklist']] },
+    { k: 'practice', t: 'Practice', views: [['sim', 'Simulator']] },
     { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts']] }, // Charts lives inside Markets (Dec 2026); #charts still opens it
     { k: 'research', t: 'Research', views: [['ta', 'Technicals'], ['flow', 'Options flow'], ['tools', 'Valuation & screener']] }
   ];
@@ -30907,7 +30773,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     learn: 'The free options course, step by step', investors: 'Who owns stocks and options in the U.S.',
     dash: 'Build an options trade and see its profit and loss (P/L) picture', finder: 'Answer a few questions and compare strategies that fit',
     planner: 'Write the plan and run the checklist before you trade',
-    sim: 'Practice trades with fake money', journal: 'Your log of trades and what you learned',
+    sim: 'Practice trades with fake money',
     markets: 'Today\u2019s market at a glance', trends: 'Heatmaps (color grids of gains and losses) and trend gauges',
     ta: 'Price charts with technical analysis (reading price patterns)', charts: 'Up to 4 live-style charts side by side, with your watchlist and saved layouts', flow: 'Where options money is going today',
     tools: 'Company value estimates and a stock screener (a filter for stocks)'
@@ -31187,19 +31053,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
 
   /* ---------- the app guide (curated; plain English) ---------- */
-  var TABS = { markets: 'Markets', dash: 'Dashboard', journal: 'Journal', planner: 'Trade Planner', sim: 'Simulator', learn: 'Learn', trends: 'Trends', investors: 'Investors', ta: 'Technicals', tools: 'Tools', flow: 'Options Flow Intelligence', finder: 'Strategy Finder', profile: 'Profile' };
+  var TABS = { markets: 'Markets', dash: 'Trading Dashboard', planner: 'Trade Planner', sim: 'Simulator', learn: 'Learn', trends: 'Trends', investors: 'Investors', ta: 'Technicals', tools: 'Tools', flow: 'Options Flow Intelligence', finder: 'Strategy Finder', profile: 'Profile' };
   var GUIDE = [
     { id: 'g-app', title: 'What ApolloQLabs is', alias: ['about', 'what is this app', 'what is apolloqlabs', 'what can you do', 'help', 'what is this site', 'who are you'],
-      text: ['ApolloQLabs is a free place to learn options with real market data and fake money. You can look up stocks, build an options trade and see its payout, practice it in the Simulator, keep a Journal, and read plain-English lessons.', 'I\u2019m the APOLLOQLabs AI Assistant. Ask me what any tab or number does, where something is, or what an options word means.'], actions: [{ tab: 'learn' }, { tab: 'sim' }] },
+      text: ['ApolloQLabs is a free place to learn options with real market data and fake money. You can look up stocks, build an options trade and see its payout, practice it in the Simulator, and read plain-English lessons.', 'I\u2019m the APOLLOQLabs AI Assistant. Ask me what any tab or number does, where something is, or what an options word means.'], actions: [{ tab: 'learn' }, { tab: 'sim' }] },
     { id: 'g-sim', title: 'How to use the Simulator', alias: ['simulator', 'sim', 'practice trade', 'paper trade', 'paper trading', 'fake money', 'practice account', 'place a trade', 'open a trade', 'how do i practice', 'how do i trade'],
-      steps: ['Open the Dashboard tab and pick a strategy preset (for example Long call or Covered call), or edit the legs (the pieces of the trade) yourself.', 'Press \u201cPaper trade \u00b7 fake money\u201d next to Save trade. Paper trade means a pretend trade with no real money.', 'The Simulator opens a ticket. Check it, write your thesis (your reason for the trade) and press \u201cOpen with fake money.\u201d', 'Watch the position under Open positions. Update the price as the stock moves, then close, roll (swap to a later date or new strike) or let it expire. Every step is saved to your Journal.', 'Use Performance and \u201cWhat to review\u201d to see what worked and which Learn lessons to read next.'],
+      steps: ['Open the Trading Dashboard tab and pick a strategy preset (for example Long call or Covered call), or edit the legs (the pieces of the trade) yourself.', 'Press \u201cPaper trade \u00b7 fake money\u201d at the bottom of the left column. Paper trade means a pretend trade with no real money.', 'The Simulator opens a ticket. Check it, write your thesis (your reason for the trade) and press \u201cOpen with fake money.\u201d', 'Watch the position under Open positions. Update the price as the stock moves, then close, roll (swap to a later date or new strike) or let it expire. The Simulator keeps the full history.', 'Use Performance and \u201cWhat to review\u201d to see what worked and which Learn lessons to read next.'],
       text: ['The Simulator is your practice account. Your balance is the Practice $ number in the top bar. It is fake money, so nothing you do there is a real order.'], actions: [{ tab: 'sim' }, { tab: 'dash' }] },
     { id: 'g-dash', title: 'Dashboard (build a trade)', alias: ['dashboard', 'build a trade', 'trade builder', 'payout chart', 'strategy presets', 'legs', 'what if', 'payoff'],
-      text: ['The Dashboard is where you build an options trade and see what it could make or lose. Set the stock price, implied volatility (how big a move the market expects) and days to expiration, pick a preset or add up to four legs, and read the trade summary: max profit, max loss, break-even (the price where you neither make nor lose money) and probability of profit.', 'The payout chart shows profit and loss at expiration (white line) and before expiration (yellow dashed line). Drag the what-if sliders to test a different price, date or volatility.'], actions: [{ tab: 'dash' }] },
+      text: ['The Trading Dashboard is where you build an options trade and see what it could make or lose. Set the stock price, implied volatility (how big a move the market expects) and days to expiration, pick a preset or add up to four legs, and read the trade summary: max profit, max loss, break-even (the price where you neither make nor lose money) and probability of profit.', 'The payout chart shows profit and loss at expiration (white line) and before expiration (yellow dashed line). Drag the what-if sliders to test a different price, date or volatility.'], actions: [{ tab: 'dash' }] },
     { id: 'g-markets', title: 'Markets tab', alias: ['markets', 'quote', 'search a ticker', 'look up a stock', 'stock price', 'top gainers', 'losers', 'most active', 'options chain', 'chain'],
-      text: ['Markets is the home page: index strips, top gainers, top losers and most active stocks, market news and the ApolloQLabs Trend Gauge.', 'Type a ticker (a stock\u2019s symbol, like AAPL) in the search box and press Quote to see its price. From a quote you can open the options chain, the list of every call and put for each strike (the price in the contract) and expiration date. Click any call or put to add it as a leg on the Dashboard.'], actions: [{ tab: 'markets' }] },
-    { id: 'g-journal', title: 'Journal', alias: ['journal', 'save a trade', 'save trade', 'save to journal', 'saved trades', 'trade history', 'export', 'import', 'my trades'],
-      text: ['The Journal keeps every trade you save from the Dashboard and every Simulator step (open, close, roll, expire). It is saved in this browser; use Export to back it up or move it to another device. With a free account it can sync to the cloud.'], actions: [{ tab: 'journal' }] },
+      text: ['Markets is the home page: index strips, top gainers, top losers and most active stocks, market news and the ApolloQLabs Trend Gauge.', 'Type a ticker (a stock\u2019s symbol, like AAPL) in the search box and press Quote to see its price. From a quote you can open the options chain, the list of every call and put for each strike (the price in the contract) and expiration date. Click any call or put to add it as a leg on the Trading Dashboard.'], actions: [{ tab: 'markets' }] },
     { id: 'g-planner', title: 'Trade Planner', alias: ['planner', 'trade planner', 'plan a trade', 'exit plan', 'checklist'],
       text: ['The Trade Planner walks you through a trade in four steps: your target price and win chance, how much you can risk, how long you can hold it, and a side-by-side compare of the choices. It ends with an exit plan and a pre-trade checklist you can save to your Journal.'], actions: [{ tab: 'planner' }] },
     { id: 'g-learn', title: 'Learn', alias: ['learn', 'lessons', 'course', 'glossary', 'videos', 'certificate', 'tutorial'],
@@ -31215,9 +31079,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { id: 'g-finder', title: 'Strategy Finder', alias: ['strategy finder', 'finder', 'price target', 'which strategy', 'find a trade', 'playbook', 'track record'],
       text: ['Strategy Finder helps you pick a strategy. Tell it a stock, where you think it is headed and how much you want to risk, and it compares beginner-friendly options strategies on a shareable playbook card. The Data Edge Scanner and Live Track Record are at the top.'], actions: [{ tab: 'finder' }] },
     { id: 'g-tools', title: 'Tools', alias: ['tools', 'settings', 'api key', 'data source', 'links'],
-      text: ['Tools has optional extra links and settings. Everything there is optional; the Markets, Dashboard, Journal and Learn tabs work without it.'], actions: [{ tab: 'tools' }] },
+      text: ['Tools has optional extra links and settings. Everything there is optional; the Markets, Trading Dashboard and Learn tabs work without it.'], actions: [{ tab: 'tools' }] },
     { id: 'g-profile', title: 'Profile, account and Daily Challenge', alias: ['profile', 'account', 'sign in', 'sign up', 'login', 'log in', 'daily challenge', 'streak', 'progress', 'avatar', 'community'],
-      text: ['The Profile button at the top right opens your hub: your progress, today\u2019s briefing and the Daily Challenge (three beginner questions a day). A free account is optional; it lets you sync your Journal and join the community.'], actions: [{ tab: 'profile' }] },
+      text: ['The Profile button at the top right opens your hub: your progress, today\u2019s briefing and the Daily Challenge (three beginner questions a day). A free account is optional; it lets you sync your lesson progress and join the community.'], actions: [{ tab: 'profile' }] },
     { id: 'g-topbar', title: 'Market Mood, Risk Index and Seasonality buttons', alias: ['market mood', 'mood', 'risk index', 'top bar', 'fear', 'how fearful', 'popup'],
       text: ['The three buttons in the top bar open quick popups: Market Mood (how fearful the market is right now, from the VIX and put/call ratios), Risk Index (where common investments rank from lower to higher risk) and Seasonality (the best and worst months in the past).'] },
     { id: 'g-picker', title: 'Ticker picker', alias: ['ticker picker', 'pick a ticker', 'change ticker', 'switch stock', 'pick a stock', 'select a stock'],
@@ -31227,7 +31091,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { id: 'g-free', title: 'Is ApolloQLabs free?', alias: ['free', 'cost', 'price of the app', 'subscription', 'pay', 'ads', 'sponsored'],
       text: ['Yes. ApolloQLabs is free and supported by clearly labeled sponsored boxes. A free account is optional. ApolloQLabs does not place real trades; everything here is for learning.'] },
     { id: 'g-data', title: 'Where the data comes from', alias: ['data', 'delayed', 'real time', 'live data', 'how fresh', 'accurate'],
-      text: ['Market data comes from free public sources and is usually delayed (Options Flow is 15 minutes delayed from Nasdaq). Option prices on the Dashboard start as model estimates (Black-Scholes, a standard pricing formula); you can type in real prices. Each card shows its source and date.'] }
+      text: ['Market data comes from free public sources and is usually delayed (Options Flow is 15 minutes delayed from Nasdaq). Option prices on the Trading Dashboard start as model estimates (Black-Scholes, a standard pricing formula); you can type in real prices. Each card shows its source and date.'] }
   ];
 
   var TERMS = [
@@ -31316,7 +31180,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       var st = d.src;
       b.push({ term: st.name, text: 'In plain English: ' + st.when + ' Outlook: ' + st.outlook.toLowerCase() + '.' });
       b.push({ rows: [['How it\u2019s built', st.build], ['Best case (max profit)', st.maxP], ['Worst case (max loss)', st.maxL], ['Break-even (no gain, no loss)', st.be], ['Watch out', st.risks], ['Example', st.ex]].filter(function (r) { return r[1]; }) });
-      a = [{ tab: 'dash', label: 'Try it on the Dashboard' }, { tab: 'sim', label: 'Practice it in the Simulator' }];
+      a = [{ tab: 'dash', label: 'Try it on the Trading Dashboard' }, { tab: 'sim', label: 'Practice it in the Simulator' }];
     } else if (d.kind === 'term' || d.kind === 'tip') {
       var txt = d.text; if (d.kind === 'tip') txt = txt.replace(new RegExp('^' + d.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*', 'i'), '');
       b.push({ term: d.title, text: 'In plain English: ' + txt });
@@ -31346,9 +31210,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var n = norm(q);
     if (HELLO.test(n)) return finish({ kind: 'hello', title: 'Hi! I\u2019m the ' + NAME, blocks: ['Ask me what any tab or number does, where something is, or what an options word means. Try \u201cWhat is a covered call?\u201d or \u201cHow do I use the Simulator?\u201d'], actions: [] });
     if (THANKS.test(n)) return finish({ kind: 'thanks', title: 'Anytime', blocks: ['Happy to help. Practice with fake money in the Simulator before you ever risk real money.'], actions: [{ tab: 'sim' }] });
-    if (ADVICE.test(n)) return finish({ kind: 'advice', title: 'I can\u2019t pick trades for you', blocks: ['ApolloQLabs is for learning, so I won\u2019t tell you what to buy or sell or where a price is going. Here\u2019s what you can do instead: build the idea on the Dashboard to see its max profit, max loss and break-even, then practice it with fake money in the Simulator and write down your reason in the Journal.'], actions: [{ tab: 'dash' }, { tab: 'sim' }] });
+    if (ADVICE.test(n)) return finish({ kind: 'advice', title: 'I can\u2019t pick trades for you', blocks: ['ApolloQLabs is for learning, so I won\u2019t tell you what to buy or sell or where a price is going. Here\u2019s what you can do instead: build the idea on the Trading Dashboard to see its max profit, max loss and break-even, then practice it with fake money in the Simulator and write down your reason in the Journal.'], actions: [{ tab: 'dash' }, { tab: 'sim' }] });
     var r = search(this.idx, q, 4);
-    if (!r.length || r[0].s < 6) return finish({ kind: 'unknown', title: 'I\u2019m not sure yet', blocks: ['I couldn\u2019t find that in the ApolloQLabs guide or lessons. Try asking about a tab (\u201cWhat is the Journal?\u201d), a task (\u201cHow do I use the Simulator?\u201d) or an options word (\u201cWhat is theta?\u201d).'], actions: [{ tab: 'learn' }], related: r.slice(0, 3).map(function (x) { return x.d.title; }), lowConfidence: true });
+    if (!r.length || r[0].s < 6) return finish({ kind: 'unknown', title: 'I\u2019m not sure yet', blocks: ['I couldn\u2019t find that in the ApolloQLabs guide or lessons. Try asking about a tab (\u201cWhat is the Trading Dashboard?\u201d), a task (\u201cHow do I use the Simulator?\u201d) or an options word (\u201cWhat is theta?\u201d).'], actions: [{ tab: 'learn' }], related: r.slice(0, 3).map(function (x) { return x.d.title; }), lowConfidence: true });
     var out = render(r[0].d);
     var seenT = {}; seenT[r[0].d.title.toLowerCase()] = 1;
     out.related = search(this.idx, q, 8).slice(1).filter(function (x) { var k = x.d.title.toLowerCase(); if (seenT[k] || x.s < r[0].s * 0.45) return false; seenT[k] = 1; return true; }).slice(0, 3).map(function (x) { return x.d.title; });
@@ -31918,7 +31782,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     pastMoves: pastMoves, avgAbs: avgAbs, verdict: verdict, remember: remember, saved: saved, recent: recent, actual: actual, addDays: addDays, calDays: calDays };
 }));
 
-/* ---------- Earnings expected move (Dashboard, under the earnings warning). For the Dashboard's stock: before an
+/* ---------- Earnings expected move (Dashboard, under the earnings warning). For the Trading Dashboard's stock: before an
    (estimated) earnings report, the move the options market is pricing in, from the at-the-money straddle at last night's
    close; after the report, how the real move compared. Math: AQEMoveCore (emove-core.js). Data, all free and already used
    by the app: ApolloQLabs Data option prices and daily bars (Cboe delayed quotes / daily closes), the #earnData block (SEC
@@ -31982,7 +31846,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       return o;
     });
   }
-  /* ---- strip on the Dashboard ---- */
+  /* ---- strip on the Trading Dashboard ---- */
   function slot() {
     var s = document.getElementById('emDash'); if (s) return s;
     var a = document.getElementById('earnDash'); if (!a || !a.parentNode) return null;
@@ -32086,7 +31950,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       var box4 = add(el('section', 'em-box'), add(el('h3'), 'Other reports'));
       if (up.length) {
         var ul = el('div', 'em-list'); up.forEach(function (u) { ul.appendChild(chip(u.sym, add(el('span'), el('b', null, u.sym), ' about ' + U.day(u.report) + ' \u00B7 \u00B1' + u.pct.toFixed(1) + '% expected'))); });
-        add(box4, el('p', 'em-sub', 'Coming up (expected moves saved from closing prices; tap one to load it on the Dashboard):'), ul);
+        add(box4, el('p', 'em-sub', 'Coming up (expected moves saved from closing prices; tap one to load it on the Trading Dashboard):'), ul);
       }
       if (done.length) {
         var dl = el('div', 'em-list'); done.forEach(function (d) { dl.appendChild(chip(d.sym, add(el('span'), el('b', null, d.sym), ' ' + U.day(d.e.report) + ': ', el('b', U.cls(d.e.actual.pct), U.pct(d.e.actual.pct)), ' vs \u00B1' + d.e.pct.toFixed(1) + '% \u00B7 ' + (d.v ? d.v.label : '')))); });
@@ -33326,7 +33190,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     if (!card || !slot) return false;
     if (root && root.isConnected) return true;
     var lead = card.querySelector('.note.lead'); if (lead && lead.textContent !== LEAD) lead.textContent = LEAD;
-    var badge = card.querySelector('.qhead .sample'); if (badge) { badge.textContent = 'FREE DATA \u00B7 DELAYED'; badge.title = 'Daily closes from ApolloQLabs\u2019 free daily price history; the latest session from the Markets summary (about 15 minutes delayed).'; }
+    var badge = card.querySelector('.qhead .sample'); if (badge) { badge.textContent = 'DELAYED'; badge.title = 'Daily closes from ApolloQLabs\u2019 free daily price history; the latest session from the Markets summary (about 15 minutes delayed).'; }
     root = h('div', { class: 'movr', id: 'mOverviewRange' });
     legend = h('div', { class: 'movr-legend', id: 'mOverviewLegend' });
     plot = h('div', { class: 'movr-plot', id: 'mOverviewPlot' });
@@ -33472,5 +33336,67 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.AQMarketsRange = { render: render };
+})();
+
+/* ---------- Trading Dashboard: P/L grid and Playbook card share one tabbed card; the exit plan is folded until tapped. ----------
+   Both cards keep their ids and their own code (app.js renders #heatCard, finder.js renders #dashPlaybook); this file only
+   groups them under two tabs and remembers the last tab on this device. NBHF-168. */
+(function () {
+  'use strict';
+  var KEY = 'apolloqlabs.dashTabs.v1', wrap = null, btns = {}, epOpen = false;
+  function $(id) { return document.getElementById(id); }
+  function cur() { try { return localStorage.getItem(KEY) === 'pb' ? 'pb' : 'heat'; } catch (_) { return 'heat'; } }
+  function show(k) {
+    try { localStorage.setItem(KEY, k); } catch (_) {}
+    var heat = $('heatCard'), pb = $('dashPlaybook');
+    if (heat) heat.classList.toggle('dtab-off', k !== 'heat');
+    if (pb) pb.classList.toggle('dtab-off', k !== 'pb');
+    ['heat', 'pb'].forEach(function (x) { var b = btns[x]; if (b) { b.setAttribute('aria-selected', x === k ? 'true' : 'false'); b.tabIndex = x === k ? 0 : -1; b.classList.toggle('on', x === k); } });
+  }
+  function tab(k, text, title, ctl) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'dtab'; b.setAttribute('role', 'tab'); b.id = 'dtab-' + k;
+    b.setAttribute('aria-controls', ctl); b.textContent = text; b.title = title;
+    b.addEventListener('click', function () { show(k); });
+    b.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var n = k === 'heat' ? 'pb' : 'heat'; show(n); btns[n].focus(); } });
+    btns[k] = b; return b;
+  }
+  function ensure() {
+    var heat = $('heatCard'); if (!heat) return;
+    if (!wrap) {
+      wrap = document.createElement('div'); wrap.className = 'dash-tabs'; wrap.id = 'dashTabs';
+      var list = document.createElement('div'); list.className = 'dtabs'; list.setAttribute('role', 'tablist'); list.setAttribute('aria-label', 'P/L grid or Playbook card');
+      list.appendChild(tab('heat', 'P/L grid', 'Profit or loss at each stock price and date (model estimate)', 'heatCard'));
+      list.appendChild(tab('pb', 'Playbook', 'A one-page summary card of this trade with a beginner checklist', 'dashPlaybook'));
+      heat.parentNode.insertBefore(wrap, heat); wrap.appendChild(list); wrap.appendChild(heat);
+      heat.setAttribute('role', 'tabpanel'); heat.setAttribute('aria-labelledby', 'dtab-heat');
+    }
+    var pb = $('dashPlaybook');
+    if (pb && pb.parentNode !== wrap) { wrap.appendChild(pb); pb.setAttribute('role', 'tabpanel'); pb.setAttribute('aria-labelledby', 'dtab-pb'); }
+    if (!pb) btns.pb.hidden = true; else btns.pb.hidden = false;
+    show(pb ? cur() : 'heat');
+    foldExit();
+  }
+  function foldExit() {
+    var ep = $('exitPlan'); if (!ep) return;
+    ep.classList.toggle('ep-fold', !epOpen);
+    var b = ep.querySelector(':scope > .ep-toggle');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost ep-toggle';
+      b.addEventListener('click', function () { epOpen = !epOpen; foldExit(); });
+      ep.insertBefore(b, ep.children[1] || null);
+    }
+    b.textContent = epOpen ? 'Hide exit plan \u25B4' : 'Show exit plan \u25BE'; b.setAttribute('aria-expanded', epOpen ? 'true' : 'false');
+  }
+  function boot() {
+    ensure();
+    var side = document.querySelector('#view-dash .col-side'), inn = document.querySelector('#view-dash .col-in');
+    if (window.MutationObserver) {
+      var busy = false, mo = new MutationObserver(function () { if (busy) return; busy = true; try { ensure(); } finally { setTimeout(function () { busy = false; }, 0); } });
+      if (side) mo.observe(side, { childList: true });
+      if (inn) mo.observe(inn, { childList: true, subtree: true });
+    }
+    document.addEventListener('aq:tabshow', function (e) { if (e && e.detail === 'dash') ensure(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
