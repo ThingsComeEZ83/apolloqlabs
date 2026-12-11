@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.0930da2a8639.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.57f5b2394b3d.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-aR0GmOEh55ABhtx9jICAPdti2VwlMxM24Iqc2+vJDBA3h69lw+pLWndHmVwEaFJC","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-/c1eDk5e+6FpBMq31T558Zw3eXNA4oiRu7QsruEu/pP2IwcB7hF6N5AWfvimM+mA"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.449c7095dd12.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.57f5b2394b3d.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-3qu7goPonEQFkNcl8rvgv8SlloxjAb24ZkTGvGA43hxlJrXktYicXllxDkLTOi5E","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-/c1eDk5e+6FpBMq31T558Zw3eXNA4oiRu7QsruEu/pP2IwcB7hF6N5AWfvimM+mA"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -473,6 +473,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
     { k: '5D', name: '5 days', tip: '5D: the last 5 trading days (days the market was open)', intraday: true },
     { k: '1W', name: '1 week', tip: '1W: the last 7 calendar days, weekend included', intraday: true },
     { k: '1M', name: '1 month', tip: '1M: the last month (about 21 trading days)' },
+    { k: '3M', name: '3 months', tip: '3M: the last 3 months (about 63 trading days)' },
     { k: '6M', name: '6 months', tip: '6M: the last 6 months (about 126 trading days)' },
     { k: '12M', name: '12 months', tip: '12M: the last 12 months, one full year (about 252 trading days)' },
     { k: 'YTD', name: 'year to date', tip: 'YTD (year to date): since January 1 of this year' }
@@ -484,7 +485,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
 
   function norm(raw) {
     var s = String(raw == null ? '' : raw).trim().toUpperCase().replace(/\s+/g, '');
-    var alias = { '1HR': '1H', '1HOUR': '1H', '1DAY': '1D', '5DAYS': '5D', '1WK': '1W', '1WEEK': '1W', '1MO': '1M', '1MONTH': '1M', '6MO': '6M', '6MONTHS': '6M', '1Y': '12M', '1YR': '12M', '12MO': '12M', '12MONTHS': '12M' };
+    var alias = { '1HR': '1H', '1HOUR': '1H', '1DAY': '1D', '5DAYS': '5D', '1WK': '1W', '1WEEK': '1W', '1MO': '1M', '1MONTH': '1M', '3MO': '3M', '3MONTHS': '3M', '3MONTH': '3M', '6MO': '6M', '6MONTHS': '6M', '1Y': '12M', '1YR': '12M', '12MO': '12M', '12MONTHS': '12M' };
     return alias[s] || s;
   }
   function valid(k) { return !!BY[k]; }
@@ -589,7 +590,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
     } else if (k === 'YTD') {
       out.from = today.slice(0, 4) + '-01-01'; out.text = 'Since ' + fmt(out.from);
     } else {
-      out.from = monthsBack(today, k === '1M' ? 1 : k === '6M' ? 6 : 12); out.text = fmt(out.from) + ' \u2013 ' + fmt(today);
+      out.from = monthsBack(today, k === '1M' ? 1 : k === '3M' ? 3 : k === '6M' ? 6 : 12); out.text = fmt(out.from) + ' \u2013 ' + fmt(today);
     }
     return out;
   }
@@ -597,7 +598,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
   function tvParams(raw) {
     var k = norm(raw);
     return ({ '1H': { interval: '1' }, '1D': { interval: '5', range: '1D' }, '5D': { interval: '15', range: '5D' }, '1W': { interval: '30', range: '5D' },
-      '1M': { interval: '60', range: '1M' }, '6M': { interval: 'D', range: '6M' }, '12M': { interval: 'D', range: '12M' }, 'YTD': { interval: 'D', range: 'YTD' } })[k] || { interval: 'D', range: '12M' };
+      '1M': { interval: '60', range: '1M' }, '3M': { interval: 'D', range: '3M' }, '6M': { interval: 'D', range: '6M' }, '12M': { interval: 'D', range: '12M' }, 'YTD': { interval: 'D', range: 'YTD' } })[k] || { interval: 'D', range: '12M' };
   }
 
   /* A radiogroup of range chips (arrow keys move and pick, Home/End jump). onPick(key) runs on a user pick. */
@@ -712,7 +713,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
     } else if (k === '1M') {
       p.ind.sma20 = true; p.ind.sma50 = true; p.ind.bb = true; p.pane.rsi = true;
     } else {
-      /* 6M, 12M, YTD, and unknown */
+      /* 3M, 6M, 12M, YTD, and unknown */
       p.ind.sma50 = true; p.ind.sma200 = true; p.pane.macd = true;
     }
     p.pane.vol = true; /* volume stays on every range unless the user turns it off */
@@ -735,7 +736,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = OptMath;
   function rangeKey(raw) {
     var R = typeof window !== 'undefined' ? window.AQRange : null;
     var k = R && R.normalize ? R.normalize(raw) : String(raw || '').toUpperCase();
-    return (R && R.isValid ? R.isValid(k) : /^(1H|1D|5D|1W|1M|6M|12M|YTD)$/.test(k)) ? k : '12M';
+    return (R && R.isValid ? R.isValid(k) : /^(1H|1D|5D|1W|1M|3M|6M|12M|YTD)$/.test(k)) ? k : '12M';
   }
   function effective(raw) {
     var k = rangeKey(raw), m = loadMap();
@@ -7705,11 +7706,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   /* ---------- app-wide time range (time-range.js), linked both ways ----------
      Technicals draws daily or weekly bars, so 1H and 1D (intraday) and 5D / 1W (too few daily bars for
      RSI 14 or a 20-day average) show 1M with a note; YTD shows the shortest range that covers Jan 1.
-     Picking 1M, 6M or 1Y here sets the app-wide range; 3M, 2Y and 5Y have no app-wide match and leave it. */
+     Picking 1M, 3M, 6M or 1Y here sets the app-wide range; 2Y and 5Y have no app-wide match and leave it. */
   var RG = { note: '', said: '' };
-  var TF_TO_RANGE = { '1M': '1M', '6M': '6M', '1Y': '12M' };
+  var TF_TO_RANGE = { '1M': '1M', '3M': '3M', '6M': '6M', '1Y': '12M' };
   function tfForRange(k) {
-    if (k === '1M' || k === '6M') return k;
+    if (k === '1M' || k === '3M' || k === '6M') return k;
     if (k === '12M') return '1Y';
     if (k === 'YTD') { var R = window.AQRange, sp = R ? R.span('YTD') : null, m = sp ? +sp.to.slice(5, 7) : 12; return m <= 1 ? '1M' : m <= 3 ? '3M' : m <= 6 ? '6M' : '1Y'; }
     return '1M';
@@ -7722,7 +7723,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     return '';
   }
   /* The app-wide range and this page can only disagree when the page is on a length the chips don't have
-     (3M, 2Y, 5Y) or a loaded ticker has too little history. Derived from the two saved values, so it also holds after a reload. */
+     (2Y, 5Y) or a loaded ticker has too little history. Derived from the two saved values, so it also holds after a reload. */
   function rangeGap() {
     var R = window.AQRange; if (!R) return null;
     var k = R.get(), want = tfForRange(k);
@@ -7733,7 +7734,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var g = rangeGap();
     if (!g) return rangeNote(R.get(), ST.tf);
     if (EXT && ST.src === 'ext' && tfInfo(g.want)[2] > EXT.bars.length) return 'Technicals is showing ' + g.tf + ' because your loaded ticker has only ' + EXT.bars.length + ' daily bars, too few for ' + g.want + '. The Time range in the top bar still says ' + g.range + ' and the Markets chart keeps using it.';
-    return 'Technicals is showing ' + g.tf + '. The Time range in the top bar has no ' + g.tf + ' chip, so it still says ' + g.range + ' and the Markets chart keeps using ' + g.range + '. Pick 1M, 6M or 1Y here, or a chip there, to line them up.';
+    return 'Technicals is showing ' + g.tf + '. The Time range in the top bar has no ' + g.tf + ' chip, so it still says ' + g.range + ' and the Markets chart keeps using ' + g.range + '. Pick 1M, 3M, 6M or 1Y here, or a chip there, to line them up.';
   }
   function fromRange(k) {
     var tf = tfForRange(k);
@@ -9008,7 +9009,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
      Twelve gauges that follow the app-wide time range (time-range.js), the same chips that drive the Markets chart.
      They read a month-end history of model outputs shipped in #taData (series[].m), so a window is measured
      between month-ends. Windows that end after the data (or are shorter than a month) say so in plain English. */
-  var G_FIXED = { '1M': 1, '6M': 6, '12M': 12 }, G_INTRA = { '1H': 1, '1D': 1, '5D': 1, '1W': 1 };
+  var G_FIXED = { '1M': 1, '3M': 3, '6M': 6, '12M': 12 }, G_INTRA = { '1H': 1, '1D': 1, '5D': 1, '1W': 1 };
   var G_LABELS_DEF = ['Strong bearish', 'Bearish', 'Neutral', 'Bullish', 'Strong bullish'];
   var G_LABELS = (TA && TA.mlabels) || ['Strong bearish', 'Bearish', 'Neutral', 'Bullish', 'Strong bullish'];
   function monthOf(d) { var x = Date.parse(d + 'T12:00:00Z'); return isNaN(x) ? String(d) : new Date(x).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); }
@@ -9869,8 +9870,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* The former Trends tab content (live technical gauges + screener link) is part of this section now. */
     var tm = h('div', { id: 'tMarket', class: 'mt-trends-more' });
     root.appendChild(tm);
-    var ovSlot = slot(440, 'Loading the index ETF chart from TradingView (delayed)\u2026'); ovSlot.id = 'mOverviewSlot';
-    var ovCard = wcard('mOverview', 'Index ETFs: multi-period performance', null, 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow) and IWM (Russell 2000). Switch 1D / 1M / 3M / 1Y / 5Y / All above the chart to compare short- and long-term trends.', ovSlot);
+    var ovSlot = slot(440, 'Loading the index ETF chart\u2026'); ovSlot.id = 'mOverviewSlot';
+    var ovCard = wcard('mOverview', 'Index ETFs: multi-period performance', null, 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H to YTD). Each line shows the percent change since the start of that range, so the four can be compared on one scale.', ovSlot);
     var strip = $('fMoodStrip');
     if (strip) strip.appendChild(ovCard);
     else root.appendChild(ovCard);
@@ -9880,7 +9881,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* The macro tape and overview load a moment after the top heatmaps
        so the TradingView requests stay staggered. */
     releaseBelowHoldAfter(1500);
-    scheduleAfterHold('overview', ovSlot, 900);
+    /* NBHF-163: the Index ETFs chart is our own and follows the top-bar Time range (src/markets-range.js); the fixed 3-month TradingView overview is no longer mounted here. */
     renderMarket(tm);
   }
 
@@ -21950,7 +21951,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function idxAt(b, day) { var lo = 0, hi = b.length - 1, r = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (b[m].t <= day) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
   function change(b, i0, i1) { return b && i0 != null && i0 >= 0 && i1 != null && i1 >= i0 && b[i0].c > 0 ? (b[i1].c / b[i0].c - 1) * 100 : null; }
   function rangeStart(b, rk) {
-    var last = b.length - 1, back = { '1D': 1, '5D': 5, '1W': 5, '1M': 21, '6M': 126, '12M': 252 }[rk];
+    var last = b.length - 1, back = { '1D': 1, '5D': 5, '1W': 5, '1M': 21, '3M': 63, '6M': 126, '12M': 252 }[rk];
     if (rk === 'YTD') return idxAt(b, (+b[last].t.slice(0, 4) - 1) + '-12-31');
     return back ? (last - back >= 0 ? last - back : null) : null; // 1H needs minute bars: not computed here
   }
@@ -21961,7 +21962,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
   function sectorPerf(etf, rk) {
     var el = $('sectorsData'), d = null; try { d = JSON.parse(el ? el.textContent : 'null'); } catch (_) { d = null; }
-    var tf = { '1H': '1H', '1D': '1D', '5D': '5D', '1W': '1W', '1M': '1M', '6M': '6M', '12M': '1Y' }[rk], it = d && d.items ? d.items.filter(function (x) { return x.sym === etf; })[0] : null;
+    var tf = { '1H': '1H', '1D': '1D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y' }[rk], it = d && d.items ? d.items.filter(function (x) { return x.sym === etf; })[0] : null;
     return it && tf && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null;
   }
   function rangeInfo() { var R = window.AQRange, k = R ? R.get() : '12M'; return { k: k, name: R && R.info(k) ? R.info(k).name : k }; }
@@ -33148,5 +33149,328 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     return node;
   }
   window.AQC5KBoard = { card: card, _push: push, _load: load };
+})();
+
+/* ---------- Markets Overview: the "Index ETFs" chart follows the Time range in the top bar (NBHF-163) ----------
+   Before, this card was a TradingView market-overview widget fixed on 3 months, so picking 1H ... YTD on
+   Markets Overview changed nothing on the page. It now draws our own chart of SPY, QQQ, DIA and IWM from free data:
+   - 1M, 3M, 6M, 12M, YTD, and 5D / 1W: daily closing prices (the bundled index-ETF daily history, plus any newer
+     daily closes ApolloQLabs Data has and the delayed session close from the Markets summary strip);
+   - 1D: the delayed session line from the Markets summary strip (markets-strip.json, about 15 minutes delayed);
+   - 1H: the last hour of that session line.
+   Each line is the percent change from the start of the chosen range, so the four can be compared on one scale. */
+(function () {
+  'use strict';
+  var A = window.AQApp, R = window.AQRange;
+  if (!A || !R || typeof document === 'undefined') return;
+  var h = A.h;
+  function $(id) { return document.getElementById(id); }
+  var SV = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, text) { var e = document.createElementNS(SV, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
+
+  var SYMS = [
+    { etf: 'SPY', idx: '^GSPC', name: 'S&P 500', color: '#38bdf8' },
+    { etf: 'QQQ', idx: '^NDX', name: 'Nasdaq-100', color: '#a78bfa' },
+    { etf: 'DIA', idx: '^DJI', name: 'Dow 30', color: '#fbbf24' },
+    { etf: 'IWM', idx: '^RUT', name: 'Russell 2000', color: '#34d399' }
+  ];
+  var LEAD = 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H to YTD). Each line shows the percent change since the start of that range, so the four can be compared on one scale.';
+
+  /* ---------- data ---------- */
+  var TK = null;
+  var tkAsked = false;
+  function tk() {
+    if (!TK && window.AQData) TK = window.AQData.get('taTickers') || null;
+    if (!TK && !tkAsked && window.AQData && window.AQData.load) { tkAsked = true; Promise.resolve(window.AQData.load('charts')).then(function () { TK = window.AQData.get('taTickers') || TK; schedule(); }).catch(function () {}); }
+    return TK;
+  }
+  if (window.AQData) window.AQData.on('taTickers', function (_, v) { TK = v; schedule(); });
+  var daily = {}; /* etf -> [[date, close], ...] oldest first, bundled + newer ApolloQLabs Data rows */
+  function bundledDaily(etf) {
+    var T = tk(); if (!T || !T.series) return null;
+    var se = T.series.filter(function (x) { return x.sym === etf || x.key === etf; })[0];
+    if (!se || !Array.isArray(se.d)) return null;
+    return se.d.filter(function (r) { return r && r[0] && isFinite(r[4]); }).map(function (r) { return [String(r[0]).slice(0, 10), +r[4]]; });
+  }
+  function rowsDaily(etf) {
+    if (daily[etf]) return daily[etf];
+    var b = bundledDaily(etf); if (b) daily[etf] = b;
+    return b;
+  }
+  var adTried = false;
+  function moreDaily() {
+    var AD = window.ApolloQLabsData;
+    if (adTried || !AD || !AD.reachable || !AD.reachable() || !AD.history) return;
+    adTried = true;
+    SYMS.forEach(function (x) {
+      var base = bundledDaily(x.etf) || [], from = base.length ? base[base.length - 1][0] : '2025-01-01';
+      Promise.resolve().then(function () { return AD.history(x.etf, from); }).then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var out = base.slice(), last = out.length ? out[out.length - 1][0] : '';
+        rows.forEach(function (r) { var d = String(r[0]).slice(0, 10); if (d > last && isFinite(r[4])) { out.push([d, +r[4]]); last = d; } });
+        daily[x.etf] = out; schedule();
+      }).catch(function () {});
+    });
+  }
+
+  var strip = null, stripP = null, stripAt = 0;
+  function loadStrip() {
+    if (stripP || (strip && Date.now() - stripAt < 3 * 60000)) return stripP || Promise.resolve(strip);
+    stripP = fetch('markets-strip.json?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (j) { stripP = null; if (j && Array.isArray(j.groups)) { strip = j; stripAt = Date.now(); schedule(); } return strip; });
+    return stripP;
+  }
+  document.addEventListener('aq:mstrip', function () { /* the strip refreshes on its own timer; pick up the newer session line */ if (Date.now() - stripAt > 60000) { stripAt = 0; loadStrip(); } });
+  function stripItem(sym) {
+    if (!strip) return null;
+    for (var i = 0; i < strip.groups.length; i++) { var it = (strip.groups[i].items || []).filter(function (x) { return x.sym === sym; })[0]; if (it) return it; }
+    return null;
+  }
+  function nyDate(iso) { try { var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; } catch (_) { return String(iso || '').slice(0, 10); } }
+  function closeMinFor(ymd) { var N = window.AQNyse; return N && N.early && N.early[ymd] ? 13 * 60 : 16 * 60; }
+  function nyTime(ms) { try { return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET'; } catch (_) { return ''; } }
+  function ctWhen(iso) { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT'; } catch (_) { return ''; } }
+  function dayLabel(d) { var t = Date.parse(d + 'T12:00:00Z'); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
+  function pctTxt(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + '%'; }
+
+  /* Session line for one index: { t0, t1, pts: [[ms, price]], prev, date } or null */
+  function session(idx) {
+    var it = stripItem(idx); if (!it || !Array.isArray(it.spark) || it.spark.length < 2 || !it.sparkFrom) return null;
+    var t0 = Date.parse(it.sparkFrom), t1 = Date.parse(it.asOf); if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return null;
+    var n = it.spark.length, pts = [];
+    /* keep the regular session only (9:30 a.m. to 4:00 p.m. New York time, 1:00 p.m. on early-close days): some index lines run on into later prints */
+    var endCap = t0 + (closeMinFor(nyDate(it.sparkFrom)) - (9 * 60 + 30)) * 60000;
+    for (var i = 0; i < n; i++) { var tt = t0 + (t1 - t0) * i / (n - 1); if (tt > endCap + 60000) break; if (isFinite(it.spark[i])) pts.push([tt, +it.spark[i]]); }
+    if (pts.length < 2) return null;
+    return { t0: pts[0][0], t1: pts[pts.length - 1][0], pts: pts, prev: isFinite(it.prev) ? +it.prev : null, date: nyDate(it.asOf || it.sparkFrom), asOf: it.asOf };
+  }
+
+  /* ---------- series for a range ---------- */
+  function dailySeries(k) {
+    var sp = R.span(k), out = [], missing = [];
+    SYMS.forEach(function (x) {
+      var rows = rowsDaily(x.etf);
+      if (!rows || !rows.length) { missing.push(x.etf); return; }
+      rows = rows.slice();
+      /* add the delayed session close from the strip when it is newer than the last daily bar */
+      var ss = session(x.idx);
+      /* the strip holds index levels, not ETF prices, so carry the session's percent change onto the last ETF close */
+      if (ss && ss.date > rows[rows.length - 1][0] && ss.prev > 0 && isFinite(ss.pts[ss.pts.length - 1][1])) rows.push([ss.date, rows[rows.length - 1][1] * ss.pts[ss.pts.length - 1][1] / ss.prev]);
+      var from = sp.from, i0;
+      if (k === 'YTD') { /* year to date starts from the last close of the previous year */ i0 = -1; for (var j = 0; j < rows.length; j++) { if (rows[j][0] < from) i0 = j; else break; } if (i0 < 0) i0 = 0; }
+      else { /* start from the close before the range begins, so e.g. 5D covers 5 daily moves */ i0 = -1; for (var q = 0; q < rows.length; q++) { if (rows[q][0] < from) i0 = q; else break; } if (i0 < 0) i0 = 0; }
+      var seg = rows.slice(i0);
+      if (seg.length < 2) { missing.push(x.etf); return; }
+      var base = seg[0][1];
+      out.push({ sym: x, pts: seg.map(function (r) { return [Date.parse(r[0] + 'T12:00:00Z'), (r[1] / base - 1) * 100, r[0], r[1]]; }), from: seg[0][0], to: seg[seg.length - 1][0], base: base, last: seg[seg.length - 1][1], chg: seg[seg.length - 1][1] - base });
+    });
+    return { lines: out, missing: missing, kind: 'daily' };
+  }
+  function sessionSeries(k) {
+    var out = [], missing = [], notes = [];
+    SYMS.forEach(function (x) {
+      var ss = session(x.idx);
+      if (!ss) { missing.push(x.etf); return; }
+      var pts = ss.pts, base;
+      if (k === '1H') {
+        var cut = ss.t1 - 60 * 60000, i = 0;
+        while (i < pts.length - 2 && pts[i + 1][0] <= cut) i++;
+        pts = pts.slice(i); base = pts[0][1];
+      } else base = ss.prev != null ? ss.prev : pts[0][1];
+      var lastIdx = ss.pts[ss.pts.length - 1][1];
+      out.push({ sym: x, pts: pts.map(function (p) { return [p[0], (p[1] / base - 1) * 100, p[0], p[1]]; }), date: ss.date, asOf: ss.asOf, t0: pts[0][0], t1: pts[pts.length - 1][0], idxLast: lastIdx, idxChg: lastIdx - base });
+    });
+    return { lines: out, missing: missing, kind: 'session', notes: notes };
+  }
+
+  /* ---------- drawing ---------- */
+  function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+  function draw(host, data, k) {
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(240, Math.round(host.clientHeight || 420));
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
+    var L = 52, Rt = 14, T = 12, B = 30, pw = W - L - Rt, ph = H - T - B;
+    var xs = [], ys = [0];
+    data.lines.forEach(function (ln) { ln.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+    var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+    var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
+    for (; g <= y1 + 1e-9; g += step) {
+      var yy = Y(g), zero = Math.abs(g) < 1e-9;
+      svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: yy, y2: yy, stroke: zero ? 'rgba(226,232,240,.45)' : 'rgba(148,163,184,.14)', 'stroke-dasharray': zero ? '4 4' : '', 'vector-effect': 'non-scaling-stroke' }));
+      svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': 'var(--mono, monospace)' }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
+    }
+    var ticks = 4, labels = [];
+    for (var i = 0; i <= ticks; i++) {
+      var t = x0 + (x1 - x0) * i / ticks;
+      var lab = data.kind === 'daily' ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : nyTime(t).replace(' ET', '');
+      labels.push(lab);
+      svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11' }, lab));
+    }
+    data.lines.forEach(function (ln) {
+      var d = ln.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+      svg.appendChild(s('path', { d: d, fill: 'none', stroke: ln.sym.color, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+      var last = ln.pts[ln.pts.length - 1];
+      svg.appendChild(s('circle', { cx: X(last[0]), cy: Y(last[1]), r: 3, fill: ln.sym.color }));
+    });
+    svg.setAttribute('aria-label', 'Index ETFs, percent change for ' + k + ': ' + data.lines.map(function (ln) { return ln.sym.etf + ' ' + pctTxt(ln.pts[ln.pts.length - 1][1]); }).join(', '));
+    host.appendChild(svg);
+  }
+
+  /* ---------- card ---------- */
+  var root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
+  function build() {
+    var card = $('mOverview'), slot = $('mOverviewSlot');
+    if (!card || !slot) return false;
+    if (root && root.isConnected) return true;
+    var lead = card.querySelector('.note.lead'); if (lead && lead.textContent !== LEAD) lead.textContent = LEAD;
+    var badge = card.querySelector('.qhead .sample'); if (badge) { badge.textContent = 'FREE DATA \u00B7 DELAYED'; badge.title = 'Daily closes from ApolloQLabs\u2019 free daily price history; the latest session from the Markets summary (about 15 minutes delayed).'; }
+    root = h('div', { class: 'movr', id: 'mOverviewRange' });
+    legend = h('div', { class: 'movr-legend', id: 'mOverviewLegend' });
+    plot = h('div', { class: 'movr-plot', id: 'mOverviewPlot' });
+    rngRow = h('div', { class: 'movr-rng', id: 'mOverviewRng', role: 'status', 'aria-live': 'polite' });
+    rowsBox = h('div', { class: 'movr-rows', id: 'mOverviewRows' });
+    note = h('p', { class: 'note movr-note', id: 'mOverviewNote', role: 'status' });
+    root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(note);
+    while (slot.firstChild) slot.removeChild(slot.firstChild);
+    slot.classList.add('movr-slot');
+    slot.appendChild(root);
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { lastKey = ''; schedule(); }); ro.observe(plot); }
+    return true;
+  }
+  function render() {
+    if (!build()) return;
+    var k = R.get(), info = R.info(k) || { tip: k }, sp = R.span(k);
+    var intra = k === '1H' || k === '1D';
+    if (intra && !strip) loadStrip();
+    if (!intra) { rowsDaily('SPY'); moreDaily(); }
+    var data = intra ? sessionSeries(k) : dailySeries(k);
+    var key = k + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
+    if (key === lastKey) return;
+    lastKey = key;
+    root.setAttribute('data-range', k);
+    while (legend.firstChild) legend.removeChild(legend.firstChild);
+    data.lines.forEach(function (ln) {
+      var v = ln.pts[ln.pts.length - 1][1];
+      legend.appendChild(h('span', { class: 'movr-lg', title: ln.sym.etf + ' (' + ln.sym.name + ')' }, h('i', { class: 'movr-c-' + ln.sym.etf.toLowerCase() }), h('b', { text: ln.sym.etf }), h('span', { class: 'movr-pct ' + (v > 0 ? 'up' : v < 0 ? 'dn' : ''), text: pctTxt(v) })));
+    });
+    var txt = '';
+    if (!data.lines.length) {
+      while (plot.firstChild) plot.removeChild(plot.firstChild);
+      var waiting = intra ? !strip : !tk();
+      plot.appendChild(h('p', { class: 'note movr-empty', text: waiting ? 'Loading the free price data for this chart\u2026' : 'The free price data for this range is not available right now. Try another time range.' }));
+    } else draw(plot, data, k);
+    if (data.lines.length) {
+      if (intra) {
+        var ln0 = data.lines[0];
+        txt = info.tip + '. Shown: ' + dayLabel(ln0.date) + ', ' + nyTime(ln0.t0) + ' \u2013 ' + nyTime(ln0.t1) + (k === '1D' ? ', change measured from the previous close' : ', change measured from the start of that hour') + '. Delayed about 15 minutes' + (ln0.asOf ? ' (as of ' + ctWhen(ln0.asOf) + ')' : '') + '.';
+        if (sp.closedNote) txt += ' ' + sp.closedNote;
+      } else {
+        var d0 = data.lines[0];
+        txt = info.tip + '. Shown: ' + dayLabel(d0.from) + ' \u2013 ' + dayLabel(d0.to) + ' daily closes' + (k === 'YTD' ? ' (from the last close of ' + (+d0.from.slice(0, 4)) + ')' : '') + '.' + (k === '5D' || k === '1W' ? ' These short ranges use one point per trading day.' : '');
+      }
+      if (data.missing.length) txt += ' No data for ' + data.missing.join(', ') + ' in this range.';
+    }
+    note.textContent = txt;
+    paintRangeRow(k);
+    paintRows(data, k, intra);
+    align();
+  }
+  /* Range row under the chart: the chosen Time range is highlighted, like the range row under the movers chart. */
+  function paintRangeRow(k) {
+    while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
+    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range shown in this chart (pick it in the Time range control in the top bar)' });
+    R.RANGES.forEach(function (rk) {
+      var on = rk === k, info = R.info(rk) || { tip: rk };
+      g.appendChild(h('span', { class: 'movr-rng-b' + (on ? ' on' : ''), 'data-range': rk, title: info.tip, text: rk }));
+    });
+    rngRow.appendChild(g);
+    rngRow.appendChild(h('span', { class: 'movr-rng-hint', text: 'Set by Time range in the top bar' }));
+  }
+  function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
+  function signed(v, d) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(d == null ? 2 : d); }
+  function paintRows(data, k, intra) {
+    while (rowsBox.firstChild) rowsBox.removeChild(rowsBox.firstChild);
+    SYMS.forEach(function (x) {
+      var ln = data.lines.filter(function (l) { return l.sym.etf === x.etf; })[0];
+      var pct = ln ? ln.pts[ln.pts.length - 1][1] : null;
+      var price, chg;
+      if (ln && intra) { price = ln.idxLast; chg = ln.idxChg; }
+      else if (ln) { price = ln.last; chg = ln.chg; }
+      var tone = pct == null ? '' : pct > 0 ? ' up' : pct < 0 ? ' dn' : '';
+      rowsBox.appendChild(h('div', { class: 'movr-row' + (ln && pct > 0 ? ' is-up' : ''), 'data-sym': x.etf },
+        h('span', { class: 'movr-ico movr-c-' + x.etf.toLowerCase(), 'aria-hidden': 'true', text: x.etf.charAt(0) }),
+        h('span', { class: 'movr-name' }, h('b', null, intra ? x.name : x.etf, h('sup', { class: 'movr-d', text: intra ? '' : 'D' })), h('span', { class: 'movr-sub', text: intra ? x.etf + ' tracks it' : x.name })),
+        h('span', { class: 'movr-px', text: ln ? fmtPx(price) : '\u2014' }),
+        h('span', { class: 'movr-chg' + tone }, h('span', { text: pct == null ? '\u2014' : signed(pct) + '%' }), h('span', { class: 'movr-chg-abs', text: chg == null || !isFinite(chg) ? '' : signed(chg) }))));
+    });
+  }
+  /* Line the range row up with the movers card's range row (TradingView draws that row 279px below the top of its frame),
+     and end this card where the movers card ends. Side by side only (1180px and wider). */
+  var MOVERS_ROW_TOP = 279;
+  function align() {
+    if (!root || !root.isConnected) return;
+    var card = $('mOverview'), mv = $('fMovers');
+    root.style.marginTop = ''; root.style.height = ''; root.style.flex = ''; plot.style.flex = ''; plot.style.height = '';
+    if (mv) mv.classList.remove('movr-level');
+    if (!card || !mv || (window.innerWidth || 0) < 1600) return;
+    var mvSlot = mv.querySelector('.tv-slot'); if (!mvSlot) return;
+    var cs = getComputedStyle(card), padB = parseFloat(cs.paddingBottom) || 0, borB = parseFloat(cs.borderBottomWidth) || 0;
+    var rowTop = rngRow.getBoundingClientRect().top;
+    var want = mvSlot.getBoundingClientRect().top + MOVERS_ROW_TOP;
+    var d = Math.round((want - rowTop) * 10) / 10;
+    if (d >= 0.5) root.style.marginTop = d + 'px';
+    else if (d <= -0.5) { /* row sits too low: shorten the chart by the difference */
+      var ph = plot.getBoundingClientRect().height;
+      plot.style.flex = 'none'; plot.style.height = Math.max(120, Math.round((ph + d) * 10) / 10) + 'px';
+    }
+    var rr = root.getBoundingClientRect(), cardB = card.getBoundingClientRect().bottom;
+    var mcs = getComputedStyle(mv), mvPadB = parseFloat(mcs.paddingBottom) || 0, mvBorB = parseFloat(mcs.borderBottomWidth) || 0;
+    var target = mv.getBoundingClientRect().bottom - mvPadB - mvBorB - (padB + borB - mvPadB - mvBorB) - ((parseFloat(cs.marginBottom) || 0) - (parseFloat(mcs.marginBottom) || 0));
+    var hgt = Math.round(target - rr.top);
+    if (hgt > 200) { root.style.flex = 'none'; root.style.height = hgt + 'px'; }
+    card.style.minHeight = '';
+    /* Last: the grid places cards from the top, and the movers card's top margin eats into its stretched height,
+       so match its bottom to this card's once this card's own height is settled. */
+    if ((window.innerWidth || 0) >= 1600) mv.classList.add('movr-level');
+  }
+  var t = 0;
+  function schedule() { clearTimeout(t); t = setTimeout(render, 60); }
+  /* Cards keep growing while widgets, ads and fonts arrive: line the rows and bottoms up again whenever a card changes size. */
+  var at = 0;
+  function alignSoon() { clearTimeout(at); at = setTimeout(function () {
+    if (!root || !root.isConnected) return;
+    align();
+    /* Setting the movers card's height can change the row height (the strip beside it stretches too), so settle once more. */
+    setTimeout(function () {
+      if (!root || !root.isConnected) return;
+      var card = $('mOverview'), mv = $('fMovers');
+      if (card && mv && Math.abs(card.getBoundingClientRect().bottom - mv.getBoundingClientRect().bottom) > 0.5) align();
+    }, 120);
+  }, 80); }
+  if (typeof ResizeObserver !== 'undefined') {
+    var aro = new ResizeObserver(alignSoon), seen = [];
+    setInterval(function () { ['mOverview', 'fMovers', 'fMStrip', 'fNative'].forEach(function (id) { var e = $(id); if (e && seen.indexOf(e) < 0) { seen.push(e); aro.observe(e); } }); }, 1500);
+  }
+  window.addEventListener('load', alignSoon);
+  [2500, 5000, 9000, 15000].forEach(function (ms) { setTimeout(alignSoon, ms); });
+  /* the sponsored box under the movers list can arrive late and change that card's height */
+  if (typeof MutationObserver !== 'undefined') { var amo = new MutationObserver(alignSoon); var hookAd = function () { var n = $('fNative'); if (n && !n._movrObs) { n._movrObs = 1; amo.observe(n, { childList: true, subtree: true, attributes: true }); } }; setInterval(hookAd, 1500); }
+  R.on(function () { schedule(); });
+  /* The card is built by the Markets code; watch for it (and rebuild if Markets is redrawn). */
+  function boot() {
+    schedule();
+    if (typeof MutationObserver !== 'undefined') {
+      var mo = new MutationObserver(function () { var slot = $('mOverviewSlot'); if (slot && (!root || !slot.contains(root))) { root = null; lastKey = ''; schedule(); } });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    window.addEventListener('resize', function () { lastKey = ''; schedule(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lastKey = ''; schedule(); });
+    [300, 1200, 3000].forEach(function (ms) { setTimeout(schedule, ms); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.AQMarketsRange = { render: render };
 })();
 
