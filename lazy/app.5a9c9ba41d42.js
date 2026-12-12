@@ -6029,7 +6029,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }
     var side = h('div', { class: 'fside' });
     var lead = h('div', { class: 'fside' }, movers);
-    root.appendChild(teaser); if (window.AQTrends) window.AQTrends.teaser(teaser);
+    /* Dec 12, 2026 (Joseph): the Seasonality card is no longer shown on Markets. The Seasonality popup stays reachable from its own entry points. */
     var dailyRow = h('div', { class: 'dvixrow', id: 'fDailyVix' });
     root.appendChild(dailyRow);
     /* Trend Gauge stays in the #fDailyVix slot (grid-area daily).
@@ -6040,9 +6040,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var tmk = $('tMarket');
     if (tmk && tg && dailyRow) dailyRow.appendChild(tmk);
     root.appendChild(h('div', { class: 'fgrid' }, lead, side));
-    root.appendChild(h('div', { class: 'card cmplink', id: 'fSymLink' },
-      h('div', { class: 'cmplink-txt' }, h('b', { text: 'Compare markets' }), h('span', { class: 'note', text: 'Stock vs SPY, QQQ and its sector, patterns and lines, and your practice entries and exits, all next to the practice account.' }), h('span', { class: 'note cmplink-now', id: 'fSymLinkNow' })),
-      h('button', { class: 'btn pri', type: 'button', id: 'fSymLinkBtn', text: 'Compare is now in the Simulator \u2192', onclick: openSimCompare })));
+    /* Dec 12, 2026 (Joseph): the "Compare markets" link card is no longer shown on Markets. Simulator > Compare markets is unchanged. */
     root.appendChild(h('div', { class: 'card', id: 'fFin' }));
     root.appendChild(h('div', { class: 'card', id: 'fEdgar' }));
     root.appendChild(calCard);
@@ -7556,6 +7554,73 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   window.AQClosable = { apply: apply, isHidden: isHidden, setHidden: setHidden, KEY: KEY };
 })();
 
+/* ---------- Shared dial gauge renderer (window.AQGauge) ----------
+   One look for every semicircle dial on the site: a thick arc with a smooth red-to-gray-to-green sweep,
+   small tick marks, a needle with a round hub at the arc's center, the big reading BELOW the hub and the
+   label under the reading. The needle only ever sweeps the upper half, so it never reaches the reading.
+   Visuals only: callers pass the reading that is already shown elsewhere; nothing is computed here. */
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', uid = 0;
+  function s(tag, attrs, kids) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (k) { if (k != null) e.appendChild(typeof k === 'string' || typeof k === 'number' ? document.createTextNode(String(k)) : k); });
+    return e;
+  }
+  var W = 200, H = 160, CX = 100, CY = 84, R = 66, SW = 15;
+  function pt(r, a) { return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+  function arcPath(r, a0, a1) { var p0 = pt(r, a0), p1 = pt(r, a1); return 'M' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + 'A' + r + ',' + r + ' 0 0 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2); }
+  function fit(el, text, max) { if (text && text.length > max) { el.setAttribute('textLength', '176'); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } }
+
+  /* o: { pos: 0-100 needle position (null = no needle), text: big reading, label, tone: 'up'|'dn'|'',
+          aria, empty: true for the clean "No reading yet" state, ends: [left, right] end captions } */
+  function render(o) {
+    o = o || {};
+    var id = 'aqgd' + (++uid);
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'gauge aq-dial' + (o.empty ? ' is-empty' : ''), role: 'img', 'aria-label': o.aria || '' });
+    var defs = s('defs');
+    var g = s('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: CX - R, y1: 0, x2: CX + R, y2: 0 });
+    [['0%', '#f43f5e'], ['22%', '#fb7185'], ['50%', '#94a3b8'], ['78%', '#4ade80'], ['100%', '#22c55e']].forEach(function (q) { g.appendChild(s('stop', { offset: q[0], 'stop-color': q[1] })); });
+    defs.appendChild(g); svg.appendChild(defs);
+    svg.appendChild(s('path', { d: arcPath(R, Math.PI, 2 * Math.PI), stroke: 'url(#' + id + ')', 'stroke-width': SW, fill: 'none', 'stroke-linecap': 'round', class: 'gd-arc' }));
+    var ticks = s('g', { class: 'gd-ticks' });
+    for (var i = 0; i <= 10; i++) {
+      var a = Math.PI + i / 10 * Math.PI, major = i % 5 === 0;
+      var p0 = pt(R - SW / 2 - 4, a), p1 = pt(R - SW / 2 - (major ? 11 : 8), a);
+      ticks.appendChild(s('line', { x1: p0[0].toFixed(2), y1: p0[1].toFixed(2), x2: p1[0].toFixed(2), y2: p1[1].toFixed(2), 'stroke-width': major ? 1.8 : 1.2 }));
+    }
+    svg.appendChild(ticks);
+    var pos = o.pos;
+    if (!o.empty && pos != null && isFinite(pos)) {
+      pos = Math.max(0, Math.min(100, +pos));
+      var an = Math.PI + pos / 100 * Math.PI, tip = pt(R - SW / 2 - 13, an), back = pt(-7, an);
+      var nd = s('g', { class: 'needle gd-needle' }, [
+        s('line', { x1: back[0].toFixed(2), y1: back[1].toFixed(2), x2: tip[0].toFixed(2), y2: tip[1].toFixed(2), 'stroke-width': 3.2 }),
+        s('circle', { cx: CX, cy: CY, r: 7.5, class: 'gd-hub' }),
+        s('circle', { cx: CX, cy: CY, r: 3, class: 'gd-hubdot' })]);
+      svg.appendChild(nd);
+    } else {
+      svg.appendChild(s('g', { class: 'gd-hubonly' }, [s('circle', { cx: CX, cy: CY, r: 7.5, class: 'gd-hub' }), s('circle', { cx: CX, cy: CY, r: 3, class: 'gd-hubdot' })]));
+    }
+    var txt = o.empty ? '\u2014' : (o.text != null ? String(o.text) : '');
+    var num = s('text', { x: CX, y: 124, class: 'gnum gd-num' + (txt.length > 4 ? ' gd-long' : ''), 'text-anchor': 'middle' }, [txt]);
+    fit(num, txt, 6);
+    svg.appendChild(num);
+    var lab = String(o.empty ? (o.label || 'No reading yet') : (o.label || ''));
+    var labEl = s('text', { x: CX, y: 148, class: 'glab gd-lab' + (o.tone && !o.empty ? ' ' + o.tone : '') + (o.empty ? ' gd-na' : ''), 'text-anchor': 'middle' }, [lab]);
+    fit(labEl, lab, 15);
+    svg.appendChild(labEl);
+    return svg;
+  }
+  /* Score dial: same reading and label the old dial showed. */
+  function score(sc, label) {
+    if (!sc || sc.score == null) return render({ empty: true, aria: (label || 'Score') + ': no reading yet' });
+    return render({ pos: sc.score, text: sc.score, label: sc.label, tone: sc.score >= 60 ? 'up' : sc.score <= 40 ? 'dn' : '', aria: (label || 'Score') + ' ' + sc.score });
+  }
+  window.AQGauge = { render: render, score: score };
+})();
+
 /* ApolloQLabs Technical Analysis tab.
    - Universe charts (US market, large caps, small caps, technology) with ApolloQLabs pattern overlays, levels,
      trendlines and the ApolloQLabs Technical Score: precomputed model outputs shipped in #taData.
@@ -8167,21 +8232,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
   /* ---------- score gauge ---------- */
   function gauge(sc, size, label) {
-    var w = size || 220, hgt = w * 0.78, cx = w / 2, cy = w * 0.5, r = w * 0.4;
-    var svg = s('svg', { viewBox: '0 0 ' + w + ' ' + hgt, class: 'gauge', role: 'img', 'aria-label': (label || 'Score') + ' ' + (sc ? sc.score : 'n/a') });
-    function arc(a0, a1) { var p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)]; return 'M' + p0[0].toFixed(2) + ',' + p0[1].toFixed(2) + 'A' + r + ',' + r + ' 0 0 1 ' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2); }
-    var segs = [['#f43f5e', 0, 25], ['#fb7185', 25, 40], ['#94a3b8', 40, 60], ['#4ade80', 60, 75], ['#22c55e', 75, 100]];
-    segs.forEach(function (q) { var a0 = Math.PI + q[1] / 100 * Math.PI + 0.02, a1 = Math.PI + q[2] / 100 * Math.PI - 0.02; svg.appendChild(s('path', { d: arc(a0, a1), stroke: q[0], 'stroke-width': w * 0.06, fill: 'none', 'stroke-linecap': 'round', class: 'gseg' })); });
-    if (sc) { var a = Math.PI + sc.score / 100 * Math.PI, nx = cx + (r - w * 0.09) * Math.cos(a), ny = cy + (r - w * 0.09) * Math.sin(a);
-      var nd = s('g', { class: 'needle' }, [s('line', { x1: cx, y1: cy, x2: nx, y2: ny, 'stroke-width': w * 0.018 }), s('circle', { cx: cx, cy: cy, r: w * 0.03 })]); svg.appendChild(nd);
-      svg.appendChild(s('text', { x: cx, y: cy + w * 0.17, class: 'gnum mid', 'text-anchor': 'middle' }, [String(sc.score)]));
-      var labEl = s('text', { x: cx, y: cy + w * 0.26, class: 'glab mid ' + (sc.score >= 60 ? 'up' : sc.score <= 40 ? 'dn' : ''), 'text-anchor': 'middle' }, [sc.label]);
-      /* Long labels such as "STRONG BULLISH" must stay inside the dial at every width. */
-      if (sc.label && sc.label.length >= 12 && w <= 160) {
-        labEl.setAttribute('textLength', String(Math.round(w * 0.88)));
-        labEl.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-      }
-      svg.appendChild(labEl); }
+    /* Shared dial renderer (src/gauge-dial.js). */
+    if (window.AQGauge) return window.AQGauge.score(sc, label);
+    var svg = s('svg', { viewBox: '0 0 200 160', class: 'gauge', role: 'img', 'aria-label': (label || 'Score') + ' ' + (sc ? sc.score : 'n/a') });
     return svg;
   }
 
@@ -9073,7 +9126,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
           facts.push(h('span', { class: 'gspan', title: 'The strongest and weakest single months inside the selected window.', text: 'Best ' + r.best.month + ' ' + pctS(r.best.v) + ' \u00B7 weakest ' + r.worst.month + ' ' + pctS(r.worst.v) }));
         }
         b.appendChild(h('div', { class: 'gfacts' }, facts[0], facts[1], facts[2], facts[3], facts[4], facts[5] || null));
-        var read = gaugeRead(r); if (read) b.appendChild(h('p', { class: 'gread', text: read }));
       } else if (x.score) { var fb = barFacts(x); if (fb) b.appendChild(h('div', { class: 'gfacts' }, h('span', { class: fb.above ? 'up' : 'dn', text: (fb.above ? 'Above' : 'Below') + ' 200-day' }), fb.r3 != null ? h('span', { class: fb.r3 >= 0 ? 'up' : 'dn', text: '3M ' + pctS(fb.r3) }) : null)); }
       g.appendChild(b);
 
@@ -10106,7 +10158,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* NBHF-166: the live technical gauges card lives at the bottom of Research (Technicals tab). */
     var tgHome = $('taGaugesHome');
     (tgHome || root).appendChild(tTech);
-    root.appendChild(h('div', { class: 'card row' }, h('span', { class: 'note', text: 'Looking for stocks at all-time highs or down from their highs, with P/E and other valuation numbers?' }), h('button', { type: 'button', class: 'btn pri sm', id: 'toScreener', text: 'Open the High/Low & Valuation Screener \u2192', onclick: function () { A.showTab('tools'); var e = $('tScreener'); if (e) e.scrollIntoView(); } })));
+    /* Dec 12, 2026 (Joseph): the screener prompt card is no longer shown on Markets. The High/Low & Valuation Screener on Tools is unchanged. */
   }
 
   // Only one TradingView screener may live on the page at a time: several instances share settings and reset each other.
@@ -18382,10 +18434,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
       Object.keys(keepOpen).forEach(function (id) { var e = $(id); if (e) e.open = true; });
     } else sec.appendChild(h('p', { class: 'ph-mini', text: u.configured ? 'Sign in to change your password, sign out or delete your account.' : 'Accounts are not switched on yet.' }));
     box.appendChild(sec);
+    // Export my trades: Simulator trades (practice account and $5K challenge) plus their notes. Replaces the old Journal export.
+    function exportTrades() {
+      var sim = null; try { sim = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); } catch (_) {}
+      var c5k = null; try { c5k = JSON.parse(localStorage.getItem('apolloqlabs.c5k.v1') || 'null'); } catch (_) {}
+      var notes = {}; try { if (window.AQSim && window.AQSim.allNotes) notes = window.AQSim.allNotes() || {}; else if (sim && sim.notes) notes = sim.notes; } catch (_) {}
+      var blob = new Blob([JSON.stringify({ app: 'ApolloQLabs', version: 3, exportedAt: new Date().toISOString(), simulator: sim, challenge: c5k, notes: notes, note: 'Practice account values are fake money.' }, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), link = h('a', { href: url, download: 'apolloqlabs-trades-' + new Date().toISOString().slice(0, 10) + '.json' });
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      var n = sim && sim.positions ? sim.positions.length : 0;
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Exported your Simulator trades and notes');
+    }
     // data & privacy
     var dp = h('section', { class: 'ph-sub', 'aria-labelledby': 'phDpH' }, h('h3', { id: 'phDpH', text: 'Data & privacy' }));
     var canJ = !!window.AQJournal && (!u.journalNeedsAccount || u.journalReady);
     dp.appendChild(h('div', { class: 'ph-row' },
+      btn('Export my trades (JSON)', exportTrades, 'sm', { id: 'phExport', title: 'Downloads your Simulator trades and their notes as a JSON file (a plain data file)' }),
       btn('Practice account tools', go('sim'), 'sm ghost', { title: 'Reset the practice account on the Simulator tab' })));
     dp.appendChild(h('p', { class: 'ph-legal' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener noreferrer', text: 'Privacy Policy' }), ' \u00B7 ', h('a', { href: 'terms.html', target: '_blank', rel: 'noopener noreferrer', text: 'Terms of Use' }), ' \u00B7 ', h('a', { href: 'disclosures.html', target: '_blank', rel: 'noopener noreferrer', text: 'Disclosures' })));
     box.appendChild(dp);
@@ -27680,6 +27744,136 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     rowsFor(sym).then(function (x) { if (box._tlGen !== gen || GS.get() !== sym) return; var l = box.querySelector('.tl-load'); if (l) l.remove(); draw(x); });
   }
 
+  /* ---------- Six gauges for the picked ticker (shared dial renderer) ----------
+     Each cell shows a reading that is already published for this ticker elsewhere on the site.
+     When a reading is not published for the ticker, the cell shows a clean "No reading yet" state. */
+  var SIX = [
+    ['trend', 'Trend', 'Our proprietary trend reading for this ticker, from 0 (strongly bearish) to 100 (strongly bullish).'],
+    ['tech', 'Technical Score', 'The ApolloQLabs Technical Score for this ticker, from 0 (strongly bearish) to 100 (strongly bullish).'],
+    ['fpe', 'Forward P/E', 'The share price divided by expected earnings per share: dollars paid for each $1 of expected yearly earnings.'],
+    ['pattern', 'Pattern signal', 'The chart pattern found for this ticker in the selected time range, with how sure the scan is.'],
+    ['edge', 'Edge Scanner', 'The best Edge Score the Data Edge Scanner published for this ticker today, from 0 to 100.'],
+    ['vix', 'VIX backdrop', 'Where the VIX (the market\u2019s fear index) sits compared with its past year.']
+  ];
+  var RANGE_TF = { '1H': '1M', '1D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y' };
+  function rangeKey() { var R = window.AQRange; return R ? R.get() : '12M'; }
+  function infoBtn(title, text) {
+    var b = h('button', { type: 'button', class: 'aq6-info', 'aria-label': title + ': ' + text, title: text }, 'i');
+    return b;
+  }
+  function cell(key, title, meaning) {
+    var c = h('div', { class: 'aq6-cell', role: 'listitem', 'data-g': key });
+    c.appendChild(h('div', { class: 'aq6-head' }, h('b', { class: 'aq6-title', text: title }), infoBtn(title, meaning)));
+    var dial = h('div', { class: 'aq6-dial' }); c.appendChild(dial);
+    var cap = h('p', { class: 'note aq6-cap' }); c.appendChild(cap);
+    c._dial = dial; c._cap = cap;
+    return c;
+  }
+  function put(c, svg, cap) { clear(c._dial); c._dial.appendChild(svg); c._cap.textContent = cap || ''; }
+  function none(c, why) { put(c, window.AQGauge.render({ empty: true, aria: c.querySelector('.aq6-title').textContent + ': no reading yet' }), why || ''); c.setAttribute('data-state', 'none'); }
+  function toneOf(v) { return v >= 60 ? 'up' : v <= 40 ? 'dn' : ''; }
+  function bundledSeries(sym) { var TK = window.AQData && AQData.get('taTickers'); if (!TK || !TK.series) return null; for (var i = 0; i < TK.series.length; i++) if (TK.series[i].sym === sym) return TK.series[i]; return null; }
+  function scanOf(sym) { var D = window.ApolloQLabsData; if (!D || !D.reachable || !D.reachable()) return Promise.resolve(null); return D.scan(sym).then(function (e) { return e || null; }, function () { return null; }); }
+  function sixRow(six, card, sym, gen) {
+    var cells = {};
+    SIX.forEach(function (g) { var c = cell(g[0], g[1], g[2]); cells[g[0]] = c; six.appendChild(c); });
+    var rk = rangeKey(), tfk = RANGE_TF[rk] || '1Y';
+    six.setAttribute('data-sym', sym); six.setAttribute('data-range', rk);
+    function live() { return card._tlGen === gen && GS.get() === sym; }
+    var G = window.AQGauge, AT = window.AQTA;
+    Object.keys(cells).forEach(function (k) { put(cells[k], G.render({ empty: true, label: 'Loading\u2026', aria: 'Loading' }), ''); });
+
+    /* 1. Trend: the same reading the single ticker dial showed. */
+    (function () {
+      var c = cells.trend;
+      scoreFor(sym).then(function (sc) {
+        if (!live()) return;
+        if (sc && sc.score == null && sc.m && AT && AT.windowReading) {
+          var R = window.AQRange, k = R ? R.get() : '12M', sp = R ? R.span(k) : {}, r = AT.windowReading(sc.m, { key: k, from: sp.from, to: sp.to });
+          if (r) sc = { score: r.score, label: r.label, asof: r.end, src: sc.src };
+        }
+        if (sc && sc.score != null) { put(c, G.score({ score: sc.score, label: sc.label }, sym + ' proprietary score'), 'Our proprietary score for ' + sym + '.' + (sc.asof ? ' As of ' + fdate(sc.asof) : '')); c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', sc.score); }
+        else none(c, 'Not published for ' + sym + ' yet.');
+      }, function () { if (live()) none(c, 'Not published for ' + sym + ' yet.'); });
+    })();
+
+    var b = bundledSeries(sym);
+    var scanP = b ? Promise.resolve(b) : scanOf(sym);
+
+    /* 2. Technical Score (published for the four index ETFs). */
+    (function () {
+      var c = cells.tech;
+      scanP.then(function (se) {
+        if (!live()) return;
+        var bs = bundledSeries(sym), sc = bs && bs.score; /* the Technical Score is published for the four index ETFs */
+        if (sc && sc.score != null) { se = bs; put(c, G.score(sc, sym + ' Technical Score'), 'As of ' + fdate(se.asof)); c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', sc.score); }
+        else none(c, 'Not published for ' + sym + '.');
+      });
+    })();
+
+    /* 3. Forward P/E: latest close and the published forward EPS estimate. */
+    (function () {
+      var c = cells.fpe, F = null;
+      try { var fd = window.AQData && AQData.get('fundData'); F = fd && fd.rows; } catch (_) { F = null; }
+      var row = null; (F || []).forEach(function (r) { if (r.t === sym) row = r; });
+      if (!row || !(row.fwdEps > 0)) { none(c, 'No earnings estimate for ' + sym + '.'); return; }
+      rowsFor(sym).then(function (x) {
+        if (!live()) return;
+        var px = x && x.rows && x.rows.length ? x.rows[x.rows.length - 1][4] : null;
+        if (!(px > 0)) { none(c, 'No recent price for ' + sym + '.'); return; }
+        var v = px / row.fwdEps;
+        put(c, G.render({ pos: null, text: v.toFixed(1), label: 'Forward P/E', aria: sym + ' Forward P/E ' + v.toFixed(1) }), 'Price $' + px.toFixed(2) + ' as of ' + fdate(x.rows[x.rows.length - 1][0]));
+        c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', v.toFixed(1));
+      }, function () { if (live()) none(c, 'No recent price for ' + sym + '.'); });
+    })();
+
+    /* 4. Pattern signal for the selected time range. */
+    (function () {
+      var c = cells.pattern;
+      scanP.then(function (se) {
+        if (!live()) return;
+        var t = se && se.tf && se.tf[tfk], ps = t && t.patterns;
+        if (!ps) { none(c, 'No pattern scan for ' + sym + '.'); return; }
+        if (!ps.length) { put(c, G.render({ pos: null, text: 'None', label: 'No pattern', aria: sym + ': no pattern in this range' }), 'No pattern found in the ' + rk + ' range.'); c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', 'none'); return; }
+        var best = ps.slice().sort(function (p, q) { return ((q.status === 'confirmed') - (p.status === 'confirmed')) || (q.conf - p.conf); })[0];
+        var bias = best.bias === 'bull' ? 'Bullish' : best.bias === 'bear' ? 'Bearish' : 'Neutral';
+        var npos = best.bias === 'bull' ? 50 + best.conf / 2 : best.bias === 'bear' ? 50 - best.conf / 2 : 50;
+        put(c, G.render({ pos: npos, text: best.conf + '%', label: bias, tone: best.bias === 'bull' ? 'up' : best.bias === 'bear' ? 'dn' : '', aria: sym + ' pattern ' + best.kind + ', ' + bias.toLowerCase() + ', ' + best.conf + '%' }), best.kind + ' \u00B7 ' + best.status + ' \u00B7 ' + tfk + ' chart');
+        c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', best.conf);
+      });
+    })();
+
+    /* 5. Edge Scanner: today's best published Edge Score for this ticker. */
+    (function () {
+      var c = cells.edge;
+      function draw() {
+        if (!live()) return;
+        var el = document.getElementById('edgeData'), D = null;
+        try { D = el ? JSON.parse(el.textContent || 'null') : null; } catch (_) { D = null; }
+        var t = D && D.live && D.live.tickers && D.live.tickers[sym];
+        if (!t || !t.rows || !t.rows.length) { none(c, 'The scanner covers 12 tickers; ' + sym + ' isn\u2019t one today.'); return; }
+        var best = t.rows.slice().sort(function (p, q) { return q.score - p.score; })[0];
+        put(c, G.render({ pos: best.score, text: best.score, label: best.grade || '', tone: toneOf(best.score), aria: sym + ' Edge Score ' + best.score }), best.name + (t.asOf ? ' \u00B7 ' + fdate(t.asOf) : ''));
+        c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', best.score);
+      }
+      var el = document.getElementById('edgeData');
+      if (!el && window.AQData && AQData.need) AQData.need('edgeData').then(function () { setTimeout(draw, 0); }, draw); else draw();
+    })();
+
+    /* 6. VIX backdrop. */
+    (function () {
+      var c = cells.vix;
+      scanP.then(function (se) {
+        if (!live()) return;
+        var vx = se && se.vx;
+        if (!vx || vx.pct == null) { none(c, 'No VIX comparison for ' + sym + '.'); return; }
+        var lab = vx.pct >= 80 ? 'High fear' : vx.pct <= 20 ? 'Calm' : 'Normal';
+        put(c, G.render({ pos: vx.pct, text: vx.v != null ? Number(vx.v).toFixed(1) : String(vx.pct), label: lab, tone: vx.pct >= 80 ? 'dn' : vx.pct <= 20 ? 'up' : '', aria: 'VIX ' + vx.v + ', higher than ' + vx.pct + '% of days in the past year' }), 'Higher than ' + vx.pct + '% of days in the past year');
+        c.setAttribute('data-state', 'ok'); c.setAttribute('data-val', vx.pct);
+      });
+    })();
+  }
+
   /* ---------- Markets: Trend Gauge card for the picked ticker ---------- */
   var ETF_GROUP = { SPY: 'market', VTI: 'market', DIA: 'large', VOO: 'large', IVV: 'large', MDY: 'mid', IJH: 'mid', IWM: 'small', IJR: 'small', VTV: 'value', VUG: 'growth', MTUM: 'momentum', QQQ: 'tech', XLK: 'tech', XLV: 'health', XLE: 'energy', XLF: 'finance', XLU: 'utilities' };
   var gHost = null;
@@ -27695,25 +27889,12 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (match) match.classList.add('tl-match');
     var gen = card._tlGen, nm = nameOf(sym);
     card.appendChild(h('div', { class: 'tl-ghead' }, h('b', { class: 'tl-gsym', text: sym }), nm ? h('span', { class: 'note tl-gname', text: nm }) : null, h('span', { class: 'sp' }), h('span', { class: 'pill live tl-pill', text: 'YOUR TICKER' }), A.info('tlens')));
-    var body = h('div', { class: 'tl-gbody' }), dial = h('div', { class: 'tl-dial' }), facts = h('div', { class: 'tl-gfacts' });
-    body.appendChild(dial); body.appendChild(facts); card.appendChild(body);
+    var body = h('div', { class: 'tl-gbody tl-sixbody' }), facts = h('div', { class: 'tl-gfacts' });
+    var six = h('div', { class: 'aq6', id: 'tlSix', role: 'list', 'aria-label': sym + ' gauges' });
+    body.appendChild(six); body.appendChild(facts); card.appendChild(body);
     if (match) card.appendChild(h('p', { class: 'note tl-gmatch', text: sym + ' is the fund closest to the \u201C' + (match.querySelector('b') || {}).textContent + '\u201D gauge below, highlighted for you.' }));
-    var AT = window.AQTA;
-    function drawDial(sc) {
-      clear(dial);
-      if (AT && AT.gauge) dial.appendChild(AT.gauge(sc ? { score: sc.score, label: sc.label } : null, 132, sym + ' proprietary score'));
-      dial.appendChild(h('p', { class: 'note tl-dcap', text: sc ? 'Our proprietary score for ' + sym + '.' : 'Our proprietary score isn\u2019t published for ' + sym + ' yet, so the dial is empty. The facts beside it are ' + sym + '\u2019s own numbers.' }));
-      if (sc && sc.asof) dial.appendChild(h('p', { class: 'note tl-dfresh', 'data-src': sc.src || '', text: 'Score as of ' + fdate(sc.asof) }));
-    }
-    drawDial(null);
-    scoreFor(sym).then(function (sc) {
-      if (card._tlGen !== gen || !sc) return;
-      if (sc.score == null && sc.m && AT && AT.windowReading) {
-        var R = window.AQRange, k = R ? R.get() : '12M', sp = R ? R.span(k) : {}, r = AT.windowReading(sc.m, { key: k, from: sp.from, to: sp.to });
-        if (r) sc = { score: r.score, label: r.label, asof: r.end, src: sc.src };
-      }
-      if (sc.score != null) drawDial(sc);
-    });
+    sixRow(six, card, sym, gen);
+
     withTicker(facts, sym, function (x) {
       if (card._tlGen !== gen) return;
       clear(facts);
@@ -27729,11 +27910,6 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       if (s.fromAth != null) chips.appendChild(h('span', { class: s.fromAth >= -0.05 ? 'up' : 'dn', title: 'How far the latest close is below the highest price ' + sym + ' has traded at since ' + since(s.first) + ' (the start of the prices this app has).', text: s.fromAth >= -0.05 ? 'At its high since ' + since(s.first) : pctS(s.fromAth) + ' from high since ' + since(s.first) }));
       if (w.best && w.worst && w.best.ym !== w.worst.ym) chips.appendChild(h('span', { class: 'gspan', title: 'The strongest and weakest calendar months inside the selected range.', text: 'Best ' + ymLabel(w.best.ym) + ' ' + pctS(w.best.r) + ' \u00B7 weakest ' + ymLabel(w.worst.ym) + ' ' + pctS(w.worst.r) }));
       facts.appendChild(chips);
-      var bits = [];
-      if (s.sma200 != null) bits.push(sym + ' closed ' + Math.abs(s.dist200).toFixed(1) + '% ' + (s.above ? 'above' : 'below') + ' its 200-day average, ' + (s.above ? 'which usually goes with an uptrend' : 'which usually goes with a downtrend or a pullback'));
-      if (w.change != null) bits.push('it is ' + (w.change >= 0 ? 'up ' : 'down ') + Math.abs(w.change).toFixed(1) + '% over the ' + w.label.replace(/ \(.*$/, '') + ' range (' + fdate(w.start) + ' to ' + fdate(w.end) + ')');
-      if (s.fromAth != null && s.fromAth < -0.05) bits.push('and sits ' + Math.abs(s.fromAth).toFixed(1) + '% below its high since ' + since(s.first));
-      if (bits.length) facts.appendChild(h('p', { class: 'gread tl-read', text: bits.join('; ').replace(/^./, function (c) { return c.toUpperCase(); }) + '.' }));
       facts.appendChild(h('p', { class: 'note tl-src', text: srcLine(s) + ' The portfolio gauges below use monthly index data, so the two can read differently.' }));
     });
   }
@@ -28120,7 +28296,7 @@ var AQCommunityCore = (function () {
       openedAt: str(d.openedAt, 40), closedAt: str(d.closedAt, 40), entry: fin(d.entry) ? d.entry : 0, exit: fin(d.exit) ? d.exit : null,
       pnl: fin(d.pnl) ? d.pnl : 0, pnlPct: fin(d.pnlPct) ? d.pnlPct : 0, status: ['open', 'closed', 'expired'].indexOf(d.status) >= 0 ? d.status : 'open',
       note: cleanNote(d.note), hidden: d.hidden === true, hiddenAt: str(d.hiddenAt, 40), updatedAt: str(d.updatedAt, 40), createdAt: str(d.createdAt, 40),
-      source: d.source === 'journal' ? 'journal' : 'sim' };
+      source: d.source === 'sim' ? 'sim' : 'journal', rawSource: d.source == null ? '' : str(d.source, 20) };
   }
   function isDone(t) { return t.status === 'closed' || t.status === 'expired'; }
 
@@ -28361,6 +28537,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function signedIn() { var a = Au(); return !!(a && a.configured && a.isSignedIn && a.isSignedIn() && uid()); }
   function admin() { var a = Au(); return !!(a && a.isAdmin && a.isAdmin()); }
   function nowIso() { return new Date().toISOString(); }
+  /* Dec 12, 2026 (Joseph): old Journal trades are taken out of view everywhere in Community. Cloud data is not changed. */
+  function dropJournal(list) {
+    var keep = [], n = 0;
+    (list || []).forEach(function (t) { if (t && t.source === 'journal') n++; else if (t) keep.push(t); });
+    ST.journalHidden = n;
+    return keep;
+  }
   function readJ(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }
   function writeJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
   function hydrateFeed() {
@@ -28371,10 +28554,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
         // New tab or visit: show the last good feed from this device while a fresh one loads (and if the load fails, say so
         // instead of an empty card). Kept for 7 days, per member.
         var l = JSON.parse(localStorage.getItem(SKEY) || 'null');
-        if (l && l.uid === uid() && Array.isArray(l.list) && l.list.length && Date.now() - (l.at || 0) < 7 * 864e5) { ST.list = l.list; ST.at = Date.now() - (l.at || 0) < CACHE_MS ? l.at : 0; }
+        if (l && l.uid === uid() && Array.isArray(l.list) && l.list.length && Date.now() - (l.at || 0) < 7 * 864e5) { ST.list = dropJournal(l.list); ST.at = Date.now() - (l.at || 0) < CACHE_MS ? l.at : 0; }
         return;
       }
-      ST.list = c.list; ST.at = c.at || 0; if (typeof c.rules === 'boolean') ST.rules = c.rules;
+      ST.list = dropJournal(c.list); ST.at = c.at || 0; if (typeof c.rules === 'boolean') ST.rules = c.rules;
     } catch (_) {}
   }
   function persistFeed() {
@@ -28688,7 +28871,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       q = F().query('publicTrades', ['hidden', 'EQUAL', false], 2000);
     }
     loadP = q.then(function (rows) {
-      ST.rules = true; ST.dirty = false; ST.fetchedAt = Date.now(); ST.list = rows.map(function (r) { return C.cleanDoc(r, r.id); }).filter(Boolean); ST.at = Date.now(); ST.loading = false; ST.err = ''; applyMarks(ST.list); persistFeed(); setTimeout(remarkFeed, 0); return ST.list;
+      ST.rules = true; ST.dirty = false; ST.fetchedAt = Date.now(); ST.list = dropJournal(rows.map(function (r) { return C.cleanDoc(r, r.id); }).filter(Boolean)); ST.at = Date.now(); ST.loading = false; ST.err = ''; applyMarks(ST.list); persistFeed(); setTimeout(remarkFeed, 0); return ST.list;
     }, function (e) {
       ST.loading = false;
       if (denied(e)) ST.rules = false;
@@ -29111,7 +29294,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var g = C.aggregate(all), hid = all.filter(function (t) { return t.hidden; }).length;
     return h('div', { class: 'cm-astrip', role: 'region', 'aria-label': 'Admin summary' },
       h('span', { class: 'cm-astrip-l', text: 'Admin' }),
-      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden. Only you see hidden trades. Member emails stay in Admin details.' }),
+      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' old Journal trade' + (ST.journalHidden === 1 ? '' : 's') + ' hidden from view' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
       btn('Open admin details', function () { var a = Au(); if (a && a.openAdmin) { a.openAdmin(); setTimeout(function () { var b = document.querySelector('#aqModal .aq-tabs [data-k=community]'); if (b) b.click(); }, 0); } }, 'pri', { id: 'cmAdminOpen' }));
   }
   function resetFilters() { ST.filt = { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }; ST.picked = ''; ST.shown = PAGE; refreshIfOpen(); }
@@ -29224,7 +29407,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     Promise.all([tradesP, others]).then(function (z) {
       var r = [z[0], z[1][0], z[1][1], z[1][2], z[1][3], z[1][4]];
       if (!r[0].ok) { msg.textContent = r[0].denied ? 'The community rules are not published yet, so there is nothing to show. Publish the updated Firestore rules to turn this on.' : 'Could not load community data. Try Refresh.'; return; }
-      var trades = r[0].rows ? r[0].rows.map(function (x) { return C.cleanDoc(x, x.id); }).filter(Boolean) : ST.list; if (r[0].rows) { ST.list = trades; ST.at = Date.now(); ST.fetchedAt = ST.at; ST.dirty = false; } applyMarks(trades); fetchMarks(trades).then(function (ch) { if (ch) { clear(body); adminPanel(body); } });
+      var trades = r[0].rows ? r[0].rows.map(function (x) { return C.cleanDoc(x, x.id); }).filter(Boolean) : ST.list; trades = dropJournal(trades); if (r[0].rows) { ST.list = trades; ST.at = Date.now(); ST.fetchedAt = ST.at; ST.dirty = false; } applyMarks(trades); fetchMarks(trades).then(function (ch) { if (ch) { clear(body); adminPanel(body); } });
       var users = {}; r[1].rows.forEach(function (u) { users[u.id] = u; });
       var profs = {}; r[2].rows.forEach(function (p) { profs[p.id] = p; });
       var sims = r[4].ok ? {} : null; if (sims) r[4].rows.forEach(function (s) { sims[s.id] = s; });
@@ -33395,5 +33578,92 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     if (pb) pb.addEventListener('click', function () { show(playbook().d); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* ---------- Ticker inputs: keep browser / password-manager autofill out (Dec 12, 2026) ----------
+   Some browsers and password managers treat a field labelled "Ticker" as a username box and fill in the member's
+   username. Every ticker input on the site gets autocomplete off plus the password-manager ignore hints, and a value
+   that is not a plausible ticker (or that equals the signed-in member's name or email) is cleared. */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var OK = /^[A-Z0-9.\-\/^]{1,7}$/;
+  var SEARCHY = /company|name|search/i;
+  function names() {
+    var out = [];
+    try { var A = window.AQAuth; if (A && A.shownName) { var n = A.shownName(); if (n) out.push(n); } } catch (_) {}
+    try { var s = JSON.parse(localStorage.getItem('apolloqlabs.auth.v1') || 'null'); if (s) { ['displayName', 'publicName', 'email'].forEach(function (k) { if (s[k]) out.push(String(s[k])); }); if (s.email && String(s.email).indexOf('@') > 0) out.push(String(s.email).split('@')[0]); } } catch (_) {}
+    return out.map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+  }
+  function isUserName(v) { var u = String(v || '').trim().toUpperCase(); return !!u && names().indexOf(u) >= 0; }
+  function plausible(v, search) {
+    var s = String(v || '').trim();
+    if (!s) return true;
+    if (isUserName(s)) return false;
+    if (search) return s.length <= 40 && !/@/.test(s);
+    return OK.test(s.toUpperCase());
+  }
+  function isTickerInput(el) {
+    if (!el || el.tagName !== 'INPUT') return false;
+    var t = (el.getAttribute('type') || 'text').toLowerCase();
+    if (t !== 'text' && t !== 'search') return false;
+    var id = el.id || '', lab = (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('placeholder') || '');
+    if (/jxQ/.test(id)) return false; // journal search covers notes and lessons too
+    if (/valSearch/.test(id)) return true;
+    return /ticker/i.test(id) || /ticker|symbol/i.test(lab) || /^tg-sym-/.test(id) || el.classList.contains('tg-inp') || el.id === 'mSearch' || el.id === 'gtSearch';
+  }
+  function harden(el) {
+    if (el._aqTkGuard) return; el._aqTkGuard = 1;
+    el.setAttribute('autocomplete', 'off');
+    el.setAttribute('data-1p-ignore', 'true');
+    el.setAttribute('data-lpignore', 'true');
+    el.setAttribute('data-form-type', 'other');
+    el.setAttribute('data-bwignore', 'true');
+    el.setAttribute('spellcheck', 'false');
+    el.setAttribute('autocapitalize', 'characters');
+    el.setAttribute('autocorrect', 'off');
+    if (!el.getAttribute('name') || /user|name|login|email/i.test(el.getAttribute('name'))) el.setAttribute('name', 'aq-tk-' + (el.id || Math.random().toString(36).slice(2, 8)));
+    check(el);
+  }
+  function check(el) {
+    var search = SEARCHY.test((el.getAttribute('placeholder') || '') + ' ' + (el.getAttribute('aria-label') || ''));
+    if (el.value && !plausible(el.value, search)) {
+      el.value = '';
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+    }
+  }
+  function scan(root) {
+    (root || document).querySelectorAll('input').forEach(function (el) { if (isTickerInput(el)) harden(el); });
+  }
+  document.addEventListener('input', function (e) { var el = e.target; if (el && el._aqTkGuard && !el._aqTkChecking) { el._aqTkChecking = 1; check(el); el._aqTkChecking = 0; } }, true);
+  document.addEventListener('change', function (e) { var el = e.target; if (el && el._aqTkGuard) check(el); }, true);
+  /* Autofill often sets the value without an input event; re-check when the field is focused or the page is shown. */
+  document.addEventListener('focusin', function (e) { var el = e.target; if (el && el.tagName === 'INPUT') { if (isTickerInput(el)) harden(el); if (el._aqTkGuard) check(el); } }, true);
+  /* A saved filter that holds the member's username instead of a ticker is dropped. */
+  function cleanSaved() {
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i); if (!k || !/filt/i.test(k)) continue;
+        var raw = localStorage.getItem(k), v = null;
+        try { v = JSON.parse(raw); } catch (_) { v = raw; }
+        if (typeof v === 'string') { if (isUserName(v) && /ticker/i.test(k)) localStorage.removeItem(k); continue; }
+        if (v && typeof v === 'object') {
+          var ch = false;
+          Object.keys(v).forEach(function (f) { if (/ticker|sym/i.test(f) && typeof v[f] === 'string' && v[f] && (isUserName(v[f]) || !OK.test(v[f].toUpperCase()))) { v[f] = ''; ch = true; } });
+          if (ch) localStorage.setItem(k, JSON.stringify(v));
+        }
+      }
+    } catch (_) {}
+  }
+  function start() {
+    cleanSaved();
+    scan(document);
+    if (window.MutationObserver) new MutationObserver(function (ms) {
+      ms.forEach(function (m) { m.addedNodes && m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.tagName === 'INPUT') { if (isTickerInput(n)) harden(n); } else if (n.querySelectorAll) scan(n); }); });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    [300, 1200, 3000, 6000].forEach(function (t) { setTimeout(function () { document.querySelectorAll('input').forEach(function (el) { if (el._aqTkGuard) check(el); }); }, t); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.AQTickerGuard = { scan: scan, plausible: plausible, isUserName: isUserName };
 })();
 
