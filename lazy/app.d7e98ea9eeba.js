@@ -33343,7 +33343,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
    groups them under two tabs and remembers the last tab on this device. NBHF-168. */
 (function () {
   'use strict';
-  var KEY = 'apolloqlabs.dashTabs.v1', wrap = null, btns = {}, epOpen = false;
+  var KEY = 'apolloqlabs.dashTabs.v1', wrap = null, btns = {}, epOpen = false, ernOpen = false;
   function $(id) { return document.getElementById(id); }
   function cur() { try { return localStorage.getItem(KEY) === 'pb' ? 'pb' : 'heat'; } catch (_) { return 'heat'; } }
   function show(k) {
@@ -33374,7 +33374,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     if (pb && pb.parentNode !== wrap) { wrap.appendChild(pb); pb.setAttribute('role', 'tabpanel'); pb.setAttribute('aria-labelledby', 'dtab-pb'); }
     if (!pb) btns.pb.hidden = true; else btns.pb.hidden = false;
     show(pb ? cur() : 'heat');
-    foldExit();
+    foldExit(); foldEarn();
+  }
+  /* One-screen layouts (1900px+): the earnings card's past-moves scorecard is folded until tapped (css: .ern-fold). */
+  function foldEarn() {
+    var ern = document.querySelector('#earnDash .ern'); if (!ern) return;
+    var sc = ern.querySelector(':scope > .ern-sc'); if (!sc) return;
+    ern.classList.toggle('ern-fold', !ernOpen);
+    var b = ern.querySelector(':scope > .ern-toggle');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost ern-toggle'; b.addEventListener('click', function () { ernOpen = !ernOpen; foldEarn(); }); ern.insertBefore(b, sc); }
+    b.textContent = ernOpen ? 'Hide past earnings moves \u25B4' : 'Show past earnings moves \u25BE'; b.setAttribute('aria-expanded', ernOpen ? 'true' : 'false');
   }
   function foldExit() {
     var ep = $('exitPlan'); if (!ep) return;
@@ -33389,11 +33398,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   }
   function boot() {
     ensure();
-    var side = document.querySelector('#view-dash .col-side'), inn = document.querySelector('#view-dash .col-in');
+    var side = document.querySelector('#view-dash .col-side'), inn = document.querySelector('#view-dash .col-in'), mid = document.querySelector('#view-dash .col-mid');
     if (window.MutationObserver) {
       var busy = false, mo = new MutationObserver(function () { if (busy) return; busy = true; try { ensure(); } finally { setTimeout(function () { busy = false; }, 0); } });
       if (side) mo.observe(side, { childList: true });
       if (inn) mo.observe(inn, { childList: true, subtree: true });
+      if (mid) mo.observe(mid, { childList: true, subtree: true });
     }
     document.addEventListener('aq:tabshow', function (e) { if (e && e.detail === 'dash') ensure(); });
   }

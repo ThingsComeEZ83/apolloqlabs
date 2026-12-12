@@ -33338,3 +33338,84 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   window.AQMarketsRange = { render: render };
 })();
 
+/* ---------- Trading Dashboard: P/L grid, Greeks and Playbook share one tabbed card; exit plan and past earnings moves fold until tapped. ----------
+   The cards keep their ids and their own code (app.js renders #heatCard and #greeksCard, finder.js renders #dashPlaybook); this file only
+   groups them under three tabs and remembers the last tab on this device. NBHF-168. */
+(function () {
+  'use strict';
+  var KEY = 'apolloqlabs.dashTabs.v1', wrap = null, btns = {}, epOpen = false, ernOpen = false;
+  function $(id) { return document.getElementById(id); }
+  var TABS = [['heat', 'heatCard', 'P/L grid', 'Profit or loss at each stock price and date (model estimate)'],
+              ['gr', 'greeksCard', 'Greeks', 'How the trade reacts to price, time and volatility at the what-if point'],
+              ['pb', 'dashPlaybook', 'Playbook', 'A one-page summary card of this trade with a beginner checklist']];
+  function show(k) {
+    try { localStorage.setItem(KEY, k); } catch (_) {}
+    TABS.forEach(function (t) {
+      var el = $(t[1]), on = t[0] === k;
+      if (el) el.classList.toggle('dtab-off', !on);
+      var b = btns[t[0]]; if (b) { b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; b.classList.toggle('on', on); }
+    });
+  }
+  function tab(t) {
+    var k = t[0], b = document.createElement('button'); b.type = 'button'; b.className = 'dtab'; b.setAttribute('role', 'tab'); b.id = 'dtab-' + k;
+    b.setAttribute('aria-controls', t[1]); b.textContent = t[2]; b.title = t[3];
+    b.addEventListener('click', function () { show(k); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault();
+      var live = TABS.filter(function (x) { return $(x[1]); }), i = live.map(function (x) { return x[0]; }).indexOf(k);
+      var n = live[(i + (e.key === 'ArrowRight' ? 1 : live.length - 1)) % live.length][0]; show(n); btns[n].focus();
+    });
+    btns[k] = b; return b;
+  }
+  function cur() { try { var v = localStorage.getItem(KEY); return v === 'pb' || v === 'gr' ? v : 'heat'; } catch (_) { return 'heat'; } }
+  function ensure() {
+    var heat = $('heatCard'); if (!heat) return;
+    if (!wrap) {
+      wrap = document.createElement('div'); wrap.className = 'dash-tabs'; wrap.id = 'dashTabs';
+      var list = document.createElement('div'); list.className = 'dtabs'; list.setAttribute('role', 'tablist'); list.setAttribute('aria-label', 'P/L grid, Greeks or Playbook card');
+      TABS.forEach(function (t) { list.appendChild(tab(t)); });
+      heat.parentNode.insertBefore(wrap, heat); wrap.appendChild(list); wrap.appendChild(heat);
+    }
+    TABS.forEach(function (t) {
+      var el = $(t[1]); btns[t[0]].hidden = !el; if (!el) return;
+      if (el.parentNode !== wrap) wrap.appendChild(el);
+      el.setAttribute('role', 'tabpanel'); el.setAttribute('aria-labelledby', 'dtab-' + t[0]);
+    });
+    var k = cur(); if (!$(TABS.filter(function (t) { return t[0] === k; })[0][1])) k = 'heat';
+    show(k);
+    foldExit(); foldEarn();
+  }
+  /* One-screen layouts (1900px+): the earnings card's past-moves scorecard is folded until tapped (css: .ern-fold). */
+  function foldEarn() {
+    var ern = document.querySelector('#earnDash .ern'); if (!ern) return;
+    var sc = ern.querySelector(':scope > .ern-sc'); if (!sc) return;
+    ern.classList.toggle('ern-fold', !ernOpen);
+    var b = ern.querySelector(':scope > .ern-toggle');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost ern-toggle'; b.addEventListener('click', function () { ernOpen = !ernOpen; foldEarn(); }); ern.insertBefore(b, sc); }
+    b.textContent = ernOpen ? 'Hide past earnings moves \u25B4' : 'Show past earnings moves \u25BE'; b.setAttribute('aria-expanded', ernOpen ? 'true' : 'false');
+  }
+  function foldExit() {
+    var ep = $('exitPlan'); if (!ep) return;
+    ep.classList.toggle('ep-fold', !epOpen);
+    var b = ep.querySelector(':scope > .ep-toggle');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost ep-toggle';
+      b.addEventListener('click', function () { epOpen = !epOpen; foldExit(); });
+      ep.insertBefore(b, ep.children[1] || null);
+    }
+    b.textContent = epOpen ? 'Hide exit plan \u25B4' : 'Show exit plan \u25BE'; b.setAttribute('aria-expanded', epOpen ? 'true' : 'false');
+  }
+  function boot() {
+    ensure();
+    var side = document.querySelector('#view-dash .col-side'), inn = document.querySelector('#view-dash .col-in'), mid = document.querySelector('#view-dash .col-mid');
+    if (window.MutationObserver) {
+      var busy = false, mo = new MutationObserver(function () { if (busy) return; busy = true; try { ensure(); } finally { setTimeout(function () { busy = false; }, 0); } });
+      if (side) mo.observe(side, { childList: true });
+      if (inn) mo.observe(inn, { childList: true, subtree: true });
+      if (mid) mo.observe(mid, { childList: true, subtree: true });
+    }
+    document.addEventListener('aq:tabshow', function (e) { if (e && e.detail === 'dash') ensure(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
