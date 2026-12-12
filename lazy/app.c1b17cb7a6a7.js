@@ -31761,7 +31761,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
 })();
 
 /* Admin-only Qwen test mode for the AI Assistant (folded into this file so it ships inside the app bundle).
-   The admin can point the assistant at the one allowed model host below. The address is kept in this browser only (localStorage).
+   For an admin, the assistant connects by itself to the one allowed model host below. There is no address box and no Save button;
+   any address saved by the earlier version is cleared. The status dot shows Qwen online, Qwen offline or built-in answers.
    Nothing here runs unless AQAuth.isAdmin() is true: everyone else stays on the built-in assistant and makes zero requests.
    No API key and no local address is stored in the repo. The secret-question guard runs before any model call. */
 (function () {
@@ -31773,28 +31774,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var MODEL = 'qwen3.6-35b-a3b';
   var MAX_IMG = 3, EDGE = 1600;
   var history = [], shots = [], current = null, gen = 0;
-  var bar, dot, stateEl, hint, urlInput, shotBar, imgBtn, fileInput, panel;
+  var bar, dot, stateEl, shotBar, imgBtn, fileInput, panel;
   var healthAt = 0, healthOk = false, wasAdmin = false;
 
   function admin() { return !!(window.AQAuth && typeof AQAuth.isAdmin === 'function' && AQAuth.isAdmin()); }
   /* Only this one https host is accepted (the build adds exactly this host to the page's connect-src; see CONNECT_HOSTS in build.py). */
   var HOST = 'asus-qwen.tail2c9a73.ts.net', ORIGIN = 'https://' + HOST;
-  function normUrl(s) {
-    s = String(s || '').trim();
-    if (!s) return '';
-    try {
-      var u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s);
-      if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== HOST) return '';
-      if (u.username || u.password || u.port) return '';
-      return ORIGIN;
-    } catch (e) { return ''; }
-  }
-  function readBase() {
-    if (!admin()) return '';
-    var raw = '';
-    try { raw = localStorage.getItem(KEY) || ''; } catch (e) { return ''; }
-    return normUrl(raw);
-  }
+  /* Admins always use the one locked host; nothing is read from localStorage. A saved address from the earlier version is removed. */
+  function forgetSaved() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function readBase() { return admin() ? ORIGIN : ''; }
   function qwenOn() { return !!(admin() && readBase()); }
 
   function el(tag, cls, text) {
@@ -31901,34 +31889,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       return;
     }
     bar.hidden = false;
-    var b = readBase();
-    if (urlInput && document.activeElement !== urlInput) urlInput.value = b || ORIGIN;
-    if (imgBtn) imgBtn.hidden = !b;
+    forgetSaved();
+    if (imgBtn) imgBtn.hidden = false;
     if (!shots.length && shotBar) shotBar.hidden = true;
-    if (!b) { setDot('builtin', 'Built-in answers'); return; }
     checkHealth();
-  }
-  function saveUrl(ev) {
-    if (ev) ev.preventDefault();
-    if (!admin()) return;
-    var v = urlInput ? urlInput.value.trim() : '';
-    if (!v) {
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      if (hint) hint.textContent = '';
-      healthOk = false;
-      shots = []; paintShots();
-      sync();
-      return;
-    }
-    var u = normUrl(v);
-    if (!u) { if (hint) hint.textContent = 'Only ' + ORIGIN + ' is allowed.'; return; }
-    try { localStorage.setItem(KEY, u); } catch (e) { if (hint) hint.textContent = 'This browser could not save that.'; return; }
-    if (urlInput) urlInput.value = u;
-    if (hint) hint.textContent = '';
-    healthAt = 0; healthOk = false;
-    sync();
-  }
 
+  }
   function mount() {
     if (bar || !document.getElementById('aqaPanel')) return;
     panel = document.getElementById('aqaPanel');
@@ -31942,19 +31908,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     stateEl = el('span', 'aqa-qw-st', 'Built-in answers');
     stateEl.setAttribute('role', 'status');
     row.appendChild(dot); row.appendChild(stateEl);
-    var f = el('form');
-    f.setAttribute('autocomplete', 'off');
-    urlInput = el('input');
-    urlInput.type = 'text'; urlInput.inputMode = 'url'; urlInput.spellcheck = false; urlInput.maxLength = 300;
-    urlInput.placeholder = ORIGIN;
-    urlInput.setAttribute('aria-label', 'Model server address');
-    urlInput.autocomplete = 'off';
-    var save = el('button', '', 'Save');
-    save.type = 'submit';
-    f.appendChild(urlInput); f.appendChild(save);
-    f.addEventListener('submit', saveUrl);
-    hint = el('p', 'aqa-qw-hint', '');
-    bar.appendChild(row); bar.appendChild(f); bar.appendChild(hint);
+    bar.appendChild(row);
     head.parentNode.insertBefore(bar, head.nextSibling);
 
     shotBar = el('div', 'aqa-shots');
@@ -34245,6 +34199,168 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     if (pb) pb.addEventListener('click', function () { show(playbook().d); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (nasdaq.com/market-activity/earnings)","fetchedAt":"2026-12-12T17:39:06Z","days":["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25"],"minCap":2000000000.0,"totalListed":116,"count":25,"rows":[{"d":"2026-12-14","s":"ORCL","n":"Oracle Corporation","t":"amc","cap":292576690000,"eps":1.56,"ests":10,"q":"Nov/2026"},{"d":"2026-12-14","s":"ABVX","n":"Abivax SA","t":"amc","cap":6275293200,"eps":-1.27,"ests":2,"q":"Sep/2026"},{"d":"2026-12-15","s":"BHP","n":"BHP Group Limited","t":"na","cap":190301733000,"eps":null,"ests":3,"q":"Sep/2026"},{"d":"2026-12-15","s":"HEI","n":"Heico Corporation","t":"amc","cap":49460146000,"eps":1.62,"ests":6,"q":"Oct/2026"},{"d":"2026-12-15","s":"HEI.A","n":"Heico Corporation","t":"amc","cap":49460146000,"eps":null,"ests":3,"q":"Oct/2026"},{"d":"2026-12-15","s":"NDSN","n":"Nordson Corporation","t":"amc","cap":17672851500,"eps":3.46,"ests":4,"q":"Oct/2026"},{"d":"2026-12-15","s":"WOR","n":"Worthington Enterprises, Inc.","t":"amc","cap":2772336380,"eps":0.7,"ests":2,"q":"Nov/2026"},{"d":"2026-12-16","s":"JBL","n":"Jabil Inc.","t":"bmo","cap":23793281000,"eps":3.54,"ests":3,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN","n":"Lennar Corporation","t":"amc","cap":18042353700,"eps":1.44,"ests":7,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN.B","n":"Lennar Corporation","t":"amc","cap":18042353700,"eps":null,"ests":1,"q":"Nov/2026"},{"d":"2026-12-16","s":"TTC","n":"Toro Company (The)","t":"bmo","cap":9628212200,"eps":0.97,"ests":4,"q":"Oct/2026"},{"d":"2026-12-16","s":"ABM","n":"ABM Industries Incorporated","t":"bmo","cap":3169291010,"eps":1.24,"ests":3,"q":"Oct/2026"},{"d":"2026-12-17","s":"MU","n":"Micron Technology, Inc.","t":"amc","cap":803991260000,"eps":38.01,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"ACN","n":"Accenture plc","t":"bmo","cap":161047544000,"eps":3.9,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"CTAS","n":"Cintas Corporation","t":"bmo","cap":87475642000,"eps":1.36,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"NKE","n":"Nike, Inc.","t":"amc","cap":50634179000,"eps":0.36,"ests":11,"q":"Nov/2026"},{"d":"2026-12-17","s":"GIS","n":"General Mills, Inc.","t":"bmo","cap":17061866500,"eps":0.96,"ests":7,"q":"Nov/2026"},{"d":"2026-12-17","s":"KEP","n":"Korea Electric Power Corporation","t":"na","cap":12800763900,"eps":1.17,"ests":1,"q":"Sep/2026"},{"d":"2026-12-17","s":"FDS","n":"FactSet Research Systems Inc.","t":"bmo","cap":11130465300,"eps":5.03,"ests":6,"q":"Nov/2026"},{"d":"2026-12-17","s":"KMX","n":"CarMax Inc","t":"bmo","cap":7102818300,"eps":0.4,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"BB","n":"BlackBerry Limited","t":"amc","cap":6229399000,"eps":0.04,"ests":2,"q":"Nov/2026"},{"d":"2026-12-18","s":"CCL","n":"Carnival Corporation Ltd.","t":"bmo","cap":39141601000,"eps":0.23,"ests":7,"q":"Nov/2026"},{"d":"2026-12-18","s":"DRI","n":"Darden Restaurants, Inc.","t":"bmo","cap":26377080800,"eps":2.26,"ests":10,"q":"Nov/2026"},{"d":"2026-12-22","s":"PAYX","n":"Paychex, Inc.","t":"bmo","cap":40111878000,"eps":1.29,"ests":7,"q":"Nov/2026"},{"d":"2026-12-22","s":"KBH","n":"KB Home","t":"amc","cap":2651078140,"eps":1.19,"ests":7,"q":"Nov/2026"}]},"shortVolume":{"v":1,"source":"FINRA Reg SHO daily short sale volume (Consolidated NMS), finra.org","fetchedAt":"2026-12-12T17:39:12Z","dates":["2026-12-11","2026-12-10","2026-12-09","2026-12-08","2026-12-07"],"tickers":{"SPY":[{"d":"2026-12-11","sv":11707022,"tv":24927455,"pct":47.0},{"d":"2026-12-10","sv":12112462,"tv":23721448,"pct":51.1},{"d":"2026-12-09","sv":4429255,"tv":14099291,"pct":31.4},{"d":"2026-12-08","sv":4183195,"tv":11662136,"pct":35.9},{"d":"2026-12-07","sv":4021907,"tv":11562023,"pct":34.8}],"QQQ":[{"d":"2026-12-11","sv":11596861,"tv":20126347,"pct":57.6},{"d":"2026-12-10","sv":10296479,"tv":18828192,"pct":54.7},{"d":"2026-12-09","sv":7327403,"tv":14474599,"pct":50.6},{"d":"2026-12-08","sv":5499785,"tv":12159232,"pct":45.2},{"d":"2026-12-07","sv":5968777,"tv":11619033,"pct":51.4}],"IWM":[{"d":"2026-12-11","sv":6852699,"tv":10050457,"pct":68.2},{"d":"2026-12-10","sv":4830343,"tv":8823621,"pct":54.7},{"d":"2026-12-09","sv":4366848,"tv":7185473,"pct":60.8},{"d":"2026-12-08","sv":3412573,"tv":5454379,"pct":62.6},{"d":"2026-12-07","sv":2833664,"tv":5732166,"pct":49.4}],"DIA":[{"d":"2026-12-11","sv":704908,"tv":1199448,"pct":58.8},{"d":"2026-12-10","sv":738694,"tv":1531693,"pct":48.2},{"d":"2026-12-09","sv":398465,"tv":801254,"pct":49.7},{"d":"2026-12-08","sv":364617,"tv":686500,"pct":53.1},{"d":"2026-12-07","sv":390320,"tv":756983,"pct":51.6}],"TLT":[{"d":"2026-12-11","sv":11705582,"tv":15943599,"pct":73.4},{"d":"2026-12-10","sv":16862235,"tv":21937973,"pct":76.9},{"d":"2026-12-09","sv":7781444,"tv":13230077,"pct":58.8},{"d":"2026-12-08","sv":5017693,"tv":9072331,"pct":55.3},{"d":"2026-12-07","sv":4392108,"tv":7795257,"pct":56.3}],"GLD":[{"d":"2026-12-11","sv":1148922,"tv":2172818,"pct":52.9},{"d":"2026-12-10","sv":2133538,"tv":3747321,"pct":56.9},{"d":"2026-12-09","sv":2491225,"tv":4034636,"pct":61.7},{"d":"2026-12-08","sv":1267253,"tv":2235413,"pct":56.7},{"d":"2026-12-07","sv":1132550,"tv":2035211,"pct":55.6}],"XLF":[{"d":"2026-12-11","sv":9105435,"tv":13334701,"pct":68.3},{"d":"2026-12-10","sv":8557089,"tv":15359265,"pct":55.7},{"d":"2026-12-09","sv":5871481,"tv":10482264,"pct":56.0},{"d":"2026-12-08","sv":7542133,"tv":11992000,"pct":62.9},{"d":"2026-12-07","sv":5349708,"tv":10698495,"pct":50.0}],"XLE":[{"d":"2026-12-11","sv":9911894,"tv":17021762,"pct":58.2},{"d":"2026-12-10","sv":4065222,"tv":8129222,"pct":50.0},{"d":"2026-12-09","sv":5052481,"tv":6696943,"pct":75.4},{"d":"2026-12-08","sv":3913446,"tv":5905815,"pct":66.3},{"d":"2026-12-07","sv":5670258,"tv":8140602,"pct":69.7}],"SMH":[{"d":"2026-12-11","sv":3784956,"tv":5138510,"pct":73.7},{"d":"2026-12-10","sv":2377047,"tv":3882019,"pct":61.2},{"d":"2026-12-09","sv":2275739,"tv":3085024,"pct":73.8},{"d":"2026-12-08","sv":1677945,"tv":2621461,"pct":64.0},{"d":"2026-12-07","sv":1656237,"tv":3289439,"pct":50.4}],"ARKK":[{"d":"2026-12-11","sv":308794,"tv":659209,"pct":46.8},{"d":"2026-12-10","sv":498846,"tv":853485,"pct":58.4},{"d":"2026-12-09","sv":523946,"tv":1037745,"pct":50.5},{"d":"2026-12-08","sv":583027,"tv":759211,"pct":76.8},{"d":"2026-12-07","sv":421523,"tv":840949,"pct":50.1}],"AAPL":[{"d":"2026-12-11","sv":6105491,"tv":11304757,"pct":54.0},{"d":"2026-12-10","sv":8185100,"tv":12335774,"pct":66.4},{"d":"2026-12-09","sv":5853521,"tv":9799294,"pct":59.7},{"d":"2026-12-08","sv":6608792,"tv":11876242,"pct":55.6},{"d":"2026-12-07","sv":4807371,"tv":9842169,"pct":48.8}],"MSFT":[{"d":"2026-12-11","sv":2414028,"tv":6943810,"pct":34.8},{"d":"2026-12-10","sv":3730013,"tv":8555762,"pct":43.6},{"d":"2026-12-09","sv":5136630,"tv":10531880,"pct":48.8},{"d":"2026-12-08","sv":5017278,"tv":10436067,"pct":48.1},{"d":"2026-12-07","sv":3376206,"tv":8891951,"pct":38.0}],"NVDA":[{"d":"2026-12-11","sv":37746392,"tv":113610071,"pct":33.2},{"d":"2026-12-10","sv":43327514,"tv":127067164,"pct":34.1},{"d":"2026-12-09","sv":24298351,"tv":107722647,"pct":22.6},{"d":"2026-12-08","sv":36013379,"tv":114436565,"pct":31.5},{"d":"2026-12-07","sv":41682491,"tv":153513361,"pct":27.2}],"AMZN":[{"d":"2026-12-11","sv":3537525,"tv":11475801,"pct":30.8},{"d":"2026-12-10","sv":5494054,"tv":13720234,"pct":40.0},{"d":"2026-12-09","sv":4161414,"tv":11664528,"pct":35.7},{"d":"2026-12-08","sv":4047212,"tv":12021024,"pct":33.7},{"d":"2026-12-07","sv":3476125,"tv":11573102,"pct":30.0}],"GOOGL":[{"d":"2026-12-11","sv":5254152,"tv":15745684,"pct":33.4},{"d":"2026-12-10","sv":3549234,"tv":12587715,"pct":28.2},{"d":"2026-12-09","sv":3274403,"tv":11254364,"pct":29.1},{"d":"2026-12-08","sv":3530950,"tv":11604255,"pct":30.4},{"d":"2026-12-07","sv":2435877,"tv":9430766,"pct":25.8}],"META":[{"d":"2026-12-11","sv":4082533,"tv":7559473,"pct":54.0},{"d":"2026-12-10","sv":2478402,"tv":5412866,"pct":45.8},{"d":"2026-12-09","sv":2445752,"tv":4803295,"pct":50.9},{"d":"2026-12-08","sv":2921039,"tv":7686692,"pct":38.0},{"d":"2026-12-07","sv":3078655,"tv":6602772,"pct":46.6}],"TSLA":[{"d":"2026-12-11","sv":5798988,"tv":13634629,"pct":42.5},{"d":"2026-12-10","sv":7352707,"tv":15911623,"pct":46.2},{"d":"2026-12-09","sv":7926709,"tv":17115698,"pct":46.3},{"d":"2026-12-08","sv":9677950,"tv":19849441,"pct":48.8},{"d":"2026-12-07","sv":15987000,"tv":27553755,"pct":58.0}],"AMD":[{"d":"2026-12-11","sv":4822949,"tv":11378540,"pct":42.4},{"d":"2026-12-10","sv":6650581,"tv":12255253,"pct":54.3},{"d":"2026-12-09","sv":5238158,"tv":11761245,"pct":44.5},{"d":"2026-12-08","sv":4464070,"tv":10160031,"pct":43.9},{"d":"2026-12-07","sv":4951985,"tv":10173416,"pct":48.7}],"NFLX":[{"d":"2026-12-11","sv":8192524,"tv":21864005,"pct":37.5},{"d":"2026-12-10","sv":4220500,"tv":13856202,"pct":30.5},{"d":"2026-12-09","sv":4153170,"tv":10743729,"pct":38.7},{"d":"2026-12-08","sv":4087218,"tv":12012421,"pct":34.0},{"d":"2026-12-07","sv":3642600,"tv":14604823,"pct":24.9}],"AVGO":[{"d":"2026-12-11","sv":6541882,"tv":19564255,"pct":33.4},{"d":"2026-12-10","sv":6227081,"tv":21180719,"pct":29.4},{"d":"2026-12-09","sv":2327975,"tv":9524899,"pct":24.4},{"d":"2026-12-08","sv":1267750,"tv":7443463,"pct":17.0},{"d":"2026-12-07","sv":1787306,"tv":8323824,"pct":21.5}],"INTC":[{"d":"2026-12-11","sv":9814301,"tv":31759435,"pct":30.9},{"d":"2026-12-10","sv":12950267,"tv":36063540,"pct":35.9},{"d":"2026-12-09","sv":10905537,"tv":31504517,"pct":34.6},{"d":"2026-12-08","sv":9041669,"tv":30837705,"pct":29.3},{"d":"2026-12-07","sv":8786574,"tv":35342663,"pct":24.9}],"PLTR":[{"d":"2026-12-11","sv":4917880,"tv":8041783,"pct":61.2},{"d":"2026-12-10","sv":4860757,"tv":7554316,"pct":64.3},{"d":"2026-12-09","sv":4932744,"tv":7255454,"pct":68.0},{"d":"2026-12-08","sv":4925419,"tv":7875856,"pct":62.5},{"d":"2026-12-07","sv":3214587,"tv":5752908,"pct":55.9}],"UBER":[{"d":"2026-12-11","sv":3470697,"tv":10437830,"pct":33.3},{"d":"2026-12-10","sv":3902595,"tv":9504326,"pct":41.1},{"d":"2026-12-09","sv":4242721,"tv":9451460,"pct":44.9},{"d":"2026-12-08","sv":5337487,"tv":9868429,"pct":54.1},{"d":"2026-12-07","sv":3503731,"tv":10266097,"pct":34.1}],"COIN":[{"d":"2026-12-11","sv":1207240,"tv":2594773,"pct":46.5},{"d":"2026-12-10","sv":1668625,"tv":3358823,"pct":49.7},{"d":"2026-12-09","sv":2896623,"tv":6539620,"pct":44.3},{"d":"2026-12-08","sv":1500349,"tv":4021560,"pct":37.3},{"d":"2026-12-07","sv":2868539,"tv":6685753,"pct":42.9}],"BAC":[{"d":"2026-12-11","sv":4470132,"tv":13866581,"pct":32.2},{"d":"2026-12-10","sv":3179055,"tv":16662231,"pct":19.1},{"d":"2026-12-09","sv":4553892,"tv":15909238,"pct":28.6},{"d":"2026-12-08","sv":5107643,"tv":14668627,"pct":34.8},{"d":"2026-12-07","sv":3284976,"tv":11682647,"pct":28.1}],"JPM":[{"d":"2026-12-11","sv":1121316,"tv":2658924,"pct":42.2},{"d":"2026-12-10","sv":1060415,"tv":2465874,"pct":43.0},{"d":"2026-12-09","sv":1385171,"tv":3054455,"pct":45.3},{"d":"2026-12-08","sv":1744462,"tv":4493415,"pct":38.8},{"d":"2026-12-07","sv":778359,"tv":1866920,"pct":41.7}],"DIS":[{"d":"2026-12-11","sv":1227402,"tv":2556018,"pct":48.0},{"d":"2026-12-10","sv":2589947,"tv":4554651,"pct":56.9},{"d":"2026-12-09","sv":2054249,"tv":3460946,"pct":59.4},{"d":"2026-12-08","sv":1613833,"tv":3262412,"pct":49.5},{"d":"2026-12-07","sv":1789830,"tv":3247074,"pct":55.1}],"BA":[{"d":"2026-12-11","sv":889540,"tv":2925604,"pct":30.4},{"d":"2026-12-10","sv":1414452,"tv":4675285,"pct":30.3},{"d":"2026-12-09","sv":1288780,"tv":4459327,"pct":28.9},{"d":"2026-12-08","sv":867762,"tv":2697377,"pct":32.2},{"d":"2026-12-07","sv":864537,"tv":2894527,"pct":29.9}],"KO":[{"d":"2026-12-11","sv":2206666,"tv":4650906,"pct":47.4},{"d":"2026-12-10","sv":3404471,"tv":6319376,"pct":53.9},{"d":"2026-12-09","sv":2826018,"tv":5099662,"pct":55.4},{"d":"2026-12-08","sv":2858988,"tv":5730654,"pct":49.9},{"d":"2026-12-07","sv":2227586,"tv":4975825,"pct":44.8}],"WMT":[{"d":"2026-12-11","sv":3161767,"tv":5010583,"pct":63.1},{"d":"2026-12-10","sv":3513668,"tv":5923586,"pct":59.3},{"d":"2026-12-09","sv":2687311,"tv":4897496,"pct":54.9},{"d":"2026-12-08","sv":2381514,"tv":5157564,"pct":46.2},{"d":"2026-12-07","sv":2589951,"tv":4855246,"pct":53.3}],"COST":[{"d":"2026-12-11","sv":416665,"tv":728605,"pct":57.2},{"d":"2026-12-10","sv":503668,"tv":807853,"pct":62.3},{"d":"2026-12-09","sv":242910,"tv":562057,"pct":43.2},{"d":"2026-12-08","sv":298762,"tv":601844,"pct":49.6},{"d":"2026-12-07","sv":339914,"tv":555358,"pct":61.2}],"ORCL":[{"d":"2026-12-11","sv":3690503,"tv":10868871,"pct":34.0},{"d":"2026-12-10","sv":5499501,"tv":15638199,"pct":35.2},{"d":"2026-12-09","sv":4856399,"tv":12919267,"pct":37.6},{"d":"2026-12-08","sv":5850134,"tv":17424820,"pct":33.6},{"d":"2026-12-07","sv":5556853,"tv":16972538,"pct":32.7}],"CRM":[{"d":"2026-12-11","sv":2234821,"tv":4397512,"pct":50.8},{"d":"2026-12-10","sv":2059181,"tv":4641092,"pct":44.4},{"d":"2026-12-09","sv":1751437,"tv":3126095,"pct":56.0},{"d":"2026-12-08","sv":1357136,"tv":2265262,"pct":59.9},{"d":"2026-12-07","sv":1450908,"tv":2998418,"pct":48.4}],"MU":[{"d":"2026-12-11","sv":5935826,"tv":19071330,"pct":31.1},{"d":"2026-12-10","sv":7808262,"tv":21825236,"pct":35.8},{"d":"2026-12-09","sv":7873461,"tv":24084175,"pct":32.7},{"d":"2026-12-08","sv":3751218,"tv":13960331,"pct":26.9},{"d":"2026-12-07","sv":4107951,"tv":15227127,"pct":27.0}],"SOFI":[{"d":"2026-12-11","sv":19702504,"tv":45133894,"pct":43.7},{"d":"2026-12-10","sv":19584754,"tv":43220576,"pct":45.3},{"d":"2026-12-09","sv":18997448,"tv":52107990,"pct":36.5},{"d":"2026-12-08","sv":24503662,"tv":63474303,"pct":38.6},{"d":"2026-12-07","sv":18033416,"tv":41280756,"pct":43.7}],"F":[{"d":"2026-12-11","sv":16777728,"tv":31361786,"pct":53.5},{"d":"2026-12-10","sv":15542329,"tv":27756316,"pct":56.0},{"d":"2026-12-09","sv":17529108,"tv":30248155,"pct":58.0},{"d":"2026-12-08","sv":16379801,"tv":28468421,"pct":57.5},{"d":"2026-12-07","sv":26804548,"tv":43240423,"pct":62.0}],"T":[{"d":"2026-12-11","sv":10859754,"tv":18294150,"pct":59.4},{"d":"2026-12-10","sv":11533294,"tv":22252717,"pct":51.8},{"d":"2026-12-09","sv":14143452,"tv":29136468,"pct":48.5},{"d":"2026-12-08","sv":18764212,"tv":35539325,"pct":52.8},{"d":"2026-12-07","sv":12542467,"tv":21857317,"pct":57.4}],"PFE":[{"d":"2026-12-11","sv":4743550,"tv":10694860,"pct":44.4},{"d":"2026-12-10","sv":5248751,"tv":11970519,"pct":43.8},{"d":"2026-12-09","sv":4041692,"tv":9230623,"pct":43.8},{"d":"2026-12-08","sv":4112332,"tv":9813887,"pct":41.9},{"d":"2026-12-07","sv":5271398,"tv":11596757,"pct":45.5}],"NKE":[{"d":"2026-12-11","sv":3110190,"tv":7219825,"pct":43.1},{"d":"2026-12-10","sv":5215531,"tv":11249462,"pct":46.4},{"d":"2026-12-09","sv":4918100,"tv":9888785,"pct":49.7},{"d":"2026-12-08","sv":3093064,"tv":7387898,"pct":41.9},{"d":"2026-12-07","sv":3045942,"tv":7834518,"pct":38.9}],"MSTR":[{"d":"2026-12-11","sv":2890602,"tv":11173167,"pct":25.9},{"d":"2026-12-10","sv":3914099,"tv":10973041,"pct":35.7},{"d":"2026-12-09","sv":4242295,"tv":16371300,"pct":25.9},{"d":"2026-12-08","sv":4681991,"tv":15282337,"pct":30.6},{"d":"2026-12-07","sv":4744656,"tv":16842304,"pct":28.2}]}},"cot":{"v":1,"source":"CFTC Commitments of Traders, Legacy futures-only report (cftc.gov)","fetchedAt":"2026-12-12T17:39:13Z","markets":{"es":{"code":"13874A","label":"E-mini S\u0026P 500 futures","market":"E-MINI S\u0026P 500 - CHICAGO MERCANTILE EXCHANGE","weeks":[{"d":"2026-12-08","oi":2156509,"ncL":286083,"ncS":354578,"ncNet":-68495,"ncSpread":92892,"cL":1508088,"cS":1579870,"cNet":-71782,"sL":269446,"sS":129169,"sNet":140277},{"d":"2026-12-01","oi":2093279,"ncL":284238,"ncS":325648,"ncNet":-41410,"ncSpread":78783,"cL":1462857,"cS":1546541,"cNet":-83684,"sL":267401,"sS":142307,"sNet":125094},{"d":"2026-11-24","oi":2177354,"ncL":290984,"ncS":343230,"ncNet":-52246,"ncSpread":69151,"cL":1549500,"cS":1622038,"cNet":-72538,"sL":267719,"sS":142935,"sNet":124784},{"d":"2026-11-17","oi":2096958,"ncL":241667,"ncS":335633,"ncNet":-93966,"ncSpread":69934,"cL":1520500,"cS":1554012,"cNet":-33512,"sL":264857,"sS":137379,"sNet":127478},{"d":"2026-11-10","oi":2017687,"ncL":211412,"ncS":350046,"ncNet":-138634,"ncSpread":69456,"cL":1479734,"cS":1465040,"cNet":14694,"sL":257085,"sS":133145,"sNet":123940},{"d":"2026-11-03","oi":1986532,"ncL":229322,"ncS":358736,"ncNet":-129414,"ncSpread":53006,"cL":1444052,"cS":1438857,"cNet":5195,"sL":260152,"sS":135933,"sNet":124219},{"d":"2026-10-27","oi":1955711,"ncL":215924,"ncS":350292,"ncNet":-134368,"ncSpread":58603,"cL":1427683,"cS":1410382,"cNet":17301,"sL":253501,"sS":136434,"sNet":117067},{"d":"2026-10-20","oi":1935470,"ncL":215885,"ncS":358556,"ncNet":-142671,"ncSpread":48982,"cL":1425586,"cS":1391664,"cNet":33922,"sL":245017,"sS":136268,"sNet":108749},{"d":"2026-10-13","oi":1931607,"ncL":224804,"ncS":365799,"ncNet":-140995,"ncSpread":41038,"cL":1421756,"cS":1387089,"cNet":34667,"sL":244009,"sS":137681,"sNet":106328},{"d":"2026-10-06","oi":1932227,"ncL":212009,"ncS":366079,"ncNet":-154070,"ncSpread":34781,"cL":1437320,"cS":1394255,"cNet":43065,"sL":248117,"sS":137112,"sNet":111005},{"d":"2026-09-29","oi":1895922,"ncL":209587,"ncS":352086,"ncNet":-142499,"ncSpread":28572,"cL":1410900,"cS":1375619,"cNet":35281,"sL":246863,"sS":139645,"sNet":107218},{"d":"2026-09-22","oi":1890653,"ncL":218043,"ncS":351271,"ncNet":-133228,"ncSpread":34061,"cL":1388362,"cS":1359482,"cNet":28880,"sL":250187,"sS":145839,"sNet":104348},{"d":"2026-09-15","oi":2446519,"ncL":240290,"ncS":340751,"ncNet":-100461,"ncSpread":96393,"cL":1825396,"cS":1816205,"cNet":9191,"sL":284440,"sS":193170,"sNet":91270},{"d":"2026-09-08","oi":2071836,"ncL":251864,"ncS":327900,"ncNet":-76036,"ncSpread":50471,"cL":1506039,"cS":1556056,"cNet":-50017,"sL":263462,"sS":137409,"sNet":126053},{"d":"2026-09-01","oi":2046914,"ncL":246459,"ncS":322400,"ncNet":-75941,"ncSpread":47158,"cL":1496598,"cS":1530711,"cNet":-34113,"sL":256699,"sS":146645,"sNet":110054},{"d":"2026-08-25","oi":2045669,"ncL":241495,"ncS":309489,"ncNet":-67994,"ncSpread":40332,"cL":1493154,"cS":1557219,"cNet":-64065,"sL":270688,"sS":138629,"sNet":132059},{"d":"2026-08-18","oi":2072358,"ncL":275315,"ncS":285875,"ncNet":-10560,"ncSpread":45644,"cL":1482869,"cS":1596422,"cNet":-113553,"sL":268530,"sS":144417,"sNet":124113},{"d":"2026-08-11","oi":2119506,"ncL":291707,"ncS":280427,"ncNet":11280,"ncSpread":50255,"cL":1504981,"cS":1647421,"cNet":-142440,"sL":272563,"sS":141403,"sNet":131160},{"d":"2026-08-04","oi":2116079,"ncL":282551,"ncS":309809,"ncNet":-27258,"ncSpread":41958,"cL":1526082,"cS":1610458,"cNet":-84376,"sL":265488,"sS":153854,"sNet":111634},{"d":"2026-07-28","oi":1984408,"ncL":257703,"ncS":274899,"ncNet":-17196,"ncSpread":39633,"cL":1429304,"cS":1525233,"cNet":-95929,"sL":257768,"sS":144643,"sNet":113125},{"d":"2026-07-21","oi":1939493,"ncL":256150,"ncS":272934,"ncNet":-16784,"ncSpread":32370,"cL":1387523,"cS":1494442,"cNet":-106919,"sL":263450,"sS":139747,"sNet":123703},{"d":"2026-07-14","oi":1941500,"ncL":256435,"ncS":295373,"ncNet":-38938,"ncSpread":35595,"cL":1386291,"cS":1478822,"cNet":-92531,"sL":263179,"sS":131710,"sNet":131469},{"d":"2026-07-07","oi":1969636,"ncL":244103,"ncS":286994,"ncNet":-42891,"ncSpread":34908,"cL":1435736,"cS":1502199,"cNet":-66463,"sL":254889,"sS":145535,"sNet":109354},{"d":"2026-06-30","oi":1967167,"ncL":249934,"ncS":287526,"ncNet":-37592,"ncSpread":30486,"cL":1422155,"cS":1509889,"cNet":-87734,"sL":264592,"sS":139266,"sNet":125326},{"d":"2026-06-23","oi":1980254,"ncL":251385,"ncS":286833,"ncNet":-35448,"ncSpread":24622,"cL":1444102,"cS":1531232,"cNet":-87130,"sL":260145,"sS":137567,"sNet":122578},{"d":"2026-06-16","oi":2579920,"ncL":262370,"ncS":456348,"ncNet":-193978,"ncSpread":79602,"cL":1944552,"cS":1884349,"cNet":60203,"sL":293396,"sS":159621,"sNet":133775}]},"vix":{"code":"1170E1","label":"VIX futures","market":"VIX FUTURES - CBOE FUTURES EXCHANGE","weeks":[{"d":"2026-12-08","oi":313638,"ncL":80529,"ncS":108685,"ncNet":-28156,"ncSpread":65509,"cL":146552,"cS":112954,"cNet":33598,"sL":21048,"sS":26490,"sNet":-5442},{"d":"2026-12-01","oi":318554,"ncL":94078,"ncS":121661,"ncNet":-27583,"ncSpread":63224,"cL":138214,"cS":108370,"cNet":29844,"sL":23038,"sS":25299,"sNet":-2261},{"d":"2026-11-24","oi":357608,"ncL":106317,"ncS":139991,"ncNet":-33674,"ncSpread":64404,"cL":160471,"cS":122967,"cNet":37504,"sL":26416,"sS":30246,"sNet":-3830},{"d":"2026-11-17","oi":397522,"ncL":93801,"ncS":136725,"ncNet":-42924,"ncSpread":95474,"cL":181813,"cS":138484,"cNet":43329,"sL":26434,"sS":26839,"sNet":-405},{"d":"2026-11-10","oi":355713,"ncL":84844,"ncS":131001,"ncNet":-46157,"ncSpread":83650,"cL":161980,"cS":118198,"cNet":43782,"sL":25239,"sS":22864,"sNet":2375},{"d":"2026-11-03","oi":371222,"ncL":90757,"ncS":167673,"ncNet":-76916,"ncSpread":73249,"cL":183438,"cS":106014,"cNet":77424,"sL":23778,"sS":24286,"sNet":-508},{"d":"2026-10-27","oi":378372,"ncL":91264,"ncS":168730,"ncNet":-77466,"ncSpread":75992,"cL":189314,"cS":110265,"cNet":79049,"sL":21802,"sS":23385,"sNet":-1583},{"d":"2026-10-20","oi":433778,"ncL":97047,"ncS":193556,"ncNet":-96509,"ncSpread":84797,"cL":230971,"cS":132394,"cNet":98577,"sL":20963,"sS":23031,"sNet":-2068},{"d":"2026-10-13","oi":448469,"ncL":93516,"ncS":189971,"ncNet":-96455,"ncSpread":97285,"cL":232120,"cS":138946,"cNet":93174,"sL":25548,"sS":22267,"sNet":3281},{"d":"2026-10-06","oi":441261,"ncL":86555,"ncS":177849,"ncNet":-91294,"ncSpread":103287,"cL":227749,"cS":137151,"cNet":90598,"sL":23670,"sS":22974,"sNet":696},{"d":"2026-09-29","oi":421113,"ncL":88348,"ncS":167958,"ncNet":-79610,"ncSpread":88446,"cL":218575,"cS":140646,"cNet":77929,"sL":25744,"sS":24063,"sNet":1681},{"d":"2026-09-22","oi":412323,"ncL":82776,"ncS":162056,"ncNet":-79280,"ncSpread":90361,"cL":216672,"cS":139551,"cNet":77121,"sL":22514,"sS":20355,"sNet":2159},{"d":"2026-09-15","oi":446060,"ncL":93750,"ncS":180335,"ncNet":-86585,"ncSpread":92117,"cL":234782,"cS":152791,"cNet":81991,"sL":25411,"sS":20817,"sNet":4594},{"d":"2026-09-08","oi":431671,"ncL":91116,"ncS":185945,"ncNet":-94829,"ncSpread":88940,"cL":222758,"cS":132558,"cNet":90200,"sL":28857,"sS":24228,"sNet":4629},{"d":"2026-09-01","oi":410574,"ncL":91002,"ncS":175187,"ncNet":-84185,"ncSpread":79524,"cL":204451,"cS":125108,"cNet":79343,"sL":35597,"sS":30755,"sNet":4842},{"d":"2026-08-25","oi":378681,"ncL":80331,"ncS":158495,"ncNet":-78164,"ncSpread":75064,"cL":198460,"cS":119880,"cNet":78580,"sL":24826,"sS":25242,"sNet":-416},{"d":"2026-08-18","oi":417768,"ncL":87155,"ncS":176601,"ncNet":-89446,"ncSpread":81276,"cL":226170,"cS":136848,"cNet":89322,"sL":23167,"sS":23043,"sNet":124},{"d":"2026-08-11","oi":382010,"ncL":81749,"ncS":156683,"ncNet":-74934,"ncSpread":83514,"cL":193170,"cS":115873,"cNet":77297,"sL":23577,"sS":25940,"sNet":-2363},{"d":"2026-08-04","oi":369655,"ncL":89917,"ncS":151026,"ncNet":-61109,"ncSpread":76224,"cL":179066,"cS":113476,"cNet":65590,"sL":24448,"sS":28929,"sNet":-4481},{"d":"2026-07-28","oi":343094,"ncL":84370,"ncS":147783,"ncNet":-63413,"ncSpread":67431,"cL":170509,"cS":103120,"cNet":67389,"sL":20784,"sS":24760,"sNet":-3976},{"d":"2026-07-21","oi":396485,"ncL":89049,"ncS":165910,"ncNet":-76861,"ncSpread":78518,"cL":203265,"cS":127867,"cNet":75398,"sL":25653,"sS":24190,"sNet":1463},{"d":"2026-07-14","oi":389088,"ncL":97309,"ncS":163092,"ncNet":-65783,"ncSpread":80970,"cL":187841,"cS":120734,"cNet":67107,"sL":22968,"sS":24292,"sNet":-1324},{"d":"2026-07-07","oi":372859,"ncL":85040,"ncS":149164,"ncNet":-64124,"ncSpread":80215,"cL":179490,"cS":111965,"cNet":67525,"sL":28114,"sS":31515,"sNet":-3401},{"d":"2026-06-30","oi":354497,"ncL":79140,"ncS":137626,"ncNet":-58486,"ncSpread":79782,"cL":174150,"cS":113444,"cNet":60706,"sL":21425,"sS":23645,"sNet":-2220},{"d":"2026-06-23","oi":353236,"ncL":79562,"ncS":146336,"ncNet":-66774,"ncSpread":75772,"cL":178074,"cS":109231,"cNet":68843,"sL":19828,"sS":21897,"sNet":-2069},{"d":"2026-06-16","oi":408302,"ncL":88285,"ncS":155024,"ncNet":-66739,"ncSpread":94325,"cL":202769,"cS":136512,"cNet":66257,"sL":22923,"sS":22441,"sNet":482}]}}}};
+/* ---------- PREVIEW: new free data sets (earnings calendar, FINRA short-sale volume, CFTC Commitments of Traders) ----------
+   Built only when the preview flag is on (build.py: AQ_PREVIEW_DATASETS=1 or data/preview-datasets.on); otherwise this file
+   is not in the page at all. Opens as its own full-screen panel at #data-preview, so no existing tab or panel changes.
+   Data: window.AQDatasetsPreview (bundled at build time from data/earnings-calendar.json, data/short-volume.json, data/cot.json,
+   written box-side by scripts/refresh-preview-datasets.sh); a newer same-origin copy of each file is used when the site has one.
+   Read-only: nothing saved on the device, no database reads, no third-party requests from the visitor's browser. */
+(function () {
+  'use strict';
+  var D = window.AQDatasetsPreview || {}, root = null, lastFocus = null, HASH = '#data-preview';
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function day(iso, dow) { var p = String(iso || '').split('-'); if (p.length < 3) return esc(iso); var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); return (dow ? DOW[d.getUTCDay()] + ', ' : '') + MON[d.getUTCMonth()] + ' ' + d.getUTCDate() + (dow ? '' : ', ' + d.getUTCFullYear()); }
+  function num(n) { return (n < 0 ? '\u2212' : '') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+  function signed(n) { return (n > 0 ? '+' : '') + num(n); }
+  function cap(n) { return n >= 1e12 ? '$' + (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? '$' + Math.round(n / 1e9) + 'B' : '$' + Math.round(n / 1e6) + 'M'; }
+  function when(t) { return t === 'bmo' ? ['Before open', 'BMO'] : t === 'amc' ? ['After close', 'AMC'] : ['Time not given', '']; }
+  function term(name, text) { return '<p class="aqdp-term"><b>' + esc(name) + ':</b> ' + esc(text) + '</p>'; }
+  function fetched(o) { if (!o || !o.fetchedAt) return 'not loaded yet'; var d = new Date(o.fetchedAt); return isNaN(d) ? esc(o.fetchedAt) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); }
+
+  function earnHtml(e) {
+    var h = '<section class="aqdp-sec" id="aqdpEarn" aria-labelledby="aqdpEarnH"><h3 id="aqdpEarnH">Upcoming earnings reports</h3>' +
+      '<p class="aqdp-lead">Companies on Nasdaq\u2019s earnings calendar for the next two weeks (companies worth $2 billion or more). Dates come from the companies and can still move.</p>' +
+      '<div class="aqdp-terms">' +
+      term('Earnings report', 'A company\u2019s quarterly results: sales, profit and what it expects next. Stocks often jump or drop when these come out.') +
+      term('BMO (before market open)', 'The company reports in the morning before regular trading starts at 9:30 AM ET, so the stock reacts at the open that day.') +
+      term('AMC (after market close)', 'The company reports after 4:00 PM ET, so the big reaction usually shows up in after-hours trading and at the next day\u2019s open.') +
+      term('EPS forecast', 'Earnings per share that analysts expect, on average. \u201c# of analysts\u201d is how many forecasts went into that average.') +
+      term('Expected move', 'How far the options market is pricing the stock to move by expiration, worked out from option prices. It is a range, not a prediction of direction.') +
+      term('IV crush', 'Implied volatility (how pricey options are) often drops right after the report. Options can lose value even when the stock moves the way you guessed.') +
+      '</div><div class="aqdp-links"><a class="aqdp-btn" href="#learn-calculators">Lesson: the expected move \u2192</a><a class="aqdp-btn" href="#learn-risk">Lesson: IV crush \u2192</a></div>';
+    var rows = (e && e.rows) || [];
+    if (!rows.length) return h + '<p class="aqdp-empty">No reports listed for the next two weeks yet. Check back after the next refresh.</p></section>';
+    var by = {}, order = [];
+    rows.forEach(function (r) { if (!by[r.d]) { by[r.d] = []; order.push(r.d); } by[r.d].push(r); });
+    order.forEach(function (d) {
+      h += '<h4 class="aqdp-day">' + day(d, true) + '</h4><ul class="aqdp-list aqdp-earn">';
+      by[d].forEach(function (r) {
+        var w = when(r.t);
+        h += '<li class="aqdp-row"><span class="aqdp-sym">' + esc(r.s) + '</span><span class="aqdp-name">' + esc(r.n) + ' <span class="aqdp-mut">' + cap(r.cap) + '</span></span>' +
+          '<span class="aqdp-when aqdp-' + esc(r.t) + '">' + w[0] + (w[1] ? ' <span class="aqdp-mut">(' + w[1] + ')</span>' : '') + '</span>' +
+          '<span class="aqdp-eps">' + (r.eps == null ? '<span class="aqdp-mut">No EPS forecast</span>' : 'EPS forecast ' + (r.eps < 0 ? '\u2212$' : '$') + Math.abs(r.eps).toFixed(2) + (r.ests ? ' <span class="aqdp-mut">\u00b7 ' + r.ests + ' analysts</span>' : '')) + '</span></li>';
+      });
+      h += '</ul>';
+    });
+    return h + '<p class="aqdp-src">Source: Nasdaq earnings calendar. Updated ' + fetched(e) + '.</p></section>';
+  }
+  function shortHtml(s) {
+    var h = '<section class="aqdp-sec" id="aqdpShort" aria-labelledby="aqdpShortH"><h3 id="aqdpShortH">Daily short-sale volume</h3>' +
+      '<p class="aqdp-lead">For popular stocks and funds: how much of each day\u2019s off-exchange trading was marked as a short sale.</p><div class="aqdp-terms">' +
+      term('Short sale', 'Selling shares you borrowed, hoping to buy them back cheaper later. Market makers also short all day just to fill other people\u2019s buy orders.') +
+      term('Short-sale volume %', 'Shares sold short \u00f7 all shares traded that day, counting only trades reported to FINRA (off-exchange trades, not the whole market). Readings of 40\u201360% are common and mostly reflect normal market-making, not people betting against the stock.') +
+      term('Not short interest', 'Short interest is the total number of shares still sold short. This number is just one day\u2019s trading, so it says much less.') +
+      term('5-day average', 'The average of the last five trading days, so one unusual day stands out less.') +
+      '</div>';
+    var t = (s && s.tickers) || {}, keys = Object.keys(t).sort();
+    if (!keys.length) return h + '<p class="aqdp-empty">Short-sale volume isn\u2019t loaded yet. Check back after the next refresh.</p></section>';
+    h += '<label class="aqdp-filter"><span>Find a ticker</span><input type="search" id="aqdpShortQ" inputmode="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. AAPL"></label><ul class="aqdp-list aqdp-short" id="aqdpShortList">';
+    keys.forEach(function (k) {
+      var a = t[k], last = a[0], avg = a.reduce(function (x, r) { return x + r.pct; }, 0) / a.length;
+      var bars = a.slice().reverse().map(function (r) { return '<span class="aqdp-b aqdp-h' + Math.max(1, Math.min(16, Math.round(r.pct * 0.16))) + '" title="' + day(r.d) + ': ' + r.pct + '%"></span>'; }).join('');
+      h += '<li class="aqdp-row" data-sym="' + esc(k) + '"><span class="aqdp-sym">' + esc(k) + '</span><span class="aqdp-big">' + last.pct.toFixed(1) + '%<span class="aqdp-mut"> on ' + day(last.d, true) + '</span></span>' +
+        '<span class="aqdp-mut">5-day avg ' + avg.toFixed(1) + '%</span><span class="aqdp-bars" aria-hidden="true">' + bars + '</span></li>';
+    });
+    return h + '</ul><p class="aqdp-src">Source: FINRA Reg SHO daily short sale volume files (Consolidated NMS), FINRA. Latest file ' + day((s.dates || [])[0]) + '. Updated ' + fetched(s) + '.</p></section>';
+  }
+  function spark(weeks) {
+    var w = weeks.slice(0, 26).reverse(), mx = Math.max.apply(null, w.map(function (r) { return Math.abs(r.ncNet); }).concat([1])), bw = 100 / w.length;
+    return '<svg class="aqdp-spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Large speculators\u2019 net position, last ' + w.length + ' weeks"><line x1="0" y1="20" x2="100" y2="20" class="aqdp-zero"/>' +
+      w.map(function (r, i) { var hgt = Math.abs(r.ncNet) / mx * 19; return '<rect x="' + (i * bw + bw * 0.15).toFixed(2) + '" width="' + (bw * 0.7).toFixed(2) + '" y="' + (r.ncNet >= 0 ? 20 - hgt : 20).toFixed(2) + '" height="' + Math.max(hgt, 0.4).toFixed(2) + '" class="' + (r.ncNet >= 0 ? 'p' : 'n') + '"/>'; }).join('') + '</svg>';
+  }
+  function cotCard(m) {
+    if (!m || !m.weeks || !m.weeks.length) return '';
+    var a = m.weeks[0], b = m.weeks[1] || a;
+    function line(lbl, net, prev) { return '<div class="aqdp-kv"><span>' + lbl + '</span><b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? 'Net long ' : 'Net short ') + num(Math.abs(net)) + '</b><span class="aqdp-mut">' + signed(net - prev) + ' vs week before</span></div>'; }
+    return '<div class="aqdp-card"><h4>' + esc(m.label) + '</h4><p class="aqdp-mut">Positions as of Tuesday ' + day(a.d) + '</p>' +
+      '<div class="aqdp-kv"><span>Open interest</span><b>' + num(a.oi) + ' contracts</b><span class="aqdp-mut">' + signed(a.oi - b.oi) + ' vs week before</span></div>' +
+      line('Large speculators (non-commercials)', a.ncNet, b.ncNet) + line('Hedgers (commercials)', a.cNet, b.cNet) + line('Small traders (non-reportable)', a.sNet, b.sNet) +
+      '<p class="aqdp-mut aqdp-sparkcap">Large speculators\u2019 net position, last ' + Math.min(26, m.weeks.length) + ' weeks (up = net long, down = net short)</p>' + spark(m.weeks) + '</div>';
+  }
+  function cotHtml(c) {
+    var h = '<section class="aqdp-sec" id="aqdpCot" aria-labelledby="aqdpCotH"><h3 id="aqdpCotH">Who holds S&amp;P 500 and VIX futures (Commitments of Traders)</h3>' +
+      '<p class="aqdp-lead">Once a week the U.S. futures regulator shows how big groups of traders are positioned. It explains the market; it is not a trading signal.</p><div class="aqdp-terms">' +
+      term('Commitments of Traders (COT)', 'A weekly CFTC report of futures positions, counted on Tuesday and published Friday at 3:30 PM ET, so it is always a few days old.') +
+      term('Futures contract', 'An agreement to buy or sell something later at a price set today. E-mini S&P 500 futures track the S&P 500 index; VIX futures track expected stock-market swings.') +
+      term('Open interest', 'How many contracts are open (not yet closed out). Rising open interest means more money is in the market.') +
+      term('Non-commercials (large speculators)', 'Big traders such as funds who use futures to bet on prices rather than to protect a business.') +
+      term('Commercials (hedgers)', 'Firms that use futures to offset risk they already carry, such as dealers and big investors protecting stock holdings.') +
+      term('Small traders (non-reportable)', 'Positions too small to report one by one. The CFTC works them out as what\u2019s left over.') +
+      term('Net positioning', 'Long contracts minus short contracts. \u201cNet long\u201d means the group holds more bets on prices rising than falling. For VIX futures, net short means more bets that market swings stay calm.') +
+      '</div>';
+    var m = (c && c.markets) || {};
+    if (!m.es && !m.vix) return h + '<p class="aqdp-empty">The weekly report isn\u2019t loaded yet. Check back after the next refresh.</p></section>';
+    return h + '<div class="aqdp-cards">' + cotCard(m.es) + cotCard(m.vix) + '</div><p class="aqdp-src">Source: U.S. Commodity Futures Trading Commission (CFTC), Commitments of Traders, legacy futures-only report. Updated ' + fetched(c) + '.</p></section>';
+  }
+  function render() {
+    if (!root) return;
+    var body = root.querySelector('.aqdp-body');
+    body.innerHTML = '<p class="aqdp-note">Free public data, refreshed after each market day. These numbers help you understand what\u2019s going on in the market. They are not trading signals or advice.</p>' +
+      '<nav class="aqdp-jump" aria-label="Sections"><a class="aqdp-btn" href="#aqdpEarn" data-jump="aqdpEarn">Earnings calendar</a><a class="aqdp-btn" href="#aqdpShort" data-jump="aqdpShort">Short-sale volume</a><a class="aqdp-btn" href="#aqdpCot" data-jump="aqdpCot">Futures positioning</a></nav>' +
+      earnHtml(D.earnings) + shortHtml(D.shortVolume) + cotHtml(D.cot);
+    var q = body.querySelector('#aqdpShortQ');
+    if (q) q.addEventListener('input', function () { var v = q.value.trim().toUpperCase(); Array.prototype.forEach.call(body.querySelectorAll('#aqdpShortList li'), function (li) { li.hidden = !!v && li.getAttribute('data-sym').indexOf(v) !== 0; }); });
+  }
+  function build() {
+    if (root) return root;
+    root = document.createElement('div'); root.id = 'aqDataPreview'; root.className = 'aqdp'; root.hidden = true;
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'aqdpTitle');
+    root.innerHTML = '<div class="aqdp-wrap"><div class="aqdp-head"><h2 id="aqdpTitle">New market data</h2>' +
+      '<button type="button" class="aqdp-x" aria-label="Close new market data">\u00d7</button></div><div class="aqdp-body"></div></div>';
+    root.querySelector('.aqdp-x').addEventListener('click', function () { close(true); });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); close(true); } });
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+      var j = a.getAttribute('data-jump');
+      if (j) { e.preventDefault(); var t = document.getElementById(j); if (t) t.scrollIntoView({ block: 'start' }); return; }
+      close(false); // lesson links: let the browser follow #learn-...; the Learn deep link handles it
+    });
+    document.body.appendChild(root); render();
+    return root;
+  }
+  function open() { build(); if (!root.hidden) return; lastFocus = document.activeElement; root.hidden = false; document.documentElement.classList.add('aqdp-on'); var x = root.querySelector('.aqdp-x'); if (x) x.focus(); }
+  function close(clearHash) {
+    if (!root || root.hidden) return; root.hidden = true; document.documentElement.classList.remove('aqdp-on');
+    if (clearHash && location.hash === HASH) { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} }
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (_) {}
+  }
+  function sync() { if (location.hash === HASH) open(); else close(false); }
+  function refresh() { // a newer same-origin copy wins (only when the site serves one)
+    if (typeof fetch !== 'function') return;
+    [['earnings', 'earnings-calendar.json'], ['shortVolume', 'short-volume.json'], ['cot', 'cot.json']].forEach(function (p) {
+      fetch(p[1], { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.fetchedAt && (!D[p[0]] || String(j.fetchedAt) > String(D[p[0]].fetchedAt || ''))) { D[p[0]] = j; render(); }
+      }, function () {});
+    });
+  }
+  /* Entry point: a "New market data" button beside the Market-Moving Reports button on the Markets tab. */
+  function addEntry() {
+    if (document.getElementById('aqdpOpenBtn')) return;
+    var wrap = document.getElementById('calOpenWrap');
+    if (!wrap) {
+      var bar = document.querySelector('#view-markets .mbar');
+      if (!bar) return;
+      wrap = document.createElement('div'); wrap.className = 'cal-open-wrap'; wrap.id = 'calOpenWrap';
+      var form = document.getElementById('mSearchForm');
+      if (form && form.parentNode === bar) bar.insertBefore(wrap, form); else bar.appendChild(wrap);
+    }
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'aqdpOpenBtn'; b.className = 'btn cal-open pill-btn aqdp-open';
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-controls', 'aqDataPreview');
+    var lab = document.createElement('span'); lab.className = 'cal-open-lab pill-btn-lab'; lab.textContent = 'New market data';
+    var hint = document.createElement('span'); hint.className = 'cal-open-hint pill-btn-hint'; hint.textContent = 'Earnings dates, short-sale volume, futures positioning';
+    b.appendChild(lab); b.appendChild(hint);
+    b.addEventListener('click', function () { if (location.hash === HASH) open(); else location.hash = HASH; });
+    wrap.appendChild(b);
+  }
+  function init() { window.addEventListener('hashchange', sync); addEntry(); setTimeout(addEntry, 1500); sync(); refresh(); }
+  window.AQDataPreview = { open: function () { location.hash = HASH; }, close: function () { close(true); }, data: D };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
 /* ---------- Ticker inputs: keep browser / password-manager autofill out (Dec 12, 2026) ----------
