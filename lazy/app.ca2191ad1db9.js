@@ -25890,10 +25890,12 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
 })();
 
 /* ---------- Market summary strip (Markets tab, directly under the top of the page). ----------
-   Tiles for the big indexes, the 10-year yield and VIX (plus Europe, Asia, rates, commodities and crypto from the group
-   picker), each with the last price, the point and percent change since the previous close, and a sparkline of the latest session.
+   Fourteen compact tiles for US Markets: the big indexes and their futures, the 10-year yield, oil, gold, silver, Bitcoin and Ethereum
+   (plus Europe, Asia, rates, commodities and crypto from the group picker), each with the last price, the point and percent change since the previous close, and a sparkline of the latest session.
    Data: markets-strip.json, a free Yahoo Finance chart-data snapshot (scripts/fetch-markets.py, refreshed about every 15 minutes
    on market days by scripts/refresh-markets.yml). Quotes are delayed about 15 minutes; every tile carries its own as-of time.
+   The US Markets tiles follow the app-wide Time range (window.AQRange, 1H to YTD): each tile has a range table {b: value at the start, s: closes}
+   written by the same job, and change and percent are computed from it and the latest price. A tile or group with no range data shows 1D and says so.
    Nothing is estimated or filled in: a tile with no real price is left out, and if the file cannot be read the strip says so.
    Clicking a name that maps to an ETF or stock (S&P 500 -> SPY, Apple -> AAPL ...) sets the app-wide ticker. Education only, not investment advice. */
 (function () {
@@ -25914,6 +25916,9 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     '^RUT': ['Russell 2000', 'An index of 2,000 smaller US companies (\u201Csmall caps\u201D). It shows how smaller, more domestic businesses are doing compared with the giants.'],
     '^TNX': ['10-Year Treasury yield', 'The interest rate the US government pays to borrow for 10 years, in percent. When the yield rises, existing bond prices fall. It guides mortgage rates and how investors value stocks. A change of +0.09 means 0.09 percentage points higher.'],
     '^VIX': ['VIX (Cboe Volatility Index)', 'How big a swing in the S&P 500 options traders are pricing in over the next 30 days. Higher means traders are paying more for protection, so options get pricier. It describes expectations; it does not predict direction.'],
+    'ES=F': ['S&P 500 futures', 'A contract to buy the S&P 500 at a set date in the future. It trades almost around the clock on weekdays, so it moves in the evening and early morning when stocks are closed, and traders read it as an early hint of where the stock market may open. A hint, not a promise.'],
+    'YM=F': ['Dow futures', 'A contract tied to the Dow Jones Industrial Average. It trades almost around the clock on weekdays, so it shows how traders are leaning while the stock market is closed. A hint, not a promise.'],
+    'NQ=F': ['Nasdaq-100 futures', 'A contract tied to the Nasdaq-100. It trades almost around the clock on weekdays, so it shows how traders are leaning on big technology stocks while the stock market is closed. A hint, not a promise.'],
     '^FTSE': ['FTSE 100', 'The 100 largest companies listed in London.'],
     '^GDAXI': ['DAX', 'The 40 largest companies listed in Frankfurt, Germany\u2019s main stock index.'],
     '^FCHI': ['CAC 40', 'The 40 largest companies listed in Paris.'],
@@ -25929,14 +25934,14 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     '^TYX': ['30-Year Treasury yield', 'The interest rate on US government debt that lasts 30 years, in percent. Long-term rates react to inflation and growth expectations.'],
     'DX-Y.NYB': ['US Dollar Index (DXY)', 'The dollar\u2019s value against a basket of major currencies (mostly the euro and yen). Up means a stronger dollar.'],
     'EURUSD=X': ['EUR/USD', 'How many US dollars one euro buys. Up means the euro is getting stronger against the dollar.'],
-    'GC=F': ['Gold futures', 'The price of gold for future delivery, per troy ounce. Investors often buy it as a store of value when they are worried.'],
-    'SI=F': ['Silver futures', 'The price of silver for future delivery, per troy ounce. It is used in both investing and industry.'],
-    'CL=F': ['WTI crude oil futures', 'The price of a barrel of US benchmark crude oil for future delivery. It feeds into gasoline prices and energy stocks.'],
+    'GC=F': ['Gold', 'The price of gold (futures contract), in dollars per troy ounce. Investors often buy it as a store of value when they are worried. Futures trade almost around the clock on weekdays.'],
+    'SI=F': ['Silver', 'The price of silver (futures contract), in dollars per troy ounce. It is used in both investing and industry. Futures trade almost around the clock on weekdays.'],
+    'CL=F': ['Crude oil (WTI)', 'The price of a barrel of US benchmark crude oil (futures contract), in dollars. It feeds into gasoline prices and energy stocks. Futures trade almost around the clock on weekdays.'],
     'BZ=F': ['Brent crude oil futures', 'The international benchmark price for a barrel of crude oil for future delivery.'],
     'NG=F': ['Natural gas futures', 'The price of natural gas for future delivery, per million BTU. It swings with weather and supply.'],
     'HG=F': ['Copper futures', 'The price of copper for future delivery, per pound. Traders watch it as a read on industrial demand.'],
-    'BTC-USD': ['Bitcoin', 'The largest cryptocurrency, in US dollars. It trades around the clock, every day, so the change is measured against the prior day\u2019s close.'],
-    'ETH-USD': ['Ethereum (Ether)', 'The second-largest cryptocurrency by value, in US dollars. It trades around the clock.'],
+    'BTC-USD': ['Bitcoin', 'The largest cryptocurrency, in US dollars. It trades 24 hours a day, 7 days a week, so there is no market close: the time on the tile is simply when the price was last updated, and the 1D change is measured against the prior day\u2019s close.'],
+    'ETH-USD': ['Ethereum (Ether)', 'The second-largest cryptocurrency by value, in US dollars. It trades 24 hours a day, 7 days a week, so the time on the tile is simply when the price was last updated.'],
     'SOL-USD': ['Solana', 'A cryptocurrency, in US dollars. It trades around the clock.'],
     'XRP-USD': ['XRP', 'A cryptocurrency, in US dollars. It trades around the clock.']
   };
@@ -25963,7 +25968,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     var p = t.price;
     if (t.kind === 'yld') return fmtNum(p, 2) + '%';
     if (t.kind === 'fx') return fmtNum(p, 4);
-    if (t.kind === 'px' || t.kind === 'stk') return '$' + fmtNum(p, 2);
+    if (t.kind === 'px' || t.kind === 'stk') return '$' + fmtNum(p, 2);   // 'fut' (index futures) falls through to plain points like an index
     if (t.kind === 'cry') return '$' + fmtNum(p, p >= 1000 ? 0 : (p >= 10 ? 2 : 3));
     return fmtNum(p, 2);
   }
@@ -25985,8 +25990,12 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return { line: line, area: line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z', prevY: prev > 0 ? y(prev) : null };
   }
   function ageMin(asOf, now) { return ((now == null ? Date.now() : now) - Date.parse(asOf)) / 60000; }
+  function sessionKind(kind) { return kind === 'idx' || kind === 'yld' || kind === 'stk' || kind === 'etf'; }
   function groupStatus(group, now) {
-    var newest = Math.max.apply(null, group.items.map(function (t) { return Date.parse(t.asOf); }));
+    /* The header describes the stock-market session, so it follows the tiles that stop when the market closes (indexes, yields, stocks).
+       Crypto, futures and metals keep trading; each of those tiles shows its own as-of time. */
+    var sess = group.items.filter(function (t) { return sessionKind(t.kind); });
+    var newest = Math.max.apply(null, (sess.length ? sess : group.items).map(function (t) { return Date.parse(t.asOf); }));
     var age = ((now == null ? Date.now() : now) - newest) / 60000;
     return { newest: newest, fresh: age <= FRESH_MIN };
   }
@@ -26102,6 +26111,44 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return (st.fresh ? 'Delayed about 15 min \u00B7 updated ' : 'Showing the last session \u00B7 updated ') + whenCt(st.newest);
   }
 
+  /* ---------- Time range (follows the app-wide range in the top bar) ---------- */
+  function rangeKey() {
+    var R = window.AQRange, k = R && R.get ? String(R.get()) : '1D';
+    return k || '1D';
+  }
+  /* What a tile shows for a range: price, change and percent from the range's start value, and its sparkline.
+     1D is the session view (change from the previous close). A range the data file has no table for falls back to 1D (ranged: false). */
+  function tileView(t, key) {
+    key = key || '1D';
+    var r = key !== '1D' && t.rg && t.rg[key];
+    if (!r || num(r.b) == null || r.b <= 0 || !Array.isArray(r.s) || r.s.length < 2 || num(t.price) == null) return { t: t, key: '1D', ranged: false, asked: key };
+    var ch = t.price - r.b;
+    var v = Object.assign({}, t, { prev: r.b, change: +ch.toFixed(4), pct: (t.price / r.b - 1) * 100, spark: r.s.filter(function (x) { return num(x) != null && x > 0; }) });
+    return { t: v, key: key, ranged: true, asked: key };
+  }
+  var RANGE_TEXT = { '1H': 'the last hour', '1D': 'since the previous close', '5D': 'the last 5 trading days', '1W': 'the last 7 days', '1M': 'the last month', '3M': 'the last 3 months', '6M': 'the last 6 months', '12M': 'the last 12 months', 'YTD': 'since January 1' };
+  function groupHasRanges(group) { return !!(group && group.items.some(function (t) { return t.rg && Object.keys(t.rg).length; })); }
+  /* Compact time for a tile footer: same Chicago day as now -> "8:33 AM CT", otherwise "Fri 3:59 PM CT". */
+  function clockCt(ms, now) {
+    try {
+      var p = {}, q = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(now == null ? Date.now() : now)).forEach(function (x) { q[x.type] = x.value; });
+      var same = p.year === q.year && p.month === q.month && p.day === q.day;
+      return (same ? '' : p.weekday + ' ') + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' CT';
+    } catch (e) { return new Date(ms).toISOString(); }
+  }
+  /* Each tile says when its own price was last updated, in terms that fit how it trades. */
+  function tileFoot(t, now) {
+    now = now == null ? Date.now() : now;
+    var ms = Date.parse(t.asOf), fresh = ageMin(t.asOf, now) <= FRESH_MIN, when = clockCt(ms, now);
+    if (t.kind === 'cry') return '24/7 \u00B7 ' + when;   // never closes: the time is just the last update
+    if (t.kind === 'fut' || t.kind === 'px') return 'Futures \u00B7 ' + when;
+    var early = earlyClose(ms, t.kind);
+    if (early && nyseCashKind(t.kind)) return 'Closed ' + early.closeLabel + ' (early close)';
+    return fresh ? 'Delayed ~15 min \u00B7 ' + when : 'Closed \u00B7 ' + when;
+  }
+
   /* ---------- view ---------- */
   var SVGNS = 'http://www.w3.org/2000/svg';
   function svgEl(name, attrs) { var e = document.createElementNS(SVGNS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
@@ -26129,19 +26176,19 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (window.AQTickerState.get() === etf) A.toast('Ticker set to ' + etf + ' (' + name + ')'); else A.toast('Could not set the ticker to ' + etf);
   }
 
-  function tile(t, now) {
-    var h = A.h, c = fmtChange(t), w = WHAT[t.sym] || (t.kind === 'stk' ? [t.name + ' (' + t.sym + ')', 'The share price of ' + t.name + ', a large US-listed company. The change is measured from yesterday\u2019s close. Click the name to load it across the app.'] : [t.name, '']);
+  function tile(t0, now, key) {
+    var h = A.h, vw = tileView(t0, key), t = vw.t, c = fmtChange(t), w = WHAT[t.sym] || (t.kind === 'stk' ? [t.name + ' (' + t.sym + ')', 'The share price of ' + t.name + ', a large US-listed company. The change is measured from yesterday\u2019s close. Click the name to load it across the app.'] : [t.name, '']);
     var etf = t.ticker && tickerOk(t.ticker) ? t.ticker : null;
-    var el = h('div', { class: 'ms-tile ms-' + c.dir + (state.open === t.sym ? ' on' : ''), role: 'listitem', 'data-sym': t.sym, title: w[0] + '. ' + w[1] + (etf ? ' Click to set the app ticker to ' + etf + '.' : '') });
-    var nameRow = h('div', { class: 'ms-top' },
-      etf
-        ? h('button', { type: 'button', class: 'ms-name', text: t.name, 'aria-label': t.name + ': set ticker to ' + etf, onclick: function (ev) { ev.stopPropagation(); pickTile(etf, t.name); } })
-        : h('span', { class: 'ms-name ms-plain', text: t.name }),
-      h('button', { type: 'button', class: 'ms-q', text: '?', 'aria-label': 'What is ' + w[0] + '?', 'aria-expanded': state.open === t.sym ? 'true' : 'false', onclick: function (ev) { ev.stopPropagation(); state.open = state.open === t.sym ? null : t.sym; paint(); } }));
-    el.appendChild(nameRow);
+    var span = vw.ranged ? RANGE_TEXT[vw.key] : RANGE_TEXT['1D'];
+    var el = h('div', { class: 'ms-tile ms-' + c.dir + (state.open === t.sym ? ' on' : ''), role: 'listitem', 'data-sym': t.sym, 'data-kind': t.kind, 'data-range': vw.key, title: w[0] + '. ' + w[1] + (etf ? ' Click to set the app ticker to ' + etf + '.' : '') });
+    el.appendChild(etf
+      ? h('button', { type: 'button', class: 'ms-name', text: t.name, 'aria-label': t.name + ': set ticker to ' + etf, onclick: function (ev) { ev.stopPropagation(); pickTile(etf, t.name); } })
+      : h('span', { class: 'ms-name ms-plain', text: t.name }));
+    el.appendChild(h('button', { type: 'button', class: 'ms-q', 'aria-label': 'What is ' + w[0] + '?', 'aria-expanded': state.open === t.sym ? 'true' : 'false', onclick: function (ev) { ev.stopPropagation(); state.open = state.open === t.sym ? null : t.sym; paint(); } }, h('span', { class: 'ms-qi', text: '?', 'aria-hidden': 'true' })));
     el.appendChild(h('div', { class: 'ms-price', text: fmtPrice(t) }));
-    el.appendChild(h('div', { class: 'ms-chg' }, h('span', { class: 'ms-pts', text: c.pts }), h('span', { class: 'ms-pct', text: '(' + c.pct + ')' })));
+    el.appendChild(h('div', { class: 'ms-chg', title: 'Change over ' + span }, h('span', { class: 'ms-pct', text: c.pct }), h('span', { class: 'ms-pts', text: c.pts })));
     el.appendChild(sparkSvg(t, c.dir));
+    el.appendChild(h('div', { class: 'ms-foot', text: tileFoot(t0, now) }));
     if (etf) {
       el.classList.add('ms-pick');
       el.title = w[0] + '. ' + w[1] + ' Tap anywhere on this tile to set the app ticker to ' + etf + '.';
@@ -26180,13 +26227,14 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       host.appendChild(h('p', { class: 'note ms-msg', text: state.err ? 'Market summary is unavailable right now. It will try again in a few minutes. Nothing here is estimated.' : 'Loading the market summary\u2026' }));
       return;
     }
-    var track = h('div', { class: 'ms-track', role: 'list', tabindex: '0', 'aria-label': g.label + ' summary' });
-    g.items.forEach(function (t) { track.appendChild(tile(t, now)); });
+    var key = rangeKey(), grpRanged = groupHasRanges(g);
+    var track = h('div', { class: 'ms-track', role: 'list', tabindex: '0', 'aria-label': g.label + ' summary, change over ' + (grpRanged ? key : '1D'), 'data-range': grpRanged ? key : '1D', 'data-count': String(g.items.length) });
+    g.items.forEach(function (t) { track.appendChild(tile(t, now, grpRanged ? key : '1D')); });
     host.appendChild(track);
     var open = g.items.filter(function (t) { return t.sym === state.open; })[0];
     if (open) {
       var w = WHAT[open.sym] || (open.kind === 'stk' ? [open.name + ' (' + open.sym + ')', 'The share price of ' + open.name + ', a large US-listed company. The change is measured from yesterday\u2019s close. Click the name to load it across the app.'] : [open.name, '']);
-      host.appendChild(h('div', { class: 'ms-explain', role: 'note' }, h('b', { text: w[0] + ': ' }), h('span', { text: w[1] }), h('button', { type: 'button', class: 'ms-x', 'aria-label': 'Close explanation', text: '\u00D7', onclick: function () { state.open = null; paint(); } })));
+      host.appendChild(h('div', { class: 'ms-explain' + (g.items.indexOf(open) >= g.items.length / 2 ? ' ms-ex-top' : ''), role: 'note' }, h('b', { text: w[0] + ': ' }), h('span', { text: w[1] }), h('button', { type: 'button', class: 'ms-x', 'aria-label': 'Close explanation', text: '\u00D7', onclick: function () { state.open = null; paint(); } })));
     }
     function sync() {
       var can = track.scrollWidth > track.clientWidth + 2;
@@ -26202,7 +26250,10 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     track.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowRight') { go(1); ev.preventDefault(); } else if (ev.key === 'ArrowLeft') { go(-1); ev.preventDefault(); } });
     requestAnimationFrame(sync); setTimeout(sync, 250);
     if (!paint._rz) { paint._rz = true; window.addEventListener('resize', function () { var t2 = host.querySelector('.ms-track'); if (t2) { var ar = host.querySelector('.ms-arrows'); if (ar) ar.classList.toggle('hidden', !(t2.scrollWidth > t2.clientWidth + 2)); } }); }
-    host.appendChild(A.h('p', { class: 'note ms-src', text: 'Source: Yahoo Finance chart data (free, delayed about 15 minutes). Change is measured from the previous close; the dashed line on each chart marks that close. Tap a tile (or its name) to set the app ticker to its ETF or stock.' }));
+    var shownKey = grpRanged ? key : '1D';
+    var note = 'Yahoo Finance, free, ~15 min delayed. Change is ' + RANGE_TEXT[shownKey] + ' (' + shownKey + '); the dashed line is where it started.';
+    if (!grpRanged && key !== '1D') note += ' This group shows 1D only; US Markets follows the ' + key + ' range.';
+    host.appendChild(A.h('p', { class: 'note ms-src', 'data-range': shownKey, text: note }));
   }
 
   function pull() {
@@ -26221,13 +26272,14 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (!host || host.getAttribute('data-mounted') || !A) return;
     host.setAttribute('data-mounted', '1');
     state.host = host;
+    try { if (window.AQRange && window.AQRange.on) window.AQRange.on(function () { if (state.host && state.data) paint(); }); } catch (_) { /* range unavailable */ }
     paint();
     pull();
     if (mount._t) clearInterval(mount._t);
     mount._t = setInterval(function () { if (!document.hidden && document.body.contains(host)) pull(); }, REFRESH_MS);
   }
 
-  window.AQMStrip = { mount: mount, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN };
+  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN };
 })();
 
 /* ---------- Markets: Market-Moving Reports overlay ----------

@@ -5,6 +5,8 @@ Free source, no API key: Yahoo Finance v8 chart endpoint (the same one scripts/f
 One request per symbol: range=1d, interval=5m. That gives the latest session's 5-minute bars (the sparkline),
 the last price and the previous close, so the point and percent change are computed here, never invented.
 Quotes are about 15 minutes delayed (futures and crypto may differ by venue). Each tile carries its own as-of time.
+The US Markets tiles also carry range data (1H, 5D, 1W, 1M, 3M, 6M, 12M, YTD) from two more requests each
+(hourly bars over 1 month, daily bars over 2 years), so the tiles can follow the Time range in the top bar.
 A symbol that fails is left out of the file; if too many fail the file is NOT replaced (exit 2).
 
 Writes data/markets-strip.json (and site/markets-strip.json when site/ exists), or ./markets-strip.json when run
@@ -34,13 +36,17 @@ else:
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; ApolloQLabs market strip; +https://thingscomeez83.github.io/apolloqlabs/)', 'Accept': 'application/json'}
 MAX_SPARK = 72
 
-# kind: idx = index points, yld = yield in percent, fx = currency pair, px = futures price in dollars, cry = crypto dollars, stk = stock
+# kind: idx = index points, fut = index futures points, yld = yield in percent, fx = currency pair, px = commodity futures price in dollars, cry = crypto dollars, stk = stock
 # 4th field = the app ticker a tile click sets (an ETF for an index, the stock itself for a stock)
 GROUPS = [
     ('us', 'US Markets', [
-        ('^GSPC', 'S&P 500', 'idx', 'SPY'), ('^DJI', 'Dow 30', 'idx', 'DIA'), ('^IXIC', 'Nasdaq', 'idx', 'QQQ'),
-        ('^NDX', 'Nasdaq 100', 'idx', 'QQQ'),
-        ('^RUT', 'Russell 2000', 'idx', 'IWM'), ('^TNX', '10-Yr Bond', 'yld', None), ('^VIX', 'VIX', 'idx', None)]),
+        ('^GSPC', 'S&P 500', 'idx', 'SPY'), ('ES=F', 'S&P Futures', 'fut', 'SPY'),
+        ('^DJI', 'Dow 30', 'idx', 'DIA'), ('YM=F', 'Dow Futures', 'fut', 'DIA'),
+        ('^NDX', 'Nasdaq 100', 'idx', 'QQQ'), ('NQ=F', 'Nasdaq Futures', 'fut', 'QQQ'),
+        ('^IXIC', 'Nasdaq', 'idx', 'QQQ'), ('^RUT', 'Russell 2000', 'idx', 'IWM'),
+        ('^TNX', '10-Yr Bond', 'yld', None), ('CL=F', 'Crude Oil', 'px', None),
+        ('GC=F', 'Gold', 'px', None), ('SI=F', 'Silver', 'px', None),
+        ('BTC-USD', 'Bitcoin', 'cry', None), ('ETH-USD', 'Ethereum', 'cry', None)]),
     ('stocks', 'Popular Stocks', [
         ('AAPL', 'Apple', 'stk', 'AAPL'), ('MSFT', 'Microsoft', 'stk', 'MSFT'), ('NVDA', 'Nvidia', 'stk', 'NVDA'),
         ('AMZN', 'Amazon', 'stk', 'AMZN'), ('GOOGL', 'Alphabet', 'stk', 'GOOGL'), ('META', 'Meta', 'stk', 'META'),
@@ -63,7 +69,9 @@ GROUPS = [
         ('BTC-USD', 'Bitcoin', 'cry', None), ('ETH-USD', 'Ethereum', 'cry', None), ('SOL-USD', 'Solana', 'cry', None),
         ('XRP-USD', 'XRP', 'cry', None)]),
 ]
-REQUIRED_US = 5  # the US group must have at least this many tiles or the file is not replaced
+REQUIRED_US = 10  # the US group must have at least this many tiles (of 14) or the file is not replaced
+RANGE_GROUP = 'us'  # the tiles in this group also carry the 1H ... YTD range data (3 requests each); other groups carry 1D only
+MAX_R = 48  # most points kept per range sparkline
 
 
 def get_json(url: str, tries: int = 3):
@@ -78,7 +86,89 @@ def get_json(url: str, tries: int = 3):
     raise RuntimeError(str(last))
 
 
-def fetch_one(sym: str):
+def _thin(vals, n):
+    if len(vals) <= n:
+        return list(vals)
+    step = (len(vals) - 1) / (n - 1)
+    return [vals[int(round(i * step))] for i in range(n)]
+
+
+def _local_date(ts: int, off: int) -> str:
+    return dt.datetime.fromtimestamp(ts + off, dt.timezone.utc).strftime('%Y-%m-%d')
+
+
+def _months_back(ymd: str, n: int) -> str:
+    y, m, d = int(ymd[:4]), int(ymd[5:7]), int(ymd[8:10])
+    m -= n
+    while m < 1:
+        m += 12
+        y -= 1
+    last = (dt.date(y + (m == 12), (m % 12) + 1, 1) - dt.timedelta(days=1)).day
+    return '%04d-%02d-%02d' % (y, m, min(d, last))
+
+
+def _bars(sym: str, rng: str, interval: str):
+    u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=%s&interval=%s' % (rng, interval)
+    res = get_json(u)['chart']['result'][0]
+    ts = res.get('timestamp') or []
+    cl = ((res.get('indicators') or {}).get('quote') or [{}])[0].get('close') or []
+    return [(int(t), float(c)) for t, c in zip(ts, cl) if c is not None and c > 0], res.get('meta') or {}
+
+
+def _pack(base, window, last_px, dig):
+    """One range: the value at the start of the range (base) and the closes inside it, ending on the live price."""
+    ser = [base] + [c for _, c in window]
+    ser[-1] = last_px
+    return {'b': round(base, dig), 's': [round(v, dig) for v in _thin(ser, MAX_R)]}
+
+
+def fetch_ranges(sym: str, pts5, t_px: int, px: float, off: int, dig: int):
+    """1H, 5D, 1W, 1M, 3M, 6M, 12M and YTD for one symbol, all from the same free Yahoo chart endpoint.
+    Every range is {b: value at the start of the range, s: closes through the latest price}; the app computes change and percent from b and the price.
+    A range that cannot be built is left out (the app then says so), never filled in."""
+    out = {}
+    # 1H: the last 60 minutes of the 5-minute bars already fetched (the last hour of the latest session when the market is closed)
+    t_end = max(pts5[-1][0], t_px) if pts5 and pts5[-1][0] >= t_px - 1800 else (pts5[-1][0] if pts5 else t_px)
+    win = [(t, c) for t, c in pts5 if t > t_end - 3600]
+    before = [c for t, c in pts5 if t <= t_end - 3600]
+    if len(win) >= 2:
+        out['1H'] = _pack(before[-1] if before else win[0][1], win, px, dig)
+    # 5D and 1W: hourly bars over the last month
+    try:
+        hb, _ = _bars(sym, '1mo', '60m')
+        hb = [(t, c) for t, c in hb if t <= t_px + 600]
+        if hb:
+            days = sorted({_local_date(t, off) for t, _ in hb})
+            d5 = days[-5:][0] if len(days) >= 5 else days[0]
+            w5 = [(t, c) for t, c in hb if _local_date(t, off) >= d5]
+            b5 = [c for t, c in hb if _local_date(t, off) < d5]
+            if len(w5) >= 2:
+                out['5D'] = _pack(b5[-1] if b5 else w5[0][1], w5, px, dig)
+            w1 = [(t, c) for t, c in hb if t > t_px - 7 * 86400]
+            b1 = [c for t, c in hb if t <= t_px - 7 * 86400]
+            if len(w1) >= 2 and b1:
+                out['1W'] = _pack(b1[-1], w1, px, dig)
+    except Exception:  # noqa: BLE001
+        pass
+    # 1M ... YTD: daily closes (2 years, so the 12M start day always has a close on or before it)
+    try:
+        db, _ = _bars(sym, '2y', '1d')
+        day = [(_local_date(t, off), c) for t, c in db]
+        today = _local_date(t_px, off)
+        day = [(d, c) for d, c in day if d < today] + [(today, px)]
+        starts = {'1M': _months_back(today, 1), '3M': _months_back(today, 3), '6M': _months_back(today, 6),
+                  '12M': _months_back(today, 12), 'YTD': today[:4] + '-01-01'}
+        for k, start in starts.items():
+            w = [(d, c) for d, c in day if d >= start]
+            b = [c for d, c in day if d <= start and d < today]
+            if len(w) >= 2 and (b or k == '12M'):
+                out[k] = _pack(b[-1] if b else w[0][1], w, px, dig)
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+def fetch_one(sym: str, ranges: bool = False):
     u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=1d&interval=5m'
     res = get_json(u)['chart']['result'][0]
     meta = res.get('meta') or {}
@@ -100,7 +190,8 @@ def fetch_one(sym: str):
         step = (len(series) - 1) / (MAX_SPARK - 1)
         series = [series[int(round(i * step))] for i in range(MAX_SPARK)]
     dig = 4 if px < 10 and meta.get('instrumentType') == 'CURRENCY' else 2
-    return {
+    rg = fetch_ranges(sym, pts, int(t_px), px, int(meta.get('gmtoffset') or 0), dig) if ranges else {}
+    q = {
         'price': round(px, dig), 'prev': round(prev, dig), 'change': round(px - prev, dig),
         'pct': round((px / prev - 1) * 100, 2),
         'asOf': dt.datetime.fromtimestamp(int(t_px), dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -108,6 +199,9 @@ def fetch_one(sym: str):
         'sparkFrom': dt.datetime.fromtimestamp(pts[0][0], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'tz': meta.get('exchangeTimezoneName') or '',
     }
+    if rg:
+        q['rg'] = rg
+    return q
 
 
 
@@ -139,9 +233,10 @@ def fetch_tbill():
 
 def main() -> int:
     syms = sorted({s for _, _, items in GROUPS for s, *_ in items})
+    ranged = {s for gid, _, items in GROUPS if gid == RANGE_GROUP for s, *_ in items}
     out, bad = {}, {}
     with ThreadPoolExecutor(max_workers=6) as ex:
-        for sym, fut in [(s, ex.submit(fetch_one, s)) for s in syms]:
+        for sym, fut in [(s, ex.submit(fetch_one, s, s in ranged)) for s in syms]:
             try:
                 out[sym] = fut.result()
             except Exception as e:  # noqa: BLE001
