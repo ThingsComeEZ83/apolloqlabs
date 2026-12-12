@@ -143,6 +143,72 @@
     loaded: function (g) { return !!done[g]; }, failed: function (g) { return !!failed[g]; }, groupOf: function (id) { return MAN.ids[id] || null; } };
 })();
 
+/* ---------- AQCalLive: scheduled calendar refresh at run time ----------
+   The official economic calendar is baked into the page (#calData) at build time. calendar.json next to the page is
+   rebuilt on schedule on the box (scripts/refresh-calendar.sh) from the official BLS, BEA, Census and Federal Reserve
+   schedules. This file runs first in the app bundle, right after the data file has created #calData and before any
+   reader runs:
+     1. If an earlier visit saved a newer calendar.json in this browser (localStorage), it goes into #calData now,
+        before the first reader.
+     2. On the web it then fetches calendar.json (same origin). If that copy is newer (its "built" stamp) and well
+        formed, it is saved for the next visit and put into #calData; if the calendar panels are already on the page,
+        they are redrawn from it (aq:callive).
+   If the fetch fails, or the file is older or malformed, the copy already shown stays. No Firebase. */
+(function () {
+  'use strict';
+  var KEY = 'apolloqlabs.calendar.live.v1';
+  function el() { return document.getElementById('calData'); }
+  function read() { try { var e = el(); return e ? JSON.parse(e.textContent || 'null') : null; } catch (_) { return null; } }
+  function stamp(j) { var s = j && typeof j.built === 'string' ? j.built : ''; return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s) ? s : ''; }
+  function valid(j) {
+    if (!j || typeof j !== 'object' || !stamp(j) || !Array.isArray(j.events) || !j.events.length) return false;
+    return j.events.every(function (e) {
+      return e && typeof e === 'object' && typeof e.key === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.dayKey || '') && typeof e.plainName === 'string';
+    });
+  }
+  /* true when j replaced what #calData holds */
+  function apply(j) {
+    try {
+      if (!valid(j)) return false;
+      var e = el(); if (!e) return false;
+      var bs = stamp(read());
+      if (bs && !(stamp(j) > bs)) return false;
+      e.textContent = JSON.stringify(j);
+      try { window.AQCalendarLive = { built: stamp(j), baked: bs || null }; } catch (_) {}
+      return true;
+    } catch (_) { return false; }
+  }
+  function saved() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } }
+  function save(j) { try { localStorage.setItem(KEY, JSON.stringify(j)); } catch (_) {} }
+
+  // 1. earlier visit's newer copy, before any reader
+  var fromSaved = apply(saved());
+
+  window.AQCalLive = { apply: apply, valid: valid, key: KEY, fromSaved: fromSaved };
+
+  // 2. fresh copy from the site
+  if (!/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return;
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (_) {} }, 10000);
+  fetch('calendar.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { clearTimeout(timer); return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!valid(j)) return;
+      var cur = stamp(read());
+      if (!cur || stamp(j) > cur) {
+        if (apply(j)) {
+          save(j);
+          var fire = function () { try { document.dispatchEvent(new CustomEvent('aq:callive', { detail: { built: stamp(j) } })); } catch (_) {} };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(fire, 0); });
+          else setTimeout(fire, 0);
+        }
+      } else if (stamp(j) === cur) {
+        save(j);
+      }
+    })
+    .catch(function () { clearTimeout(timer); });
+})();
+
 /* ---------- OptMath: pure pricing / payoff engine (no DOM) ---------- */
 var OptMath = (function () {
   'use strict';
@@ -6018,6 +6084,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       } }));
     });
     var calCard = renderCal();
+    // A newer calendar.json fetched at run time (src/cal-live.js) redraws this card in place, keeping its spot in the reports overlay.
+    document.addEventListener('aq:callive', function () {
+      try {
+        var old = $('fCal');
+        if (!old || !old.parentNode) return;
+        old.parentNode.replaceChild(renderCal(), old);
+        try { if (window.AQReportsOverlay && window.AQReportsOverlay.adopt) window.AQReportsOverlay.adopt(); } catch (_) {}
+      } catch (_) {}
+    });
     // Options sentiment + own data key live on the Tools tab. T-bill rates are in the Markets header.
     // Sectors is created as the third column of #fTrends .mt-heat-row in trends.js; keep a fallback here.
     // Column 1 = movers; the side column stays empty so movers can use the full width.
@@ -15903,7 +15978,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     return null;
   }
   function upcomingMacroCount(dte) {
-    var evs = CAL && Array.isArray(CAL.events) ? CAL.events : [];
+    var CALN = block('calData') || CAL; // a newer calendar.json may have arrived at run time (src/cal-live.js)
+    var evs = CALN && Array.isArray(CALN.events) ? CALN.events : [];
     var now = Date.now(), cut = now + Math.max(1, dte) * 86400000, n = 0;
     evs.forEach(function (e) {
       var day = e && (e.dayKey || e.date);
@@ -17649,7 +17725,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   var ST = { today: '', set: null, state: null, friend: null, saved: true };
   function refresh() {
     var t = C.ctDate();
-    if (ST.today !== t || !ST.set) { ST.today = t; ST.set = C.buildSet(t, DATA); }
+    if (ST.today !== t || !ST.set) { ST.today = t; DATA.cal = block('calData') || DATA.cal; ST.set = C.buildSet(t, DATA); }
     ST.state = load();
   }
   function results() { var e = C.entry(ST.state, ST.today); return e.done ? e.c.slice() : null; }
@@ -18340,10 +18416,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
     cards.push(row ? briefCard({ tone: pt, title: row.name || 'Put/call ratio', term: 'Put/call ratio', value: num(row.value).toFixed(2), chips: pch, sub: 'Puts traded for every 1 call. Puts are bets on (or protection from) a drop; calls are bets on a rise.' + (row.status_label ? ' Today: ' + row.status_label + '.' : ''), range: Array.isArray(row.normal) && row.normal.length === 2 ? 'Normal range ' + Number(row.normal[0]).toFixed(2) + ' to ' + Number(row.normal[1]).toFixed(2) + ' (our rule of thumb)' : '', asof: 'As of the ' + ctDay(dr.session) + ' close (CT) \u00B7 Cboe', means: 'A high reading means traders are buying a lot of protection, a sign of nervousness.' })
       : briefCard({ tone: 'mute', title: 'Put/call ratio', term: 'Puts vs calls traded', value: 'Not updated yet', stale: true, sub: 'Puts traded for every 1 call. Puts are bets on (or protection from) a drop; calls are bets on a rise.', asof: dr && dr.session ? 'Last session we have: ' + ctDay(dr.session) + ' (CT). The next Cboe report fills this in.' : 'Fills in after the next Cboe daily report (CT).', means: 'A high reading means traders are buying a lot of protection.' }));
     // 4) Next major economic report
-    var now = Date.now(), ev = DATA.cal && Array.isArray(DATA.cal.events) ? DATA.cal.events.filter(function (e) { var t = Date.parse(e.when); return e.importance === 'High' && isFinite(t) && t > now; }).sort(function (a, b) { return Date.parse(a.when) - Date.parse(b.when); })[0] : null;
+    var now = Date.now(), CALNOW = block('calData') || DATA.cal, ev = CALNOW && Array.isArray(CALNOW.events) ? CALNOW.events.filter(function (e) { var t = Date.parse(e.when); return e.importance === 'High' && isFinite(t) && t > now; }).sort(function (a, b) { return Date.parse(a.when) - Date.parse(b.when); })[0] : null;
     var du = ev ? daysUntil(ev.when) : null;
-    cards.push(ev ? briefCard({ tone: 'watch', title: 'Next big economic report', term: 'Market-moving event', value: String(ev.plainName || ev.officialName || '').split(':')[0], chips: [chip('Market-moving', 'watch'), du != null ? chip('\u23F1 ' + inDays(du), du <= 1 ? 'bad' : 'watch', 'ph-count') : null], sub: String(ev.plainName || '').indexOf(':') > 0 ? String(ev.plainName).split(':').slice(1).join(':').trim() : '', asof: (ev.whenCt || ctWhen(ev.when)) + (DATA.cal.built ? ' \u00B7 calendar updated ' + ctWhen(DATA.cal.built) : ''), means: 'Option prices often rise before big reports and drop right after (an \u201CIV crush\u201D), because the surprise is gone.' })
-      : briefCard({ tone: 'mute', title: 'Next big economic report', term: 'Market-moving event', value: 'Not updated yet', stale: true, asof: DATA.cal && DATA.cal.built ? 'No upcoming high-impact report in our calendar \u00B7 updated ' + ctWhen(DATA.cal.built) : 'The economic calendar fills this in.', means: 'Option prices often rise before big reports and drop right after.' }));
+    cards.push(ev ? briefCard({ tone: 'watch', title: 'Next big economic report', term: 'Market-moving event', value: String(ev.plainName || ev.officialName || '').split(':')[0], chips: [chip('Market-moving', 'watch'), du != null ? chip('\u23F1 ' + inDays(du), du <= 1 ? 'bad' : 'watch', 'ph-count') : null], sub: String(ev.plainName || '').indexOf(':') > 0 ? String(ev.plainName).split(':').slice(1).join(':').trim() : '', asof: (ev.whenCt || ctWhen(ev.when)) + (DATA.cal.built ? ' \u00B7 calendar updated ' + ctWhen(CALNOW.built) : ''), means: 'Option prices often rise before big reports and drop right after (an \u201CIV crush\u201D), because the surprise is gone.' })
+      : briefCard({ tone: 'mute', title: 'Next big economic report', term: 'Market-moving event', value: 'Not updated yet', stale: true, asof: CALNOW && CALNOW.built ? 'No upcoming high-impact report in our calendar \u00B7 updated ' + ctWhen(CALNOW.built) : 'The economic calendar fills this in.', means: 'Option prices often rise before big reports and drop right after.' }));
     cards.forEach(function (c) { box.appendChild(c); });
     box.appendChild(h('p', { class: 'ph-disc', text: 'For education only, not investment advice. Free public data; times are Central Time (CT).' }));
     var ss = $('phTodaySum'); if (ss) ss.textContent = sum.join(' \u00B7 ') + (ev && du != null ? (sum.length ? ' \u00B7 ' : '') + 'Next report ' + inDays(du) : '');
@@ -25616,6 +25692,10 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     row.appendChild(card);
     try { render(card); } catch (_) { card.classList.add('hidden'); }
   }
+  // A newer calendar.json fetched at run time (src/cal-live.js): redraw the mounted panel from it.
+  if (typeof document.addEventListener === 'function') document.addEventListener('aq:callive', function () {
+    try { var card = document.getElementById('fEvents'); if (card && A) render(card); } catch (_) {}
+  });
   window.AQEvents = { mount: mount, render: render, compose: compose, SHOW: 3, LS: 'apolloqlabs.events.open.v1', PANEL_LS: 'apolloqlabs.events.panel.v1' };
 })();
 
@@ -31681,7 +31761,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
 })();
 
 /* Admin-only Qwen test mode for the AI Assistant (folded into this file so it ships inside the app bundle).
-   The admin can point the assistant at the one allowed model host below. The address is kept in this browser only (localStorage).
+   For an admin, the assistant connects by itself to the one allowed model host below. There is no address box and no Save button;
+   any address saved by the earlier version is cleared. The status dot shows Qwen online, Qwen offline or built-in answers.
    Nothing here runs unless AQAuth.isAdmin() is true: everyone else stays on the built-in assistant and makes zero requests.
    No API key and no local address is stored in the repo. The secret-question guard runs before any model call. */
 (function () {
@@ -31693,28 +31774,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var MODEL = 'qwen3.6-35b-a3b';
   var MAX_IMG = 3, EDGE = 1600;
   var history = [], shots = [], current = null, gen = 0;
-  var bar, dot, stateEl, hint, urlInput, shotBar, imgBtn, fileInput, panel;
+  var bar, dot, stateEl, shotBar, imgBtn, fileInput, panel;
   var healthAt = 0, healthOk = false, wasAdmin = false;
 
   function admin() { return !!(window.AQAuth && typeof AQAuth.isAdmin === 'function' && AQAuth.isAdmin()); }
   /* Only this one https host is accepted (the build adds exactly this host to the page's connect-src; see CONNECT_HOSTS in build.py). */
   var HOST = 'asus-qwen.tail2c9a73.ts.net', ORIGIN = 'https://' + HOST;
-  function normUrl(s) {
-    s = String(s || '').trim();
-    if (!s) return '';
-    try {
-      var u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s);
-      if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== HOST) return '';
-      if (u.username || u.password || u.port) return '';
-      return ORIGIN;
-    } catch (e) { return ''; }
-  }
-  function readBase() {
-    if (!admin()) return '';
-    var raw = '';
-    try { raw = localStorage.getItem(KEY) || ''; } catch (e) { return ''; }
-    return normUrl(raw);
-  }
+  /* Admins always use the one locked host; nothing is read from localStorage. A saved address from the earlier version is removed. */
+  function forgetSaved() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function readBase() { return admin() ? ORIGIN : ''; }
   function qwenOn() { return !!(admin() && readBase()); }
 
   function el(tag, cls, text) {
@@ -31821,34 +31889,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       return;
     }
     bar.hidden = false;
-    var b = readBase();
-    if (urlInput && document.activeElement !== urlInput) urlInput.value = b || ORIGIN;
-    if (imgBtn) imgBtn.hidden = !b;
+    forgetSaved();
+    if (imgBtn) imgBtn.hidden = false;
     if (!shots.length && shotBar) shotBar.hidden = true;
-    if (!b) { setDot('builtin', 'Built-in answers'); return; }
     checkHealth();
-  }
-  function saveUrl(ev) {
-    if (ev) ev.preventDefault();
-    if (!admin()) return;
-    var v = urlInput ? urlInput.value.trim() : '';
-    if (!v) {
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      if (hint) hint.textContent = '';
-      healthOk = false;
-      shots = []; paintShots();
-      sync();
-      return;
-    }
-    var u = normUrl(v);
-    if (!u) { if (hint) hint.textContent = 'Only ' + ORIGIN + ' is allowed.'; return; }
-    try { localStorage.setItem(KEY, u); } catch (e) { if (hint) hint.textContent = 'This browser could not save that.'; return; }
-    if (urlInput) urlInput.value = u;
-    if (hint) hint.textContent = '';
-    healthAt = 0; healthOk = false;
-    sync();
-  }
 
+  }
   function mount() {
     if (bar || !document.getElementById('aqaPanel')) return;
     panel = document.getElementById('aqaPanel');
@@ -31862,19 +31908,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     stateEl = el('span', 'aqa-qw-st', 'Built-in answers');
     stateEl.setAttribute('role', 'status');
     row.appendChild(dot); row.appendChild(stateEl);
-    var f = el('form');
-    f.setAttribute('autocomplete', 'off');
-    urlInput = el('input');
-    urlInput.type = 'text'; urlInput.inputMode = 'url'; urlInput.spellcheck = false; urlInput.maxLength = 300;
-    urlInput.placeholder = ORIGIN;
-    urlInput.setAttribute('aria-label', 'Model server address');
-    urlInput.autocomplete = 'off';
-    var save = el('button', '', 'Save');
-    save.type = 'submit';
-    f.appendChild(urlInput); f.appendChild(save);
-    f.addEventListener('submit', saveUrl);
-    hint = el('p', 'aqa-qw-hint', '');
-    bar.appendChild(row); bar.appendChild(f); bar.appendChild(hint);
+    bar.appendChild(row);
     head.parentNode.insertBefore(bar, head.nextSibling);
 
     shotBar = el('div', 'aqa-shots');
