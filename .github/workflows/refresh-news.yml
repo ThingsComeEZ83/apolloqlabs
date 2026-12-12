@@ -1,4 +1,8 @@
 # Runs in the GitHub Pages repo (apolloqlabs). Updates news.json only.
+# BLS headlines come from the box: since about Dec 9, 2026 the BLS feed answers HTTP 403 to GitHub
+# Actions, so a run that cannot fetch BLS keeps the BLS headlines already in news.json (saved by an
+# earlier run or published from the box by deploy.sh) and does not list the BLS error. If there are no
+# saved BLS headlines to keep, or the Federal Reserve feed fails, news.json is left unchanged.
 name: Refresh official headlines
 on:
   schedule:
@@ -14,10 +18,63 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Keep the current news.json
+        run: cp news.json "$RUNNER_TEMP/news.prev.json"
       - name: Fetch official U.S. government RSS/Atom feeds
         env:
           SEC_CONTACT: 'apolloqlabs-pages@users.noreply.github.com https://github.com/ThingsComeEZ83/apolloqlabs'
         run: python3 fetch-news.py
+      - name: Keep saved BLS headlines when BLS refuses this runner
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          prev_path = os.path.join(os.environ['RUNNER_TEMP'], 'news.prev.json')
+          def load(p):
+              try:
+                  with open(p, encoding='utf-8') as f:
+                      j = json.load(f)
+                  return j if isinstance(j, dict) and isinstance(j.get('items'), list) else None
+              except Exception:
+                  return None
+          def restore(why):
+              if os.path.isfile(prev_path):
+                  with open(prev_path, encoding='utf-8') as f:
+                      data = f.read()
+                  with open('news.json', 'w', encoding='utf-8') as f:
+                      f.write(data)
+              print('news.json left unchanged: ' + why)
+              sys.exit(0)
+          prev = load(prev_path)
+          new = load('news.json')
+          if new is None:
+              restore('the fetch did not write a readable news.json')
+          if any(str(e).startswith('Federal Reserve:') for e in new.get('errors') or []):
+              restore('the Federal Reserve feed failed')
+          if len(new['items']) < 15 and prev is not None and len(prev['items']) >= 15:
+              restore('only %d headlines fetched' % len(new['items']))
+          has_bls = any(i.get('src') == 'BLS' for i in new['items'])
+          if not has_bls:
+              saved = [i for i in (prev or {}).get('items', []) if i.get('src') == 'BLS']
+              if not saved:
+                  restore('BLS was not fetched and there are no saved BLS headlines')
+              keys = {str(i.get('url') or '').split('?')[0].rstrip('/') for i in new['items']}
+              add = [i for i in saved if str(i.get('url') or '').split('?')[0].rstrip('/') not in keys][:6]
+              items = new['items'] + add
+              items.sort(key=lambda x: x.get('at') or '', reverse=True)
+              if len(items) > 40:
+                  # stay at 40 headlines: drop the oldest non-BLS ones, never the saved BLS headlines
+                  keep_bls = [i for i in items if i.get('src') == 'BLS']
+                  others = [i for i in items if i.get('src') != 'BLS'][:40 - len(keep_bls)]
+                  items = keep_bls + others
+                  items.sort(key=lambda x: x.get('at') or '', reverse=True)
+              new['items'] = items
+              new['errors'] = [e for e in (new.get('errors') or []) if not str(e).startswith('BLS:')]
+              with open('news.json', 'w', encoding='utf-8') as f:
+                  json.dump(new, f, indent=1)
+              print('BLS was not fetched here; kept %d saved BLS headline(s)' % len(add))
+          else:
+              print('BLS fetched normally')
+          PY
       - name: Commit news.json when the feed changed
         run: |
           git config user.name "github-actions[bot]"
