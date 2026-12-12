@@ -3454,7 +3454,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       state.wheelStage = window.AQWheelCore.inferStage(state.legs);
       state.wheel = window.AQWheelCore.fromLegs(state.legs, { S: t.inputs.S, iv: t.inputs.iv, r: t.inputs.r, dte: t.inputs.dte });
     } else { state.wheel = null; state.wheelStage = 1; }
-    $('jName').value = t.name; $('jNotes').value = t.notes;
+    if ($('jName')) $('jName').value = t.name; if ($('jNotes')) $('jNotes').value = t.notes;  // the name/notes fields were on the removed "Practice this trade" card
     renderLegs(); showTab('dash'); update();
     setSaveMsg('', false); toast('Loaded \u201C' + t.name + '\u201D');
   }
@@ -3571,7 +3571,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   })();
   window.AQApp = { quoteChain: quoteChain, showTab: function (n) { showTab(n); }, applyChainLeg: applyChainLeg, refitPreset: refitPreset, h: h, info: info, toast: toast, clear: clear, closeInfoPop: closeInfoPop, riskReward: riskReward,
     // Simulator / journal hooks (paper-trading-sim): read-only snapshot of the Trading Dashboard trade plus the v1 journal helpers.
-    snapshot: function () { if (!readAll()) return null; return { ticker: state.ticker, S: state.S, iv: state.iv, r: state.r, dte: state.dte, preset: state.preset, presetName: presetLabel(state.preset), name: $('jName').value.trim(), notes: $('jNotes').value, legs: state.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; }) }; },
+    snapshot: function () { if (!readAll()) return null; return { ticker: state.ticker, S: state.S, iv: state.iv, r: state.r, dte: state.dte, preset: state.preset, presetName: presetLabel(state.preset), name: $('jName') ? $('jName').value.trim() : '', notes: $('jNotes') ? $('jNotes').value : '', legs: state.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; }) }; },
     loadTrade: function (t) { loadTrade(t); }, loadJournal: loadJournal, saveJournal: saveJournal, jget: jget, jset: jset, journalLocked: journalLocked,
     setJournalStore: function (s) { if (s && s.get && s.set && s.locked) jstore = s; }, validateTrade: validateTrade, presetLabel: presetLabel, legsText: legsText, money: money, px: px, MAX_TRADES: MAX_TRADES };
   // Learn "Try it" buttons (tryit.js): fill the Trading Dashboard with a lesson's worked example. Sets the market inputs and
@@ -3711,7 +3711,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if ($('wiCrush')) $('wiCrush').addEventListener('click', function () { state.wiS = state.S; state.wiD = Math.max(0, state.dte - 2); state.wiIV = Math.max(1, Math.round(state.iv * 0.6 * 2) / 2); update(); });
     // One button: open this trade in the Simulator with fake money (name and notes go with it). A busy flag plus the Simulator's repeat guard stop double taps from placing it twice.
     var savePaperBusy = false;
-    $('saveTrade').addEventListener('click', function () {
+    if ($('saveTrade')) $('saveTrade').addEventListener('click', function () {
       if (savePaperBusy) return;
       savePaperBusy = true; var b = $('saveTrade'); b.setAttribute('aria-busy', 'true');
       var done = function () { setTimeout(function () { savePaperBusy = false; b.removeAttribute('aria-busy'); }, 800); };
@@ -16400,7 +16400,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         h('button', { class: 'btn sm ghost', type: 'button', text: 'Read strategy lessons in Learn \u2192', onclick: function () { A.showTab('learn'); setTimeout(function () { var el = $('learn-strategies'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } })));
   }
   function renderDashPlaybook(force) {
-    var side = document.querySelector('#view-dash .col-side'); if (!side) return;
+    if (!document.getElementById('dashPbPop')) return; // Dec 11, 2026 (Joseph): the Playbook card opens in a popup from the Trade summary row.
+    var side = document.querySelector('#dashPbPop .aqdr-body') || document.querySelector('#view-dash .col-side'); if (!side) return;
     var card = dashPB.card;
     if (!card || !card.isConnected) { card = dashPB.card = h('div', { class: 'card', id: 'dashPlaybook', role: 'region', 'aria-label': 'Playbook card for this trade' }); side.appendChild(card); dashPB.key = ''; }
     var sn = A.snapshot ? A.snapshot() : null, rec = recFromSnap(sn);
@@ -18381,10 +18382,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
       Object.keys(keepOpen).forEach(function (id) { var e = $(id); if (e) e.open = true; });
     } else sec.appendChild(h('p', { class: 'ph-mini', text: u.configured ? 'Sign in to change your password, sign out or delete your account.' : 'Accounts are not switched on yet.' }));
     box.appendChild(sec);
+    // Export my trades: Simulator trades (practice account and $5K challenge) plus their notes. Replaces the old Journal export.
+    function exportTrades() {
+      var sim = null; try { sim = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); } catch (_) {}
+      var c5k = null; try { c5k = JSON.parse(localStorage.getItem('apolloqlabs.c5k.v1') || 'null'); } catch (_) {}
+      var notes = {}; try { if (window.AQSim && window.AQSim.allNotes) notes = window.AQSim.allNotes() || {}; else if (sim && sim.notes) notes = sim.notes; } catch (_) {}
+      var blob = new Blob([JSON.stringify({ app: 'ApolloQLabs', version: 3, exportedAt: new Date().toISOString(), simulator: sim, challenge: c5k, notes: notes, note: 'Practice account values are fake money.' }, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), link = h('a', { href: url, download: 'apolloqlabs-trades-' + new Date().toISOString().slice(0, 10) + '.json' });
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      var n = sim && sim.positions ? sim.positions.length : 0;
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Exported your Simulator trades and notes');
+    }
     // data & privacy
     var dp = h('section', { class: 'ph-sub', 'aria-labelledby': 'phDpH' }, h('h3', { id: 'phDpH', text: 'Data & privacy' }));
     var canJ = !!window.AQJournal && (!u.journalNeedsAccount || u.journalReady);
     dp.appendChild(h('div', { class: 'ph-row' },
+      btn('Export my trades (JSON)', exportTrades, 'sm', { id: 'phExport', title: 'Downloads your Simulator trades and their notes as a JSON file (a plain data file)' }),
       btn('Practice account tools', go('sim'), 'sm ghost', { title: 'Reset the practice account on the Simulator tab' })));
     dp.appendChild(h('p', { class: 'ph-legal' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener noreferrer', text: 'Privacy Policy' }), ' \u00B7 ', h('a', { href: 'terms.html', target: '_blank', rel: 'noopener noreferrer', text: 'Terms of Use' }), ' \u00B7 ', h('a', { href: 'disclosures.html', target: '_blank', rel: 'noopener noreferrer', text: 'Disclosures' })));
     box.appendChild(dp);
@@ -20299,7 +20312,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
   function mountDash() {
     // Dec 10, 2026 (Joseph): the checkup no longer sits in the left column. It still runs here, off the page, so the
     // CHECKUP button in Trade summary stays current; that button opens the full checkup in a slide-out panel.
-    if (!$('saveCard')) return null;
+    if (!$('view-dash')) return null;  // the "Practice this trade" card was removed; the checkup still runs off the page
     if (!dashCard) dashCard = h('div', { class: 'dk-card', id: 'dkDashCalc', 'aria-hidden': 'true' });
     return dashCard;
   }
@@ -23073,7 +23086,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         card.appendChild(h('div', { class: 'aqg-row' }, btn(mem.notes ? '\u2713 Added to your trade notes' : 'Add this plan to my trade notes', addPlan, 'sm' + (mem.notes ? '' : ' pri'), { id: 'aqgAddPlan', disabled: mem.notes ? true : null })));
       }, next: 'Next: place it' },
     { id: 'place', name: 'Place it with fake money', tab: 'dash',
-      target: function () { return (document.body.getAttribute('data-tab') === 'sim' && $('simTicket')) || $('saveCard') || $('saveTrade'); },
+      target: function () { return (document.body.getAttribute('data-tab') === 'sim' && $('simTicket')) || $('saveCard') || $('saveTrade') || document.querySelector('#view-dash .col-mid') || $('view-dash'); },
       enter: function () { mem.placed0 = positions().length; },
       body: function (card) {
         card.appendChild(line('Press ', h('b', { text: 'Paper trade \u00B7 fake money' }), '. It opens this trade in your ', term('practice account', 'pretend money in the Simulator; no real money is involved'), '. It is not a real order. Signed in, it is saved to your Journal too.'));
@@ -23103,7 +23116,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
   function addPlan() {
     var c = exitChips(), n = $('jNotes'), nm = $('jName'), tk = ticker() || 'XYZ';
-    if (!c || !n) return;
+    if (!c) return;
+    if (!n) { mem.notes = true; render(); return; }  // no notes field on the Dashboard any more: the plan stays in the guide
     var kind = mem.choice === 'long_put' ? 'long put' : 'long call';
     var txt = 'Exit plan: take profit at ' + c.tp + ', cut the loss at ' + c.stop + ', and leave by ' + c.time + ' no matter what.';
     if (n.value.indexOf('Exit plan:') < 0) n.value = (n.value ? n.value.replace(/\s+$/, '') + '\n' : '') + txt;
@@ -33336,5 +33350,62 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.AQMarketsRange = { render: render };
+})();
+
+/* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
+   The "Practice this trade" card and the Playbook card were removed from the page. Their functions come back as two popups opened
+   from the Trade summary title row, so the 3-column Dashboard gains no height:
+   - Notes: the trade name (#jName) and notes / thesis (#jNotes). The same elements the checkup, the guided first trade and the
+     Simulator thesis read, so they work exactly as before. The popup stays in the page when closed, so the values are kept.
+   - Playbook: the full Playbook card (#dashPlaybook), rendered by finder.js into the popup. */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs, kids) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
+  var pops = {};
+  function popup(id, title, opener) {
+    if (pops[id]) return pops[id];
+    var d = h('dialog', { class: 'aqdr-pop', id: id, 'aria-labelledby': id + '-h' });
+    var x = h('button', { type: 'button', class: 'aqdr-x', 'aria-label': 'Close', title: 'Close' }); x.textContent = '\u00D7';
+    x.addEventListener('click', function () { close(d); });
+    d.appendChild(h('div', { class: 'aqdr-hd' }, [h('h2', { id: id + '-h', text: title }), x]));
+    var body = h('div', { class: 'aqdr-body' }); d.appendChild(body);
+    d.addEventListener('click', function (e) { if (e.target === d) close(d); });
+    d.addEventListener('close', function () { if (opener && opener.isConnected) opener.focus(); });
+    document.body.appendChild(d);
+    pops[id] = { d: d, body: body };
+    return pops[id];
+  }
+  function close(d) { if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
+  function show(d) { if (d.showModal) { try { d.showModal(); return; } catch (_) {} } d.setAttribute('open', ''); }
+  function notes() {
+    var b = $('dashNotesBtn'); var p = popup('dashNotesPop', 'Trade name and notes', b);
+    if (!$('jName')) {
+      var nm = h('input', { class: 'inp', id: 'jName', maxlength: '80', placeholder: 'e.g. XYZ earnings bull call' });
+      var nt = h('textarea', { class: 'inp', id: 'jNotes', maxlength: '2000', rows: '5', placeholder: 'Why am I making this trade? What would make me exit?' });
+      p.body.appendChild(h('div', { class: 'f' }, [h('label', { for: 'jName', text: 'Trade name' }), nm]));
+      p.body.appendChild(h('div', { class: 'f mt8' }, [h('label', { for: 'jNotes', text: 'Notes / thesis (your reason for the trade)' }), nt]));
+      p.body.appendChild(h('p', { class: 'note', text: 'Used by the trade checkup and the guided first trade. Paper trade \u00B7 fake money carries the name and notes into the Simulator as your thesis.' }));
+      var done = h('button', { type: 'button', class: 'btn pri', text: 'Done' }); done.addEventListener('click', function () { close(p.d); });
+      p.body.appendChild(h('div', { class: 'row mt10' }, [done]));
+      var mark = function () { if (b) b.textContent = (nm.value.trim() || nt.value.trim()) ? 'Notes \u2713' : 'Notes'; };
+      nm.addEventListener('input', mark); nt.addEventListener('input', mark);
+    }
+    return p;
+  }
+  function playbook() {
+    var b = $('dashPbBtn'); var p = popup('dashPbPop', 'Playbook card', b);
+    if (window.AQDashPlaybook && window.AQDashPlaybook.render) { try { window.AQDashPlaybook.render(); } catch (_) {} }
+    var card = $('dashPlaybook'); if (card && card.parentNode !== p.body) p.body.appendChild(card);
+    if (!card) p.body.textContent = p.body.textContent || 'The playbook card is not ready yet.';
+    return p;
+  }
+  function boot() {
+    var nb = $('dashNotesBtn'), pb = $('dashPbBtn');
+    notes();
+    if (nb) nb.addEventListener('click', function () { show(notes().d); });
+    if (pb) pb.addEventListener('click', function () { show(playbook().d); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
