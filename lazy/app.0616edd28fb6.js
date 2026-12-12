@@ -31458,6 +31458,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     out.score = r[0].s;
     return finish(out);
   };
+  /* Plain-text passages for an optional backend. Same index the built-in answers use; proprietary topics stay out of it. */
+  Engine.prototype.passages = function (q, k) {
+    return search(this.idx, String(q || ''), k || 5).map(function (r) {
+      var body = String(r.d.body || '');
+      return { title: r.d.title, kind: r.d.kind, text: body.length > 900 ? body.slice(0, 900) + '\u2026' : body };
+    });
+  };
   function finish(o) { o.disclaimer = DISCLAIMER; return o; }
 
   /* Output filter for any text that did not come from this file (e.g. a future LLM backend). */
@@ -31469,7 +31476,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     return clean(t);
   }
 
-  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), guard: guard, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
+  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), meanings: SECRET.map(function (t) { return { label: t.label, meaning: t.meaning }; }), guard: guard, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.AQAssistCore = api;
 })(typeof window !== 'undefined' ? window : null);
@@ -31480,12 +31487,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
    way of sponsored boxes, the ticker picker, the contract bar and the Learn jump bar.
    Optional later: AQAssist.setBackend({ ask: function (question, ctx) { return Promise<string> } })
    sends ONLY unanswered, non-proprietary questions to a server proxy that holds the API key.
-   Proprietary topics never leave the browser, and backend text is screened before it is shown. */
+   Proprietary topics never leave the browser, and backend text is screened before it is shown.
+   Admin test mode (aqa-qwen.js) registers with AQAssist.setQwen. It never runs unless AQAuth.isAdmin()
+   is true, and the secret-question guard above still answers before any model is called. */
 (function () {
   'use strict';
   var C = window.AQAssistCore;
   if (!C || !document.body || document.getElementById('aqaBtn')) return;
-  var engine = null, backend = null, sent = [], open = false, lastFocus = null, raf = 0, tick = 0;
+  var engine = null, backend = null, qwen = null, sent = [], open = false, lastFocus = null, raf = 0, tick = 0;
   function eng() { if (!engine) engine = new C.Engine(window.AQ_LEARN || [], window.AQ_TIPS || {}); return engine; }
   function h(tag, attrs) {
     var e = document.createElement(tag);
@@ -31553,12 +31562,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function limited() { var now = Date.now(); sent = sent.filter(function (t) { return now - t < 60000; }); if (sent.length >= 12) return true; sent.push(now); return false; }
   function ask(q) {
-    q = String(q || '').trim().slice(0, 300); if (!q) return;
+    q = String(q || '').trim().slice(0, 300);
+    var shots = qwen && qwen.pending ? (qwen.pending() || []) : [];
+    if (!q && !shots.length) return;
+    if (qwen && qwen.busy && qwen.busy()) qwen.stop();
     chips.hidden = true;
-    bubble('me', [h('p', { text: q })]);
+    var mine = [];
+    if (shots.length && qwen && qwen.thumbs) mine.push(qwen.thumbs(shots));
+    if (q) mine.push(h('p', { text: q }));
+    bubble('me', mine);
     inp.value = '';
+    if (shots.length && qwen && qwen.consume) qwen.consume();
     if (limited()) { renderAnswer({ kind: 'limit', title: 'One moment', blocks: ['That\u2019s a lot of questions in a minute. Take a breath and try again shortly.'] }); return; }
+    if (!q) {
+      var pic = { kind: 'unknown', title: 'I\u2019m not sure yet', blocks: ['I can\u2019t read pictures with the built-in assistant. Ask in words, for example \u201cWhat is a covered call?\u201d'], actions: [{ tab: 'learn' }], disclaimer: C.DISCLAIMER };
+      if (qwen && qwen.handle && qwen.handle('', pic, shots, renderAnswer)) return;
+      renderAnswer(pic);
+      return;
+    }
     var a = eng().answer(q);
+    if (qwen && qwen.handle && qwen.handle(q, a, shots, renderAnswer)) return;
     if (a.kind === 'unknown' && backend && typeof backend.ask === 'function') {
       var wait = bubble('bot pending', [h('p', { text: 'Thinking\u2026' })]);
       Promise.resolve().then(function () { return backend.ask(q, { tab: document.body.getAttribute('data-tab') || '', related: a.related || [] }); }).then(function (txt) {
@@ -31569,7 +31592,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     }
     renderAnswer(a);
   }
-  form.addEventListener('submit', function (e) { e.preventDefault(); ask(inp.value); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); if (qwen && qwen.busy && qwen.busy()) { qwen.stop(); return; } ask(inp.value); });
 
   function greet() {
     if (log.childNodes.length) return;
@@ -31579,7 +31602,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     open = !!v; panel.hidden = !open; btn.setAttribute('aria-expanded', String(open));
     btn.setAttribute('aria-label', (open ? 'Close' : 'Open') + ' the ' + C.NAME + (open ? '' : ': help with the app and options words'));
     document.body.classList.toggle('aqa-open', open);
-    if (open) { lastFocus = document.activeElement; greet(); place(); setTimeout(room, 60); try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } clearInterval(tick); tick = setInterval(place, 1200); }
+    if (open) { lastFocus = document.activeElement; greet(); if (qwen && qwen.sync) qwen.sync(); place(); setTimeout(room, 60); try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } clearInterval(tick); tick = setInterval(place, 1200); }
     else { clearInterval(tick); place(); var f = lastFocus && lastFocus !== document.body && document.contains(lastFocus) && lastFocus !== inp ? lastFocus : btn; try { f.focus({ preventScroll: true }); } catch (_) {} }
   }
   btn.addEventListener('click', function () { setOpen(!open); });
@@ -31650,7 +31673,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     open: function () { setOpen(true); }, close: function () { setOpen(false); }, ask: function (q) { if (!open) setOpen(true); ask(q); },
     answer: function (q) { return eng().answer(q); }, place: place,
     /* Plug in a server proxy later. Only questions the guide cannot answer and that are not about proprietary tools are sent. */
-    setBackend: function (b) { backend = b && typeof b.ask === 'function' ? b : null; }
+    setBackend: function (b) { backend = b && typeof b.ask === 'function' ? b : null; },
+    /* Admin-only model test (aqa-qwen.js). Absent for everyone else, so ask() stays the built-in path. */
+    setQwen: function (m) { qwen = m && typeof m.handle === 'function' ? m : null; if (qwen && qwen.mount) qwen.mount(); if (qwen && qwen.sync) qwen.sync(); },
+    passages: function (q) { return eng().passages(q, 5); }
   };
 })();
 
