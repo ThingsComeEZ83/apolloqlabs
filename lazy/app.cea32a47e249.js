@@ -2532,15 +2532,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (C.hist[sym]) return Promise.resolve(cut(C.hist[sym]));
     /* The full history (h/) is never published (only the c/ display windows are), so a request for recent bars
        (from = a date inside the chart window) is answered from c/ and never asks for h/ at all. */
-    if (from) {
-      var win = windowRows(sym, from);
-      if (win) return win.then(function (rows) { return rows ? cut(rows) : fullHistory(sym, from, cut); });
-    }
-    return fullHistory(sym, from, cut);
+    /* h/ is never published (only the c/ display windows are), so every history request, with or without a start date,
+       is answered from c/ and h/ is never requested. Without a start date the whole published window is returned. */
+    return windowRows(sym, from).then(function (rows) { return rows ? cut(rows) : null; });
   }
-  function windowRows(sym, from) { // daily bars from the published chart window, or null when it does not reach back to from
+  function windowRows(sym, from) { // daily bars from the published chart window, or null when there is none (or it does not reach back to from)
     return chart(sym).then(function (p) {
-      if (!p || !p.d || !p.d.length || p.d[0][0] > from) return null;
+      // No published window at all: mark the symbol missing (as the old h/ 404 did), or callers keep retrying and the page spins.
+      if (!p || !p.d || !p.d.length) { C.miss[sym] = 1; return null; }
+      if (from && p.d[0][0] > from) return null;
       return p.d.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5]]; });
     });
   }

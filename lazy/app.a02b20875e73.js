@@ -2530,6 +2530,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     sym = key(sym);
     var cut = function (rows) { return rows && from ? rows.filter(function (r) { return r[0] >= from; }) : rows; };
     if (C.hist[sym]) return Promise.resolve(cut(C.hist[sym]));
+    /* The full history (h/) is never published (only the c/ display windows are), so a request for recent bars
+       (from = a date inside the chart window) is answered from c/ and never asks for h/ at all. */
+    /* h/ is never published (only the c/ display windows are), so every history request, with or without a start date,
+       is answered from c/ and h/ is never requested. Without a start date the whole published window is returned. */
+    return windowRows(sym, from).then(function (rows) { return rows ? cut(rows) : null; });
+  }
+  function windowRows(sym, from) { // daily bars from the published chart window, or null when there is none (or it does not reach back to from)
+    return chart(sym).then(function (p) {
+      if (!p || !p.d || !p.d.length || (from && p.d[0][0] > from)) return null;
+      return p.d.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5]]; });
+    });
+  }
+  function fullHistory(sym, from, cut) {
     return once('h:' + sym, function () {
       return index().then(function (ix) {
         if (!ix.syms[sym]) { C.miss[sym] = 1; return null; }
