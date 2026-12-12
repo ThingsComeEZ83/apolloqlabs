@@ -1,17 +1,17 @@
 {
- "session": "2026-12-10",
- "prior_session": "2026-12-09",
- "generated_at": "2026-12-11T07:19:54-06:00",
- "as_of": "2026-12-10",
+ "session": "2026-12-11",
+ "prior_session": "2026-12-10",
+ "generated_at": "2026-12-12T09:19:30-06:00",
+ "as_of": "2026-12-11",
  "as_of_kind": "close",
  "source": "Cboe Volatility Index (VIX) official daily history",
- "value": 26.23,
- "prior": 20.73,
- "change": 5.5,
- "change_pct": 26.53,
- "open": 21.7,
- "high": 26.53,
- "low": 19.89,
+ "value": 23.25,
+ "prior": 26.23,
+ "change": -2.98,
+ "change_pct": -11.36,
+ "open": 27.37,
+ "high": 27.95,
+ "low": 22.68,
  "year_low": 13.38,
  "year_high": 40.03,
  "year_low_date": "2025-12-24",
@@ -46,13 +46,13 @@
   }
  ],
  "term": {
-  "vix9d": 28.34,
-  "vix": 26.23,
-  "vix3m": 25.83,
-  "shape": "backwardation",
-  "note": "The term structure is in backwardation (near-term VIX above the 3-month VIX), which often appears after a scare: the market is pricing calmer conditions further out."
+  "vix9d": 23.29,
+  "vix": 23.25,
+  "vix3m": 24.22,
+  "shape": "contango",
+  "note": "The term structure is in contango (near-term VIX below the 3-month VIX), the usual pattern: the market is pricing a bit more volatility further out."
  },
- "read": "At 26.23, the VIX is in the elevated-fear zone. Option prices are richer than in a calm market, because traders are paying more for protection and for the chance of larger swings.",
+ "read": "At 23.25, the VIX is in the elevated-fear zone. Option prices are richer than in a calm market, because traders are paying more for protection and for the chance of larger swings.",
  "sources": [
   {
    "label": "Cboe VIX daily prices",

@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.ea30e7629e1e.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-YAkFVuU5kpzlG7NbYDK9V5+MRuSiX+d1PVJMegUTSGIitrpoaHy8Xj9q8y2rxMsN","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -25969,11 +25969,184 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (t.kind === 'yld') return fmtNum(p, 2) + '%';
     if (t.kind === 'fx') return fmtNum(p, 4);
     if (t.kind === 'px' || t.kind === 'stk') return '$' + fmtNum(p, 2);   // 'fut' (index futures) falls through to plain points like an index
+    if (t.kind === 'cry') return '$' + fmtNum(p, p >= 1000 ? 0 : (p >= 10 ? 2 : 3));
+    return fmtNum(p, 2);
+  }
+  function fmtChange(t) {
+    var d = t.kind === 'fx' ? 4 : (t.kind === 'cry' && Math.abs(t.price) < 10 ? 3 : 2);
+    var c = t.change;
+    return { pts: (c > 0 ? '+' : (c < 0 ? '\u2212' : '')) + fmtNum(Math.abs(c), d), pct: (t.pct > 0 ? '+' : (t.pct < 0 ? '\u2212' : '')) + fmtNum(Math.abs(t.pct), 2) + '%', dir: c > 0 ? 'up' : (c < 0 ? 'dn' : 'flat') };
+  }
+  /* Sparkline geometry: area + line paths in a 100 x 32 box, with the previous-close level drawn as a dashed guide. */
+  function sparkGeom(vals, prev, W, H) {
+    if (!vals || vals.length < 2) return null;
+    W = W || 100; H = H || 32;
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (prev > 0) { lo = Math.min(lo, prev); hi = Math.max(hi, prev); }
+    var span = hi - lo || 1, pad = 2;
+    function y(v) { return +(pad + (H - 2 * pad) * (1 - (v - lo) / span)).toFixed(2); }
+    var pts = vals.map(function (v, i) { return [+(i * W / (vals.length - 1)).toFixed(2), y(v)]; });
+    var line = 'M' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L');
+    return { line: line, area: line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z', prevY: prev > 0 ? y(prev) : null };
+  }
+  function ageMin(asOf, now) { return ((now == null ? Date.now() : now) - Date.parse(asOf)) / 60000; }
+  function sessionKind(kind) { return kind === 'idx' || kind === 'yld' || kind === 'stk' || kind === 'etf'; }
+  function groupStatus(group, now) {
+    /* The header describes the stock-market session, so it follows the tiles that stop when the market closes (indexes, yields, stocks).
+       Crypto, futures and metals keep trading; each of those tiles shows its own as-of time. */
+    var sess = group.items.filter(function (t) { return sessionKind(t.kind); });
+    var newest = Math.max.apply(null, (sess.length ? sess : group.items).map(function (t) { return Date.parse(t.asOf); }));
+    var age = ((now == null ? Date.now() : now) - newest) / 60000;
+    return { newest: newest, fresh: age <= FRESH_MIN };
+  }
+  function whenCt(ms, short) {
+    try {
+      var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+      return (short ? '' : p.weekday + ' ') + p.month + ' ' + p.day + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' CT';
+    } catch (e) { return new Date(ms).toISOString(); }
+  }
+  /* NYSE early-close days come from the published table on window.AQNyse (weekahead.js).
+     Days outside that table are left alone rather than guessed. Official early close is 1:00 PM ET = 12:00 PM CT. */
+  function nyYmd(ms) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+    } catch (_) { return ''; }
+  }
+  function nyseCashKind(kind) { return kind === 'idx' || kind === 'stk' || kind === 'etf'; }
+  function earlyClose(ms, kind) {
+    if (kind && !nyseCashKind(kind)) return null;
+    var N = window.AQNyse, ymd = nyYmd(ms);
+    if (!N || !N.early || !ymd) return null;
+    if (N.from && (ymd < N.from || ymd > N.to)) return null;
+    var reason = N.early[ymd];
+    if (!reason) return null;
+    return { ymd: ymd, reason: reason, closeLabel: '12:00 PM CT' };
+  }
+  function tileWhenText(t, now) {
+    var early = earlyClose(Date.parse(t.asOf), t.kind);
+    if (early && nyseCashKind(t.kind)) return 'Closed ' + early.closeLabel + ' (early close)';
+    var closed = ageMin(t.asOf, now) > FRESH_MIN;
+    return (closed ? 'Last: ' : 'As of ') + whenCt(Date.parse(t.asOf), true);
+  }
+  /* Session clock (Chicago time): the US stock session runs 8:30 AM to 3:00 PM CT on trading days (12:00 PM CT on
+     early-close days). NYSE holidays come from window.AQNyse (weekahead.js); outside its table only weekends count as closed. */
+  function ctParts(ms) {
+    var p = {};
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    } catch (_) { return null; }
+    return p;
+  }
+  function ctTradingDay(ms) {
+    var p = ctParts(ms); if (!p) return null;
+    if (p.weekday === 'Sat' || p.weekday === 'Sun') return false;
+    var ymd = p.year + '-' + p.month + '-' + p.day, N = window.AQNyse;
+    if (N && N.closed && N.closed[ymd] && (!N.from || (ymd >= N.from && ymd <= N.to))) return false;
+    return true;
+  }
+  function sessionState(now) {
+    now = now == null ? Date.now() : now;
+    var p = ctParts(now), td = ctTradingDay(now);
+    if (!p || td == null) return 'unknown';
+    var mins = (Number(p.hour) % 24) * 60 + Number(p.minute);
+    var ymd = p.year + '-' + p.month + '-' + p.day, N = window.AQNyse;
+    var close = (N && N.early && N.early[ymd]) ? 12 * 60 : 15 * 60;
+    if (td && mins >= 8 * 60 + 30 && mins < close) return 'open';
+    if (td && mins < 8 * 60 + 30) return 'pre';
+    return 'closed';
+  }
+  function prevTradingDay(ms, inclusive) {
+    var d = ms - (inclusive ? 0 : 864e5);
+    for (var i = 0; i < 10; i++, d -= 864e5) { var t = ctTradingDay(d); if (t === true) return nyYmd(d); if (t == null) return ''; }
+    return '';
+  }
+  /* True when the newest tile belongs to the latest session that should be on screen now. */
+  function dataIsCurrent(newest, now) {
+    if (!newest || isNaN(newest)) return false;
+    var ss = sessionState(now), want;
+    if (ss === 'open') return (now - newest) / 60000 <= 90;
+    if (ss === 'pre') want = prevTradingDay(now, false);
+    else if (ss === 'closed') want = prevTradingDay(now, ctTradingDay(now) === true);
+    else return true;
+    var got = nyYmd(newest);
+    return !want || !got || got >= want;
+  }
+  function ctDayLabel(ms) {
+    try { return new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(ms)); } catch (_) { return ''; }
+  }
+  /* Card freshness: one status + one as-of time per card. */
+  function freshness(group, now) {
+    now = now == null ? Date.now() : now;
+    var st = groupStatus(group, now), early = groupEarly(group);
+    var id = group && group.id, round = id === 'crypto' || id === 'cmd';
+    var label, current;
+    if (round) {
+      label = st.fresh ? 'Delayed ~15 min' : 'Last update';
+      current = st.fresh;
+    } else {
+      var ss = sessionState(now);
+      current = dataIsCurrent(st.newest, now);
+      if (ss === 'open') label = current ? 'Delayed ~15 min' : 'Not updating \u00B7 older data';
+      else label = current ? 'Closed \u00B7 last session' : 'Closed \u00B7 older data';
+      if (early && current && ss !== 'open') label = 'Closed ' + early.closeLabel + ' (early close) \u00B7 last session';
+    }
+    var text = label + ' \u00B7 as of ' + whenCt(st.newest);
+    return { label: label, text: text, current: current, newest: st.newest, day: ctDayLabel(st.newest) };
+  }
+
+  function groupEarly(group) {
+    var early = null;
+    ((group && group.items) || []).forEach(function (t) {
+      if (early || !nyseCashKind(t.kind)) return;
+      early = earlyClose(Date.parse(t.asOf), t.kind);
+    });
+    return early;
+  }
+  function groupAsOfText(group, now) {
+    var st = groupStatus(group, now);
+    var early = groupEarly(group);
+    if (early) {
+      return 'Showing the last session \u00B7 closed ' + early.closeLabel + ' (early close, ' + early.reason + ') \u00B7 updated ' + whenCt(st.newest);
+    }
+    return (st.fresh ? 'Delayed about 15 min \u00B7 updated ' : 'Showing the last session \u00B7 updated ') + whenCt(st.newest);
+  }
+
+  /* ---------- Time range (follows the app-wide range in the top bar) ---------- */
+  function rangeKey() {
+    var R = window.AQRange, k = R && R.get ? String(R.get()) : '1D';
+    return k || '1D';
+  }
+  /* What a tile shows for a range: price, change and percent from the range's start value, and its sparkline.
+     1D is the session view (change from the previous close). A range the data file has no table for falls back to 1D (ranged: false). */
+  function tileView(t, key) {
+    key = key || '1D';
+    var r = key !== '1D' && t.rg && t.rg[key];
+    if (!r || num(r.b) == null || r.b <= 0 || !Array.isArray(r.s) || r.s.length < 2 || num(t.price) == null) return { t: t, key: '1D', ranged: false, asked: key };
+    var ch = t.price - r.b;
+    var v = Object.assign({}, t, { prev: r.b, change: +ch.toFixed(4), pct: (t.price / r.b - 1) * 100, spark: r.s.filter(function (x) { return num(x) != null && x > 0; }) });
+    return { t: v, key: key, ranged: true, asked: key };
+  }
+  var RANGE_TEXT = { '1H': 'the last hour', '1D': 'since the previous close', '5D': 'the last 5 trading days', '1W': 'the last 7 days', '1M': 'the last month', '3M': 'the last 3 months', '6M': 'the last 6 months', '12M': 'the last 12 months', 'YTD': 'since January 1' };
+  function groupHasRanges(group) { return !!(group && group.items.some(function (t) { return t.rg && Object.keys(t.rg).length; })); }
+  /* Compact time for a tile footer: same Chicago day as now -> "8:33 AM CT", otherwise "Fri 3:59 PM CT". */
+  function clockCt(ms, now) {
+    try {
+      var p = {}, q = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(now == null ? Date.now() : now)).forEach(function (x) { q[x.type] = x.value; });
+      var same = p.year === q.year && p.month === q.month && p.day === q.day;
+      return (same ? '' : p.weekday + ' ') + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' CT';
+    } catch (e) { return new Date(ms).toISOString(); }
+  }
+  /* Each tile says when its own price was last updated, in terms that fit how it trades. */
+  function tileFoot(t, now) {
+    now = now == null ? Date.now() : now;
+    var ms = Date.parse(t.asOf), fresh = ageMin(t.asOf, now) <= FRESH_MIN, when = clockCt(ms, now);
     if (t.kind === 'cry') return '24/7 \u00B7 ' + when;   // never closes: the time is just the last update
     if (t.kind === 'fut' || t.kind === 'px') return 'Futures \u00B7 ' + when;
     var early = earlyClose(ms, t.kind);
     if (early && nyseCashKind(t.kind)) return 'Closed ' + early.closeLabel + ' (early close)';
-    return fresh ? 'Delayed ~15 min \u00B7 ' + when : 'Closed \u00B7 ' + clockCt(ms, now);
+    return fresh ? 'Delayed ~15 min \u00B7 ' + when : 'Closed \u00B7 ' + when;
   }
 
   /* ---------- view ---------- */
