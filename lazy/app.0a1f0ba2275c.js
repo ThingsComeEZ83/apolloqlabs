@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -6003,7 +6003,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var mvSeg = h('div', { class: 'seg', id: 'fMoversRange', role: 'group', 'aria-label': 'Time period for top movers' });
     var movers = h('div', { class: 'card', id: 'fMovers' }, h('h2', null, 'Top gainers, losers & most active ', A.info('movers'), h('span', { class: 'sp' }), mvSeg, tvBadge()));
     function moversSlot() {
-      return deferTv(movers, 560, function () { return tv('hotlists', { colorTheme: 'dark', dateRange: mvRange, exchange: 'US', showChart: true, largeChartUrl: '', isTransparent: true, showSymbolLogo: true, showFloatingTooltip: false }, 560, mvRange === '1M' ? 'US stock movers over the past month' : 'US stock hotlists'); });
+      return deferTv(movers, 560, function () { return tv('hotlists', { colorTheme: 'dark', dateRange: mvRange, exchange: 'US', showChart: true, largeChartUrl: '', isTransparent: true, showSymbolLogo: true, showFloatingTooltip: false, plotLineColorGrowing: '#38bdf8', plotLineColorFalling: '#38bdf8', belowLineFillColorGrowing: 'rgba(56, 189, 248, 0.28)', belowLineFillColorFalling: 'rgba(56, 189, 248, 0.28)', belowLineFillColorGrowingBottom: 'rgba(56, 189, 248, 0)', belowLineFillColorFallingBottom: 'rgba(56, 189, 248, 0)', gridLineColor: 'rgba(148, 163, 184, 0.14)', scaleFontColor: '#94a3b8', symbolActiveColor: 'rgba(56, 189, 248, 0.16)' }, 560, mvRange === '1M' ? 'US stock movers over the past month' : 'US stock hotlists'); });
     }
     var mvSlot = moversSlot();
     var nat = h('div', { class: 'adslot', id: 'fNative' }); movers.appendChild(nat);
@@ -33271,6 +33271,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   var SV = 'http://www.w3.org/2000/svg';
   function s(tag, attrs, text) { var e = document.createElementNS(SV, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
 
+  /* Matched pair with the movers card beside it: same fonts and TradingView's up / down colors, so the two cards read as one set. */
+  var AXIS_FONT = '"Trebuchet MS", -apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif';
+  var sel = 'SPY'; /* the ETF shown with the filled area; like the highlighted row in the movers list */
   var SYMS = [
     { etf: 'SPY', idx: '^GSPC', name: 'S&P 500', color: '#38bdf8' },
     { etf: 'QQQ', idx: '^NDX', name: 'Nasdaq-100', color: '#a78bfa' },
@@ -33403,33 +33406,41 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     for (; g <= y1 + 1e-9; g += step) {
       var yy = Y(g), zero = Math.abs(g) < 1e-9;
       svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: yy, y2: yy, stroke: zero ? 'rgba(226,232,240,.45)' : 'rgba(148,163,184,.14)', 'stroke-dasharray': zero ? '4 4' : '', 'vector-effect': 'non-scaling-stroke' }));
-      svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': 'var(--mono, monospace)' }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
+      svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
     }
     var ticks = 4, labels = [];
     for (var i = 0; i <= ticks; i++) {
       var t = x0 + (x1 - x0) * i / ticks;
       var lab = data.kind === 'daily' ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : nyTime(t).replace(' ET', '');
       labels.push(lab);
-      svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11' }, lab));
+      svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, lab));
     }
-    data.lines.forEach(function (ln) {
+    var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
+    var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+    grad.appendChild(s('stop', { offset: '0', 'stop-color': selLn.sym.color, 'stop-opacity': '0.28' }));
+    grad.appendChild(s('stop', { offset: '1', 'stop-color': selLn.sym.color, 'stop-opacity': '0' }));
+    defs.appendChild(grad); svg.appendChild(defs);
+    var order = data.lines.filter(function (l) { return l !== selLn; }); order.push(selLn);
+    order.forEach(function (ln) {
       var d = ln.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
-      svg.appendChild(s('path', { d: d, fill: 'none', stroke: ln.sym.color, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+      var on = ln === selLn;
+      if (on) svg.appendChild(s('path', { d: d + ' L' + X(ln.pts[ln.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(ln.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none' }));
+      svg.appendChild(s('path', { d: d, fill: 'none', stroke: ln.sym.color, 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-opacity': on ? '1' : '0.55', 'vector-effect': 'non-scaling-stroke' }));
       var last = ln.pts[ln.pts.length - 1];
-      svg.appendChild(s('circle', { cx: X(last[0]), cy: Y(last[1]), r: 3, fill: ln.sym.color }));
+      svg.appendChild(s('circle', { cx: X(last[0]), cy: Y(last[1]), r: 3, fill: ln.sym.color, 'fill-opacity': on ? '1' : '0.7' }));
     });
     svg.setAttribute('aria-label', 'Index ETFs, percent change for ' + k + ': ' + data.lines.map(function (ln) { return ln.sym.etf + ' ' + pctTxt(ln.pts[ln.pts.length - 1][1]); }).join(', '));
     host.appendChild(svg);
   }
 
   /* ---------- card ---------- */
-  var root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
+  var leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
   function build() {
     var card = $('mOverview'), slot = $('mOverviewSlot');
     if (!card || !slot) return false;
     if (root && root.isConnected) return true;
-    var lead = card.querySelector('.note.lead'); if (lead && lead.textContent !== LEAD) lead.textContent = LEAD;
-    var badge = card.querySelector('.qhead .sample'); if (badge) { badge.textContent = 'DELAYED'; badge.title = 'Daily closes from ApolloQLabs\u2019 free daily price history; the latest session from the Markets summary (about 15 minutes delayed).'; }
+    var lead = leadEl || card.querySelector('.note.lead'); leadEl = lead; if (lead && lead.textContent !== LEAD) lead.textContent = LEAD;
+    var badge = card.querySelector('.qhead .sample'); if (badge) { badge.textContent = 'APOLLOQLABS \u00B7 DELAYED'; badge.title = 'Daily closes from ApolloQLabs\u2019 free daily price history; the latest session from the Markets summary (about 15 minutes delayed).'; }
     root = h('div', { class: 'movr', id: 'mOverviewRange' });
     legend = h('div', { class: 'movr-legend', id: 'mOverviewLegend' });
     plot = h('div', { class: 'movr-plot', id: 'mOverviewPlot' });
@@ -33437,6 +33448,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     rowsBox = h('div', { class: 'movr-rows', id: 'mOverviewRows' });
     note = h('p', { class: 'note movr-note', id: 'mOverviewNote', role: 'status' });
     root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(note);
+    if (lead) { lead.classList.add('movr-lead'); root.appendChild(lead); } /* same words, now under the list like the movers card's footer line, so both charts start at the same height */
     while (slot.firstChild) slot.removeChild(slot.firstChild);
     slot.classList.add('movr-slot');
     slot.appendChild(root);
@@ -33450,14 +33462,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
     if (intra && !strip) loadStrip();
     if (!intra) { rowsDaily('SPY'); moreDaily(); }
     var data = intra ? sessionSeries(k) : dailySeries(k);
-    var key = k + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
+    var key = k + '|' + sel + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
     if (key === lastKey) return;
     lastKey = key;
     root.setAttribute('data-range', k);
     while (legend.firstChild) legend.removeChild(legend.firstChild);
     data.lines.forEach(function (ln) {
       var v = ln.pts[ln.pts.length - 1][1];
-      legend.appendChild(h('span', { class: 'movr-lg', title: ln.sym.etf + ' (' + ln.sym.name + ')' }, h('i', { class: 'movr-c-' + ln.sym.etf.toLowerCase() }), h('b', { text: ln.sym.etf }), h('span', { class: 'movr-pct ' + (v > 0 ? 'up' : v < 0 ? 'dn' : ''), text: pctTxt(v) })));
+      legend.appendChild(h('button', { type: 'button', class: 'movr-tab' + (ln.sym.etf === sel ? ' on' : ''), 'aria-pressed': ln.sym.etf === sel ? 'true' : 'false', 'data-etf': ln.sym.etf, title: ln.sym.etf + ' (' + ln.sym.name + '). Click to show this one with the filled area.', onclick: function () { pick(ln.sym.etf); } }, h('i', { class: 'movr-c-' + ln.sym.etf.toLowerCase() }), h('b', { text: ln.sym.etf }), h('span', { class: 'movr-pct ' + (v > 0 ? 'up' : v < 0 ? 'dn' : ''), text: pctTxt(v) })));
     });
     var txt = '';
     if (!data.lines.length) {
@@ -33484,14 +33496,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
   /* Range row under the chart: the chosen Time range is highlighted, like the range row under the movers chart. */
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
-    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range shown in this chart (pick it in the Time range control in the top bar)' });
+    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range shown in this chart (the same Time range as the control in the top bar)' });
     R.RANGES.forEach(function (rk) {
       var on = rk === k, info = R.info(rk) || { tip: rk };
-      g.appendChild(h('span', { class: 'movr-rng-b' + (on ? ' on' : ''), 'data-range': rk, title: info.tip, text: rk }));
+      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rk, title: info.tip, text: rk, onclick: function () { R.set(rk, { source: 'markets-pair' }); } }));
     });
     rngRow.appendChild(g);
-    rngRow.appendChild(h('span', { class: 'movr-rng-hint', text: 'Set by Time range in the top bar' }));
   }
+  function pick(etf) { if (sel === etf) return; sel = etf; lastKey = ''; render(); }
   function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
   function signed(v, d) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(d == null ? 2 : d); }
   function paintRows(data, k, intra) {
@@ -33503,9 +33515,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoard
       if (ln && intra) { price = ln.idxLast; chg = ln.idxChg; }
       else if (ln) { price = ln.last; chg = ln.chg; }
       var tone = pct == null ? '' : pct > 0 ? ' up' : pct < 0 ? ' dn' : '';
-      rowsBox.appendChild(h('div', { class: 'movr-row' + (ln && pct > 0 ? ' is-up' : ''), 'data-sym': x.etf },
+      rowsBox.appendChild(h('div', { class: 'movr-row' + (x.etf === sel ? ' on' : ''), 'data-sym': x.etf, role: 'button', tabindex: '0', 'aria-pressed': x.etf === sel ? 'true' : 'false', title: 'Click to show ' + x.etf + ' with the filled area', onclick: function () { pick(x.etf); }, onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(x.etf); } } },
         h('span', { class: 'movr-ico movr-c-' + x.etf.toLowerCase(), 'aria-hidden': 'true', text: x.etf.charAt(0) }),
-        h('span', { class: 'movr-name' }, h('b', null, intra ? x.name : x.etf, h('sup', { class: 'movr-d', text: intra ? '' : 'D' })), h('span', { class: 'movr-sub', text: intra ? x.etf + ' tracks it' : x.name })),
+        h('span', { class: 'movr-name' }, h('b', null, x.etf, h('sup', { class: 'movr-d', title: 'Delayed: prices are about 15 minutes behind', text: 'D' })), h('span', { class: 'movr-sub', text: x.name })),
         h('span', { class: 'movr-px', text: ln ? fmtPx(price) : '\u2014' }),
         h('span', { class: 'movr-chg' + tone }, h('span', { text: pct == null ? '\u2014' : signed(pct) + '%' }), h('span', { class: 'movr-chg-abs', text: chg == null || !isFinite(chg) ? '' : signed(chg) }))));
     });
