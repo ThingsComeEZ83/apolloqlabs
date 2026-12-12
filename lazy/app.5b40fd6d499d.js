@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.449c7095dd12.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-3qu7goPonEQFkNcl8rvgv8SlloxjAb24ZkTGvGA43hxlJrXktYicXllxDkLTOi5E","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.ea30e7629e1e.js","historylab":"lazy/historylab.e3a5c1cefcb2.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-YAkFVuU5kpzlG7NbYDK9V5+MRuSiX+d1PVJMegUTSGIitrpoaHy8Xj9q8y2rxMsN","historylab":"sha384-E75U1FPmJvNA3Cn+yciI43nJTW+mM3swBbuzAATyZoZ/MIW1j5N9XJlN5izzBK+Y","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -28296,7 +28296,9 @@ var AQCommunityCore = (function () {
       openedAt: str(d.openedAt, 40), closedAt: str(d.closedAt, 40), entry: fin(d.entry) ? d.entry : 0, exit: fin(d.exit) ? d.exit : null,
       pnl: fin(d.pnl) ? d.pnl : 0, pnlPct: fin(d.pnlPct) ? d.pnlPct : 0, status: ['open', 'closed', 'expired'].indexOf(d.status) >= 0 ? d.status : 'open',
       note: cleanNote(d.note), hidden: d.hidden === true, hiddenAt: str(d.hiddenAt, 40), updatedAt: str(d.updatedAt, 40), createdAt: str(d.createdAt, 40),
-      source: d.source === 'sim' ? 'sim' : 'journal', rawSource: d.source == null ? '' : str(d.source, 20) };
+      /* Simulator copies say source 'sim'. Old Journal copies say 'journal'; very old ones may carry no source, and those are
+         told apart by the trade id (Simulator trades are p<number>-<id>; old Journal trades use their saved-plan id). */
+      source: d.source === 'sim' ? 'sim' : d.source == null || d.source === '' ? (/^p\d+-/.test(String(d.posId || '')) ? 'sim' : 'journal') : 'journal' };
   }
   function isDone(t) { return t.status === 'closed' || t.status === 'expired'; }
 
