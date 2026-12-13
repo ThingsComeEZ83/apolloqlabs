@@ -32279,7 +32279,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function checkHealth() {
     var b = readBase();
     if (!b) { setDot('builtin', 'Built-in answers'); healthOk = false; return; }
-    if (healthOk && Date.now() - healthAt < 15000) { setDot('online', 'Qwen online'); return; }
+    if (healthOk && Date.now() - healthAt < 15000) { setDot('online', 'ApolloQLabs AI Assistant Ultra online'); return; }
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 4000);
     fetch(b + '/health', { method: 'GET', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: c.signal }).then(function (r) {
       clearTimeout(t);
@@ -32290,12 +32290,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       if (!j) return;
       if (j.status !== 'ok') throw 0;
       healthAt = Date.now(); healthOk = true;
-      if (readBase() === b) setDot('online', 'Qwen online');
+      if (readBase() === b) setDot('online', 'ApolloQLabs AI Assistant Ultra online');
     }).catch(function () {
       clearTimeout(t);
       if (!admin() || readBase() !== b) return;
       healthOk = false; healthAt = Date.now();
-      setDot('offline', 'Qwen offline');
+      setDot('offline', 'ApolloQLabs AI Assistant Ultra offline');
     });
   }
   function sync() {
@@ -32477,12 +32477,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function giveUp(local, builtin, renderAnswer) {
     if (local.el && local.el.parentNode) local.el.parentNode.removeChild(local.el);
     healthOk = false;
-    setDot('offline', 'Qwen offline');
+    setDot('offline', 'ApolloQLabs AI Assistant Ultra offline');
     renderAnswer(builtin);
     var log = document.getElementById('aqaLog');
     var bots = log ? log.querySelectorAll('.aqa-msg.bot') : [];
     var last = bots.length ? bots[bots.length - 1] : null;
-    if (last) note(last, 'Qwen is unavailable, so this is the built-in answer.');
+    if (last) note(last, 'ApolloQLabs AI Assistant Ultra is unavailable, so this is the built-in answer.');
     scrollLog();
   }
   function showRefusal(local, q, renderAnswer) {
@@ -32520,6 +32520,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     return pump();
   }
 
+  /* Claim checks for text-only questions (admin only, after the secret-question guard in handle()). GET /chartdata/claims?q=... -> {block, matched}.
+     A non-empty block is put in front of the question, followed by a blank line (same as the chart-data context). Empty block, error or ~4 s timeout: '' (ask as before, no message shown). */
+  var CLAIMS_MS = 4000, CLAIMS_MAX_Q = 1500, CLAIMS_MAX_BLOCK = 12000;
+  function claimsBlock(q, local) {
+    return new Promise(function (resolve) {
+      var base = readBase();
+      if (!base || !q || typeof fetch !== 'function') { resolve(''); return; }
+      var ctl = new AbortController(), done = false;
+      var t = setTimeout(function () { ctl.abort(); }, CLAIMS_MS);
+      if (local && local.ctl) local.ctl.signal.addEventListener('abort', function () { ctl.abort(); });
+      function fin(v) { if (done) return; done = true; clearTimeout(t); resolve(v); }
+      try {
+        fetch(base + '/chartdata/claims?q=' + encodeURIComponent(String(q).slice(0, CLAIMS_MAX_Q)), { method: 'GET', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl.signal })
+          .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+          .then(function (j) { fin(j && typeof j.block === 'string' && j.block.trim() ? j.block.slice(0, CLAIMS_MAX_BLOCK) : ''); }, function () { fin(''); });
+      } catch (e) { fin(''); }
+    });
+  }
+
   function run(q, builtin, imgs, renderAnswer) {
     var my = ++gen;
     var local = { gen: my, ctl: new AbortController(), userStop: false, blocked: false, text: '', el: null, done: false };
@@ -32544,14 +32563,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       if (!own()) return null;
       if (!j || j.status !== 'ok') throw 0;
       healthAt = Date.now(); healthOk = true;
-      setDot('online', 'Qwen online');
-      return fetch(base + '/v1/chat/completions', {
-        method: 'POST', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: local.ctl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: MODEL, stream: true, chat_template_kwargs: { enable_thinking: false },
-          messages: [{ role: 'system', content: systemPrompt(q) }].concat(history, [{ role: 'user', content: userContent(q, imgs) }])
-        })
+      setDot('online', 'ApolloQLabs AI Assistant Ultra online');
+      // text-only questions: look up tested claim checks first and put a non-empty block in front of the question
+      var pre = (!imgs.length && q) ? claimsBlock(q, local) : Promise.resolve('');
+      return pre.then(function (blk) {
+        if (!own()) return null;
+        var uq = blk ? blk + '\n\n' + (q || '') : q;
+        return fetch(base + '/v1/chat/completions', {
+          method: 'POST', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: local.ctl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: MODEL, stream: true, chat_template_kwargs: { enable_thinking: false },
+            messages: [{ role: 'system', content: systemPrompt(q) }].concat(history, [{ role: 'user', content: userContent(uq, imgs) }])
+          })
+        });
       });
     }).then(function (res) {
       if (!own() || !res) return;
