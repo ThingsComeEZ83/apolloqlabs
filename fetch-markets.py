@@ -168,6 +168,22 @@ def fetch_ranges(sym: str, pts5, t_px: int, px: float, off: int, dig: int):
     return out
 
 
+def _last_session(sym: str, t_px: int, off: int):
+    """5-minute bars of the latest local trading day up to t_px, and the last price of the day before it (fallback when range=1d has no bars yet)."""
+    try:
+        res = get_json('https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=5d&interval=5m')['chart']['result'][0]
+    except Exception:  # noqa: BLE001
+        return [], None
+    ts = res.get('timestamp') or []
+    cl = ((res.get('indicators') or {}).get('quote') or [{}])[0].get('close') or []
+    pts = [(int(t), float(c)) for t, c in zip(ts, cl) if c is not None and c > 0 and int(t) <= t_px]
+    if not pts:
+        return [], None
+    last = _local_date(pts[-1][0], off)
+    before = [p for p in pts if _local_date(p[0], off) < last]
+    return [p for p in pts if _local_date(p[0], off) == last], (before[-1][1] if before else None)
+
+
 def fetch_one(sym: str, ranges: bool = False):
     u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=1d&interval=5m'
     res = get_json(u)['chart']['result'][0]
@@ -183,6 +199,18 @@ def fetch_one(sym: str, ranges: bool = False):
     if px is None or not prev or prev <= 0 or not t_px:
         raise RuntimeError('no price or previous close')
     px, prev = float(px), float(prev)
+    if len(pts) < 2:
+        # Futures, commodities and the dollar index return no 1-day bars while their next session has not opened yet
+        # (weekends and the daily break): keep the price and change from above and draw the sparkline from the last
+        # session's 5-minute bars instead.
+        pts, prev0 = _last_session(sym, int(t_px), int(meta.get('gmtoffset') or 0))
+        # The 1-day "previous close" now points at the session that has not opened yet. Use Yahoo's own change for the
+        # last session when it is there, else the prior day's last price.
+        chg = meta.get('regularMarketChangePercent')
+        if isinstance(chg, (int, float)) and -50 < chg < 100:
+            prev = px / (1 + chg / 100.0)
+        elif prev0:
+            prev = prev0
     if len(pts) < 2:
         raise RuntimeError('no intraday bars')
     series = [c for _, c in pts]
