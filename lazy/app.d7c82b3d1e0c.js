@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -28184,6 +28184,7 @@ var AQCommunityCore = (function () {
     bestTrade: 'The single finished trade with the best percentage return in this period.',
     consistent: 'How tightly a member\'s results cluster together. A smaller spread means more repeatable results. You need at least three finished trades and a net profit to appear here.',
     hotStreak: 'Three or more finished winning trades in a row, counting back from the most recent one.',
+    dailyStreak: 'Daily lesson streak: days in a row with a finished daily lesson or a Learn lesson card read.',
     steadyHand: 'A solid win rate with results that do not swing wildly from trade to trade.',
     riskManager: 'No single finished trade lost more than 20% of the money put in, across at least three finished trades.',
     thisWeek: 'Finished trades closed since Monday, using America/Chicago time.',
@@ -28531,9 +28532,21 @@ var AQCommunityCore = (function () {
   function statusText(s) { return s === 'open' ? 'Open' : s === 'expired' ? 'Expired' : 'Closed'; }
   // Profile photo for publicProfiles/{uid}.photoURL: only the member's own cropped upload (a small WebP/JPEG data URL, same limits as avatars/{uid}). Anything else is ''.
   var MAX_PHOTO = 180000, RE_PHOTO = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/]+=*$/;
+  /* Daily lesson streak a member shares on publicProfiles/{uid}: streak (whole days, 0..3650) and streakDay (the Central-time date it was
+     written). Shown only while streakDay is today or yesterday (older means the member has been away, so nothing is shown). Returns days or 0. */
+  var MAX_STREAK = 3650, RE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function dayNum(s) { var p = String(s).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function cleanStreak(d, today) {
+    if (!d || typeof d !== 'object') return 0;
+    var n = d.streak, day = d.streakDay;
+    if (typeof n !== 'number' || n !== Math.floor(n) || n < 1 || n > MAX_STREAK || typeof day !== 'string' || !RE_DAY.test(day) || !RE_DAY.test(String(today))) return 0;
+    var age = dayNum(today) - dayNum(day);
+    return age >= 0 && age <= 1 ? n : 0;
+  }
+  function streakTip(n) { return '\uD83D\uDD25 ' + n + ': daily lesson streak, days in a row with a finished daily lesson or a Learn card read'; }
   function cleanPhoto(v) { return typeof v === 'string' && v.length <= MAX_PHOTO && RE_PHOTO.test(v) ? v : ''; }
   return { LABELS: LABELS, TERMS: TERMS, MAX_NAME: MAX_NAME, MAX_NOTE: MAX_NOTE, MAX_FIRST: MAX_FIRST, MIN_RANK: MIN_RANK, PRIVATE_KEYS: PRIVATE_KEYS, labelOf: labelOf, defaultName: defaultName, localPart: localPart, publicName: publicName, cleanName: cleanName, nameProblem: nameProblem,
-    cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO,
+    cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
     cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, cleanDoc: cleanDoc, isDone: isDone,
     filterSort: filterSort, memberStats: memberStats, aggregate: aggregate, periodStart: periodStart, inPeriod: inPeriod, ymdOf: ymdOf, leaderboard: leaderboard, money: money, pctText: pctText, shortDay: shortDay, legText: legText, statusText: statusText, hash: hash,
     applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice };
@@ -28556,7 +28569,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function Q() { return window.AQConfirm; }
   function F() { var a = Au(); return a && a.fs; }
   var CKEY = 'apolloqlabs.community.v1', VKEY = 'apolloqlabs.community.view.v1', SKEY = 'apolloqlabs.community.feed.v1';
-  var MARK_MS = 10 * 60 * 1000, ACTIVE_MS = 30 * 60 * 1000, PAGE = (window.innerWidth && window.innerWidth <= 760 ? 12 : 24), CACHE_MS = 10 * 60 * 1000, DIRTY_MS = 60 * 1000, REFRESH_MIN = 20 * 1000, PROF_MS = 24 * 3600 * 1000, ME_MS = 30 * 60 * 1000;
+  var MARK_MS = 10 * 60 * 1000, ACTIVE_MS = 30 * 60 * 1000, PAGE = 24, CACHE_MS = 10 * 60 * 1000, DIRTY_MS = 60 * 1000, REFRESH_MIN = 20 * 1000, PROF_MS = 24 * 3600 * 1000, ME_MS = 30 * 60 * 1000;
   var MASK = ['uid', 'name', 'icon', 'posId', 'ticker', 'strategy', 'legs', 'openedAt', 'closedAt', 'entry', 'exit', 'pnl', 'pnlPct', 'status', 'updatedAt', 'source'];
   var ST = { emails: null, list: [], at: 0, loading: false, err: '', rules: true, me: null, meLoaded: false, filt: { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }, shown: PAGE, syncing: false, again: null, editing: '', naming: false, picked: '', period: 'all' };
   var loadP = null, paintT = 0, paintWait = null;
@@ -28603,11 +28616,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var m = profStore().m, ks = Object.keys(m); if (ks.length > 80) { ks.sort(function (a, b) { return m[a].at - m[b].at; }).slice(0, ks.length - 80).forEach(function (k) { delete m[k]; }); }
     try { localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (_) { try { ks.slice(0, ks.length >> 1).forEach(function (k) { delete m[k]; }); localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (__) {} }
   }
-  function profPut(u, d) { var st = profStore(); st.m[u] = { at: Date.now(), d: d ? { name: d.name || '', icon: d.icon || '', photoURL: d.photoURL || '', share: d.share !== false, joinedAt: d.joinedAt || '' } : null }; profSave(); }
+  // v:2 entries also keep the shared daily-lesson streak; older copies (no v) are read again once so chips can show it.
+  function profPut(u, d) { var st = profStore(); st.m[u] = { v: 2, at: Date.now(), d: d ? { name: d.name || '', icon: d.icon || '', photoURL: d.photoURL || '', share: d.share !== false, joinedAt: d.joinedAt || '', streak: typeof d.streak === 'number' ? d.streak : 0, streakDay: d.streakDay || '' } : null }; profSave(); }
   function profDoc(u, ttl) {
     if (!signedIn() || !F()) return Promise.resolve(null);
     var st = profStore(), e = st.m[u], mx = ttl || (e && !e.d ? ME_MS : PROF_MS);
-    if (e && Date.now() - e.at < (e.d ? mx : Math.min(mx, ME_MS))) return Promise.resolve(e.d);
+    if (e && e.v === 2 && Date.now() - e.at < (e.d ? mx : Math.min(mx, ME_MS))) return Promise.resolve(e.d);
     if (profP[u]) return profP[u];
     return (profP[u] = F().get('publicProfiles/' + u).then(function (d) { delete profP[u]; profPut(u, d); return d; }, function (er) { delete profP[u]; throw er; }));
   }
@@ -28689,7 +28703,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var need = []; (list || []).forEach(function (t) { var u = t && t.uid; if (u && !(u in PHOTOS) && !photoP[u] && need.indexOf(u) < 0) need.push(u); });
     need = need.slice(0, 60); if (!need.length) return Promise.resolve();
     return Promise.all(need.map(function (u) { return (photoP[u] = profDoc(u).then(function (d) { PHOTOS[u] = d ? C.cleanPhoto(d.photoURL) : ''; }, function () { PHOTOS[u] = ''; })); }))
-      .then(function () { if (need.some(function (u) { return PHOTOS[u]; })) softRefresh(); });
+      .then(function () { if (need.some(function (u) { return PHOTOS[u] || streakOf(u); })) softRefresh(); });
   }
   // Photo with alt text; if it fails to load, fall back to the icon or initials that were painted first.
   function withPhoto(el, name, photo) {
@@ -28719,7 +28733,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       ST.rules = true;
       ST.me = { uid: u, name: (d && C.cleanName(d.name)) || C.defaultName(u), icon: d ? String(d.icon || '') : myIcon(), share: !(d && d.share === false), saved: !!d };
       ST.meLoaded = true; adoptHeaderName(ST.me);
-      ST.me.photoURL = d ? C.cleanPhoto(d.photoURL) : ''; photoChanged();
+      ST.me.photoURL = d ? C.cleanPhoto(d.photoURL) : ''; if (d) { ST.me.streak = typeof d.streak === 'number' ? d.streak : undefined; ST.me.streakDay = d.streakDay || undefined; }
+      photoChanged(); hookStreak(); streakChanged();
       return ST.me;
     }, function (e) {
       if (denied(e)) ST.rules = false;
@@ -28727,18 +28742,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     });
   }
   // Until the photoURL rule is published, a doc with a photo is refused: save it again without the photo and stop sending photos this session.
-  var noPhotoRule = false, noJoinRule = false;
+  var noPhotoRule = false, noJoinRule = false, noStreakRule = false;
   function putProfile(u, doc, keepName) {
     var put = function () { return keepName ? putKeep(u, doc) : F().set('publicProfiles/' + u, doc); };
     var plain = function () { return put().then(null, function (e) { if (!denied(e) || !doc.photoURL) throw e; noPhotoRule = true; delete doc.photoURL; return put(); }); };
-    if (!doc.joinedAt) return plain();
-    // joinedAt (sign-up day, for "Member since") needs the newer rules; until they are published, save without it.
-    return put().then(null, function (e) { if (!denied(e)) throw e; noJoinRule = true; delete doc.joinedAt; return plain(); });
+    var withJoin = function () {
+      if (!doc.joinedAt) return plain();
+      // joinedAt (sign-up day, for "Member since") needs the newer rules; until they are published, save without it.
+      return put().then(null, function (e) { if (!denied(e)) throw e; noJoinRule = true; delete doc.joinedAt; return plain(); });
+    };
+    if (doc.streak === undefined) return withJoin();
+    // streak + streakDay (the shared daily-lesson streak) need the newer rules too; if refused, stop sending them this session and save the rest.
+    return put().then(null, function (e) { if (!denied(e)) throw e; noStreakRule = true; delete doc.streak; delete doc.streakDay; return withJoin(); });
   }
   // Update every profile field except the name. If that is refused or the doc is gone, fall back to the whole doc.
   var KEEP_MASK = ['icon', 'share', 'updatedAt', 'lastActive', 'photoURL', 'joinedAt'];
   function putKeep(u, doc) {
-    return F().set('publicProfiles/' + u, doc, KEEP_MASK).then(null, function (e) {
+    return F().set('publicProfiles/' + u, doc, doc.streak === undefined ? KEEP_MASK : KEEP_MASK.concat(['streak', 'streakDay'])).then(null, function (e) {
       if (!(denied(e) || e.status === 404 || e.code === 'NOT_FOUND')) throw e;
       return F().set('publicProfiles/' + u, doc);
     });
@@ -28751,9 +28771,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     // profile that is stale (another tab or device, or the 30-minute device copy) can never put an old name back.
     var keepName = !(patch && patch.name !== undefined) && !!(ST.me && ST.me.saved);
     var ph = me.share !== false && !noPhotoRule ? myPhoto() : ''; if (ph) doc.photoURL = ph;
+    var sk = me.share !== false && !noStreakRule ? myStreak() : null; if (sk) { doc.streak = sk.n; doc.streakDay = sk.day; }
     var jd = noJoinRule ? '' : joinedAt(); if (jd) doc.joinedAt = jd; // only the member's own upload; no photo = field left out (the write replaces the doc)
-    return putProfile(u, doc, keepName).then(function () { ST.me = Object.assign(me, doc, { uid: u, saved: true }); ST.me.photoURL = doc.photoURL || ''; profPut(u, { name: doc.name, icon: doc.icon, photoURL: doc.photoURL, share: doc.share, joinedAt: doc.joinedAt }); var c = cache(); c.active = Date.now(); writeJ(CKEY, c); return ST.me; });
+    return putProfile(u, doc, keepName).then(function () { ST.me = Object.assign(me, doc, { uid: u, saved: true }); ST.me.photoURL = doc.photoURL || ''; profPut(u, { name: doc.name, icon: doc.icon, photoURL: doc.photoURL, share: doc.share, joinedAt: doc.joinedAt, streak: doc.streak, streakDay: doc.streakDay }); var c = cache(); c.active = Date.now(); writeJ(CKEY, c); return ST.me; });
   }
+  /* ---------- daily-lesson streak on the member chips (the same number as the header flame) ---------- */
+  function ctToday() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); } catch (_) { return ''; } }
+  // My current daily-lesson streak, read from the Learn progress kept in this browser (no network). null when it is not available.
+  function myStreak() {
+    var K = window.AQLearnCore, LS = window.AQLearnStore; if (!K || !LS || typeof K.streak !== 'function') return null;
+    try { var day = K.ctDate ? K.ctDate() : ctToday(), s = K.streak(LS.get(), day), n = Math.max(0, Math.min(C.MAX_STREAK, Math.floor(s.current || 0))); return /^\d{4}-\d{2}-\d{2}$/.test(day) ? { n: n, day: day } : null; } catch (_) { return null; }
+  }
+  // Days in a row for member u (0 = show nothing). Mine is live; others come from their profile doc that is already loaded for the feed (no extra reads).
+  function streakOf(u) {
+    if (!u) return 0;
+    if (u === uid()) { if (ST.me && ST.me.share === false) return 0; var m = myStreak(); return m ? m.n : 0; }
+    var e = profStore().m[u], d = e && e.d; if (!d || d.share === false) return 0;
+    return C.cleanStreak(d, ctToday());
+  }
+  function fire(u, big) {
+    var n = streakOf(u); if (!n) return null;
+    return h('span', { class: 'cm-fire' + (big ? ' cm-fire-lg' : ''), title: C.streakTip(n), role: 'img', 'aria-label': n + ' day daily lesson streak' }, h('i', { class: 'cm-fire-i', 'aria-hidden': 'true', text: '\uD83D\uDD25' }), h('b', { text: String(n) }));
+  }
+  // When my streak changes, save it to my public profile (one small write; nothing is written while it is the same number).
+  var streakT = 0;
+  function streakChanged() {
+    if (streakT) clearTimeout(streakT);
+    streakT = setTimeout(function () {
+      streakT = 0;
+      if (!signedIn() || !F() || !ST.me || !ST.me.saved || ST.me.uid !== uid() || !ST.rules || noStreakRule || ST.me.share === false) return;
+      var m = myStreak(); if (!m || (!m.n && ST.me.streak === undefined)) return;
+      if (ST.me.streak === m.n && ST.me.streakDay === m.day) return;
+      saveMe({}).then(function () { refreshIfOpen(); }, function (e) { if (denied(e)) noStreakRule = true; });
+    }, 1500);
+  }
+  var streakHooked = false;
+  function hookStreak() { var LS = window.AQLearnStore; if (streakHooked || !LS || !LS.on) return; streakHooked = true; LS.on(function () { streakChanged(); }); }
   // Keep publicProfiles/{uid}.photoURL in step with my profile picture (sign-in, new photo, photo removed).
   function photoChanged() {
     if (!signedIn() || !F() || !ST.me || !ST.me.saved || ST.me.uid !== uid() || !ST.rules || noPhotoRule) return;
@@ -29149,7 +29202,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var me = x.uid === uid();
     return h('button', { type: 'button', class: 'cm-pod cm-pod-' + place + (me ? ' me' : ''), 'aria-label': medal(place) + ' ' + x.name + ', ' + C.money(x.pnl, true), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-pod-place', text: medal(place) }), avatar(x.name, x.icon, place === 1 ? 'lg' : '', x.uid),
-      h('span', { class: 'cm-pod-n', text: x.name + (me ? ' (you)' : '') }),
+      h('span', { class: 'cm-pod-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       h('b', { class: 'cm-pod-v ' + (x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : ''), text: C.money(x.pnl, true) }),
       h('span', { class: 'cm-pod-s', text: C.pctText(x.pnlPct) + ' \u00B7 ' + x.done + ' finished' }),
       badgeRow(x.badges));
@@ -29196,7 +29249,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var me = x.uid === uid();
     return h('li', { class: 'cm-board-row' + (me ? ' me' : ''), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-board-rk', text: String(x.rank) }), avatar(x.name, x.icon, 'sm', x.uid),
-      h('span', { class: 'cm-board-n', text: x.name + (me ? ' (you)' : '') }),
+      h('span', { class: 'cm-board-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       badgeRow(x.badges),
       h('b', { class: 'cm-board-v ' + (cls || ''), text: right }));
   }
@@ -29258,13 +29311,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function membersStrip(stats, spot) {
     var list = Object.keys(stats).map(function (k) { return stats[k]; }).sort(function (a, b) { return b.total - a.total || b.pnl - a.pnl; });
-    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' }), h('span', { class: 'sp' }));
+    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' + (list.some(function (m) { return streakOf(m.uid); }) ? ' \u00B7 \uD83D\uDD25 = daily lesson streak (days in a row)' : '') }), h('span', { class: 'sp' }));
     var tog = window.AQCollapse ? window.AQCollapse.button(h) : null; if (tog) hd.appendChild(tog);
     var bd = h('div', { class: 'cm-chips', id: 'cmMembers-' + spot });
     list.slice(0, 30).forEach(function (m) {
       var on = ST.picked === m.uid;
       bd.appendChild(h('button', { type: 'button', class: 'cm-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', title: m.name + ': ' + m.total + ' trades', onclick: function () { ST.picked = on ? '' : m.uid; ST.filt.member = on ? 'all' : m.uid; ST.shown = PAGE; refreshIfOpen(); } },
-        avatar(m.name, m.icon, 'sm', m.uid), h('span', { class: 'cm-chip-n', text: m.name }), h('span', { class: 'cm-chip-s ' + (m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg'), text: m.winRate == null ? m.total + ' open' : m.winRate + '% wins' })));
+        avatar(m.name, m.icon, 'sm', m.uid), h('span', { class: 'cm-chip-n', text: m.name }), h('span', { class: 'cm-chip-s ' + (m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg'), text: m.winRate == null ? m.total + ' open' : m.winRate + '% wins' }), fire(m.uid)));
     });
     if (!list.length) bd.appendChild(h('span', { class: 'note', text: 'Nobody is sharing yet.' }));
     wrap.appendChild(hd); wrap.appendChild(bd);
@@ -29279,6 +29332,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       stat('Total trades', String(m.total), ''), stat('Still open', String(m.open), ''),
       stat('Win rate', m.winRate == null ? '\u2014' : m.winRate + '%', m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg', C.TERMS.winRate),
       stat('Practice P/L', C.money(m.pnl, true), tone(m.pnl), C.TERMS.pnl),
+      streakOf(m.uid) ? h('div', { class: 'cm-stat', title: C.streakTip(streakOf(m.uid)) }, h('span', { class: 'cm-stat-k', text: 'Lesson streak' }), fire(m.uid, true), h('span', { class: 'cm-stat-x', text: 'days in a row learning' })) : null,
       window.AQSocial ? btn('Full profile', function () { window.AQSocial.openMember(m.uid); }, 'pri', { 'aria-label': 'Open ' + m.name + '\u2019s full profile and dashboard' }) : null,
       btn('Show everyone', function () { ST.picked = ''; ST.filt.member = 'all'; refreshIfOpen(); }, '', { 'aria-label': 'Close this member record and show everyone' }));
   }
@@ -29596,7 +29650,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     F() && F().del('publicTrades/' + tid).then(function () { c.items[tid] = { removed: true }; writeJ(CKEY, c); ST.list = ST.list.filter(function (x) { return x.id !== tid; }); ST.dirty = true; Q() && Q().saved('Kept private'); refreshIfOpen(); }, function () { A.toast('Could not update sharing right now.'); });
   }
   window.AQCommunity = { simSaved: function (a) { sync(a); }, journalSaved: journalSaved, setShared: setShared, authChanged: authChanged, apply: apply, applyDisplayName: applyDisplayName, forget: forget, adminPanel: adminPanel, sync: sync, reload: function () { bust(); return refreshIfOpen(); },
-    _cm: { profile: profDoc, list: function () { return ST.list || []; }, uid: uid, signedIn: signedIn, admin: admin, avatar: avatar, load: function () { return Promise.all([loadMe(), load(false)]).then(function (r) { return r[1]; }); } },
+    _cm: { fire: fire, streakOf: streakOf, profile: profDoc, list: function () { return ST.list || []; }, uid: uid, signedIn: signedIn, admin: admin, avatar: avatar, load: function () { return Promise.all([loadMe(), load(false)]).then(function (r) { return r[1]; }); } },
     show: function (spot) { spot = SPOTS[spot] ? spot : 'sim'; setView(spot, 'community'); A.showTab(spot); return apply(spot); }, state: function () { return { n: ST.list.length, rules: ST.rules, share: ST.me ? ST.me.share !== false : null }; } };
 })();
 

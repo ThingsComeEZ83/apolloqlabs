@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.1458caf6dc94.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-6zIlzV9eh7+VpdOY3ts6zuF6JMl4dKs3hRhzu+rv2UEZz3bcHPa7OIyHYNkXtLvY","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -28184,6 +28184,7 @@ var AQCommunityCore = (function () {
     bestTrade: 'The single finished trade with the best percentage return in this period.',
     consistent: 'How tightly a member\'s results cluster together. A smaller spread means more repeatable results. You need at least three finished trades and a net profit to appear here.',
     hotStreak: 'Three or more finished winning trades in a row, counting back from the most recent one.',
+    dailyStreak: 'Daily lesson streak: days in a row with a finished daily lesson or a Learn lesson card read.',
     steadyHand: 'A solid win rate with results that do not swing wildly from trade to trade.',
     riskManager: 'No single finished trade lost more than 20% of the money put in, across at least three finished trades.',
     thisWeek: 'Finished trades closed since Monday, using America/Chicago time.',
@@ -28531,9 +28532,21 @@ var AQCommunityCore = (function () {
   function statusText(s) { return s === 'open' ? 'Open' : s === 'expired' ? 'Expired' : 'Closed'; }
   // Profile photo for publicProfiles/{uid}.photoURL: only the member's own cropped upload (a small WebP/JPEG data URL, same limits as avatars/{uid}). Anything else is ''.
   var MAX_PHOTO = 180000, RE_PHOTO = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/]+=*$/;
+  /* Daily lesson streak a member shares on publicProfiles/{uid}: streak (whole days, 0..3650) and streakDay (the Central-time date it was
+     written). Shown only while streakDay is today or yesterday (older means the member has been away, so nothing is shown). Returns days or 0. */
+  var MAX_STREAK = 3650, RE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function dayNum(s) { var p = String(s).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function cleanStreak(d, today) {
+    if (!d || typeof d !== 'object') return 0;
+    var n = d.streak, day = d.streakDay;
+    if (typeof n !== 'number' || n !== Math.floor(n) || n < 1 || n > MAX_STREAK || typeof day !== 'string' || !RE_DAY.test(day) || !RE_DAY.test(String(today))) return 0;
+    var age = dayNum(today) - dayNum(day);
+    return age >= 0 && age <= 1 ? n : 0;
+  }
+  function streakTip(n) { return '\uD83D\uDD25 ' + n + ': daily lesson streak, days in a row with a finished daily lesson or a Learn card read'; }
   function cleanPhoto(v) { return typeof v === 'string' && v.length <= MAX_PHOTO && RE_PHOTO.test(v) ? v : ''; }
   return { LABELS: LABELS, TERMS: TERMS, MAX_NAME: MAX_NAME, MAX_NOTE: MAX_NOTE, MAX_FIRST: MAX_FIRST, MIN_RANK: MIN_RANK, PRIVATE_KEYS: PRIVATE_KEYS, labelOf: labelOf, defaultName: defaultName, localPart: localPart, publicName: publicName, cleanName: cleanName, nameProblem: nameProblem,
-    cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO,
+    cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
     cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, cleanDoc: cleanDoc, isDone: isDone,
     filterSort: filterSort, memberStats: memberStats, aggregate: aggregate, periodStart: periodStart, inPeriod: inPeriod, ymdOf: ymdOf, leaderboard: leaderboard, money: money, pctText: pctText, shortDay: shortDay, legText: legText, statusText: statusText, hash: hash,
     applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice };
@@ -28603,11 +28616,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var m = profStore().m, ks = Object.keys(m); if (ks.length > 80) { ks.sort(function (a, b) { return m[a].at - m[b].at; }).slice(0, ks.length - 80).forEach(function (k) { delete m[k]; }); }
     try { localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (_) { try { ks.slice(0, ks.length >> 1).forEach(function (k) { delete m[k]; }); localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (__) {} }
   }
-  function profPut(u, d) { var st = profStore(); st.m[u] = { at: Date.now(), d: d ? { name: d.name || '', icon: d.icon || '', photoURL: d.photoURL || '', share: d.share !== false, joinedAt: d.joinedAt || '' } : null }; profSave(); }
+  // v:2 entries also keep the shared daily-lesson streak; older copies (no v) are read again once so chips can show it.
+  function profPut(u, d) { var st = profStore(); st.m[u] = { v: 2, at: Date.now(), d: d ? { name: d.name || '', icon: d.icon || '', photoURL: d.photoURL || '', share: d.share !== false, joinedAt: d.joinedAt || '', streak: typeof d.streak === 'number' ? d.streak : 0, streakDay: d.streakDay || '' } : null }; profSave(); }
   function profDoc(u, ttl) {
     if (!signedIn() || !F()) return Promise.resolve(null);
     var st = profStore(), e = st.m[u], mx = ttl || (e && !e.d ? ME_MS : PROF_MS);
-    if (e && Date.now() - e.at < (e.d ? mx : Math.min(mx, ME_MS))) return Promise.resolve(e.d);
+    if (e && e.v === 2 && Date.now() - e.at < (e.d ? mx : Math.min(mx, ME_MS))) return Promise.resolve(e.d);
     if (profP[u]) return profP[u];
     return (profP[u] = F().get('publicProfiles/' + u).then(function (d) { delete profP[u]; profPut(u, d); return d; }, function (er) { delete profP[u]; throw er; }));
   }
@@ -28689,7 +28703,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var need = []; (list || []).forEach(function (t) { var u = t && t.uid; if (u && !(u in PHOTOS) && !photoP[u] && need.indexOf(u) < 0) need.push(u); });
     need = need.slice(0, 60); if (!need.length) return Promise.resolve();
     return Promise.all(need.map(function (u) { return (photoP[u] = profDoc(u).then(function (d) { PHOTOS[u] = d ? C.cleanPhoto(d.photoURL) : ''; }, function () { PHOTOS[u] = ''; })); }))
-      .then(function () { if (need.some(function (u) { return PHOTOS[u]; })) softRefresh(); });
+      .then(function () { if (need.some(function (u) { return PHOTOS[u] || streakOf(u); })) softRefresh(); });
   }
   // Photo with alt text; if it fails to load, fall back to the icon or initials that were painted first.
   function withPhoto(el, name, photo) {
@@ -28719,7 +28733,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       ST.rules = true;
       ST.me = { uid: u, name: (d && C.cleanName(d.name)) || C.defaultName(u), icon: d ? String(d.icon || '') : myIcon(), share: !(d && d.share === false), saved: !!d };
       ST.meLoaded = true; adoptHeaderName(ST.me);
-      ST.me.photoURL = d ? C.cleanPhoto(d.photoURL) : ''; photoChanged();
+      ST.me.photoURL = d ? C.cleanPhoto(d.photoURL) : ''; if (d) { ST.me.streak = typeof d.streak === 'number' ? d.streak : undefined; ST.me.streakDay = d.streakDay || undefined; }
+      photoChanged(); hookStreak(); streakChanged();
       return ST.me;
     }, function (e) {
       if (denied(e)) ST.rules = false;
@@ -28727,18 +28742,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     });
   }
   // Until the photoURL rule is published, a doc with a photo is refused: save it again without the photo and stop sending photos this session.
-  var noPhotoRule = false, noJoinRule = false;
+  var noPhotoRule = false, noJoinRule = false, noStreakRule = false;
   function putProfile(u, doc, keepName) {
     var put = function () { return keepName ? putKeep(u, doc) : F().set('publicProfiles/' + u, doc); };
     var plain = function () { return put().then(null, function (e) { if (!denied(e) || !doc.photoURL) throw e; noPhotoRule = true; delete doc.photoURL; return put(); }); };
-    if (!doc.joinedAt) return plain();
-    // joinedAt (sign-up day, for "Member since") needs the newer rules; until they are published, save without it.
-    return put().then(null, function (e) { if (!denied(e)) throw e; noJoinRule = true; delete doc.joinedAt; return plain(); });
+    var withJoin = function () {
+      if (!doc.joinedAt) return plain();
+      // joinedAt (sign-up day, for "Member since") needs the newer rules; until they are published, save without it.
+      return put().then(null, function (e) { if (!denied(e)) throw e; noJoinRule = true; delete doc.joinedAt; return plain(); });
+    };
+    if (doc.streak === undefined) return withJoin();
+    // streak + streakDay (the shared daily-lesson streak) need the newer rules too; if refused, stop sending them this session and save the rest.
+    return put().then(null, function (e) { if (!denied(e)) throw e; noStreakRule = true; delete doc.streak; delete doc.streakDay; return withJoin(); });
   }
   // Update every profile field except the name. If that is refused or the doc is gone, fall back to the whole doc.
   var KEEP_MASK = ['icon', 'share', 'updatedAt', 'lastActive', 'photoURL', 'joinedAt'];
   function putKeep(u, doc) {
-    return F().set('publicProfiles/' + u, doc, KEEP_MASK).then(null, function (e) {
+    return F().set('publicProfiles/' + u, doc, doc.streak === undefined ? KEEP_MASK : KEEP_MASK.concat(['streak', 'streakDay'])).then(null, function (e) {
       if (!(denied(e) || e.status === 404 || e.code === 'NOT_FOUND')) throw e;
       return F().set('publicProfiles/' + u, doc);
     });
@@ -28751,9 +28771,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     // profile that is stale (another tab or device, or the 30-minute device copy) can never put an old name back.
     var keepName = !(patch && patch.name !== undefined) && !!(ST.me && ST.me.saved);
     var ph = me.share !== false && !noPhotoRule ? myPhoto() : ''; if (ph) doc.photoURL = ph;
+    var sk = me.share !== false && !noStreakRule ? myStreak() : null; if (sk) { doc.streak = sk.n; doc.streakDay = sk.day; }
     var jd = noJoinRule ? '' : joinedAt(); if (jd) doc.joinedAt = jd; // only the member's own upload; no photo = field left out (the write replaces the doc)
-    return putProfile(u, doc, keepName).then(function () { ST.me = Object.assign(me, doc, { uid: u, saved: true }); ST.me.photoURL = doc.photoURL || ''; profPut(u, { name: doc.name, icon: doc.icon, photoURL: doc.photoURL, share: doc.share, joinedAt: doc.joinedAt }); var c = cache(); c.active = Date.now(); writeJ(CKEY, c); return ST.me; });
+    return putProfile(u, doc, keepName).then(function () { ST.me = Object.assign(me, doc, { uid: u, saved: true }); ST.me.photoURL = doc.photoURL || ''; profPut(u, { name: doc.name, icon: doc.icon, photoURL: doc.photoURL, share: doc.share, joinedAt: doc.joinedAt, streak: doc.streak, streakDay: doc.streakDay }); var c = cache(); c.active = Date.now(); writeJ(CKEY, c); return ST.me; });
   }
+  /* ---------- daily-lesson streak on the member chips (the same number as the header flame) ---------- */
+  function ctToday() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); } catch (_) { return ''; } }
+  // My current daily-lesson streak, read from the Learn progress kept in this browser (no network). null when it is not available.
+  function myStreak() {
+    var K = window.AQLearnCore, LS = window.AQLearnStore; if (!K || !LS || typeof K.streak !== 'function') return null;
+    try { var day = K.ctDate ? K.ctDate() : ctToday(), s = K.streak(LS.get(), day), n = Math.max(0, Math.min(C.MAX_STREAK, Math.floor(s.current || 0))); return /^\d{4}-\d{2}-\d{2}$/.test(day) ? { n: n, day: day } : null; } catch (_) { return null; }
+  }
+  // Days in a row for member u (0 = show nothing). Mine is live; others come from their profile doc that is already loaded for the feed (no extra reads).
+  function streakOf(u) {
+    if (!u) return 0;
+    if (u === uid()) { if (ST.me && ST.me.share === false) return 0; var m = myStreak(); return m ? m.n : 0; }
+    var e = profStore().m[u], d = e && e.d; if (!d || d.share === false) return 0;
+    return C.cleanStreak(d, ctToday());
+  }
+  function fire(u, big) {
+    var n = streakOf(u); if (!n) return null;
+    return h('span', { class: 'cm-fire' + (big ? ' cm-fire-lg' : ''), title: C.streakTip(n), role: 'img', 'aria-label': n + ' day daily lesson streak' }, h('i', { class: 'cm-fire-i', 'aria-hidden': 'true', text: '\uD83D\uDD25' }), h('b', { text: String(n) }));
+  }
+  // When my streak changes, save it to my public profile (one small write; nothing is written while it is the same number).
+  var streakT = 0;
+  function streakChanged() {
+    if (streakT) clearTimeout(streakT);
+    streakT = setTimeout(function () {
+      streakT = 0;
+      if (!signedIn() || !F() || !ST.me || !ST.me.saved || ST.me.uid !== uid() || !ST.rules || noStreakRule || ST.me.share === false) return;
+      var m = myStreak(); if (!m || (!m.n && ST.me.streak === undefined)) return;
+      if (ST.me.streak === m.n && ST.me.streakDay === m.day) return;
+      saveMe({}).then(function () { refreshIfOpen(); }, function (e) { if (denied(e)) noStreakRule = true; });
+    }, 1500);
+  }
+  var streakHooked = false;
+  function hookStreak() { var LS = window.AQLearnStore; if (streakHooked || !LS || !LS.on) return; streakHooked = true; LS.on(function () { streakChanged(); }); }
   // Keep publicProfiles/{uid}.photoURL in step with my profile picture (sign-in, new photo, photo removed).
   function photoChanged() {
     if (!signedIn() || !F() || !ST.me || !ST.me.saved || ST.me.uid !== uid() || !ST.rules || noPhotoRule) return;
@@ -29149,7 +29202,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var me = x.uid === uid();
     return h('button', { type: 'button', class: 'cm-pod cm-pod-' + place + (me ? ' me' : ''), 'aria-label': medal(place) + ' ' + x.name + ', ' + C.money(x.pnl, true), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-pod-place', text: medal(place) }), avatar(x.name, x.icon, place === 1 ? 'lg' : '', x.uid),
-      h('span', { class: 'cm-pod-n', text: x.name + (me ? ' (you)' : '') }),
+      h('span', { class: 'cm-pod-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       h('b', { class: 'cm-pod-v ' + (x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : ''), text: C.money(x.pnl, true) }),
       h('span', { class: 'cm-pod-s', text: C.pctText(x.pnlPct) + ' \u00B7 ' + x.done + ' finished' }),
       badgeRow(x.badges));
@@ -29196,7 +29249,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var me = x.uid === uid();
     return h('li', { class: 'cm-board-row' + (me ? ' me' : ''), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-board-rk', text: String(x.rank) }), avatar(x.name, x.icon, 'sm', x.uid),
-      h('span', { class: 'cm-board-n', text: x.name + (me ? ' (you)' : '') }),
+      h('span', { class: 'cm-board-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       badgeRow(x.badges),
       h('b', { class: 'cm-board-v ' + (cls || ''), text: right }));
   }
@@ -29258,13 +29311,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function membersStrip(stats, spot) {
     var list = Object.keys(stats).map(function (k) { return stats[k]; }).sort(function (a, b) { return b.total - a.total || b.pnl - a.pnl; });
-    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' }), h('span', { class: 'sp' }));
+    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' + (list.some(function (m) { return streakOf(m.uid); }) ? ' \u00B7 \uD83D\uDD25 = daily lesson streak (days in a row)' : '') }), h('span', { class: 'sp' }));
     var tog = window.AQCollapse ? window.AQCollapse.button(h) : null; if (tog) hd.appendChild(tog);
     var bd = h('div', { class: 'cm-chips', id: 'cmMembers-' + spot });
     list.slice(0, 30).forEach(function (m) {
       var on = ST.picked === m.uid;
       bd.appendChild(h('button', { type: 'button', class: 'cm-chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', title: m.name + ': ' + m.total + ' trades', onclick: function () { ST.picked = on ? '' : m.uid; ST.filt.member = on ? 'all' : m.uid; ST.shown = PAGE; refreshIfOpen(); } },
-        avatar(m.name, m.icon, 'sm', m.uid), h('span', { class: 'cm-chip-n', text: m.name }), h('span', { class: 'cm-chip-s ' + (m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg'), text: m.winRate == null ? m.total + ' open' : m.winRate + '% wins' })));
+        avatar(m.name, m.icon, 'sm', m.uid), h('span', { class: 'cm-chip-n', text: m.name }), h('span', { class: 'cm-chip-s ' + (m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg'), text: m.winRate == null ? m.total + ' open' : m.winRate + '% wins' }), fire(m.uid)));
     });
     if (!list.length) bd.appendChild(h('span', { class: 'note', text: 'Nobody is sharing yet.' }));
     wrap.appendChild(hd); wrap.appendChild(bd);
@@ -29279,6 +29332,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       stat('Total trades', String(m.total), ''), stat('Still open', String(m.open), ''),
       stat('Win rate', m.winRate == null ? '\u2014' : m.winRate + '%', m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg', C.TERMS.winRate),
       stat('Practice P/L', C.money(m.pnl, true), tone(m.pnl), C.TERMS.pnl),
+      streakOf(m.uid) ? h('div', { class: 'cm-stat', title: C.streakTip(streakOf(m.uid)) }, h('span', { class: 'cm-stat-k', text: 'Lesson streak' }), fire(m.uid, true), h('span', { class: 'cm-stat-x', text: 'days in a row learning' })) : null,
       window.AQSocial ? btn('Full profile', function () { window.AQSocial.openMember(m.uid); }, 'pri', { 'aria-label': 'Open ' + m.name + '\u2019s full profile and dashboard' }) : null,
       btn('Show everyone', function () { ST.picked = ''; ST.filt.member = 'all'; refreshIfOpen(); }, '', { 'aria-label': 'Close this member record and show everyone' }));
   }
@@ -29596,7 +29650,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     F() && F().del('publicTrades/' + tid).then(function () { c.items[tid] = { removed: true }; writeJ(CKEY, c); ST.list = ST.list.filter(function (x) { return x.id !== tid; }); ST.dirty = true; Q() && Q().saved('Kept private'); refreshIfOpen(); }, function () { A.toast('Could not update sharing right now.'); });
   }
   window.AQCommunity = { simSaved: function (a) { sync(a); }, journalSaved: journalSaved, setShared: setShared, authChanged: authChanged, apply: apply, applyDisplayName: applyDisplayName, forget: forget, adminPanel: adminPanel, sync: sync, reload: function () { bust(); return refreshIfOpen(); },
-    _cm: { profile: profDoc, list: function () { return ST.list || []; }, uid: uid, signedIn: signedIn, admin: admin, avatar: avatar, load: function () { return Promise.all([loadMe(), load(false)]).then(function (r) { return r[1]; }); } },
+    _cm: { fire: fire, streakOf: streakOf, profile: profDoc, list: function () { return ST.list || []; }, uid: uid, signedIn: signedIn, admin: admin, avatar: avatar, load: function () { return Promise.all([loadMe(), load(false)]).then(function (r) { return r[1]; }); } },
     show: function (spot) { spot = SPOTS[spot] ? spot : 'sim'; setView(spot, 'community'); A.showTab(spot); return apply(spot); }, state: function () { return { n: ST.list.length, rules: ST.rules, share: ST.me ? ST.me.share !== false : null }; } };
 })();
 
@@ -31207,6 +31261,442 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (mq && mq.addEventListener) mq.addEventListener('change', queue);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
   queue();
+})();
+
+/* ---------- Site-wide chat: pure helpers (no DOM, no network), shared by chat.js and test-chat.js ----------
+   Bad-word filter, plain-text link defanging, relative time, Firestore REST field coding and the structured
+   queries the chat panel runs (newest 50, newer-than, older-than). */
+(function (root) {
+  'use strict';
+  var MAX = 500, PAGE = 50, GAP_MS = 5000;
+  var PINNED = 'Be kind. This is for learning, not financial advice. Never share passwords or account numbers.';
+  // Simple client-side filter. Whole words only (so "class" or "assess" are left alone); each hit becomes stars.
+  var BAD = ['fuck', 'fucking', 'fucker', 'motherfucker', 'shit', 'shitty', 'bullshit', 'bitch', 'bitches', 'asshole', 'bastard', 'dick', 'dickhead',
+    'cunt', 'pussy', 'slut', 'whore', 'fag', 'faggot', 'retard', 'retarded', 'nigger', 'nigga', 'kike', 'spic', 'chink', 'wetback', 'twat', 'wanker', 'cock', 'cocksucker'];
+  var BAD_RE = new RegExp('\\b(' + BAD.join('|') + ')\\b', 'gi');
+  function clean(s) {
+    s = String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '');
+    s = s.replace(/\n{3,}/g, '\n\n').trim();
+    return s.length > MAX ? s.slice(0, MAX) : s;
+  }
+  function filter(s) { return String(s || '').replace(BAD_RE, function (w) { return w.charAt(0) + new Array(w.length).join('*'); }); }
+  function hasBad(s) { BAD_RE.lastIndex = 0; var r = BAD_RE.test(String(s || '')); BAD_RE.lastIndex = 0; return r; }
+  // Long digit runs (9+ digits, spaces or dashes allowed between) look like account or card numbers: hide them.
+  function maskNumbers(s) { return String(s || '').replace(/\b\d(?:[ -]?\d){8,}\b/g, function (m) { return '\u2022\u2022\u2022\u2022' + m.replace(/\D/g, '').slice(-2); }); }
+  // Links are never clickable. Break the scheme and the dots so no app or browser turns them into a link.
+  function defang(s) {
+    return String(s || '').replace(/\b(https?|ftp):\/\//gi, function (m, p) { return p.toLowerCase() + '[:]//'; })
+      .replace(/\bwww\./gi, 'www[.]')
+      .replace(/\b([a-z0-9-]{2,})\.(com|net|org|io|co|ly|gg|xyz|app|me|info|biz|ru|cn|link|site|online|top|tk|us|tv)\b/gi, '$1[.]$2');
+  }
+  function hasLink(s) { return /\b(https?|ftp):\/\/|\bwww\.|\b[a-z0-9-]{2,}\.(com|net|org|io|co|ly|gg|xyz|app|me|info|biz|ru|cn|link|site|online|top|tk|us|tv)\b/i.test(String(s || '')); }
+  // What a message shows: filtered, numbers masked, links defanged. Always set with textContent.
+  function display(s) { return defang(maskNumbers(filter(clean(s)))); }
+  function validText(s) { var c = clean(s); return c.length >= 1 && c.length <= MAX && /\S/.test(c); }
+  function cleanName(s) {
+    var n = String(s || '').replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    return n.length >= 2 && n.indexOf('@') < 0 ? n : '';
+  }
+  function rel(iso, now) {
+    var t = Date.parse(iso || ''); if (!isFinite(t)) return '';
+    now = now == null ? Date.now() : now; var s = Math.max(0, Math.round((now - t) / 1000));
+    if (s < 45) return 'just now';
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
+    if (s < 86400) return Math.round(s / 3600) + 'h ago';
+    if (s < 2 * 86400) return 'yesterday';
+    if (s < 7 * 86400) return Math.round(s / 86400) + 'd ago';
+    var d = new Date(t), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return M[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== new Date(now).getFullYear() ? ', ' + d.getFullYear() : '');
+  }
+  function fullTime(iso) { var t = Date.parse(iso || ''); return isFinite(t) ? new Date(t).toLocaleString() : ''; }
+  function newId() {
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(20), s = '';
+    try { (root.crypto || {}).getRandomValues(b); } catch (_) { for (var j = 0; j < 20; j++) b[j] = Math.floor(Math.random() * 256); }
+    for (var i = 0; i < 20; i++) s += A.charAt(b[i] % 62);
+    return s;
+  }
+  /* ---- Firestore REST coding (only the value types chat uses) ---- */
+  function enc(v) {
+    if (v === null || v === undefined) return { nullValue: null };
+    if (typeof v === 'boolean') return { booleanValue: v };
+    if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    if (v && v.ts) return { timestampValue: v.ts };
+    return { stringValue: String(v) };
+  }
+  function fields(o) { var f = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined) f[k] = enc(o[k]); }); return f; }
+  function dec(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue; if ('timestampValue' in v) return v.timestampValue; if ('booleanValue' in v) return v.booleanValue;
+    if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return +v.doubleValue; return null;
+  }
+  function docId(name) { var s = String(name || ''); return s.slice(s.lastIndexOf('/') + 1); }
+  function fromDoc(d) {
+    var f = (d && d.fields) || {}, o = { id: docId(d && d.name) };
+    Object.keys(f).forEach(function (k) { o[k] = dec(f[k]); });
+    return o;
+  }
+  function msgOk(m) { return !!(m && m.id && typeof m.uid === 'string' && m.uid && typeof m.text === 'string' && typeof m.createdAt === 'string' && isFinite(Date.parse(m.createdAt))); }
+  // Structured queries on chat/main/messages. Every one has a limit of at most 50 (the rules refuse more).
+  function qNewest() { return { from: [{ collectionId: 'messages' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: PAGE }; }
+  function qAfter(ts) { return { from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN', value: { timestampValue: ts } } }, orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }], limit: PAGE }; }
+  function qBefore(ts) { return { from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { timestampValue: ts } } }, orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: PAGE }; }
+  function qReports() { return { from: [{ collectionId: 'chatReports' }], orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 30 }; }
+  // Merge fetched rows into the list (by id), oldest first. Returns the new list.
+  function merge(list, rows) {
+    var by = {}; (list || []).forEach(function (m) { by[m.id] = m; });
+    (rows || []).forEach(function (m) { if (msgOk(m)) by[m.id] = m; });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : (a.id < b.id ? -1 : 1); });
+  }
+  // The one write a post makes: the message and my chatMeta (lastPost + lastMsg) in one commit, both stamped with server time.
+  function postWrites(base, uid, id, msg) {
+    return [
+      { update: { name: base + 'chatMeta/' + uid, fields: fields({ lastMsg: id }) }, updateTransforms: [{ fieldPath: 'lastPost', setToServerValue: 'REQUEST_TIME' }] },
+      { update: { name: base + 'chat/main/messages/' + id, fields: fields({ uid: uid, name: msg.name, icon: msg.icon || '', text: msg.text }) },
+        updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }
+    ];
+  }
+  function reportWrites(base, uid, m) {
+    return [{ update: { name: base + 'chatReports/' + m.id + '__' + uid, fields: fields({ msgId: m.id, msgUid: m.uid, name: m.name || '', text: m.text || '', by: uid }) },
+      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }];
+  }
+  function muteWrites(base, by, uid, reason) {
+    return [{ update: { name: base + 'chatMutes/' + uid, fields: fields({ by: by, reason: String(reason || '').slice(0, 200) }) },
+      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }];
+  }
+  var api = { MAX: MAX, PAGE: PAGE, GAP_MS: GAP_MS, PINNED: PINNED, clean: clean, filter: filter, hasBad: hasBad, maskNumbers: maskNumbers, defang: defang, hasLink: hasLink, display: display,
+    validText: validText, cleanName: cleanName, rel: rel, fullTime: fullTime, newId: newId, fields: fields, dec: dec, fromDoc: fromDoc, msgOk: msgOk,
+    qNewest: qNewest, qAfter: qAfter, qBefore: qBefore, qReports: qReports, merge: merge, postWrites: postWrites, reportWrites: reportWrites, muteWrites: muteWrites };
+  root.AQChatCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* ---------- Site-wide chat: a "Chat" tab on the LEFT edge (mirrors the Ticker slicer on the right) ----------
+   Opens a panel that slides in from the left on computers and fills the screen on phones. One room, chat/main/messages.
+   Signed-in members read and post; guests see a sign-in card. Reads happen only while the panel is open: the newest 50 on
+   open, then a small "newer than the last one I have" query every 10 s (30 s when quiet), paused when the panel is
+   closed or the browser tab is hidden. "Load earlier" pages back 50 at a time. Every write is checked by firestore.rules. */
+(function () {
+  'use strict';
+  var C = window.AQChatCore;
+  if (!C || !document.body || window.AQChat) return;
+  function Au() { return window.AQAuth; }
+  function cm() { return window.AQCommunity && window.AQCommunity._cm; }
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; (Array.isArray(c) ? c : [c]).forEach(function (x) { if (x != null) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); }); }
+    return e;
+  }
+  var cfg = {}; try { var ce = $('fbCfg'); cfg = ce ? JSON.parse(ce.textContent || '{}') : {}; } catch (_) { cfg = {}; }
+  var PID = typeof cfg.projectId === 'string' && /^[a-z0-9-]{4,40}$/.test(cfg.projectId) ? cfg.projectId : '';
+  var NAME_BASE = 'projects/' + PID + '/databases/(default)/documents/';
+  var FS = 'https://firestore.googleapis.com/v1/' + NAME_BASE;
+  var POLL_FAST = 10000, POLL_SLOW = 30000, QUIET_MS = 120000;
+
+  function au() { var a = Au(); return a && a.configured && PID ? a : null; }
+  function signedIn() { var a = au(); return !!(a && a.isSignedIn && a.isSignedIn() && a.uid && a.uid()); }
+  function me() { var a = au(); return a && a.uid ? a.uid() : ''; }
+  function isAdmin() { var a = au(); return !!(a && a.isAdmin && a.isAdmin()); }
+
+  /* ---- network (shares the site's read back-off, so a used-up free quota is not hammered) ---- */
+  var BOK = 'apolloqlabs.fs.backoff.v1';
+  function held() { try { var b = JSON.parse(localStorage.getItem(BOK) || 'null'); return !!(b && b.until > Date.now()); } catch (_) { return false; } }
+  function noteQuota(e) {
+    if (!e || !(e.status === 429 || e.code === 'RESOURCE_EXHAUSTED')) return;
+    try { var b = JSON.parse(localStorage.getItem(BOK) || 'null') || { n: 0 }, n = Math.min((b.n || 0) + 1, 6); localStorage.setItem(BOK, JSON.stringify({ n: n, until: Date.now() + Math.min(30000 * Math.pow(2, n - 1), 600000) })); } catch (_) {}
+  }
+  function req(url, body, isRead) {
+    if (isRead && held()) { var hz = new Error('RESOURCE_EXHAUSTED'); hz.code = 'RESOURCE_EXHAUSTED'; hz.status = 429; hz.held = true; return Promise.reject(hz); }
+    var a = au(); if (!a) return Promise.reject(new Error('NOT_CONFIGURED'));
+    return a.idToken().then(function (tok) {
+      return fetch(url, { method: body ? 'POST' : (isRead ? 'GET' : 'DELETE'), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined, credentials: 'omit', referrerPolicy: 'strict-origin' });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (_) { j = null; }
+        if (!r.ok) { var e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; e.code = (j && j.error && j.error.status) || ''; if (isRead) noteQuota(e); throw e; }
+        return j;
+      });
+    });
+  }
+  function run(parent, sq) {
+    return req((parent ? FS + parent : FS.slice(0, -1)) + ':runQuery', { structuredQuery: sq }, true).then(function (arr) {
+      return (Array.isArray(arr) ? arr : []).filter(function (x) { return x && x.document; }).map(function (x) { return C.fromDoc(x.document); });
+    });
+  }
+  function commit(writes) { return req(FS.slice(0, -1) + ':commit', { writes: writes }, false); }
+  function getDoc(path) { return req(FS + path, null, true).then(function (d) { return d ? C.fromDoc(d) : null; }, function (e) { if (e.status === 404) return null; throw e; }); }
+  function delDoc(path) { return req(FS + path, null, false).catch(function (e) { if (e.status === 404) return null; throw e; }); }
+
+  /* ---- state ---- */
+  var ST = { open: false, list: [], newest: '', oldest: '', more: true, loading: false, timer: 0, lastNew: 0, lastAct: 0, muted: false, mutedFor: '', cool: 0, coolT: 0,
+    unseen: 0, atBottom: true, sending: false, err: '', uidLoaded: '', reports: null, menuFor: '' };
+
+  /* ---- closed tab (left edge, like the Ticker slicer on the right) ---- */
+  var tab = h('button', { type: 'button', class: 'ch-tab', id: 'chTab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'chDrawer', 'aria-label': 'Open community chat', title: 'Community chat' },
+    h('span', { class: 'ch-tab-ico', 'aria-hidden': 'true', text: '\uD83D\uDCAC' }), h('span', { class: 'ch-tab-lbl', text: 'Chat' }));
+
+  /* ---- panel ---- */
+  var back = h('div', { class: 'ch-back hidden', id: 'chBack', 'aria-hidden': 'true' });
+  var closeBtn = h('button', { type: 'button', class: 'x ch-x', id: 'chClose', 'aria-label': 'Close chat', text: '\u00D7' });
+  var adminBtn = h('button', { type: 'button', class: 'btn sm ghost ch-adm hidden', id: 'chAdminBtn', 'aria-expanded': 'false', text: 'Reports' });
+  var pinned = h('p', { class: 'ch-pin', id: 'chPin', role: 'note' }, h('span', { class: 'ch-pin-i', 'aria-hidden': 'true', text: '\uD83D\uDCCC' }), h('span', { text: C.PINNED }));
+  var reportsBox = h('section', { class: 'ch-reports hidden', id: 'chReports', 'aria-label': 'Reported messages (admins only)' });
+  var moreBtn = h('button', { type: 'button', class: 'btn sm ghost ch-more hidden', id: 'chMore', text: 'Load earlier messages' });
+  var list = h('ol', { class: 'ch-list', id: 'chList', 'aria-label': 'Chat messages' });
+  var scroller = h('div', { class: 'ch-scroll', id: 'chScroll', tabindex: '0', role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions', 'aria-label': 'Chat messages, newest at the bottom' }, moreBtn, list);
+  var pill = h('button', { type: 'button', class: 'ch-pill hidden', id: 'chPill', text: 'New messages \u2193' });
+  var status = h('p', { class: 'ch-status', id: 'chStatus', role: 'status' });
+  var ta = h('textarea', { class: 'inp ch-inp', id: 'chInput', rows: '2', maxlength: String(C.MAX), 'aria-label': 'Write a message', placeholder: 'Write a message\u2026 (Enter to send, Shift+Enter for a new line)', autocomplete: 'off' });
+  var count = h('span', { class: 'ch-count', id: 'chCount', 'aria-live': 'off', text: '0/' + C.MAX });
+  var sendBtn = h('button', { type: 'button', class: 'btn pri ch-send', id: 'chSend', text: 'Send' });
+  var composer = h('form', { class: 'ch-compose', id: 'chCompose' }, ta, h('div', { class: 'ch-crow' }, h('span', { class: 'ch-hint', text: 'Links show as plain text.' }), count, sendBtn));
+  var gate = h('div', { class: 'ch-gate hidden', id: 'chGate' });
+  var drawer = h('div', { class: 'ch-drawer hidden', id: 'chDrawer', role: 'dialog', 'aria-modal': 'true', 'aria-hidden': 'true', 'aria-labelledby': 'chTitle', 'aria-describedby': 'chPin' },
+    h('div', { class: 'ch-head' },
+      h('div', { class: 'ch-ht' }, h('h2', { class: 'ch-title', id: 'chTitle', text: 'Community chat' }), h('p', { class: 'ch-sub', text: 'Talk with other ApolloQLabs members.' })),
+      adminBtn, closeBtn),
+    pinned, reportsBox,
+    h('div', { class: 'ch-body' }, scroller, pill),
+    status, gate, composer);
+  document.body.appendChild(tab); document.body.appendChild(back); document.body.appendChild(drawer);
+
+  /* ---- rendering ---- */
+  function avatarFor(m) {
+    var c = cm();
+    if (c && c.avatar) { try { return c.avatar(m.name, m.icon, 'sm', m.uid); } catch (_) {} }
+    return h('span', { class: 'ch-av-i', 'aria-hidden': 'true', text: String(m.name || '?').charAt(0).toUpperCase() });
+  }
+  function fireFor(u) { var c = cm(); if (!c || !c.fire) return null; try { return c.fire(u); } catch (_) { return null; } }
+  function actBtn(text, fn, cls) { return h('button', { type: 'button', class: 'btn sm ghost ch-act' + (cls ? ' ' + cls : ''), text: text, onclick: fn }); }
+  function row(m) {
+    var mine = m.uid === me(), name = C.cleanName(m.name) || 'Member';
+    var li = h('li', { class: 'ch-msg' + (mine ? ' mine' : ''), 'data-id': m.id, 'data-uid': m.uid });
+    var who = h('div', { class: 'ch-who' }, h('b', { class: 'ch-name', text: name }), h('span', { class: 'ch-fire-slot', 'data-uid': m.uid }, fireFor(m.uid)),
+      h('time', { class: 'ch-time', datetime: m.createdAt, title: C.fullTime(m.createdAt), text: C.rel(m.createdAt) }));
+    var menu = h('button', { type: 'button', class: 'ch-dots', 'aria-label': 'Message options for ' + name, 'aria-expanded': ST.menuFor === m.id ? 'true' : 'false', text: '\u22EF',
+      onclick: function () { ST.menuFor = ST.menuFor === m.id ? '' : m.id; paint(false); var b = list.querySelector('.ch-msg[data-id="' + m.id + '"] .ch-dots'); if (b) b.focus(); } });
+    li.appendChild(h('div', { class: 'ch-av' }, avatarFor(m)));
+    var main = h('div', { class: 'ch-main' }, h('div', { class: 'ch-top' }, who, menu), h('p', { class: 'ch-text', text: C.display(m.text) }));
+    if (ST.menuFor === m.id) {
+      var acts = h('div', { class: 'ch-acts', role: 'group', 'aria-label': 'Message options' });
+      if (!mine) acts.appendChild(actBtn('Report', function () { report(m); }));
+      if (mine || isAdmin()) acts.appendChild(actBtn('Delete', function () { remove(m); }, 'ch-del'));
+      if (!mine && isAdmin()) acts.appendChild(actBtn('Mute member', function () { mute(m); }, 'ch-del'));
+      acts.appendChild(actBtn('Cancel', function () { ST.menuFor = ''; paint(false); }));
+      main.appendChild(acts);
+    }
+    li.appendChild(main);
+    return li;
+  }
+  function nearBottom() { return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60; }
+  function toBottom() { scroller.scrollTop = scroller.scrollHeight; ST.unseen = 0; pill.classList.add('hidden'); }
+  function paint(stick) {
+    var keepTop = scroller.scrollHeight - scroller.scrollTop;
+    list.textContent = '';
+    if (!ST.list.length && !ST.loading) list.appendChild(h('li', { class: 'ch-empty', text: signedIn() ? 'No messages yet. Say hi and ask a question!' : '' }));
+    ST.list.forEach(function (m) { list.appendChild(row(m)); });
+    moreBtn.classList.toggle('hidden', !(ST.more && ST.list.length >= C.PAGE));
+    if (stick === true) toBottom();
+    else if (stick === 'keep') scroller.scrollTop = scroller.scrollHeight - keepTop;
+  }
+  function refreshTimes() { Array.prototype.forEach.call(list.querySelectorAll('.ch-time'), function (t) { t.textContent = C.rel(t.getAttribute('datetime')); }); }
+  function say(t) { status.textContent = t || ''; }
+  function errText(e, what) {
+    if (e && (e.status === 429 || e.code === 'RESOURCE_EXHAUSTED')) return 'Chat is resting: the site hit its free daily limit. Try again later.';
+    if (e && (e.status === 403 || e.code === 'PERMISSION_DENIED')) return what === 'send' ? 'That message was not sent. Wait a few seconds between messages, or your posting may be paused.' : 'You don\u2019t have permission to do that.';
+    return 'Could not ' + (what || 'load chat') + '. Check your connection and try again.';
+  }
+  function paintGate() {
+    var a = au(), si = signedIn();
+    gate.textContent = ''; gate.classList.add('hidden'); composer.classList.remove('hidden');
+    adminBtn.classList.toggle('hidden', !(si && isAdmin()));
+    if (!a) { composer.classList.add('hidden'); gate.classList.remove('hidden'); gate.appendChild(h('p', { text: 'Chat turns on once member accounts are set up.' })); return; }
+    if (!si) {
+      composer.classList.add('hidden'); gate.classList.remove('hidden');
+      gate.appendChild(h('div', { class: 'ch-card' }, h('b', { text: 'Sign in to chat' }),
+        h('p', { text: 'Chat is for members. A free account lets you read the room and ask questions. Your email is never shown.' }),
+        h('button', { type: 'button', class: 'btn pri ch-signin', id: 'chSignIn', text: 'Sign in or create a free account', onclick: function () { var x = Au(); if (x && x.open) { close(); x.open('signin'); } } })));
+      return;
+    }
+    if (a.disabled && a.disabled()) { composer.classList.add('hidden'); gate.classList.remove('hidden'); gate.appendChild(h('p', { class: 'ch-card', text: 'Your account is paused, so you can read but not post.' })); return; }
+    if (ST.muted) { composer.classList.add('hidden'); gate.classList.remove('hidden'); gate.appendChild(h('p', { class: 'ch-card', id: 'chMuted', text: 'An admin has paused your chat posting. You can still read the room.' })); }
+  }
+
+  /* ---- reads ---- */
+  function loadStreaks(rows) {
+    var c = cm(); if (!c || !c.profile || !c.fire) return;
+    var seen = {}; rows.forEach(function (m) { seen[m.uid] = 1; });
+    Object.keys(seen).slice(0, 25).forEach(function (u) {
+      c.profile(u).then(function () {
+        Array.prototype.forEach.call(list.querySelectorAll('.ch-fire-slot[data-uid="' + u + '"]'), function (s) { s.textContent = ''; var f = fireFor(u); if (f) s.appendChild(f); });
+      }, function () {});
+    });
+  }
+  function loadFirst() {
+    if (!signedIn()) { ST.list = []; paint(true); return Promise.resolve(); }
+    ST.loading = true; say('Loading\u2026'); ST.uidLoaded = me();
+    var muteP = getDoc('chatMutes/' + me()).then(function (d) { ST.muted = !!d; }, function () { ST.muted = false; });
+    var p = run('chat/main', C.qNewest()).then(function (rows) {
+      ST.list = C.merge([], rows); ST.more = rows.length >= C.PAGE;
+      ST.newest = ST.list.length ? ST.list[ST.list.length - 1].createdAt : ''; ST.oldest = ST.list.length ? ST.list[0].createdAt : '';
+      ST.loading = false; say(''); paint(true); loadStreaks(ST.list); ST.lastNew = Date.now();
+    }, function (e) { ST.loading = false; say(errText(e)); paint(true); });
+    return Promise.all([p, muteP]).then(paintGate);
+  }
+  function poll() {
+    if (!ST.open || document.hidden || !signedIn() || ST.loading) return Promise.resolve();
+    if (ST.uidLoaded !== me()) return loadFirst();
+    var q = ST.newest ? C.qAfter(ST.newest) : C.qNewest();
+    return run('chat/main', q).then(function (rows) {
+      rows = rows.filter(C.msgOk); if (!rows.length) return;
+      var stick = nearBottom(), had = {}; ST.list.forEach(function (m) { had[m.id] = 1; });
+      var fresh = rows.filter(function (m) { return !had[m.id]; });
+      ST.list = C.merge(ST.list, rows); ST.newest = ST.list[ST.list.length - 1].createdAt; if (!ST.oldest) ST.oldest = ST.list[0].createdAt;
+      if (!fresh.length) return;
+      ST.lastNew = Date.now(); paint(stick ? true : 'keep'); loadStreaks(fresh);
+      if (!stick) { ST.unseen += fresh.length; pill.textContent = ST.unseen + ' new message' + (ST.unseen === 1 ? '' : 's') + ' \u2193'; pill.classList.remove('hidden'); }
+    }, function (e) { if (!e.held) say(errText(e)); });
+  }
+  function schedule() {
+    clearTimeout(ST.timer); if (!ST.open) return;
+    var quiet = Date.now() - Math.max(ST.lastNew, ST.lastAct) > QUIET_MS;
+    ST.timer = setTimeout(function () { poll().then(schedule, schedule); refreshTimes(); }, quiet ? POLL_SLOW : POLL_FAST);
+  }
+  function loadEarlier() {
+    if (!ST.oldest || ST.loading) return;
+    ST.loading = true; moreBtn.disabled = true; moreBtn.textContent = 'Loading\u2026';
+    run('chat/main', C.qBefore(ST.oldest)).then(function (rows) {
+      ST.more = rows.length >= C.PAGE; ST.list = C.merge(ST.list, rows); if (ST.list.length) ST.oldest = ST.list[0].createdAt;
+      ST.loading = false; paint('keep'); loadStreaks(rows);
+    }, function (e) { ST.loading = false; say(errText(e)); }).then(function () { moreBtn.disabled = false; moreBtn.textContent = 'Load earlier messages'; });
+  }
+
+  /* ---- writes ---- */
+  function myIdentity() {
+    var c = cm(), u = me(), a = Au();
+    var base = { name: C.cleanName(a && a.shownName ? a.shownName() : '') || 'Member', icon: '' };
+    try { var av = window.AQAvatar && window.AQAvatar.current ? window.AQAvatar.current() : null; if (av && av.kind === 'icon') base.icon = String(av.icon || '').slice(0, 24); } catch (_) {}
+    if (!c || !c.profile) return Promise.resolve(base);
+    return c.profile(u).then(function (d) { return d ? { name: C.cleanName(d.name) || base.name, icon: String(d.icon || '').slice(0, 24) } : base; }, function () { return base; });
+  }
+  function cooldown(ms) {
+    ST.cool = Date.now() + ms; clearInterval(ST.coolT);
+    function tick() { var left = Math.ceil((ST.cool - Date.now()) / 1000); if (left <= 0) { clearInterval(ST.coolT); sendBtn.disabled = ST.sending; sendBtn.textContent = 'Send'; return; } sendBtn.disabled = true; sendBtn.textContent = 'Wait ' + left + 's'; }
+    tick(); ST.coolT = setInterval(tick, 250);
+  }
+  function send() {
+    if (ST.sending || Date.now() < ST.cool || !signedIn() || ST.muted) return;
+    var text = C.filter(C.clean(ta.value));
+    if (!C.validText(text)) { say('Type a message first (up to ' + C.MAX + ' characters).'); return; }
+    ST.sending = true; sendBtn.disabled = true; ST.lastAct = Date.now();
+    var id = C.newId(), u = me();
+    myIdentity().then(function (who) {
+      return commit(C.postWrites(NAME_BASE, u, id, { name: who.name, icon: who.icon, text: text })).then(function (r) {
+        var at = (r && r.commitTime) || new Date().toISOString();
+        ST.list = C.merge(ST.list, [{ id: id, uid: u, name: who.name, icon: who.icon, text: text, createdAt: at }]);
+        if (!ST.oldest) ST.oldest = at;
+        ta.value = ''; count.textContent = '0/' + C.MAX; say(''); paint(true); cooldown(C.GAP_MS);
+      });
+    }).catch(function (e) {
+      say(errText(e, 'send'));
+      if (e && (e.status === 403 || e.code === 'PERMISSION_DENIED')) { cooldown(C.GAP_MS); getDoc('chatMutes/' + u).then(function (d) { if (d) { ST.muted = true; paintGate(); } }, function () {}); }
+    }).then(function () { ST.sending = false; if (Date.now() >= ST.cool) sendBtn.disabled = false; });
+  }
+  function confirmIt(msg, yes) { var Q = window.AQConfirm; return Q && Q.ask ? Q.ask({ title: msg, confirmLabel: yes || 'Yes', cancelLabel: 'Cancel', danger: yes !== 'Report it' }) : Promise.resolve(true); }
+  function report(m) {
+    ST.menuFor = '';
+    confirmIt('Report this message to the admins? They will see the message and that you reported it.', 'Report it').then(function (yes) {
+      if (!yes) { paint(false); return; }
+      return commit(C.reportWrites(NAME_BASE, me(), m)).then(function () { say('Thanks. The admins will take a look.'); }, function (e) {
+        if (e && (e.status === 409 || e.code === 'ALREADY_EXISTS' || e.code === 'FAILED_PRECONDITION')) say('You already reported this message.'); else say(errText(e, 'send the report'));
+      }).then(function () { paint(false); });
+    });
+  }
+  function remove(m) {
+    ST.menuFor = '';
+    confirmIt(m.uid === me() ? 'Delete your message?' : 'Delete this message for everyone?', 'Delete').then(function (yes) {
+      if (!yes) { paint(false); return; }
+      return delDoc('chat/main/messages/' + m.id).then(function () { ST.list = ST.list.filter(function (x) { return x.id !== m.id; }); say('Message deleted.'); paint(false); }, function (e) { say(errText(e, 'delete it')); paint(false); });
+    });
+  }
+  function mute(m) {
+    ST.menuFor = '';
+    confirmIt('Pause chat posting for ' + (C.cleanName(m.name) || 'this member') + '? They can still read. You can undo this under Reports.', 'Mute').then(function (yes) {
+      if (!yes) { paint(false); return; }
+      return commit(C.muteWrites(NAME_BASE, me(), m.uid, 'From message ' + m.id)).then(function () { say('Member muted.'); }, function (e) { say(errText(e, 'mute them')); }).then(function () { paint(false); });
+    });
+  }
+  function toggleReports() {
+    var on = reportsBox.classList.contains('hidden');
+    adminBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (!on) { reportsBox.classList.add('hidden'); return; }
+    reportsBox.classList.remove('hidden'); reportsBox.textContent = 'Loading reports\u2026';
+    Promise.all([run('', C.qReports()), run('', { from: [{ collectionId: 'chatMutes' }], limit: 30 })]).then(function (r) {
+      reportsBox.textContent = '';
+      reportsBox.appendChild(h('h3', { class: 'ch-rh', text: 'Reported messages (' + r[0].length + ')' }));
+      if (!r[0].length) reportsBox.appendChild(h('p', { class: 'ch-rnone', text: 'Nothing reported.' }));
+      r[0].forEach(function (x) {
+        reportsBox.appendChild(h('div', { class: 'ch-rep' }, h('p', null, h('b', { text: C.cleanName(x.name) || 'Member' }), ': ' + C.display(x.text)),
+          h('div', { class: 'ch-acts' },
+            actBtn('Delete message', function () { delDoc('chat/main/messages/' + x.msgId).then(function () { return delDoc('chatReports/' + x.id); }).then(function () { ST.list = ST.list.filter(function (y) { return y.id !== x.msgId; }); paint(false); toggleReports(); toggleReports(); }, function (e) { say(errText(e, 'delete it')); }); }, 'ch-del'),
+            actBtn('Mute member', function () { commit(C.muteWrites(NAME_BASE, me(), x.msgUid, 'Report ' + x.id)).then(function () { say('Member muted.'); toggleReports(); toggleReports(); }, function (e) { say(errText(e, 'mute them')); }); }, 'ch-del'),
+            actBtn('Dismiss', function () { delDoc('chatReports/' + x.id).then(function () { toggleReports(); toggleReports(); }, function (e) { say(errText(e, 'dismiss it')); }); }))));
+      });
+      reportsBox.appendChild(h('h3', { class: 'ch-rh', text: 'Muted members (' + r[1].length + ')' }));
+      r[1].forEach(function (x) { reportsBox.appendChild(h('div', { class: 'ch-rep' }, h('p', { text: 'Member ' + x.id.slice(0, 6) + '\u2026 \u00B7 ' + C.rel(x.at) }), h('div', { class: 'ch-acts' }, actBtn('Unmute', function () { delDoc('chatMutes/' + x.id).then(function () { toggleReports(); toggleReports(); }); })))); });
+    }, function (e) { reportsBox.textContent = errText(e, 'load reports'); });
+  }
+
+  /* ---- open / close ---- */
+  var lastFocus = null;
+  function focusables() { return Array.prototype.filter.call(drawer.querySelectorAll('button,textarea,[tabindex="0"],a[href]'), function (e) { return !e.disabled && e.getClientRects().length > 0; }); }
+  function open() {
+    if (ST.open) return;
+    ST.open = true; ST.lastAct = Date.now(); lastFocus = document.activeElement;
+    back.classList.remove('hidden'); drawer.classList.remove('hidden'); drawer.setAttribute('aria-hidden', 'false'); tab.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('ch-open'); document.documentElement.classList.add('ch-open');
+    paintGate(); paint(true);
+    requestAnimationFrame(function () { drawer.classList.add('in'); back.classList.add('in'); var f = signedIn() && !composer.classList.contains('hidden') ? ta : ($('chSignIn') || closeBtn); try { f.focus({ preventScroll: true }); } catch (_) { f.focus(); } });
+    loadFirst().then(schedule, schedule);
+  }
+  function close() {
+    if (!ST.open) return;
+    ST.open = false; clearTimeout(ST.timer); ST.timer = 0; ST.menuFor = '';
+    drawer.classList.remove('in'); back.classList.remove('in'); drawer.setAttribute('aria-hidden', 'true'); tab.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('ch-open'); document.documentElement.classList.remove('ch-open');
+    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () { if (!ST.open) { drawer.classList.add('hidden'); back.classList.add('hidden'); } }, rm ? 0 : 220);
+    var f = lastFocus && lastFocus.focus && document.contains(lastFocus) ? lastFocus : tab; try { f.focus({ preventScroll: true }); } catch (_) {}
+  }
+  tab.addEventListener('click', function () { ST.open ? close() : open(); });
+  closeBtn.addEventListener('click', close);
+  back.addEventListener('click', close);
+  adminBtn.addEventListener('click', toggleReports);
+  moreBtn.addEventListener('click', loadEarlier);
+  pill.addEventListener('click', toBottom);
+  scroller.addEventListener('scroll', function () { if (nearBottom()) { ST.unseen = 0; pill.classList.add('hidden'); } });
+  composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+  sendBtn.addEventListener('click', send);
+  ta.addEventListener('input', function () { ST.lastAct = Date.now(); count.textContent = ta.value.length + '/' + C.MAX; count.classList.toggle('warn', ta.value.length > C.MAX - 50); });
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  drawer.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); if (ST.menuFor) { ST.menuFor = ''; paint(false); } else close(); return; }
+    if (e.key === 'Tab') { var f = focusables(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
+  });
+  document.addEventListener('keydown', function (e) { if (ST.open && (e.key === 'Escape' || e.key === 'Esc') && !drawer.contains(document.activeElement) && !document.querySelector('.aq-modal:not(.hidden)')) close(); });
+  document.addEventListener('visibilitychange', function () { if (ST.open && !document.hidden) { poll().then(schedule, schedule); } });
+  // Never leave the page locked: a tab switch, hash route or page hide closes the panel.
+  window.addEventListener('pagehide', function () { if (ST.open) close(); });
+
+  window.AQChat = { open: open, close: close, isOpen: function () { return ST.open; }, _state: function () { return { n: ST.list.length, newest: ST.newest, oldest: ST.oldest, more: ST.more, muted: ST.muted, timer: !!ST.timer, unseen: ST.unseen }; }, _poll: poll };
 })();
 
 /* ---------- APOLLOQLabs AI Assistant: answer engine (no network, no LLM). ----------
