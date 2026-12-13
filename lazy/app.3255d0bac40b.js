@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.3b7557294bb5.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-o4WKu3behBDASdMZCUWcWMnMLCbsvroCWtiMFGVeoX+vwoVgwCS//zz6EWeeqG5C","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.d2cdbd9a07fd.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-DGwNScU+jDFHGsT5QmAjE4w44zMHOYmEfd5sQY8aBv27/A/2tRlD9sSFmlcXo5Mp","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -32520,6 +32520,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     return pump();
   }
 
+  /* Claim checks for text-only questions (admin only, after the secret-question guard in handle()). GET /chartdata/claims?q=... -> {block, matched}.
+     A non-empty block is put in front of the question, followed by a blank line (same as the chart-data context). Empty block, error or ~4 s timeout: '' (ask as before, no message shown). */
+  var CLAIMS_MS = 4000, CLAIMS_MAX_Q = 1500, CLAIMS_MAX_BLOCK = 12000;
+  function claimsBlock(q, local) {
+    return new Promise(function (resolve) {
+      var base = readBase();
+      if (!base || !q || typeof fetch !== 'function') { resolve(''); return; }
+      var ctl = new AbortController(), done = false;
+      var t = setTimeout(function () { ctl.abort(); }, CLAIMS_MS);
+      if (local && local.ctl) local.ctl.signal.addEventListener('abort', function () { ctl.abort(); });
+      function fin(v) { if (done) return; done = true; clearTimeout(t); resolve(v); }
+      try {
+        fetch(base + '/chartdata/claims?q=' + encodeURIComponent(String(q).slice(0, CLAIMS_MAX_Q)), { method: 'GET', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctl.signal })
+          .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+          .then(function (j) { fin(j && typeof j.block === 'string' && j.block.trim() ? j.block.slice(0, CLAIMS_MAX_BLOCK) : ''); }, function () { fin(''); });
+      } catch (e) { fin(''); }
+    });
+  }
+
   function run(q, builtin, imgs, renderAnswer) {
     var my = ++gen;
     var local = { gen: my, ctl: new AbortController(), userStop: false, blocked: false, text: '', el: null, done: false };
@@ -32545,13 +32564,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       if (!j || j.status !== 'ok') throw 0;
       healthAt = Date.now(); healthOk = true;
       setDot('online', 'ApolloQLabs AI Assistant Ultra online');
-      return fetch(base + '/v1/chat/completions', {
-        method: 'POST', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: local.ctl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: MODEL, stream: true, chat_template_kwargs: { enable_thinking: false },
-          messages: [{ role: 'system', content: systemPrompt(q) }].concat(history, [{ role: 'user', content: userContent(q, imgs) }])
-        })
+      // text-only questions: look up tested claim checks first and put a non-empty block in front of the question
+      var pre = (!imgs.length && q) ? claimsBlock(q, local) : Promise.resolve('');
+      return pre.then(function (blk) {
+        if (!own()) return null;
+        var uq = blk ? blk + '\n\n' + (q || '') : q;
+        return fetch(base + '/v1/chat/completions', {
+          method: 'POST', credentials: 'omit', mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: local.ctl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: MODEL, stream: true, chat_template_kwargs: { enable_thinking: false },
+            messages: [{ role: 'system', content: systemPrompt(q) }].concat(history, [{ role: 'user', content: userContent(uq, imgs) }])
+          })
+        });
       });
     }).then(function (res) {
       if (!own() || !res) return;
