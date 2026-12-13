@@ -28658,7 +28658,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var se = document.scrollingElement || document.documentElement, y = se.scrollTop, h0 = box.offsetHeight;
     if (h0) box.style.minHeight = h0 + 'px';
     fn();
-    se.scrollTop = y;
+    if (Math.abs(se.scrollTop - y) > 1) se.scrollTop = y; // writing scrollTop even with the same value cancels a smooth wheel scroll in progress
     requestAnimationFrame(function () { if (box && box.style) box.style.minHeight = ''; });
   }
   function cache() { var c = readJ(CKEY), u = uid(); if (!c || c.uid !== u) c = { uid: u, items: {}, exp: {}, active: 0 }; c.items = c.items || {}; c.exp = c.exp || {}; return c; }
@@ -29049,7 +29049,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     body.classList.add('cm-in'); setTimeout(function () { body.classList.remove('cm-in'); }, 700);
   }
   function firstEmpty(spot) {
-    var x = empty('No shared trades yet', 'Open a practice trade in the Simulator, or save one in the Journal, and the public basics show up here. Be the first!', 'feed');
+    var x = empty('No shared trades yet', 'Open a practice trade in the Simulator and it shows up here for other members to learn from. Be the first!', 'feed');
     x.appendChild(h('div', { class: 'row cm-acts' }, btn(spot === 'sim' ? 'Open a practice trade' : 'Go to my journal', function () { setView(spot, 'mine'); apply(spot); }, 'pri')));
     return x;
   }
@@ -29211,7 +29211,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function noticeRow() {
     var me = ST.me || { name: C.defaultName(uid()), share: true }, row = h('div', { class: 'cm-notice' + (me.share === false ? ' off' : '') });
     row.appendChild(h('span', { class: 'cm-notice-ic', 'aria-hidden': 'true', text: me.share === false ? '\u23F8' : '\uD83D\uDC65' }));
-    row.appendChild(h('span', { class: 'cm-notice-t', text: me.share === false ? 'Sharing is off: your new practice trades stay private to you.' : 'Your Simulator practice trades and the public basics of your Journal trades are shared with signed-in members as \u201C' + me.name + '\u201D. Your email and private Journal notes (feelings, lessons and reasons) are never shared.' }));
+    row.appendChild(h('span', { class: 'cm-notice-t', text: me.share === false ? 'Sharing is off: your new practice trades stay private to you.' : 'Your Simulator practice trades are shared with signed-in members as \u201C' + me.name + '\u201D. Your email and your practice account balance are never shared.' }));
     var acts = h('span', { class: 'cm-notice-a' });
     if (ST.naming) {
       var inp = h('input', { class: 'inp cm-nameinp', id: 'cmName', type: 'text', maxlength: String(C.MAX_NAME), value: ST.namingDraft != null ? ST.namingDraft : me.name, 'aria-label': 'Your community name', autocomplete: 'off' }), msg = h('span', { class: 'cm-err', role: 'alert', text: ST.nameErr || '' });
@@ -29323,7 +29323,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var g = C.aggregate(all), hid = all.filter(function (t) { return t.hidden; }).length;
     return h('div', { class: 'cm-astrip', role: 'region', 'aria-label': 'Admin summary' },
       h('span', { class: 'cm-astrip-l', text: 'Admin' }),
-      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' old Journal trade' + (ST.journalHidden === 1 ? '' : 's') + ' hidden from view' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
+      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' older trade' + (ST.journalHidden === 1 ? '' : 's') + ' from the removed Journal tab not shown' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
       btn('Open admin details', function () { var a = Au(); if (a && a.openAdmin) { a.openAdmin(); setTimeout(function () { var b = document.querySelector('#aqModal .aq-tabs [data-k=community]'); if (b) b.click(); }, 0); } }, 'pri', { id: 'cmAdminOpen' }));
   }
   function resetFilters() { ST.filt = { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }; ST.picked = ''; ST.shown = PAGE; refreshIfOpen(); }
@@ -29537,6 +29537,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     if (!list.childNodes.length) list.appendChild(h('p', { class: 'note', text: jns ? 'No member journals yet.' : 'Journals are still private (only balances are unlocked).' }));
     s.body.appendChild(list); return s.el;
   }
+
+  /* ---------- scroll safety net (Dec 13, 2026) ----------
+     Several pop-ups lock page scrolling with a class on <html> or <body> (overflow:hidden) and unlock it when they close. If one of
+     those classes is ever left behind (a pop-up closed by Back, a tab change or an error), the page stops answering the mouse
+     wheel, the keyboard and touch. While Community trades is on screen, the first scroll attempt checks for a lock with no pop-up
+     actually showing and clears it, so the page can always be scrolled to the bottom. */
+  var LOCKS = [['html', 'alerts-lock'], ['html', 'course-lock'], ['html', 'dk-lock'], ['html', 'ep-ov-open'], ['html', 'hl-lock'], ['html', 'lnb-lock'], ['html', 'aqdl-lock'], ['html', 'ms-noscroll'], ['html', 'cal-ov-open'],
+    ['body', 'sx-open'], ['body', 'aqav-open'], ['body', 'lsheet-open']];
+  function layerUp() {
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0, seen = [], i;
+    var kids = document.body ? document.body.children : [];
+    for (i = 0; i < kids.length; i++) seen.push(kids[i]);
+    var more = document.querySelectorAll('[role="dialog"],[aria-modal="true"],.aq-modal,.sx-ov');
+    for (i = 0; i < more.length; i++) seen.push(more[i]);
+    for (i = 0; i < seen.length; i++) {
+      var el = seen[i], cs = window.getComputedStyle(el);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width >= vw * 0.5 && r.height >= vh * 0.5) return true;
+    }
+    return false;
+  }
+  var lastUnlock = 0;
+  function unlockStale() {
+    var now = Date.now(); if (now - lastUnlock < 400) return; lastUnlock = now;
+    if (!openSpot()) return;
+    var d = document.documentElement, b = document.body, oy = function (e) { var o = window.getComputedStyle(e).overflowY; return o === 'hidden' || o === 'clip'; };
+    if (!(oy(d) || oy(b))) return;
+    if (layerUp()) return;
+    LOCKS.forEach(function (x) { var e = x[0] === 'html' ? d : b; if (e.classList.contains(x[1])) e.classList.remove(x[1]); });
+  }
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ev !== 'keydown' || /^(PageDown|PageUp|End|Home|ArrowDown|ArrowUp| |Spacebar)$/.test(e.key)) unlockStale(); }, { capture: true, passive: true }); });
 
   /* ---------- wiring ---------- */
   function showSpots(tab) { if (SPOTS[tab]) apply(tab); }
@@ -30097,7 +30129,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     return o;
   }
   function hideShell() {
-    if (!OV || OV.el.classList.contains('hidden')) return;
+    if (!OV || OV.el.classList.contains('hidden')) { document.body.classList.remove('sx-open'); return; } // never leave the page locked when no sheet is showing
     OV.el.classList.add('hidden'); OV.el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('sx-open'); clear(OV.body);
     var f = lastFocus; lastFocus = null; if (f && f.isConnected && f.focus) { try { f.focus({ preventScroll: true }); } catch (_) {} }
   }
@@ -30126,6 +30158,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     hideShell();
   }
   window.addEventListener('hashchange', route);
+  function unlockIfNoSheet() { if (!OV || OV.el.classList.contains('hidden')) document.body.classList.remove('sx-open'); }
+  window.addEventListener('pageshow', unlockIfNoSheet);
+  document.addEventListener('visibilitychange', unlockIfNoSheet);
   window.addEventListener('popstate', function () { var hh = location.hash || ''; if (!ours(hh) && OV && !OV.el.classList.contains('hidden')) hideShell(); });
 
   /* ---------- trade detail ---------- */
@@ -30324,7 +30359,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var o0 = S.tradeOdds(t, {});
     // Each cell keeps a short plain-English line under its value (phones have no hover, so the title tip alone is not enough).
     var cell = function (k, v, tip, help) { return h('div', { class: 'cm-oc', title: tip }, h('span', { class: 'cm-ok', text: k }), h('b', { class: 'cm-ov', text: v }), h('span', { class: 'cm-oh', text: help })); };
-    var paint = function (o) { clear(el); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Chance it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
+    var paint = function (o) { clear(el); if (o.pop == null && o.ev == null && o.rr == null && !o.unlimitedProfit) { el.classList.add('cm-odds-none'); el.appendChild(h('p', { class: 'cm-odds-nx', text: 'No odds for this trade: it was saved without the volatility needed to work them out.' })); return; } el.classList.remove('cm-odds-none'); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Chance it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
     paint(o0);
     // The saved numbers behind the odds (tradeStats, one read each) are fetched when the card is on screen, not for all 24 cards of a page at once.
     if (on() && t.source !== 'journal') whenSeen(el, function () { exFor(t).then(function (ex) { paint(S.tradeOdds(t, ex)); }); });

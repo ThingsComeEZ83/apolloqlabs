@@ -4575,7 +4575,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var sym = cfg.symbol || (Array.isArray(cfg.symbols) && cfg.symbols[0] && (cfg.symbols[0].proName || cfg.symbols[0].s)) || '';
     var slug = tvSymSlug(sym);
     if (id === 'technical-analysis' && slug) return 'https://www.tradingview.com/symbols/' + encodeURIComponent(slug) + '/technicals/';
-    if ((id === 'advanced-chart' || id === 'single-quote' || id === 'financials') && slug) return 'https://www.tradingview.com/symbols/' + encodeURIComponent(slug) + '/';
+    if ((id === 'advanced-chart' || id === 'single-quote' || id === 'financials' || id === 'mini-symbol-overview') && slug) return 'https://www.tradingview.com/symbols/' + encodeURIComponent(slug) + '/';
     if (id === 'stock-heatmap') return 'https://www.tradingview.com/heatmap/stock/';
     if (id === 'etf-heatmap') return 'https://www.tradingview.com/heatmap/etf/';
     if (id === 'screener') return 'https://www.tradingview.com/screener/';
@@ -4665,6 +4665,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     'technical-analysis': { ack: ['tv-widget-ready'], fail: ['tv-widget-no-data'], api: [TV_SCAN], kind: 'symbol' },
     'ticker-tape': { ack: ['tv-widget-resize-iframe', 'tv-widget-ready'], api: [], kind: 'markets' },
     'single-quote': { ack: ['tv-widget-ready'], api: [], kind: 'symbol' },
+    'mini-symbol-overview': { api: [], kind: 'symbol' },
     'advanced-chart': { ack: ['tv-widget-load'], api: [], kind: 'symbol' },
     'financials': { ack: ['tv-widget-load'], api: [], kind: 'symbol' },
     'stock-heatmap': { api: [TV_SCAN], kind: 'heatmap' },
@@ -4897,7 +4898,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         return tvWatch(w, Object.assign({ onRetry: function () { while (slot.firstChild) slot.removeChild(slot.firstChild); mount(); } }, watchOpts));
       }, gap, urgent);
     }
-    whenVisible(slot, mount);
+    whenVisible(watchOpts.visibleEl || slot, mount);   // visibleEl: a scroll strip's tiles load together once the strip itself is on screen
     return slot;
   }
   function tickerTape(symbols, title) {
@@ -5684,253 +5685,61 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     A.showTab('dash');
   }
 
-  var SECTOR_TFS = ['1H', '1D', '5D', '1W', '1M', '3M', '6M', '1Y', '5Y', 'All-Time'];
-  var SECTOR_TF_KEY = 'apolloqlabs.sectors.tf';
-  var sectorTf = (function () {
-    var saved = LS.get(SECTOR_TF_KEY);
-    return SECTOR_TFS.indexOf(saved) >= 0 ? saved : '1Y';
-  })();
-  var sectorsSnap = null;
-  var sectorsLive = null; // optional Finnhub BYOK 1D overlay { asOf, bySym, pending, err }
-  function readSectorsSnap() {
-    var el = $('sectorsData'); if (!el) return null;
-    try { return JSON.parse(el.textContent || 'null'); } catch (e) { return null; }
-  }
-  function secCtFmt(iso, opts) {
-    if (!iso) return '';
-    var d = new Date(iso); if (isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'America/Chicago' }, opts)).format(d);
-  }
-  function secAsOfCt(iso) {
-    return secCtFmt(iso, { month: 'numeric', day: 'numeric', year: '2-digit', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-  }
-  function secWindowCt(fromIso, toIso) {
-    var a = secCtFmt(fromIso, { hour: 'numeric', minute: '2-digit' });
-    var b = secCtFmt(toIso, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-    return (a && b) ? (a + ' – ' + b) : '';
-  }
-  function secInceptionLabel(ymd) {
-    if (!ymd || ymd <= '1999-01-01') return '';
-    var d = new Date(ymd + 'T12:00:00Z');
-    if (isNaN(d.getTime())) return 'since ' + ymd;
-    return 'since ' + d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  function secTone(val, tf) {
-    if (val == null || !isFinite(val)) return 'sec-na';
-    if (Math.abs(val) < 0.005) return 'sec-flat';
-    var smallCut = tf === '1H' ? 0.15 : tf === '1D' ? 0.75 : (tf === '5D' || tf === '1W') ? 1.5 : (tf === '5Y' || tf === 'All-Time') ? 15 : 2.5;
-    if (val > 0) return val < smallCut ? 'sec-pos-lo' : 'sec-pos-hi';
-    return Math.abs(val) < smallCut ? 'sec-neg-lo' : 'sec-neg-hi';
-  }
-  function secFmtPct(v) {
-    if (v == null || !isFinite(v)) return '—';
-    return (v > 0 ? '+' : '') + v.toFixed(2) + '%';
-  }
-  function fetchSectorsLive1D() {
-    var b = byok();
-    if (!b || b.p !== 'finnhub') return;
-    var data = sectorsSnap || readSectorsSnap();
-    var items = (data && data.items) || [];
-    if (!items.length) return;
-    sectorsLive = { pending: true, bySym: (sectorsLive && sectorsLive.bySym) || {}, asOf: sectorsLive && sectorsLive.asOf, err: '' };
-    paintSectors(data);
-    Promise.all(items.map(function (it) {
-      return byokQuote(it.sym, { skipIv: true, skipCache: true }).then(function (q) {
-        return { sym: it.sym, q: q };
-      }, function (e) {
-        return { sym: it.sym, err: e && e.message ? e.message : 'failed' };
-      });
-    })).then(function (res) {
-      var bySym = {}, okCount = 0, firstErr = '';
-      res.forEach(function (r) {
-        if (r.q && isFinite(r.q.changePct)) { bySym[r.sym] = r.q; okCount++; }
-        else if (!firstErr && r.err) firstErr = r.err;
-      });
-      sectorsLive = {
-        pending: false,
-        bySym: okCount ? bySym : {},
-        asOf: okCount ? new Date().toISOString() : '',
-        err: okCount ? '' : (firstErr || 'Could not refresh 1D quotes from Finnhub.')
-      };
-      paintSectors(sectorsSnap || readSectorsSnap());
-    });
-  }
-  function secShortName(name) {
-    var map = {
-      'Information Technology': 'Tech',
-      'Consumer Discretionary': 'Cons. Disc.',
-      'Consumer Staples': 'Staples',
-      'Communication Services': 'Comm.',
-      'Health Care': 'Health',
-      'Real Estate': 'Real Est.',
-      'Financials': 'Financials',
-      'Industrials': 'Indust.',
-      'Materials': 'Materials',
-      'Energy': 'Energy',
-      'Utilities': 'Utils'
-    };
-    return map[name] || name;
-  }
-  function paintSectors(data) {
+  /* ---------- Sectors (Dec 12, 2026): TradingView's Market Overview widget over the 11 SPDR Select Sector ETFs ----------
+     This card used to rank the sector ETFs from a Yahoo Finance snapshot (sectors.json), which Yahoo's terms do not allow us to display publicly.
+     TradingView's free widget now draws the list (price and today's change for each fund) and a chart for the selected fund; its own range buttons
+     (1D to All) sit under the chart and it opens on 12M. The widget's range buttons live inside TradingView's frame, so there is no separate range bar here. */
+  var SECTORS = [
+    ['XLK', 'Technology', 'Companies that make software, computer chips, computers and phones, and sell IT services.'],
+    ['XLF', 'Financials', 'Banks, insurers, card and payment companies, and investment firms.'],
+    ['XLV', 'Health Care', 'Drug makers, medical-device makers, hospitals and health insurers.'],
+    ['XLY', 'Consumer Discretionary', 'Things people buy when they want to rather than need to: cars, travel, restaurants, online and store shopping.'],
+    ['XLC', 'Communication Services', 'Phone and internet companies, social networks, streaming and video games.'],
+    ['XLI', 'Industrials', 'Aerospace and defense, railroads, shipping, machinery and building equipment.'],
+    ['XLP', 'Consumer Staples', 'Everyday needs people buy in any economy: groceries, drinks, household goods and tobacco.'],
+    ['XLE', 'Energy', 'Oil and gas producers and the companies that drill, ship and refine for them.'],
+    ['XLU', 'Utilities', 'Electric, gas and water companies. Their prices tend to move less than the rest of the market.'],
+    ['XLRE', 'Real Estate', 'Real estate investment trusts (REITs): companies that own offices, apartments, warehouses and cell towers.'],
+    ['XLB', 'Materials', 'Chemicals, metals and mining, packaging and building materials.']
+  ];
+  function paintSectors() {
     var card = $('fSectors'); if (!card) return;
-    if (data && data.items && data.items.length) sectorsSnap = data;
-    data = sectorsSnap || data || readSectorsSnap();
+    if (card.getAttribute('data-tvsec')) return;   // already drawn; the widget is not reloaded when other settings change
+    card.setAttribute('data-tvsec', '1');
     clear(card);
-
-    var b = byok();
-    var useLive1D = sectorTf === '1D' && sectorsLive && sectorsLive.bySym && Object.keys(sectorsLive.bySym).length > 0;
-    var head = h('div', { class: 'qhead sec-head' },
-      h('h2', null, 'Sectors', h('span', { class: 'sp' }),
-        h('span', { class: 'pill' + (useLive1D ? ' live' : ''), text: useLive1D ? 'LIVE 1D · FINNHUB' : 'SPDR ETFS' })));
-    if (b && b.p === 'finnhub') {
-      var liveBtn = h('button', {
-        type: 'button',
-        class: 'btn sm sec-live-btn',
-        id: 'secLiveBtn',
-        disabled: !!(sectorsLive && sectorsLive.pending),
-        text: (sectorsLive && sectorsLive.pending) ? 'Refreshing…' : 'Refresh 1D',
-        title: 'Fetch live 1D quotes for the 11 SPDR sector ETFs using your Finnhub key',
-        onclick: function () { sectorTf = '1D'; LS.set(SECTOR_TF_KEY, sectorTf); fetchSectorsLive1D(); }
-      });
-      head.appendChild(liveBtn);
-    }
-    card.appendChild(head);
-
-    var bar = h('div', { class: 'sec-tfs', role: 'group', 'aria-label': 'Sector performance timeframe' });
-    SECTOR_TFS.forEach(function (tf) {
-      var on = tf === sectorTf;
-      bar.appendChild(h('button', {
-        type: 'button',
-        class: on ? 'on' : '',
-        'data-tf': tf,
-        'aria-pressed': on ? 'true' : 'false',
-        text: tf,
-        onclick: function () {
-          sectorTf = tf;
-          LS.set(SECTOR_TF_KEY, tf);
-          paintSectors(data);
-        }
-      }));
-    });
-    card.appendChild(bar);
-
-    var items = (data && Array.isArray(data.items)) ? data.items : [];
-    if (!items.length) {
-      card.appendChild(h('p', { class: 'note sec-inline-note', text: 'No sector snapshot data is loaded yet. Run scripts/fetch-sectors.py and rebuild, or add a Finnhub key in Tools for live 1D quotes.' }));
-      return;
-    }
-
-    var rows = items.map(function (it) {
-      var val = it.perf ? it.perf[sectorTf] : null;
-      var srcKind = 'snapshot';
-      if (useLive1D && sectorsLive.bySym[it.sym] && isFinite(sectorsLive.bySym[it.sym].changePct)) {
-        val = sectorsLive.bySym[it.sym].changePct;
-        srcKind = 'finnhub';
-      }
-      return { sym: it.sym, name: it.name, inception: it.inception, h1From: it.h1From, h1To: it.h1To, val: (val != null && isFinite(val)) ? Number(val) : null, srcKind: srcKind };
-    });
-    rows.sort(function (a, b) {
-      if (a.val == null && b.val == null) return 0;
-      if (a.val == null) return 1;
-      if (b.val == null) return -1;
-      return b.val - a.val;
-    });
-
-    var list = h('div', { class: 'sec-list', id: 'fSectorList' });
-    rows.forEach(function (r) {
-      var inc = sectorTf === 'All-Time' ? secInceptionLabel(r.inception) : '';
-      var short = secShortName(r.name);
-      var left = h('span', { class: 'sec-left' },
-        h('span', { class: 'sec-name' },
-          h('span', { class: 'sec-name-full', text: r.name }),
-          h('span', { class: 'sec-name-short', text: short })),
-        h('span', { class: 'sec-sym', text: r.sym }),
-        inc ? h('span', { class: 'sec-since', text: '(' + inc + ')' }) : null);
-      var btn = h('button', {
-        type: 'button',
-        class: 'sec-row ' + secTone(r.val, sectorTf),
-        'data-sym': r.sym,
-        title: 'Compare ' + r.sym + ' (' + r.name + ') in the Simulator\u2019s Compare tab',
-        onclick: function () {
-          setCmp([r.sym], r.sym);
-          jumpToCompare();
-        }
-      }, left, h('span', { class: 'sec-val', text: secFmtPct(r.val) }));
-      list.appendChild(btn);
-    });
-    card.appendChild(list);
-
-    var missingCount = rows.filter(function (r) { return r.val == null; }).length;
-    var noteText = '';
-    if (sectorsLive && sectorsLive.err && sectorTf === '1D') {
-      noteText = 'Finnhub 1D refresh failed (' + sectorsLive.err + '). Showing bundled snapshot.';
-    } else if (sectorTf === '1H') {
-      var w = rows[0] && secWindowCt(rows[0].h1From, rows[0].h1To);
-      noteText = (w ? '1H intraday window: ' + w + ' (5-min snapshot; updates when sectors.json refreshes).' : '1H uses intraday 5-min snapshot bars.');
-    } else if (sectorTf === '1D') {
-      noteText = useLive1D
-        ? '1D live quotes fetched from your Finnhub key (device to Finnhub).'
-        : '1D: change vs. the prior trading session close (the previous trading day).';
-    } else if (sectorTf === '5D') {
-      noteText = '5D covers the last 5 trading sessions (trading days).';
-    } else if (sectorTf === '1W') {
-      noteText = '1W covers 7 calendar days (nearest trading close on or before 1 week ago).';
-    } else if (sectorTf === 'All-Time') {
-      noteText = 'Since each ETF’s first trading day: XLRE launched Oct 8, 2015 and XLC launched Jun 19, 2018; the other 9 SPDR ETFs started Dec 22, 1998.';
-    } else {
-      noteText = sectorTf + ' split-adjusted price return (price change from daily ETF closes, adjusted for stock splits).';
-    }
-    if (missingCount > 0) {
-      noteText += ' (' + missingCount + ' sector' + (missingCount > 1 ? 's' : '') + ' lacked history for ' + sectorTf + '.)';
-    }
-    if (b && b.p === 'finnhub' && sectorTf !== '1D') {
-      noteText += ' Your Finnhub key refreshes 1D only; ' + sectorTf + ' uses the bundled snapshot.';
-    } else if (b && b.p === 'alphavantage') {
-      noteText += ' Alpha Vantage free keys allow 25 calls/day, so sectors use the bundled snapshot to preserve your quota.';
-    }
-    var asOfIso = useLive1D ? sectorsLive.asOf : (data.asOf || data.built);
-    var asOfStr = secAsOfCt(asOfIso);
-    var srcStr = useLive1D ? 'Finnhub (your key)' : (data.source || 'SPDR Select Sector ETFs via Yahoo Finance');
+    card.appendChild(h('div', { class: 'qhead sec-head' },
+      h('h2', null, 'Sectors', h('span', { class: 'sp' }), h('span', { class: 'pill', title: 'Data licensed and served by TradingView inside the widget.', text: 'TRADINGVIEW' }))));
+    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'The 11 sectors as SPDR Select Sector funds. Tap a row to chart it; the chart opens on 12 months.' }));
+    deferTv(card, 880, function () {
+      return tv('market-overview', { colorTheme: 'dark', dateRange: '12M', showChart: true, locale: 'en', isTransparent: true, showSymbolLogo: false, showFloatingTooltip: false,
+        tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 880, 'Sector ETFs');
+    }, 300, { label: 'sectors' });
     var moreOpen = false;
     try { moreOpen = localStorage.getItem('apolloqlabs.sectors.more.v1') === '1'; } catch (_) {}
     var moreBody = h('div', { class: 'sec-more-body', id: 'secMoreBody' });
     if (!moreOpen) moreBody.setAttribute('hidden', '');
-    moreBody.appendChild(h('p', { class: 'note sec-inline-note', id: 'secInlineNote', text: noteText }));
-    moreBody.appendChild(h('p', { class: 'note sec-foot', id: 'secFoot' },
-      'Sectors are proxied by SPDR Select Sector ETFs, funds that hold each sector\u2019s large stocks (XLK, XLF, XLV, XLE, XLY, XLP, XLI, XLB, XLU, XLRE, XLC).',
-      h('br'),
-      (asOfStr ? 'As of ' + asOfStr + ' · ' : '') + 'Source: ' + srcStr));
+    moreBody.appendChild(h('p', { class: 'note sec-inline-note', id: 'secInlineNote', text: 'What a sector is: a group of companies in the same kind of business. The list shows each fund\u2019s price and today\u2019s change; the chart shows how the selected fund moved over the range you pick. A sector fund holds many stocks, so one company\u2019s news moves it less than it moves that company. The chart has its own range buttons (1D to All) under it. Tap a sector below to compare its fund in the Simulator\u2019s Compare tab.' }));
+    var list = h('div', { class: 'sec-list', id: 'fSectorList' });
+    SECTORS.forEach(function (s) {
+      list.appendChild(h('button', { type: 'button', class: 'sec-row sec-plain', 'data-sym': s[0], title: 'Compare ' + s[0] + ' (' + s[1] + ') in the Simulator\u2019s Compare tab', onclick: function () { setCmp([s[0]], s[0]); jumpToCompare(); } },
+        h('span', { class: 'sec-left' }, h('span', { class: 'sec-name', text: s[1] }), h('span', { class: 'sec-sym', text: s[0] }), h('span', { class: 'sec-what', text: s[2] }))));
+    });
+    moreBody.appendChild(list);
+    moreBody.appendChild(h('p', { class: 'note sec-foot', id: 'secFoot' }, 'Prices and charts by TradingView; some are delayed. ', h('a', { href: 'https://www.tradingview.com/?utm_source=' + encodeURIComponent(location.hostname || '') + '&utm_medium=widget_new&utm_campaign=market-overview', target: '_blank', rel: 'noopener nofollow', text: 'Track all markets on TradingView' })));
     var moreBtn = h('button', {
-      type: 'button',
-      class: 'sec-more',
-      id: 'secMoreBtn',
-      'aria-expanded': moreOpen ? 'true' : 'false',
-      'aria-controls': 'secMoreBody',
-      text: moreOpen ? 'Less' : 'More',
+      type: 'button', class: 'sec-more', id: 'secMoreBtn', 'aria-expanded': moreOpen ? 'true' : 'false', 'aria-controls': 'secMoreBody', text: moreOpen ? 'Less' : 'More',
       onclick: function () {
         var open = moreBtn.getAttribute('aria-expanded') !== 'true';
         moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         moreBtn.textContent = open ? 'Less' : 'More';
-        if (open) moreBody.removeAttribute('hidden');
-        else moreBody.setAttribute('hidden', '');
+        if (open) moreBody.removeAttribute('hidden'); else moreBody.setAttribute('hidden', '');
         try { localStorage.setItem('apolloqlabs.sectors.more.v1', open ? '1' : '0'); } catch (_) {}
       }
     });
     card.appendChild(moreBtn);
     card.appendChild(moreBody);
   }
-  function refreshSectors() {
-    paintSectors();
-    function pull() {
-      fetch('sectors.json?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store' }).then(function (r) {
-        if (!r.ok) throw new Error('sectors ' + r.status);
-        return r.json();
-      }).then(function (d) { if (d && d.items && d.items.length) paintSectors(d); }).catch(function () { /* keep the bundled snapshot */ });
-    }
-    pull();
-    if (refreshSectors._t) clearInterval(refreshSectors._t);
-    refreshSectors._t = setInterval(pull, 5 * 60 * 1000);
-  }
+  function refreshSectors() { paintSectors(); }
   /* AQ-CAL-SPLIT:BEGIN  (pure, no DOM: sorts official releases into released / rest of this week / coming up, by the real clock in America/Chicago) */
   function calSplit(events, nowDate) {
     var TZ = 'America/Chicago';
@@ -6134,7 +5943,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     root.appendChild(h('div', { class: 'card', id: 'fFin' }));
     root.appendChild(h('div', { class: 'card', id: 'fEdgar' }));
     root.appendChild(calCard);
-    root.appendChild(h('p', { class: 'note mt10', text: 'Quotes, charts, movers and the calendar are TradingView widgets (US stocks delayed per exchange rules). Sectors: SPDR Select Sector ETFs (Yahoo Finance snapshot; optional live 1D refresh via your Finnhub key). Market Mood: Cboe put/call ratios and Cboe official daily VIX history. Treasury rates: U.S. Department of the Treasury. Filings: U.S. SEC EDGAR. Option chains are ApolloQLabs model values, not quotes.' }));
+    root.appendChild(h('p', { class: 'note mt10', text: 'Quotes, summary tiles, charts, movers and the calendar are TradingView widgets (US stocks delayed per exchange rules). Sectors: SPDR Select Sector ETFs, also a TradingView widget. Market Mood: Cboe put/call ratios and Cboe official daily VIX history. Treasury rates: U.S. Department of the Treasury. Filings: U.S. SEC EDGAR. Option chains are ApolloQLabs model values, not quotes.' }));
     if (window.AQAds && window.AQAds.fill) window.AQAds.fill(nat, 'movers-native', 'banner');
     var saved = cmpList(), g = window.AQTickerState && window.AQTickerState.get();
     if (g && saved.indexOf(g) < 0) { if (saved.length >= CMP_MAX) saved.pop(); saved.unshift(g); }
@@ -6188,7 +5997,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       LS.set(ck, { d: today, b: bars }); return bars;
     });
   }
-  window.AQFree = { byokDaily: byokDaily, byokQuote: byokQuote, tv: tv, tvBadge: tvBadge, tvWatch: tvWatch, tvUrl: tvUrl, whenVisible: whenVisible, tvEnqueue: tvEnqueue, tickerTape: tickerTape, tapeStocks: TAPE_STOCKS, tapeMarkets: TAPE_MARKETS, compare: function () { return { list: cmpList(), primary: cur }; }, setCompare: setCmp, init: init, api: api, showSymbol: showSymbol, onShow: onShowMarkets, paintSectors: paintSectors, parseTreasuryCsv: parseTreasuryCsv, expirations: expirations, byok: byok, suggestIV: suggestIV, hv30FromCloses: hv30FromCloses, indexHV: indexHV, pickSearchHint: pickSearchHint, byokErr: byokErr, normKey: normKey, onCompare: function (fn) { if (typeof fn === 'function') cmpHooks.push(fn); }, remountCompare: remountChart };
+  window.AQFree = { deferTv: deferTv, byokDaily: byokDaily, byokQuote: byokQuote, tv: tv, tvBadge: tvBadge, tvWatch: tvWatch, tvUrl: tvUrl, whenVisible: whenVisible, tvEnqueue: tvEnqueue, tickerTape: tickerTape, tapeStocks: TAPE_STOCKS, tapeMarkets: TAPE_MARKETS, compare: function () { return { list: cmpList(), primary: cur }; }, setCompare: setCmp, init: init, api: api, showSymbol: showSymbol, onShow: onShowMarkets, paintSectors: paintSectors, parseTreasuryCsv: parseTreasuryCsv, expirations: expirations, byok: byok, suggestIV: suggestIV, hv30FromCloses: hv30FromCloses, indexHV: indexHV, pickSearchHint: pickSearchHint, byokErr: byokErr, normKey: normKey, onCompare: function (fn) { if (typeof fn === 'function') cmpHooks.push(fn); }, remountCompare: remountChart };
 })();
 
 /* ---------- Daily put/call report (Markets tab, now a tab inside Market Mood). ----------
@@ -25986,12 +25795,13 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
 
 /* ---------- Market summary strip (Markets tab, directly under the top of the page). ----------
    Fourteen compact tiles for US Markets: the big indexes and their futures, the 10-year yield, oil, gold, silver, Bitcoin and Ethereum
-   (plus Europe, Asia, rates, commodities and crypto from the group picker), each with the last price, the point and percent change since the previous close, and a sparkline of the latest session.
-   Data: markets-strip.json, a free Yahoo Finance chart-data snapshot (scripts/fetch-markets.py, refreshed about every 15 minutes
-   on market days by scripts/refresh-markets.yml). Quotes are delayed about 15 minutes; every tile carries its own as-of time.
-   The US Markets tiles follow the app-wide Time range (window.AQRange, 1H to YTD): each tile has a range table {b: value at the start, s: closes}
-   written by the same job, and change and percent are computed from it and the latest price. A tile or group with no range data shows 1D and says so.
-   Nothing is estimated or filled in: a tile with no real price is left out, and if the file cannot be read the strip says so.
+   (plus Europe, Asia, rates, commodities and crypto from the group picker). Each tile is TradingView's free Mini Chart widget (iframe embed from
+   www.tradingview-widget.com, the same family free.js uses for every other Markets widget), so TradingView licenses and serves the price,
+   change and chart; the attribution link stays in the widget and under the tiles. Dec 12, 2026: this replaced tiles drawn from a Yahoo Finance
+   snapshot, because Yahoo's terms do not allow public display. The default chart range is 12M; the app-wide Time range maps to the nearest range
+   the widget offers (1D, 1M, 3M, 12M). Where the free widget has no feed for the real instrument (exchange futures, the Nasdaq Composite),
+   the tile says what it shows instead. markets-strip.json is still fetched for the Treasury bill rates only (see pull()); no tile reads it.
+   The pure helpers below (normalize, tileView, freshness, ...) are kept for other readers of that file and are covered by test-mstrip.js.
    Clicking a name that maps to an ETF or stock (S&P 500 -> SPY, Apple -> AAPL ...) sets the app-wide ticker. Education only, not investment advice. */
 (function () {
   'use strict';
@@ -26244,93 +26054,158 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return fresh ? 'Delayed ~15 min \u00B7 ' + when : 'Closed \u00B7 ' + when;
   }
 
-  /* ---------- view ---------- */
-  var SVGNS = 'http://www.w3.org/2000/svg';
-  function svgEl(name, attrs) { var e = document.createElementNS(SVGNS, name); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
-  function sparkSvg(t, dir) {
-    var g = sparkGeom(t.spark, t.prev, 100, 32);
-    var svg = svgEl('svg', { viewBox: '0 0 100 32', preserveAspectRatio: 'none', class: 'ms-spark ms-' + dir, 'aria-hidden': 'true', focusable: 'false' });
-    if (!g) return svg;
-    if (g.prevY != null) svg.appendChild(svgEl('line', { x1: 0, x2: 100, y1: g.prevY, y2: g.prevY, class: 'ms-prev', 'vector-effect': 'non-scaling-stroke' }));
-    svg.appendChild(svgEl('path', { d: g.area, class: 'ms-area' }));
-    svg.appendChild(svgEl('path', { d: g.line, class: 'ms-line', 'vector-effect': 'non-scaling-stroke' }));
-    return svg;
-  }
+  /* ---------- TradingView tiles (Dec 12, 2026) ----------
+     Yahoo Finance's terms do not allow public display, so the tiles no longer draw Yahoo numbers. Every tile is TradingView's free
+     "Mini Chart" widget (the same iframe embed family and CSP hosts the rest of Markets uses), which draws its own price, change and chart.
+     markets-strip.json is still read (below) only for the Treasury bill rates that free.js shows; no tile reads it.
+     Each tile maps the Yahoo-style symbol to a TradingView symbol that renders in the free widget. Where the free widget does not carry the
+     real instrument (CME and CBOT futures, the Nasdaq Composite, the Treasury yield index), the tile says plainly what it shows instead. */
+  var CFD = 'a CFD quote (a contract that follows a price without owning the asset)';
+  var VIA = {
+    idx: 'Shown as TradingView\u2019s FOREX.com quote for this index, ' + CFD + '. It follows the official index closely but can differ by a few points.',
+    fut: 'TradingView\u2019s free widgets do not carry exchange futures, so this tile shows a Capital.com quote, ' + CFD + ', that follows the same market around the clock. It can differ a little from the exchange futures price.',
+    comp: 'TradingView\u2019s free widgets do not carry the Nasdaq Composite itself, so this tile shows ONEQ, a fund that follows it. The price is the fund\u2019s share price, not index points; the percent change is comparable.',
+    yld: 'Shown as the 10-year yield from the Federal Reserve\u2019s FRED data through TradingView. It updates once a day, so it shows the latest daily value, not live ticks.',
+    fred: 'Shown from the Federal Reserve\u2019s FRED data through TradingView. It updates once a day, so it shows the latest daily value, not live ticks.',
+    spot: 'Shown as TradingView\u2019s own spot-style price, not the exchange futures contract, so it can differ slightly from a futures quote.',
+    cfd: 'Shown as a Capital.com quote through TradingView, ' + CFD + '.'
+  };
+  function T(sym, name, kind, tv, ticker, via, foot) { return { sym: sym, name: name, kind: kind, tv: tv, ticker: ticker || null, via: via || '', foot: foot || '' }; }
+  var GROUPS = [
+    { id: 'us', label: 'US Markets', items: [
+      T('^GSPC', 'S&P 500', 'idx', 'FOREXCOM:SPXUSD', 'SPY', VIA.idx, 'Index \u00B7 SPX500 quote'),
+      T('ES=F', 'S&P Futures', 'fut', 'CAPITALCOM:US500', 'SPY', VIA.fut, 'Futures stand-in \u00B7 US500 CFD'),
+      T('^DJI', 'Dow 30', 'idx', 'FOREXCOM:DJI', 'DIA', VIA.idx, 'Index \u00B7 US30 quote'),
+      T('YM=F', 'Dow Futures', 'fut', 'CAPITALCOM:US30', 'DIA', VIA.fut, 'Futures stand-in \u00B7 US30 CFD'),
+      T('^NDX', 'Nasdaq 100', 'idx', 'FOREXCOM:NSXUSD', 'QQQ', VIA.idx, 'Index \u00B7 NAS100 quote'),
+      T('NQ=F', 'Nasdaq Futures', 'fut', 'CAPITALCOM:US100', 'QQQ', VIA.fut, 'Futures stand-in \u00B7 US100 CFD'),
+      T('^IXIC', 'Nasdaq', 'idx', 'NASDAQ:ONEQ', 'QQQ', VIA.comp, 'Fund that follows it \u00B7 ONEQ'),
+      T('^RUT', 'Russell 2000', 'idx', 'FOREXCOM:US2000', 'IWM', VIA.idx, 'Index \u00B7 US2000 quote'),
+      T('^TNX', '10-Yr Bond', 'yld', 'FRED:DGS10', null, VIA.yld, 'Daily yield \u00B7 FRED'),
+      T('CL=F', 'Crude Oil', 'px', 'TVC:USOIL', null, VIA.spot, 'Spot-style price \u00B7 USOIL'),
+      T('GC=F', 'Gold', 'px', 'TVC:GOLD', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
+      T('SI=F', 'Silver', 'px', 'TVC:SILVER', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
+      T('BTC-USD', 'Bitcoin', 'cry', 'BITSTAMP:BTCUSD', null, '', '24/7 \u00B7 Bitstamp'),
+      T('ETH-USD', 'Ethereum', 'cry', 'BITSTAMP:ETHUSD', null, '', '24/7 \u00B7 Bitstamp')
+    ] },
+    { id: 'stocks', label: 'Popular Stocks', items: [
+      ['AAPL', 'Apple', 'NASDAQ'], ['MSFT', 'Microsoft', 'NASDAQ'], ['NVDA', 'Nvidia', 'NASDAQ'], ['AMZN', 'Amazon', 'NASDAQ'], ['GOOGL', 'Alphabet', 'NASDAQ'],
+      ['META', 'Meta', 'NASDAQ'], ['TSLA', 'Tesla', 'NASDAQ'], ['AVGO', 'Broadcom', 'NASDAQ'], ['AMD', 'AMD', 'NASDAQ'], ['NFLX', 'Netflix', 'NASDAQ'],
+      ['JPM', 'JPMorgan Chase', 'NYSE'], ['V', 'Visa', 'NYSE'], ['UNH', 'UnitedHealth', 'NYSE'], ['WMT', 'Walmart', 'NASDAQ'], ['XOM', 'Exxon Mobil', 'NYSE']
+    ].map(function (a) { return T(a[0], a[1], 'stk', a[2] + ':' + a[0], a[0], '', 'US stock \u00B7 delayed'); }) },
+    { id: 'eu', label: 'Europe', items: [
+      T('^FTSE', 'FTSE 100', 'idx', 'FOREXCOM:UKXGBP', null, VIA.idx, 'Index \u00B7 UK100 quote'),
+      T('^GDAXI', 'DAX', 'idx', 'FOREXCOM:GRXEUR', null, VIA.idx, 'Index \u00B7 GER40 quote'),
+      T('^FCHI', 'CAC 40', 'idx', 'FOREXCOM:FRXEUR', null, VIA.idx, 'Index \u00B7 FRA40 quote'),
+      T('^STOXX50E', 'Euro Stoxx 50', 'idx', 'CAPITALCOM:EU50', null, VIA.cfd, 'Index \u00B7 EU50 CFD')
+    ] },
+    { id: 'asia', label: 'Asia', items: [
+      T('^N225', 'Nikkei 225', 'idx', 'FOREXCOM:JP225', null, VIA.idx, 'Index \u00B7 JP225 quote'),
+      T('^HSI', 'Hang Seng', 'idx', 'CAPITALCOM:HK50', null, VIA.cfd, 'Index \u00B7 HK50 CFD'),
+      T('^AXJO', 'ASX 200', 'idx', 'FOREXCOM:AUS200', null, VIA.idx, 'Index \u00B7 AUS200 quote')
+    ] },
+    { id: 'rates', label: 'Rates & Dollar', items: [
+      T('^IRX', '13-Wk Bill', 'yld', 'FRED:DTB3', null, VIA.fred, 'Daily yield \u00B7 FRED'),
+      T('^FVX', '5-Yr Yield', 'yld', 'FRED:DGS5', null, VIA.fred, 'Daily yield \u00B7 FRED'),
+      T('^TNX', '10-Yr Bond', 'yld', 'FRED:DGS10', null, VIA.yld, 'Daily yield \u00B7 FRED'),
+      T('^TYX', '30-Yr Bond', 'yld', 'FRED:DGS30', null, VIA.fred, 'Daily yield \u00B7 FRED'),
+      T('DX-Y.NYB', 'US Dollar Index', 'idx', 'CAPITALCOM:DXY', null, VIA.cfd, 'Dollar index \u00B7 DXY quote'),
+      T('EURUSD=X', 'EUR/USD', 'fx', 'FX:EURUSD', null, '', 'Currency pair')
+    ] },
+    { id: 'cmd', label: 'Commodities', items: [
+      T('GC=F', 'Gold', 'px', 'TVC:GOLD', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
+      T('SI=F', 'Silver', 'px', 'TVC:SILVER', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
+      T('CL=F', 'Crude Oil (WTI)', 'px', 'TVC:USOIL', null, VIA.spot, 'Spot-style price \u00B7 USOIL'),
+      T('BZ=F', 'Brent Crude', 'px', 'TVC:UKOIL', null, VIA.spot, 'Spot-style price \u00B7 UKOIL'),
+      T('NG=F', 'Natural Gas', 'px', 'CAPITALCOM:NATURALGAS', null, VIA.cfd, 'CFD \u00B7 NATURALGAS'),
+      T('HG=F', 'Copper', 'px', 'CAPITALCOM:COPPER', null, VIA.cfd, 'CFD \u00B7 COPPER')
+    ] },
+    { id: 'crypto', label: 'Crypto', items: [
+      T('BTC-USD', 'Bitcoin', 'cry', 'BITSTAMP:BTCUSD', null, '', '24/7 \u00B7 Bitstamp'),
+      T('ETH-USD', 'Ethereum', 'cry', 'BITSTAMP:ETHUSD', null, '', '24/7 \u00B7 Bitstamp'),
+      T('SOL-USD', 'Solana', 'cry', 'COINBASE:SOLUSD', null, '', '24/7 \u00B7 Coinbase'),
+      T('XRP-USD', 'XRP', 'cry', 'BITSTAMP:XRPUSD', null, '', '24/7 \u00B7 Bitstamp')
+    ] }
+  ];
+  /* TradingView's Mini Chart offers 1D, 1M, 3M, 12M, 60M (5 years) and ALL. The app-wide range maps to the nearest one; 12M is the default. */
+  var TV_RANGE = { '1H': '1D', '1D': '1D', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M' };
+  var TV_RANGE_TEXT = { '1D': 'the last day', '1M': 'the last month', '3M': 'the last 3 months', '12M': 'the last 12 months' };
+  function tvRange(key) { return TV_RANGE[key] || '12M'; }
+  var TV_H = 112;   // widget height in px (the tile adds its own name row above and one-line note below)
 
-  var state = { data: null, group: null, err: false, open: null, host: null };
+  var state = { data: null, group: null, open: null, host: null, tvr: null };
   try { state.group = localStorage.getItem(GROUP_KEY); } catch (e) { /* private mode */ }
 
-  function curGroup() {
-    var d = state.data; if (!d || !d.groups.length) return null;
-    return d.groups.filter(function (g) { return g.id === state.group; })[0] || d.groups[0];
-  }
+  function curGroup() { return GROUPS.filter(function (g) { return g.id === state.group; })[0] || GROUPS[0]; }
   function tickerOk(sym) { return !!(sym && window.AQTickerState && window.AQTickerState.set); }
-
   function pickTile(etf, name) {
     window.AQTickerState.set(etf, { source: 'mstrip' });
     if (window.AQTickerState.get() === etf) A.toast('Ticker set to ' + etf + ' (' + name + ')'); else A.toast('Could not set the ticker to ' + etf);
   }
+  function whatFor(it) {
+    var w = WHAT[it.sym] || (it.kind === 'stk' ? [it.name + ' (' + it.sym + ')', 'The share price of ' + it.name + ', a large US-listed company. The chart shows how the price moved over the period; the change is measured from the start of that period. Click the name to load it across the app.'] : [it.name, '']);
+    return [w[0], (w[1] + (it.via ? ' ' + it.via : '')).trim()];
+  }
+  function tvCfg(it, range) {
+    return { symbol: it.tv, dateRange: range, colorTheme: 'dark', isTransparent: true, autosize: false, largeChartUrl: '', chartOnly: false, noTimeScale: true };
+  }
 
-  function tile(t0, now, key) {
-    var h = A.h, vw = tileView(t0, key), t = vw.t, c = fmtChange(t), w = WHAT[t.sym] || (t.kind === 'stk' ? [t.name + ' (' + t.sym + ')', 'The share price of ' + t.name + ', a large US-listed company. The change is measured from yesterday\u2019s close. Click the name to load it across the app.'] : [t.name, '']);
-    var etf = t.ticker && tickerOk(t.ticker) ? t.ticker : null;
-    var span = vw.ranged ? RANGE_TEXT[vw.key] : RANGE_TEXT['1D'];
-    var el = h('div', { class: 'ms-tile ms-' + c.dir + (state.open === t.sym ? ' on' : ''), role: 'listitem', 'data-sym': t.sym, 'data-kind': t.kind, 'data-range': vw.key, title: w[0] + '. ' + w[1] + (etf ? ' Click to set the app ticker to ' + etf + '.' : '') });
+  function tile(it, range, vis) {
+    var h = A.h, w = whatFor(it);
+    var etf = it.ticker && tickerOk(it.ticker) ? it.ticker : null;
+    var el = h('div', { class: 'ms-tile' + (etf ? ' ms-pick' : '') + (state.open === it.sym ? ' on' : ''), role: 'listitem', 'data-sym': it.sym, 'data-kind': it.kind, 'data-tv': it.tv, 'data-range': range, title: w[0] + '. ' + w[1] + (etf ? ' Click the name to set the app ticker to ' + etf + '.' : '') });
     el.appendChild(etf
-      ? h('button', { type: 'button', class: 'ms-name', text: t.name, 'aria-label': t.name + ': set ticker to ' + etf, onclick: function (ev) { ev.stopPropagation(); pickTile(etf, t.name); } })
-      : h('span', { class: 'ms-name ms-plain', text: t.name }));
-    el.appendChild(h('button', { type: 'button', class: 'ms-q', 'aria-label': 'What is ' + w[0] + '?', 'aria-expanded': state.open === t.sym ? 'true' : 'false', onclick: function (ev) { ev.stopPropagation(); state.open = state.open === t.sym ? null : t.sym; paint(); } }, h('span', { class: 'ms-qi', text: '?', 'aria-hidden': 'true' })));
-    el.appendChild(h('div', { class: 'ms-price', text: fmtPrice(t) }));
-    el.appendChild(h('div', { class: 'ms-chg', title: 'Change over ' + span }, h('span', { class: 'ms-pct', text: c.pct }), h('span', { class: 'ms-pts', text: c.pts })));
-    el.appendChild(sparkSvg(t, c.dir));
-    el.appendChild(h('div', { class: 'ms-foot', text: tileFoot(t0, now) }));
-    if (etf) {
-      el.classList.add('ms-pick');
-      el.title = w[0] + '. ' + w[1] + ' Tap anywhere on this tile to set the app ticker to ' + etf + '.';
-      var down = null;
-      el.addEventListener('pointerdown', function (ev) { down = [ev.clientX, ev.clientY]; });
-      el.addEventListener('click', function (ev) {
-        if (ev.target.closest && ev.target.closest('.ms-q, .ms-name')) return;
-        if (down && (Math.abs(ev.clientX - down[0]) > 8 || Math.abs(ev.clientY - down[1]) > 8)) return; // a swipe to scroll the strip, not a tap
-        pickTile(etf, t.name);
-      });
-    }
+      ? h('button', { type: 'button', class: 'ms-name', text: it.name, 'aria-label': it.name + ': set ticker to ' + etf, onclick: function (ev) { ev.stopPropagation(); pickTile(etf, it.name); } })
+      : h('span', { class: 'ms-name ms-plain', text: it.name }));
+    el.appendChild(h('button', { type: 'button', class: 'ms-q', 'aria-label': 'What is ' + w[0] + '?', 'aria-expanded': state.open === it.sym ? 'true' : 'false', onclick: function (ev) { ev.stopPropagation(); toggleExplain(it.sym); } }, h('span', { class: 'ms-qi', text: '?', 'aria-hidden': 'true' })));
+    var F = window.AQFree;
+    if (F && F.deferTv && F.tv) F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
+    else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
+    el.appendChild(h('div', { class: 'ms-foot', text: it.foot }));
     return el;
+  }
+
+  function toggleExplain(sym) {
+    var host = state.host; if (!host) return;
+    state.open = state.open === sym ? null : sym;
+    Array.prototype.forEach.call(host.querySelectorAll('.ms-tile'), function (t) {
+      var on = t.getAttribute('data-sym') === state.open;
+      t.classList.toggle('on', on);
+      var q = t.querySelector('.ms-q'); if (q) q.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    var old = host.querySelector('.ms-explain'); if (old) old.parentNode.removeChild(old);
+    if (!state.open) return;
+    var g = curGroup(), it = g.items.filter(function (x) { return x.sym === state.open; })[0]; if (!it) return;
+    var w = whatFor(it), h = A.h;
+    host.appendChild(h('div', { class: 'ms-explain' + (g.items.indexOf(it) >= g.items.length / 2 ? ' ms-ex-top' : ''), role: 'note' }, h('b', { text: w[0] + ': ' }), h('span', { text: w[1] }), h('button', { type: 'button', class: 'ms-x', 'aria-label': 'Close explanation', text: '\u00D7', onclick: function () { toggleExplain(state.open); } })));
+  }
+
+  function noteText(key, range) {
+    var n = 'Quotes and charts by TradingView; some feeds are delayed. Each chart covers ' + TV_RANGE_TEXT[range] + ' (' + range + '), TradingView\u2019s default here.';
+    if (tvRange(key) !== key && key !== '12M') n += ' TradingView\u2019s tiles offer 1D, 1M, 3M and 12M, so the ' + key + ' range shows ' + range + '.';
+    return n;
   }
 
   function paint() {
     var host = state.host; if (!host) return;
-    var h = A.h, now = Date.now();
+    var h = A.h, g = curGroup(), key = rangeKey(), range = tvRange(key);
+    state.tvr = range;
     A.clear(host);
     var head = h('div', { class: 'qhead ms-head' });
-    var g = curGroup();
     var sel = h('select', { class: 'ms-sel', id: 'msGroup', 'aria-label': 'Choose a market group' });
-    ((state.data && state.data.groups) || []).forEach(function (x) { var o = h('option', { value: x.id, text: x.label }); if (g && g.id === x.id) o.selected = true; sel.appendChild(o); });
+    GROUPS.forEach(function (x) { var o = h('option', { value: x.id, text: x.label }); if (g.id === x.id) o.selected = true; sel.appendChild(o); });
     sel.addEventListener('change', function () { state.group = sel.value; state.open = null; try { localStorage.setItem(GROUP_KEY, state.group); } catch (e) { /* ignore */ } paint(); });
-    head.appendChild(g ? sel : h('h2', { class: 'ms-title', text: 'US Markets' }));
+    head.appendChild(sel);
     head.appendChild(h('span', { class: 'sp' }));
-    if (g) {
-      var fr = freshness(g, now);
-      head.appendChild(h('span', { class: 'ms-asof' + (fr.current ? '' : ' ms-stale'), 'data-fresh': fr.current ? 'current' : 'stale' }, h('b', { class: 'ms-fresh', text: fr.label }), ' \u00B7 as of ' + whenCt(fr.newest)));
-    }
-    var arrows = h('span', { class: 'ms-arrows' },
+    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + TV_RANGE_TEXT[range].replace('the last ', 'last ')));
+    head.appendChild(h('span', { class: 'ms-arrows' },
       h('button', { type: 'button', class: 'ms-arrow', id: 'msPrev', 'aria-label': 'Scroll markets left', text: '\u2039' }),
-      h('button', { type: 'button', class: 'ms-arrow', id: 'msNext', 'aria-label': 'Scroll markets right', text: '\u203A' }));
-    head.appendChild(arrows);
+      h('button', { type: 'button', class: 'ms-arrow', id: 'msNext', 'aria-label': 'Scroll markets right', text: '\u203A' })));
     host.appendChild(head);
-    if (!g) {
-      host.appendChild(h('p', { class: 'note ms-msg', text: state.err ? 'Market summary is unavailable right now. It will try again in a few minutes. Nothing here is estimated.' : 'Loading the market summary\u2026' }));
-      return;
-    }
-    var key = rangeKey(), grpRanged = groupHasRanges(g);
-    var track = h('div', { class: 'ms-track', role: 'list', tabindex: '0', 'aria-label': g.label + ' summary, change over ' + (grpRanged ? key : '1D'), 'data-range': grpRanged ? key : '1D', 'data-count': String(g.items.length) });
-    g.items.forEach(function (t) { track.appendChild(tile(t, now, grpRanged ? key : '1D')); });
+    var track = h('div', { class: 'ms-track', role: 'list', tabindex: '0', 'aria-label': g.label + ' summary, ' + range + ' chart', 'data-range': range, 'data-count': String(g.items.length) });
+    g.items.forEach(function (it) { track.appendChild(tile(it, range, track)); });
     host.appendChild(track);
-    var open = g.items.filter(function (t) { return t.sym === state.open; })[0];
-    if (open) {
-      var w = WHAT[open.sym] || (open.kind === 'stk' ? [open.name + ' (' + open.sym + ')', 'The share price of ' + open.name + ', a large US-listed company. The change is measured from yesterday\u2019s close. Click the name to load it across the app.'] : [open.name, '']);
-      host.appendChild(h('div', { class: 'ms-explain' + (g.items.indexOf(open) >= g.items.length / 2 ? ' ms-ex-top' : ''), role: 'note' }, h('b', { text: w[0] + ': ' }), h('span', { text: w[1] }), h('button', { type: 'button', class: 'ms-x', 'aria-label': 'Close explanation', text: '\u00D7', onclick: function () { state.open = null; paint(); } })));
-    }
+    var arrows = head.querySelector('.ms-arrows');
     function sync() {
       var can = track.scrollWidth > track.clientWidth + 2;
       arrows.classList.toggle('hidden', !can);
@@ -26345,36 +26220,41 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     track.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowRight') { go(1); ev.preventDefault(); } else if (ev.key === 'ArrowLeft') { go(-1); ev.preventDefault(); } });
     requestAnimationFrame(sync); setTimeout(sync, 250);
     if (!paint._rz) { paint._rz = true; window.addEventListener('resize', function () { var t2 = host.querySelector('.ms-track'); if (t2) { var ar = host.querySelector('.ms-arrows'); if (ar) ar.classList.toggle('hidden', !(t2.scrollWidth > t2.clientWidth + 2)); } }); }
-    var shownKey = grpRanged ? key : '1D';
-    var note = 'Yahoo Finance, free, ~15 min delayed. Change is ' + RANGE_TEXT[shownKey] + ' (' + shownKey + '); the dashed line is where it started.';
-    if (!grpRanged && key !== '1D') note += ' This group shows 1D only; US Markets follows the ' + key + ' range.';
-    host.appendChild(A.h('p', { class: 'note ms-src', 'data-range': shownKey, text: note }));
+    host.appendChild(h('p', { class: 'note ms-src', 'data-range': range }, noteText(key, range) + ' ', h('a', { href: 'https://www.tradingview.com/?utm_source=' + encodeURIComponent(location.hostname || '') + '&utm_medium=widget_new&utm_campaign=mini-symbol-overview', target: '_blank', rel: 'noopener nofollow', text: 'Track all markets on TradingView' })));
+    if (state.open) { var o = state.open; state.open = null; toggleExplain(o); }
   }
 
+  /* Only the Treasury bill rates are read from the data file now (free.js uses them for the risk-free rate); nothing in it is drawn on a tile. */
   function pull() {
     fetch(FILE + '?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('markets-strip ' + r.status);
       return r.json();
     }).then(function (d) {
       var n = normalize(d);
-      if (!n.groups.length) throw new Error('empty');
-      state.data = n; state.err = false; paint();
+      if (!n.groups.length && !n.tbill) throw new Error('empty');
+      state.data = n;
       try { document.dispatchEvent(new CustomEvent('aq:mstrip', { detail: n })); } catch (_) {}
-    }).catch(function () { state.err = true; if (!state.data) paint(); /* else keep the last good data on screen with its own as-of time */ });
+    }).catch(function () { /* the tiles do not depend on this file */ });
   }
 
   function mount(host) {
     if (!host || host.getAttribute('data-mounted') || !A) return;
     host.setAttribute('data-mounted', '1');
     state.host = host;
-    try { if (window.AQRange && window.AQRange.on) window.AQRange.on(function () { if (state.host && state.data) paint(); }); } catch (_) { /* range unavailable */ }
+    try { if (window.AQRange && window.AQRange.on) window.AQRange.on(function () {
+      /* only redraw (and reload the widgets) when TradingView's range for the new choice differs from what is on screen */
+      if (!state.host) return;
+      var r = tvRange(rangeKey());
+      if (r !== state.tvr) paint();
+      else { var s = state.host.querySelector('.ms-src'); if (s) s.childNodes[0].nodeValue = noteText(rangeKey(), r) + ' '; }
+    }); } catch (_) { /* range unavailable */ }
     paint();
     pull();
     if (mount._t) clearInterval(mount._t);
     mount._t = setInterval(function () { if (!document.hidden && document.body.contains(host)) pull(); }, REFRESH_MS);
   }
 
-  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN };
+  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE };
 })();
 
 /* ---------- Markets: Market-Moving Reports overlay ----------
@@ -28676,7 +28556,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function Q() { return window.AQConfirm; }
   function F() { var a = Au(); return a && a.fs; }
   var CKEY = 'apolloqlabs.community.v1', VKEY = 'apolloqlabs.community.view.v1', SKEY = 'apolloqlabs.community.feed.v1';
-  var MARK_MS = 10 * 60 * 1000, ACTIVE_MS = 30 * 60 * 1000, PAGE = 24, CACHE_MS = 10 * 60 * 1000, DIRTY_MS = 60 * 1000, REFRESH_MIN = 20 * 1000, PROF_MS = 24 * 3600 * 1000, ME_MS = 30 * 60 * 1000;
+  var MARK_MS = 10 * 60 * 1000, ACTIVE_MS = 30 * 60 * 1000, PAGE = (window.innerWidth && window.innerWidth <= 760 ? 12 : 24), CACHE_MS = 10 * 60 * 1000, DIRTY_MS = 60 * 1000, REFRESH_MIN = 20 * 1000, PROF_MS = 24 * 3600 * 1000, ME_MS = 30 * 60 * 1000;
   var MASK = ['uid', 'name', 'icon', 'posId', 'ticker', 'strategy', 'legs', 'openedAt', 'closedAt', 'entry', 'exit', 'pnl', 'pnlPct', 'status', 'updatedAt', 'source'];
   var ST = { emails: null, list: [], at: 0, loading: false, err: '', rules: true, me: null, meLoaded: false, filt: { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }, shown: PAGE, syncing: false, again: null, editing: '', naming: false, picked: '', period: 'all' };
   var loadP = null, paintT = 0, paintWait = null;
@@ -28778,7 +28658,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var se = document.scrollingElement || document.documentElement, y = se.scrollTop, h0 = box.offsetHeight;
     if (h0) box.style.minHeight = h0 + 'px';
     fn();
-    se.scrollTop = y;
+    if (Math.abs(se.scrollTop - y) > 1) se.scrollTop = y; // writing scrollTop even with the same value cancels a smooth wheel scroll in progress
     requestAnimationFrame(function () { if (box && box.style) box.style.minHeight = ''; });
   }
   function cache() { var c = readJ(CKEY), u = uid(); if (!c || c.uid !== u) c = { uid: u, items: {}, exp: {}, active: 0 }; c.items = c.items || {}; c.exp = c.exp || {}; return c; }
@@ -29169,7 +29049,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     body.classList.add('cm-in'); setTimeout(function () { body.classList.remove('cm-in'); }, 700);
   }
   function firstEmpty(spot) {
-    var x = empty('No shared trades yet', 'Open a practice trade in the Simulator, or save one in the Journal, and the public basics show up here. Be the first!', 'feed');
+    var x = empty('No shared trades yet', 'Open a practice trade in the Simulator and it shows up here for other members to learn from. Be the first!', 'feed');
     x.appendChild(h('div', { class: 'row cm-acts' }, btn(spot === 'sim' ? 'Open a practice trade' : 'Go to my journal', function () { setView(spot, 'mine'); apply(spot); }, 'pri')));
     return x;
   }
@@ -29331,7 +29211,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function noticeRow() {
     var me = ST.me || { name: C.defaultName(uid()), share: true }, row = h('div', { class: 'cm-notice' + (me.share === false ? ' off' : '') });
     row.appendChild(h('span', { class: 'cm-notice-ic', 'aria-hidden': 'true', text: me.share === false ? '\u23F8' : '\uD83D\uDC65' }));
-    row.appendChild(h('span', { class: 'cm-notice-t', text: me.share === false ? 'Sharing is off: your new practice trades stay private to you.' : 'Your Simulator practice trades and the public basics of your Journal trades are shared with signed-in members as \u201C' + me.name + '\u201D. Your email and private Journal notes (feelings, lessons and reasons) are never shared.' }));
+    row.appendChild(h('span', { class: 'cm-notice-t', text: me.share === false ? 'Sharing is off: your new practice trades stay private to you.' : 'Your Simulator practice trades are shared with signed-in members as \u201C' + me.name + '\u201D. Your email and your practice account balance are never shared.' }));
     var acts = h('span', { class: 'cm-notice-a' });
     if (ST.naming) {
       var inp = h('input', { class: 'inp cm-nameinp', id: 'cmName', type: 'text', maxlength: String(C.MAX_NAME), value: ST.namingDraft != null ? ST.namingDraft : me.name, 'aria-label': 'Your community name', autocomplete: 'off' }), msg = h('span', { class: 'cm-err', role: 'alert', text: ST.nameErr || '' });
@@ -29443,7 +29323,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var g = C.aggregate(all), hid = all.filter(function (t) { return t.hidden; }).length;
     return h('div', { class: 'cm-astrip', role: 'region', 'aria-label': 'Admin summary' },
       h('span', { class: 'cm-astrip-l', text: 'Admin' }),
-      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' old Journal trade' + (ST.journalHidden === 1 ? '' : 's') + ' hidden from view' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
+      h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' older trade' + (ST.journalHidden === 1 ? '' : 's') + ' from the removed Journal tab not shown' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
       btn('Open admin details', function () { var a = Au(); if (a && a.openAdmin) { a.openAdmin(); setTimeout(function () { var b = document.querySelector('#aqModal .aq-tabs [data-k=community]'); if (b) b.click(); }, 0); } }, 'pri', { id: 'cmAdminOpen' }));
   }
   function resetFilters() { ST.filt = { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }; ST.picked = ''; ST.shown = PAGE; refreshIfOpen(); }
@@ -29657,6 +29537,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     if (!list.childNodes.length) list.appendChild(h('p', { class: 'note', text: jns ? 'No member journals yet.' : 'Journals are still private (only balances are unlocked).' }));
     s.body.appendChild(list); return s.el;
   }
+
+  /* ---------- scroll safety net (Dec 13, 2026) ----------
+     Several pop-ups lock page scrolling with a class on <html> or <body> (overflow:hidden) and unlock it when they close. If one of
+     those classes is ever left behind (a pop-up closed by Back, a tab change or an error), the page stops answering the mouse
+     wheel, the keyboard and touch. While Community trades is on screen, the first scroll attempt checks for a lock with no pop-up
+     actually showing and clears it, so the page can always be scrolled to the bottom. */
+  var LOCKS = [['html', 'alerts-lock'], ['html', 'course-lock'], ['html', 'dk-lock'], ['html', 'ep-ov-open'], ['html', 'hl-lock'], ['html', 'lnb-lock'], ['html', 'aqdl-lock'], ['html', 'ms-noscroll'], ['html', 'cal-ov-open'],
+    ['body', 'sx-open'], ['body', 'aqav-open'], ['body', 'lsheet-open']];
+  function layerUp() {
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0, seen = [], i;
+    var kids = document.body ? document.body.children : [];
+    for (i = 0; i < kids.length; i++) seen.push(kids[i]);
+    var more = document.querySelectorAll('[role="dialog"],[aria-modal="true"],.aq-modal,.sx-ov');
+    for (i = 0; i < more.length; i++) seen.push(more[i]);
+    for (i = 0; i < seen.length; i++) {
+      var el = seen[i], cs = window.getComputedStyle(el);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width >= vw * 0.5 && r.height >= vh * 0.5) return true;
+    }
+    return false;
+  }
+  var lastUnlock = 0;
+  function unlockStale() {
+    var now = Date.now(); if (now - lastUnlock < 400) return; lastUnlock = now;
+    if (!openSpot()) return;
+    var d = document.documentElement, b = document.body, oy = function (e) { var o = window.getComputedStyle(e).overflowY; return o === 'hidden' || o === 'clip'; };
+    if (!(oy(d) || oy(b))) return;
+    if (layerUp()) return;
+    LOCKS.forEach(function (x) { var e = x[0] === 'html' ? d : b; if (e.classList.contains(x[1])) e.classList.remove(x[1]); });
+  }
+  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ev !== 'keydown' || /^(PageDown|PageUp|End|Home|ArrowDown|ArrowUp| |Spacebar)$/.test(e.key)) unlockStale(); }, { capture: true, passive: true }); });
 
   /* ---------- wiring ---------- */
   function showSpots(tab) { if (SPOTS[tab]) apply(tab); }
@@ -30217,7 +30129,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     return o;
   }
   function hideShell() {
-    if (!OV || OV.el.classList.contains('hidden')) return;
+    if (!OV || OV.el.classList.contains('hidden')) { document.body.classList.remove('sx-open'); return; } // never leave the page locked when no sheet is showing
     OV.el.classList.add('hidden'); OV.el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('sx-open'); clear(OV.body);
     var f = lastFocus; lastFocus = null; if (f && f.isConnected && f.focus) { try { f.focus({ preventScroll: true }); } catch (_) {} }
   }
@@ -30246,6 +30158,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     hideShell();
   }
   window.addEventListener('hashchange', route);
+  function unlockIfNoSheet() { if (!OV || OV.el.classList.contains('hidden')) document.body.classList.remove('sx-open'); }
+  window.addEventListener('pageshow', unlockIfNoSheet);
+  document.addEventListener('visibilitychange', unlockIfNoSheet);
   window.addEventListener('popstate', function () { var hh = location.hash || ''; if (!ours(hh) && OV && !OV.el.classList.contains('hidden')) hideShell(); });
 
   /* ---------- trade detail ---------- */
@@ -30444,7 +30359,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var o0 = S.tradeOdds(t, {});
     // Each cell keeps a short plain-English line under its value (phones have no hover, so the title tip alone is not enough).
     var cell = function (k, v, tip, help) { return h('div', { class: 'cm-oc', title: tip }, h('span', { class: 'cm-ok', text: k }), h('b', { class: 'cm-ov', text: v }), h('span', { class: 'cm-oh', text: help })); };
-    var paint = function (o) { clear(el); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Chance it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
+    var paint = function (o) { clear(el); if (o.pop == null && o.ev == null && o.rr == null && !o.unlimitedProfit) { el.classList.add('cm-odds-none'); el.appendChild(h('p', { class: 'cm-odds-nx', text: 'No odds for this trade: it was saved without the volatility needed to work them out.' })); return; } el.classList.remove('cm-odds-none'); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Chance it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
     paint(o0);
     // The saved numbers behind the odds (tradeStats, one read each) are fetched when the card is on screen, not for all 24 cards of a page at once.
     if (on() && t.source !== 'journal') whenSeen(el, function () { exFor(t).then(function (ex) { paint(S.tradeOdds(t, ex)); }); });
