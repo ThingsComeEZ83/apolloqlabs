@@ -31464,8 +31464,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     unseen: 0, atBottom: true, sending: false, err: '', uidLoaded: '', reports: null, menuFor: '' };
 
   /* ---- closed tab (left edge, like the Ticker slicer on the right) ---- */
-  var tab = h('button', { type: 'button', class: 'ch-tab', id: 'chTab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'chDrawer', 'aria-label': 'Open community chat', title: 'Community chat' },
-    h('span', { class: 'ch-tab-ico', 'aria-hidden': 'true', text: '\uD83D\uDCAC' }), h('span', { class: 'ch-tab-lbl', text: 'Chat' }));
+  var tab = h('button', { type: 'button', class: 'ch-tab', id: 'chTab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'chDrawer', 'aria-label': 'Open the community board and chat', title: 'Community board and chat' },
+    h('span', { class: 'ch-tab-ico', 'aria-hidden': 'true', text: '\uD83D\uDCAC' }), h('span', { class: 'ch-tab-lbl', text: 'Community' }));
 
   /* ---- panel ---- */
   var back = h('div', { class: 'ch-back hidden', id: 'chBack', 'aria-hidden': 'true' });
@@ -31486,6 +31486,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var drawer = h('div', { class: 'ch-drawer hidden', id: 'chDrawer', role: 'dialog', 'aria-modal': 'true', 'aria-hidden': 'true', 'aria-labelledby': 'chTitle', 'aria-describedby': 'chPin' },
     h('div', { class: 'ch-head' },
       h('div', { class: 'ch-ht' }, h('h2', { class: 'ch-title', id: 'chTitle', text: 'Community chat' }), h('p', { class: 'ch-sub', text: 'Talk with other ApolloQLabs members.' })),
+      h('div', { class: 'bd-switch', role: 'group', 'aria-label': 'Board or live chat' },
+        h('button', { type: 'button', class: 'bd-sw', id: 'chSwBoard', 'aria-pressed': 'false', text: 'Board', onclick: function () { if (window.AQBoard) { close(); window.AQBoard.open(); } } }),
+        h('button', { type: 'button', class: 'bd-sw on', id: 'chSwChat', 'aria-pressed': 'true', text: 'Live chat' })),
       adminBtn, closeBtn),
     pinned, reportsBox,
     h('div', { class: 'ch-body' }, scroller, pill),
@@ -31685,6 +31688,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function open() {
     if (ST.open) return;
     ST.open = true; ST.lastAct = Date.now(); lastFocus = document.activeElement;
+    if (window.AQBoard) { window.AQBoard.setMode('chat'); if (window.AQBoard.isOpen()) window.AQBoard.close(); }
     back.classList.remove('hidden'); drawer.classList.remove('hidden'); drawer.setAttribute('aria-hidden', 'false'); tab.setAttribute('aria-expanded', 'true');
     document.body.classList.add('ch-open'); document.documentElement.classList.add('ch-open');
     paintGate(); paint(true);
@@ -31700,7 +31704,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     setTimeout(function () { if (!ST.open) { drawer.classList.add('hidden'); back.classList.add('hidden'); } }, rm ? 0 : 220);
     var f = lastFocus && lastFocus.focus && document.contains(lastFocus) ? lastFocus : tab; try { f.focus({ preventScroll: true }); } catch (_) {}
   }
-  tab.addEventListener('click', function () { ST.open ? close() : open(); });
+  // The tab opens whichever of Board / Live chat was used last (Board by default; see forum.js).
+  tab.addEventListener('click', function () {
+    var B = window.AQBoard;
+    if (B && B.isOpen()) { B.close(); return; }
+    if (!ST.open && B && B.mode() === 'board') { B.open(); return; }
+    ST.open ? close() : open();
+  });
   closeBtn.addEventListener('click', close);
   back.addEventListener('click', close);
   adminBtn.addEventListener('click', toggleReports);
@@ -31723,6 +31733,822 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   window.addEventListener('pagehide', function () { if (ST.open) close(); });
 
   window.AQChat = { open: open, close: close, isOpen: function () { return ST.open; }, _state: function () { return { n: ST.list.length, newest: ST.newest, oldest: ST.oldest, more: ST.more, muted: ST.muted, timer: !!ST.timer, unseen: ST.unseen }; }, _poll: poll };
+})();
+
+/* ---------- Community board (Reddit-style posts and threaded replies): pure helpers (no DOM, no network) ----------
+   Shared by forum.js and test-forum.js. Content check (word filter, links, spam, pumping), hot/new/top sorting, threading,
+   the built-in GIF pack (our own art in gifs/, no outside GIF service), emoji, Firestore REST queries and the commit writes
+   that firestore.rules checks. Reuses AQChatCore for the word list, text cleaning and REST field coding. */
+(function (root) {
+  'use strict';
+  var CC = root.AQChatCore || (typeof require === 'function' ? require('./chat-core.js') : null);
+  var TITLE_MIN = 6, TITLE_MAX = 120, BODY_MAX = 4000, REPLY_MAX = 2000, PAGE = 20, HOT_N = 50, REPLY_PAGE = 50, MAX_DEPTH = 2;
+  var POST_GAP_MS = 60000, REPLY_GAP_MS = 10000;
+  var FLAIRS = [
+    { id: 'question', label: 'Question', hint: 'Ask anything. No question is too basic here.' },
+    { id: 'strategy', label: 'Strategy', hint: 'How a strategy works, when people use it and what can go wrong.' },
+    { id: 'idea', label: 'Trade idea', hint: 'A setup you are studying. Share your reasoning, not a tip to copy.' },
+    { id: 'winloss', label: 'Win/Loss', hint: 'A finished trade (practice or real) and what it taught you.' }
+  ];
+  var RULES_TITLE = 'Community rules (from your moderators)';
+  var RULES = [
+    'Be kind. Everyone here started as a beginner, so welcome questions and explain terms in plain English.',
+    'Educational only, never financial advice. Share your reasoning and what you learned, not "buy this now."',
+    'No spam, no links, no pumping. No promising gains, no "guaranteed" calls, no paid groups or DMs for signals.',
+    'Keep private things private. Never post passwords, account numbers or anything that identifies you.',
+    'Use Report on anything that breaks these rules. Moderators may remove posts, send a warning, or pause posting for 24 hours, 7 days or for good.'
+  ];
+  // Hard-blocked words (slurs). Ordinary swear words are not blocked; they are masked with stars by AQChatCore.filter.
+  var SLURS = ['nigger', 'nigga', 'kike', 'spic', 'chink', 'wetback', 'faggot', 'fag', 'retard', 'retarded', 'tranny', 'coon', 'gook'];
+  var SLUR_RE = new RegExp('(^|[^a-z])(' + SLURS.join('|') + ')s?($|[^a-z])', 'i');
+  var PUMP_RE = /\b(guaranteed?\s+(gains?|profits?|returns?|money|winner)|can'?t\s+lose|risk[- ]?free\s+(profit|money|trade)|100\s*x|10\s*x\s+(gains?|returns?)|to\s+the\s+moon\s+guaranteed|dm\s+me|message\s+me\s+on|telegram|whatsapp|signal\s+group|paid\s+group|join\s+my\s+(group|discord|channel))\b/i;
+  function leet(s) { return String(s || '').toLowerCase().replace(/[0]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[._\-*]/g, ''); }
+  function clip(s, n) {
+    s = String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '');
+    s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return s.length > n ? s.slice(0, n) : s;
+  }
+  function isSpam(s) {
+    s = String(s || '');
+    if (/(.)\1{11,}/.test(s)) return true;                                   // aaaaaaaaaaaa
+    var letters = s.replace(/[^A-Za-z]/g, ''); if (letters.length >= 24 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.8) return true; // SHOUTING
+    var words = s.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; }), seen = {}, rep = 0;
+    words.forEach(function (w) { seen[w] = (seen[w] || 0) + 1; if (seen[w] === 6) rep++; });
+    return rep > 0 && words.length < 40 + rep * 10 && Object.keys(seen).length < words.length / 3;
+  }
+  /* The moderator check that runs before anything is sent. Returns { ok, text, why, msg }: text is the cleaned and masked
+     version that would be saved; ok:false blocks the send with a friendly moderator message. Rules repeat the hard parts. */
+  function check(raw, opts) {
+    opts = opts || {}; var max = opts.max || REPLY_MAX, min = opts.min == null ? 1 : opts.min;
+    var text = clip(raw, max);
+    if (text.length < min || (min > 0 && !/\S/.test(text))) return { ok: false, text: text, why: 'short', msg: min > 1 ? 'Please write at least ' + min + ' characters.' : 'Type something first.' };
+    if (String(raw || '').trim().length > max) return { ok: false, text: text, why: 'long', msg: 'That is over ' + max + ' characters. Mind trimming it a little?' };
+    if (SLUR_RE.test(text) || SLUR_RE.test(leet(text))) return { ok: false, text: text, why: 'slur', msg: 'Let\u2019s keep it friendly. That wording isn\u2019t allowed here, so please rephrase it.' };
+    if (CC.hasLink(text)) return { ok: false, text: text, why: 'link', msg: 'Links are turned off on the board to keep out spam and scams. Describe it in words instead.' };
+    if (PUMP_RE.test(text)) return { ok: false, text: text, why: 'pump', msg: 'No pumping or "guaranteed" calls, and no DMs or outside groups. Share your reasoning so everyone can learn.' };
+    if (isSpam(text)) return { ok: false, text: text, why: 'spam', msg: 'That looks like spam (lots of repeats or ALL CAPS). Mind toning it down?' };
+    return { ok: true, text: CC.maskNumbers(CC.filter(text)), why: '', msg: '' };
+  }
+  function display(s) { return CC.defang(CC.maskNumbers(CC.filter(String(s || '')))); }
+  /* ---- built-in GIF pack (our own animated art in gifs/<id>.gif, each with the ApolloQLabs mark) ---- */
+  var GIF_CATS = [{ id: 'bullish', label: 'Bullish' }, { id: 'bearish', label: 'Bearish' }, { id: 'options', label: 'Options' }, { id: 'reactions', label: 'Reactions' }];
+  var GIFS = [
+    { id: 'to-the-moon', cat: 'bullish', caption: "To the moon", alt: "A rocket with the ApolloQLabs mark flies past the stars toward the moon." },
+    { id: 'bull-run', cat: 'bullish', caption: "Bull run", alt: "A green cartoon bull charges across a rising price chart." },
+    { id: 'green-candle', cat: 'bullish', caption: "Green candle pump", alt: "A green price candle shoots up the chart with confetti." },
+    { id: 'bought-the-dip', cat: 'bullish', caption: "Bought the dip", alt: "A shopping cart rolls down into a price dip and back up." },
+    { id: 'bear-growl', cat: 'bearish', caption: "Bear growl", alt: "A cartoon bear growls next to a red down arrow." },
+    { id: 'red-candle', cat: 'bearish', caption: "Red candle dump", alt: "A red price candle drops down the chart while a sweat drop falls." },
+    { id: 'stopped-out', cat: 'bearish', caption: "Stopped out", alt: "A price line drifts down to a dashed stop-loss line and a stop sign pops up." },
+    { id: 'rug-pull', cat: 'bearish', caption: "Rug pull", alt: "A rug is yanked away and the green candle on it tips over and turns red." },
+    { id: 'theta-decay', cat: 'options', caption: "Theta decay", alt: "A melting clock while an option price ticks down from $1.20 to $0.40. Theta means an option loses value as time passes." },
+    { id: 'iv-crush', cat: 'options', caption: "IV crush", alt: "A purple IV balloon inflates, then an earnings press squashes it flat. IV, implied volatility, often drops after earnings." },
+    { id: 'max-profit', cat: 'options', caption: "Max profit", alt: "A dot rides a payoff chart up to the flat max profit line, with confetti." },
+    { id: 'assigned', cat: 'options', caption: "Assignment surprise", alt: "A box pops open with a 100 shares card inside. Assignment means the option turned into shares." },
+    { id: 'iron-condor', cat: 'options', caption: "Iron condor", alt: "A cartoon condor flaps over a flat-topped payoff chart while the price stays in the profit zone." },
+    { id: 'expiration', cat: 'options', caption: "Waiting for expiration", alt: "A calendar counts down the days left while an hourglass runs out." },
+    { id: 'diamond-hands', cat: 'reactions', caption: "Diamond hands", alt: "A sparkling diamond: holding the trade through the ups and downs." },
+    { id: 'paper-hands', cat: 'reactions', caption: "Paper hands", alt: "Sheets of paper marked SELL blow away in the wind: selling too soon." },
+    { id: 'its-a-hedge', cat: 'reactions', caption: "It\u2019s a hedge", alt: "A green garden hedge slides in front of a falling red chart." },
+    { id: 'nice-trade', cat: 'reactions', caption: "Nice trade", alt: "A big gold GG bounces with confetti." },
+    { id: 'practice-money', cat: 'reactions', caption: "Practice money, real lessons", alt: "A green practice dollar bill with the ApolloQLabs mark waves next to a glowing light bulb." }
+  ];
+  var GIF_BY = {}; GIFS.forEach(function (g) { GIF_BY[g.id] = g; });
+  function gif(id) { return id && Object.prototype.hasOwnProperty.call(GIF_BY, id) ? GIF_BY[id] : null; }
+  function gifSrc(id) { return gif(id) ? 'gifs/' + id + '.gif' : ''; }
+  function gifsIn(cat) { return GIFS.filter(function (g) { return g.cat === cat; }); }
+  var EMOJI = ['\uD83D\uDC4D', '\uD83D\uDC4E', '\uD83D\uDE00', '\uD83D\uDE02', '\uD83E\uDD23', '\uD83D\uDE05', '\uD83D\uDE0A', '\uD83D\uDE0D', '\uD83E\uDD14', '\uD83E\uDDD0', '\uD83D\uDE2C', '\uD83D\uDE31', '\uD83D\uDE2D', '\uD83D\uDE24',
+    '\uD83D\uDE4F', '\uD83D\uDC4F', '\uD83D\uDE4C', '\uD83D\uDCAA', '\uD83E\uDD1D', '\uD83D\uDC40', '\u2764\uFE0F', '\uD83D\uDD25', '\uD83D\uDE80', '\uD83C\uDF15', '\uD83D\uDCC8', '\uD83D\uDCC9', '\uD83D\uDC8E', '\uD83D\uDC02', '\uD83D\uDC3B',
+    '\uD83D\uDCB0', '\uD83D\uDCB8', '\uD83E\uDDE0', '\u23F3', '\uD83C\uDFAF', '\u2705', '\u274C', '\u26A0\uFE0F', '\uD83D\uDCA1', '\uD83D\uDCDA', '\uD83C\uDF89'];
+  /* ---- sorting and threading ---- */
+  var EPOCH = Date.parse('2026-01-01T00:00:00Z');
+  function score(p) { return (p.up | 0) - (p.down | 0); }
+  function hot(p) { var s = score(p), o = Math.log(Math.max(Math.abs(s), 1)) / Math.LN10, sign = s > 0 ? 1 : s < 0 ? -1 : 0, t = (Date.parse(p.createdAt) - EPOCH) / 1000; return Math.round((sign * o + t / 45000) * 1e7) / 1e7; }
+  function postOk(p) { return !!(p && p.id && typeof p.uid === 'string' && p.uid && typeof p.title === 'string' && typeof p.createdAt === 'string' && isFinite(Date.parse(p.createdAt))); }
+  function replyOk(r) { return !!(r && r.id && typeof r.uid === 'string' && r.uid && typeof r.text === 'string' && typeof r.createdAt === 'string' && isFinite(Date.parse(r.createdAt))); }
+  function sortPosts(list, how) {
+    var a = (list || []).filter(postOk).slice();
+    if (how === 'top') a.sort(function (x, y) { return score(y) - score(x) || (y.createdAt > x.createdAt ? 1 : -1); });
+    else if (how === 'hot') a.sort(function (x, y) { return hot(y) - hot(x) || (y.createdAt > x.createdAt ? 1 : -1); });
+    else a.sort(function (x, y) { return y.createdAt > x.createdAt ? 1 : y.createdAt < x.createdAt ? -1 : (y.id > x.id ? 1 : -1); });
+    return a;
+  }
+  // Replies come back oldest first; returns [{ r, depth, kids: [...] }] with at most 3 levels (0, 1, 2). An orphan shows at the top level.
+  function thread(replies) {
+    var by = {}, top = []; (replies || []).filter(replyOk).forEach(function (r) { by[r.id] = { r: r, depth: 0, kids: [] }; });
+    Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.r.createdAt < b.r.createdAt ? -1 : 1; }).forEach(function (n) {
+      var par = n.r.parent && by[n.r.parent];
+      if (par && par.depth < MAX_DEPTH) { n.depth = par.depth + 1; par.kids.push(n); } else top.push(n);
+    });
+    (function fix(ns, d) { ns.forEach(function (n) { n.depth = d; fix(n.kids, d + 1); }); })(top, 0);
+    return top;
+  }
+  /* ---- Firestore REST: queries (every list has a limit the rules allow) ---- */
+  var REF = function (base, path) { return { referenceValue: base + path }; };
+  function qNew(after) {
+    var q = { from: [{ collectionId: 'boardPosts' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: PAGE };
+    if (after) q.startAt = { values: [{ timestampValue: after.createdAt }], before: false };
+    return q;
+  }
+  function qHot() { return { from: [{ collectionId: 'boardPosts' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: HOT_N }; }
+  function qTop(after, base) {
+    var q = { from: [{ collectionId: 'boardPosts' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }, { field: { fieldPath: '__name__' }, direction: 'DESCENDING' }], limit: PAGE };
+    if (after) q.startAt = { values: [{ integerValue: String(score(after)) }, REF(base, 'boardPosts/' + after.id)], before: false };
+    return q;
+  }
+  function qReplies(after) {
+    var q = { from: [{ collectionId: 'replies' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }], limit: REPLY_PAGE };
+    if (after) q.startAt = { values: [{ timestampValue: after }], before: false };
+    return q;
+  }
+  function qMyWarnings(uid) { return { from: [{ collectionId: 'boardWarnings' }], where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } }, limit: 10 }; }
+  function qReports() { return { from: [{ collectionId: 'boardReports' }], orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 30 }; }
+  function qBans() { return { from: [{ collectionId: 'boardBans' }], limit: 30 }; }
+  /* ---- writes (one commit each; firestore.rules checks every field) ---- */
+  var F = function (o) { return CC.fields(o); };
+  var NOW = function (f) { return { fieldPath: f, setToServerValue: 'REQUEST_TIME' }; };
+  function metaWrite(base, uid, which, id) {
+    return { update: { name: base + 'boardMeta/' + uid, fields: F({ lastId: id }) }, updateMask: { fieldPaths: ['lastId'] }, updateTransforms: [NOW(which === 'post' ? 'lastPost' : 'lastReply')] };
+  }
+  function postWrites(base, uid, id, p) {
+    return [metaWrite(base, uid, 'post', id),
+      { update: { name: base + 'boardPosts/' + id, fields: F({ uid: uid, name: p.name, icon: p.icon || '', title: p.title, body: p.body || '', flair: p.flair, gif: p.gif || '', up: 0, down: 0, score: 0, replies: 0, removed: false, removedBy: '', lastReply: '' }) },
+        updateTransforms: [NOW('createdAt'), NOW('activeAt')], currentDocument: { exists: false } }];
+  }
+  function replyWrites(base, uid, postId, rid, r) {
+    return [metaWrite(base, uid, 'reply', rid),
+      { update: { name: base + 'boardPosts/' + postId + '/replies/' + rid, fields: F({ uid: uid, name: r.name, icon: r.icon || '', text: r.text, gif: r.gif || '', parent: r.parent || '', depth: r.depth | 0, likes: 0, removed: false, removedBy: '' }) },
+        updateTransforms: [NOW('createdAt')], currentDocument: { exists: false } },
+      { update: { name: base + 'boardPosts/' + postId, fields: F({ lastReply: rid }) }, updateMask: { fieldPaths: ['lastReply'] },
+        updateTransforms: [{ fieldPath: 'replies', increment: { integerValue: '1' } }, NOW('activeAt')], currentDocument: { exists: true } }];
+  }
+  // My vote moves from 'from' to 'to' (each 1, -1 or 0). The post's up/down/score move by the same amounts in the same commit.
+  function voteWrites(base, uid, postId, from, to) {
+    var w = [], vid = postId + '__' + uid, dUp = (to === 1) - (from === 1), dDown = (to === -1) - (from === -1);
+    if (to === 0) w.push({ delete: base + 'boardVotes/' + vid });
+    else w.push({ update: { name: base + 'boardVotes/' + vid, fields: F({ postId: postId, uid: uid, v: to }) } });
+    var tr = [];
+    if (dUp) tr.push({ fieldPath: 'up', increment: { integerValue: String(dUp) } });
+    if (dDown) tr.push({ fieldPath: 'down', increment: { integerValue: String(dDown) } });
+    if (dUp - dDown) tr.push({ fieldPath: 'score', increment: { integerValue: String(dUp - dDown) } });
+    w.push({ update: { name: base + 'boardPosts/' + postId, fields: {} }, updateMask: { fieldPaths: [] }, updateTransforms: tr, currentDocument: { exists: true } });
+    return w;
+  }
+  function likeWrites(base, uid, postId, rid, on) {
+    var lid = rid + '__' + uid;
+    return [on ? { update: { name: base + 'boardLikes/' + lid, fields: F({ postId: postId, rid: rid, uid: uid }) }, currentDocument: { exists: false } } : { delete: base + 'boardLikes/' + lid, currentDocument: { exists: true } },
+      { update: { name: base + 'boardPosts/' + postId + '/replies/' + rid, fields: {} }, updateMask: { fieldPaths: [] }, updateTransforms: [{ fieldPath: 'likes', increment: { integerValue: on ? '1' : '-1' } }], currentDocument: { exists: true } }];
+  }
+  var REASONS = [{ id: 'rude', label: 'Rude or hateful' }, { id: 'spam', label: 'Spam, links or pumping' }, { id: 'advice', label: 'Gives financial advice or promises gains' }, { id: 'private', label: 'Shares private info' }, { id: 'other', label: 'Something else' }];
+  function reportWrites(base, uid, t, reason) {
+    var key = (t.rid ? 'r_' + t.rid : 'p_' + t.postId) + '__' + uid;
+    return [{ update: { name: base + 'boardReports/' + key, fields: F({ kind: t.rid ? 'reply' : 'post', postId: t.postId, rid: t.rid || '', targetUid: t.uid, name: t.name || '', snippet: String(t.snippet || '').slice(0, 300), reason: reason, by: uid }) },
+      updateTransforms: [NOW('at')], currentDocument: { exists: false } }];
+  }
+  // Author delete or moderator removal: the words are wiped, the thread keeps its place.
+  function removeWrites(base, t, byMod) {
+    var path = 'boardPosts/' + t.postId + (t.rid ? '/replies/' + t.rid : ''), f = t.rid ? { text: '', gif: '', removed: true, removedBy: byMod ? 'mod' : 'author' } : { title: '[removed]', body: '', gif: '', removed: true, removedBy: byMod ? 'mod' : 'author' };
+    return [{ update: { name: base + path, fields: F(f) }, updateMask: { fieldPaths: Object.keys(f) }, currentDocument: { exists: true } }];
+  }
+  var BAN_KINDS = { '24h': 864e5, '7d': 7 * 864e5, perm: 0 };
+  function banWrites(base, by, uid, kind, reason, now) {
+    var ms = BAN_KINDS[kind], until = new Date((now || Date.now()) + (ms || 0) + 5000).toISOString();
+    return [{ update: { name: base + 'boardBans/' + uid, fields: F({ by: by, perm: kind === 'perm', until: { ts: kind === 'perm' ? '2100-01-01T00:00:00Z' : until }, reason: String(reason || '').slice(0, 200) }) }, updateTransforms: [NOW('at')] }];
+  }
+  function warnWrites(base, by, uid, wid, reason) {
+    return [{ update: { name: base + 'boardWarnings/' + wid, fields: F({ uid: uid, by: by, reason: String(reason || '').slice(0, 300), seen: false }) }, updateTransforms: [NOW('at')], currentDocument: { exists: false } }];
+  }
+  function banActive(b, now) { if (!b) return false; if (b.perm === true) return true; var u = Date.parse(b.until || ''); return isFinite(u) && u > (now == null ? Date.now() : now); }
+  function banText(b) {
+    if (b.perm === true) return 'A moderator has paused your posting on the board for good. You can still read.';
+    var u = new Date(Date.parse(b.until)); return 'A moderator has paused your posting until ' + u.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. You can still read.';
+  }
+  var api = { TITLE_MIN: TITLE_MIN, TITLE_MAX: TITLE_MAX, BODY_MAX: BODY_MAX, REPLY_MAX: REPLY_MAX, PAGE: PAGE, HOT_N: HOT_N, REPLY_PAGE: REPLY_PAGE, MAX_DEPTH: MAX_DEPTH, POST_GAP_MS: POST_GAP_MS, REPLY_GAP_MS: REPLY_GAP_MS,
+    FLAIRS: FLAIRS, RULES_TITLE: RULES_TITLE, RULES: RULES, SLURS: SLURS, REASONS: REASONS, GIF_CATS: GIF_CATS, GIFS: GIFS, EMOJI: EMOJI, BAN_KINDS: BAN_KINDS,
+    clip: clip, check: check, isSpam: isSpam, display: display, gif: gif, gifSrc: gifSrc, gifsIn: gifsIn, score: score, hot: hot, postOk: postOk, replyOk: replyOk, sortPosts: sortPosts, thread: thread,
+    qNew: qNew, qHot: qHot, qTop: qTop, qReplies: qReplies, qMyWarnings: qMyWarnings, qReports: qReports, qBans: qBans,
+    postWrites: postWrites, replyWrites: replyWrites, voteWrites: voteWrites, likeWrites: likeWrites, reportWrites: reportWrites, removeWrites: removeWrites, banWrites: banWrites, warnWrites: warnWrites, banActive: banActive, banText: banText,
+    flair: function (id) { for (var i = 0; i < FLAIRS.length; i++) if (FLAIRS[i].id === id) return FLAIRS[i]; return null; } };
+  root.AQBoardCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* ---------- Community board: Reddit-style posts, threaded replies (3 levels), votes, likes, emoji, our own GIF pack,
+   reports and a moderator queue. Lives in its own left-side panel next to Live chat (the left-edge tab opens whichever one
+   you used last; Board by default). Spark plan friendly: no live listeners. Reads happen only when you open the board, change
+   the sort, page, or open a post (20 posts or 50 replies per read). Every write is one commit that firestore.rules checks. */
+(function () {
+  'use strict';
+  var C = window.AQBoardCore, CC = window.AQChatCore;
+  if (!C || !CC || !document.body || window.AQBoard) return;
+  function Au() { return window.AQAuth; }
+  function cm() { return window.AQCommunity && window.AQCommunity._cm; }
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; (Array.isArray(c) ? c : [c]).forEach(function (x) { if (x != null && x !== false) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); }); }
+    return e;
+  }
+  var cfg = {}; try { var ce = $('fbCfg'); cfg = ce ? JSON.parse(ce.textContent || '{}') : {}; } catch (_) { cfg = {}; }
+  var PID = typeof cfg.projectId === 'string' && /^[a-z0-9-]{4,40}$/.test(cfg.projectId) ? cfg.projectId : '';
+  var NAME_BASE = 'projects/' + PID + '/databases/(default)/documents/';
+  var FS = 'https://firestore.googleapis.com/v1/' + NAME_BASE;
+  function au() { var a = Au(); return a && a.configured && PID ? a : null; }
+  function signedIn() { var a = au(); return !!(a && a.isSignedIn && a.isSignedIn() && a.uid && a.uid()); }
+  function me() { var a = au(); return a && a.uid ? a.uid() : ''; }
+  function isAdmin() { var a = au(); return !!(a && a.isAdmin && a.isAdmin()); }
+
+  /* ---- network (same pattern and shared quota back-off as chat.js) ---- */
+  var BOK = 'apolloqlabs.fs.backoff.v1';
+  function held() { try { var b = JSON.parse(localStorage.getItem(BOK) || 'null'); return !!(b && b.until > Date.now()); } catch (_) { return false; } }
+  function noteQuota(e) {
+    if (!e || !(e.status === 429 || e.code === 'RESOURCE_EXHAUSTED')) return;
+    try { var b = JSON.parse(localStorage.getItem(BOK) || 'null') || { n: 0 }, n = Math.min((b.n || 0) + 1, 6); localStorage.setItem(BOK, JSON.stringify({ n: n, until: Date.now() + Math.min(30000 * Math.pow(2, n - 1), 600000) })); } catch (_) {}
+  }
+  function req(url, body, isRead) {
+    if (isRead && held()) { var hz = new Error('RESOURCE_EXHAUSTED'); hz.code = 'RESOURCE_EXHAUSTED'; hz.status = 429; hz.held = true; return Promise.reject(hz); }
+    var a = au(); if (!a) return Promise.reject(new Error('NOT_CONFIGURED'));
+    return a.idToken().then(function (tok) {
+      return fetch(url, { method: body ? 'POST' : (isRead ? 'GET' : 'DELETE'), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined, credentials: 'omit', referrerPolicy: 'strict-origin' });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (_) { j = null; }
+        if (!r.ok) { var e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; e.code = (j && j.error && j.error.status) || ''; if (isRead) noteQuota(e); throw e; }
+        return j;
+      });
+    });
+  }
+  function run(parent, sq) {
+    return req((parent ? FS + parent : FS.slice(0, -1)) + ':runQuery', { structuredQuery: sq }, true).then(function (arr) {
+      return (Array.isArray(arr) ? arr : []).filter(function (x) { return x && x.document; }).map(function (x) { return CC.fromDoc(x.document); });
+    });
+  }
+  function commit(writes) { return req(FS.slice(0, -1) + ':commit', { writes: writes }, false); }
+  function getDoc(path) { return req(FS + path, null, true).then(function (d) { return d ? CC.fromDoc(d) : null; }, function (e) { if (e.status === 404) return null; throw e; }); }
+  function delDoc(path) { return req(FS + path, null, false).catch(function (e) { if (e.status === 404) return null; throw e; }); }
+
+  /* ---- small local memory: last mode, rules card seen, my votes and likes (so the feed needs no extra reads) ---- */
+  var MODE_K = 'apolloqlabs.board.mode.v1', SEEN_K = 'apolloqlabs.board.rules.v1', VOTE_K = 'apolloqlabs.board.votes.v1', LIKE_K = 'apolloqlabs.board.likes.v1';
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  function myVotes() { var o = lsGet(VOTE_K, {}); return o && o.u === me() ? o : { u: me(), v: {} }; }
+  function voteOf(pid) { var v = myVotes().v[pid]; return v === 1 || v === -1 ? v : 0; }
+  function setVote(pid, v) { var o = myVotes(); if (v) o.v[pid] = v; else delete o.v[pid]; var ks = Object.keys(o.v); if (ks.length > 400) delete o.v[ks[0]]; lsSet(VOTE_K, o); }
+  function myLikes() { var o = lsGet(LIKE_K, {}); return o && o.u === me() ? o : { u: me(), v: {} }; }
+  function likedOf(rid) { return !!myLikes().v[rid]; }
+  function setLiked(rid, on) { var o = myLikes(); if (on) o.v[rid] = 1; else delete o.v[rid]; var ks = Object.keys(o.v); if (ks.length > 600) delete o.v[ks[0]]; lsSet(LIKE_K, o); }
+
+  /* ---- state ---- */
+  var ST = { open: false, view: 'feed', sort: 'hot', flair: '', posts: [], shown: C.PAGE, more: false, loading: false, loadedFor: '', post: null, replies: [], repMore: false,
+    replyTo: '', reportFor: '', ban: null, warnings: [], coolPost: 0, coolReply: 0, sending: false, modTab: 'reports', mod: null, draft: { flair: 'question', title: '', body: '', gif: '' } };
+
+  /* ---- panel ---- */
+  var back = h('div', { class: 'bd-back hidden', id: 'bdBack', 'aria-hidden': 'true' });
+  var closeBtn = h('button', { type: 'button', class: 'x bd-x', id: 'bdClose', 'aria-label': 'Close the community board', text: '\u00D7' });
+  var modBtn = h('button', { type: 'button', class: 'btn sm ghost bd-modbtn hidden', id: 'bdModBtn', text: 'Mod queue' });
+  var swBoard = h('button', { type: 'button', class: 'bd-sw on', id: 'bdSwBoard', 'aria-pressed': 'true', text: 'Board' });
+  var swChat = h('button', { type: 'button', class: 'bd-sw', id: 'bdSwChat', 'aria-pressed': 'false', text: 'Live chat' });
+  var main = h('div', { class: 'bd-main', id: 'bdMain', tabindex: '-1' });
+  var status = h('p', { class: 'bd-status', id: 'bdStatus', role: 'status', 'aria-live': 'polite' });
+  var drawer = h('div', { class: 'bd-drawer hidden', id: 'bdDrawer', role: 'dialog', 'aria-modal': 'true', 'aria-hidden': 'true', 'aria-labelledby': 'bdTitle' },
+    h('div', { class: 'bd-head' },
+      h('div', { class: 'bd-ht' }, h('h2', { class: 'bd-title', id: 'bdTitle', text: 'Community board' }), h('p', { class: 'bd-sub', text: 'Ask questions and share what you are learning. Educational only, never financial advice.' })),
+      h('div', { class: 'bd-switch', role: 'group', 'aria-label': 'Board or live chat' }, swBoard, swChat), modBtn, closeBtn),
+    status, main);
+  document.body.appendChild(back); document.body.appendChild(drawer);
+
+  /* ---- bits ---- */
+  var sayT = 0;
+  function say(t) { status.textContent = t || ''; clearTimeout(sayT); if (t) sayT = setTimeout(function () { status.textContent = ''; }, 6000); }
+  function errText(e, what) {
+    if (e && (e.status === 429 || e.code === 'RESOURCE_EXHAUSTED')) return 'The board is resting: the site hit its free daily limit. Try again later.';
+    if (e && (e.status === 403 || e.code === 'PERMISSION_DENIED')) return what === 'post' || what === 'reply' ? 'That was not posted. You may be going a bit fast (1 post a minute, 1 reply every 10 seconds), or a moderator has paused your posting.' : 'You don\u2019t have permission to do that.';
+    if (e && (e.status === 409 || e.code === 'ALREADY_EXISTS')) return 'Already done.';
+    return 'Could not ' + (what || 'load the board') + '. Check your connection and try again.';
+  }
+  function avatarFor(m) {
+    var c = cm(); if (c && c.avatar) { try { return c.avatar(m.name, m.icon, 'sm', m.uid); } catch (_) {} }
+    return h('span', { class: 'ch-av-i', 'aria-hidden': 'true', text: String(m.name || '?').charAt(0).toUpperCase() });
+  }
+  function nameOf(m) { return CC.cleanName(m.name) || 'Member'; }
+  function when(iso) { return h('time', { class: 'bd-time', datetime: iso, title: CC.fullTime(iso), text: CC.rel(iso) }); }
+  function flairPill(id) { var f = C.flair(id); return f ? h('span', { class: 'bd-flair bd-f-' + f.id, text: f.label }) : null; }
+  function gifImg(id, cls) {
+    var g = C.gif(id); if (!g) return null;
+    return h('figure', { class: 'bd-gif' + (cls ? ' ' + cls : '') }, h('img', { src: C.gifSrc(id), alt: g.alt, width: '280', height: '210', loading: 'lazy', decoding: 'async' }), h('figcaption', { class: 'sr-only', text: 'GIF: ' + g.caption }));
+  }
+  function btn(text, fn, cls, extra) { var a = { type: 'button', class: 'btn sm ghost bd-act' + (cls ? ' ' + cls : ''), text: text, onclick: fn }; Object.keys(extra || {}).forEach(function (k) { a[k] = extra[k]; }); return h('button', a); }
+  function confirmIt(title, yes, msg, danger) { var Q = window.AQConfirm; return Q && Q.ask ? Q.ask({ title: title, message: msg || '', confirmLabel: yes, cancelLabel: 'Cancel', danger: danger !== false }) : Promise.resolve(true); }
+  function canWrite() { var a = au(); return signedIn() && !(a && a.disabled && a.disabled()) && !C.banActive(ST.ban); }
+
+  /* ---- rules card (friendly moderator voice) ---- */
+  function rulesCard() {
+    var seen = lsGet(SEEN_K, false);
+    var d = h('details', { class: 'bd-rules', id: 'bdRules' }, h('summary', { class: 'bd-rules-s' }, h('span', { 'aria-hidden': 'true', text: '\uD83D\uDEE1\uFE0F ' }), C.RULES_TITLE),
+      h('p', { class: 'bd-rules-hi', text: 'Hi, and welcome! We keep this a friendly place to learn options. A few simple rules:' }),
+      h('ol', { class: 'bd-rules-l' }, C.RULES.map(function (r) { return h('li', { text: r }); })),
+      h('p', { class: 'bd-rules-ft', text: 'Thanks for helping keep the board kind and useful. \u2014 The ApolloQLabs moderators' }));
+    if (!seen) d.setAttribute('open', '');
+    d.addEventListener('toggle', function () { if (!d.open) lsSet(SEEN_K, true); });
+    return d;
+  }
+  function flairGuide() {
+    return h('section', { class: 'bd-guide', 'aria-label': 'Post types' }, h('h3', { class: 'bd-h3', text: 'Post types' }),
+      h('ul', { class: 'bd-guide-l' }, C.FLAIRS.map(function (f) { return h('li', null, flairPill(f.id), h('span', { text: ' ' + f.hint })); })),
+      h('p', { class: 'bd-guide-ft', text: 'Hot = popular right now (votes plus how new it is). New = newest first. Top = most upvotes overall.' }));
+  }
+  function notices() {
+    var box = h('div', { class: 'bd-notices' });
+    if (ST.ban && C.banActive(ST.ban)) box.appendChild(h('p', { class: 'bd-card bd-ban', id: 'bdBanned', role: 'note', text: C.banText(ST.ban) + (ST.ban.reason ? ' Reason: ' + ST.ban.reason : '') }));
+    ST.warnings.filter(function (w) { return !w.seen; }).forEach(function (w) {
+      box.appendChild(h('div', { class: 'bd-card bd-warn', role: 'note' }, h('b', { text: 'A note from the moderators' }), h('p', { text: CC.clean(w.reason) || 'Please follow the community rules.' }),
+        btn('Got it', function () { commit([{ update: { name: NAME_BASE + 'boardWarnings/' + w.id, fields: CC.fields({ seen: true }) }, updateMask: { fieldPaths: ['seen'] } }]).then(function () { w.seen = true; paint(); }, function (e) { say(errText(e, 'save that')); }); }, 'bd-ok')));
+    });
+    return box.childNodes.length ? box : null;
+  }
+  function gateCard() {
+    if (!au()) return h('p', { class: 'bd-card', text: 'The board turns on once member accounts are set up.' });
+    return h('div', { class: 'bd-card bd-gate' }, h('b', { text: 'Sign in to join the board' }),
+      h('p', { text: 'The board is for members. A free account lets you read, ask questions and reply. Your email is never shown.' }),
+      h('button', { type: 'button', class: 'btn pri bd-signin', id: 'bdSignIn', text: 'Sign in or create a free account', onclick: function () { var x = Au(); if (x && x.open) { close(); x.open('signin'); } } }));
+  }
+
+  /* ---- votes ---- */
+  function voteBox(p) {
+    var v = voteOf(p.id), s = C.score(p);
+    return h('div', { class: 'bd-vote', role: 'group', 'aria-label': 'Votes: ' + s },
+      h('button', { type: 'button', class: 'bd-vbtn up' + (v === 1 ? ' on' : ''), 'aria-pressed': v === 1 ? 'true' : 'false', 'aria-label': 'Upvote: ' + p.title, text: '\u25B2', disabled: !canWrite() || p.removed ? true : null, onclick: function () { vote(p, v === 1 ? 0 : 1); } }),
+      h('span', { class: 'bd-score', text: String(s) }),
+      h('button', { type: 'button', class: 'bd-vbtn dn' + (v === -1 ? ' on' : ''), 'aria-pressed': v === -1 ? 'true' : 'false', 'aria-label': 'Downvote: ' + p.title, text: '\u25BC', disabled: !canWrite() || p.removed ? true : null, onclick: function () { vote(p, v === -1 ? 0 : -1); } }));
+  }
+  function applyVote(p, from, to) { p.up = (p.up | 0) + ((to === 1) - (from === 1)); p.down = (p.down | 0) + ((to === -1) - (from === -1)); p.score = p.up - p.down; }
+  function vote(p, to) {
+    if (ST.sending) return; var from = voteOf(p.id); if (from === to) return;
+    var shown = from; ST.sending = true; applyVote(p, from, to); shown = to; setVote(p.id, to); paint();
+    commit(C.voteWrites(NAME_BASE, me(), p.id, from, to)).catch(function (e) {
+      if (!(e && (e.status === 403 || e.status === 400 || e.code === 'PERMISSION_DENIED'))) throw e;
+      // My saved vote was out of date (another device?): read the real one once and try again from it.
+      applyVote(p, to, from); shown = from;
+      return getDoc('boardVotes/' + p.id + '__' + me()).then(function (d) {
+        var real = d && (d.v === 1 || d.v === -1) ? d.v : 0;
+        if (real === to) { setVote(p.id, to); return; }
+        return commit(C.voteWrites(NAME_BASE, me(), p.id, real, to)).then(function () { applyVote(p, real, to); shown = to; setVote(p.id, to); });
+      });
+    }).catch(function (e) { if (shown === to) applyVote(p, to, from); setVote(p.id, from); say(errText(e, 'save your vote')); }).then(function () { ST.sending = false; paint(); });
+  }
+
+  /* ---- feed ---- */
+  function filtered() { var a = C.sortPosts(ST.posts, ST.sort).filter(function (p) { return !p.removed; }); return ST.flair ? a.filter(function (p) { return p.flair === ST.flair; }) : a; }
+  function card(p) {
+    var open = function () { openPost(p.id); };
+    var snippet = CC.clean(p.body || ''); if (snippet.length > 180) snippet = snippet.slice(0, 177) + '\u2026';
+    return h('li', { class: 'bd-card bd-post', 'data-id': p.id },
+      voteBox(p),
+      h('div', { class: 'bd-pmain' },
+        h('div', { class: 'bd-meta' }, flairPill(p.flair), h('span', { class: 'bd-by', text: nameOf(p) }), when(p.createdAt)),
+        h('h3', { class: 'bd-ptitle' }, h('button', { type: 'button', class: 'bd-tbtn', text: C.display(p.title), onclick: open })),
+        snippet ? h('p', { class: 'bd-snip', text: C.display(snippet) }) : null,
+        gifImg(p.gif, 'sm'),
+        h('div', { class: 'bd-foot' }, h('button', { type: 'button', class: 'btn sm ghost bd-act bd-cmt', 'aria-label': (p.replies | 0) + ' replies: open ' + p.title, onclick: open, text: '\uD83D\uDCAC ' + (p.replies | 0) + ((p.replies | 0) === 1 ? ' reply' : ' replies') }))));
+  }
+  function feedView() {
+    var v = h('div', { class: 'bd-feed' });
+    var col = h('div', { class: 'bd-col' }), side = h('aside', { class: 'bd-side', 'aria-label': 'Board rules and help' }, rulesCard(), flairGuide());
+    var n = notices(); if (n) col.appendChild(n);
+    if (!signedIn()) { col.appendChild(gateCard()); v.appendChild(col); v.appendChild(side); return v; }
+    var sorts = h('div', { class: 'bd-sorts', role: 'group', 'aria-label': 'Sort posts' }, [['hot', 'Hot'], ['new', 'New'], ['top', 'Top']].map(function (s) {
+      return h('button', { type: 'button', class: 'bd-sort' + (ST.sort === s[0] ? ' on' : ''), 'aria-pressed': ST.sort === s[0] ? 'true' : 'false', 'data-sort': s[0], text: s[1], onclick: function () { if (ST.sort !== s[0]) { ST.sort = s[0]; loadFeed(); } } });
+    }));
+    var newBtn = h('button', { type: 'button', class: 'btn pri bd-new', id: 'bdNew', text: '+ New post', disabled: canWrite() ? null : true, onclick: function () { ST.view = 'compose'; paint(); focusFirst(); } });
+    var refresh = h('button', { type: 'button', class: 'btn sm ghost bd-act bd-refresh', 'aria-label': 'Refresh posts', text: '\u21BB', onclick: function () { loadFeed(); } });
+    col.appendChild(h('div', { class: 'bd-bar' }, newBtn, sorts, refresh));
+    var chips = h('div', { class: 'bd-chips', role: 'group', 'aria-label': 'Show post type' }, [['', 'All']].concat(C.FLAIRS.map(function (f) { return [f.id, f.label]; })).map(function (f) {
+      return h('button', { type: 'button', class: 'bd-chip' + (ST.flair === f[0] ? ' on' : ''), 'aria-pressed': ST.flair === f[0] ? 'true' : 'false', text: f[1], onclick: function () { ST.flair = f[0]; ST.shown = C.PAGE; paint(); } });
+    }));
+    col.appendChild(chips);
+    var list = h('ol', { class: 'bd-list', id: 'bdList', 'aria-label': 'Posts' }), rows = filtered();
+    rows.slice(0, ST.shown).forEach(function (p) { list.appendChild(card(p)); });
+    if (!rows.length && !ST.loading) list.appendChild(h('li', { class: 'bd-empty', text: ST.loadedFor ? (ST.flair ? 'No posts of this type yet.' : 'No posts yet. Be the first: ask a question!') : '' }));
+    col.appendChild(list);
+    var canMore = rows.length > ST.shown || (ST.more && ST.sort !== 'hot');
+    if (canMore) col.appendChild(h('button', { type: 'button', class: 'btn sm ghost bd-more', id: 'bdMore', text: 'Load more posts', onclick: moreFeed }));
+    else if (rows.length && ST.sort === 'hot' && ST.posts.length >= C.HOT_N) col.appendChild(h('p', { class: 'bd-end', text: 'That\u2019s the hottest ' + C.HOT_N + '. Switch to New to keep scrolling back.' }));
+    v.appendChild(col); v.appendChild(side);
+    return v;
+  }
+  function loadFeed() {
+    if (!signedIn()) { paint(); return Promise.resolve(); }
+    ST.loading = true; ST.shown = C.PAGE; say('Loading posts\u2026'); paint();
+    var q = ST.sort === 'hot' ? C.qHot() : ST.sort === 'top' ? C.qTop(null, NAME_BASE) : C.qNew();
+    return run('', q).then(function (rows) {
+      ST.posts = rows.filter(C.postOk); ST.more = ST.sort !== 'hot' && rows.length >= C.PAGE; ST.loading = false; ST.loadedFor = me() + ':' + ST.sort; say(''); paint();
+    }, function (e) { ST.loading = false; say(errText(e)); paint(); });
+  }
+  function moreFeed() {
+    var rows = filtered();
+    if (rows.length > ST.shown) { ST.shown += C.PAGE; paint(); return; }
+    if (!ST.more || ST.loading) return;
+    var last = C.sortPosts(ST.posts, ST.sort).slice(-1)[0]; if (!last) return;
+    ST.loading = true; say('Loading\u2026');
+    run('', ST.sort === 'top' ? C.qTop(last, NAME_BASE) : C.qNew(last)).then(function (more) {
+      var had = {}; ST.posts.forEach(function (p) { had[p.id] = 1; });
+      more = more.filter(function (p) { return C.postOk(p) && !had[p.id]; });
+      ST.posts = ST.posts.concat(more); ST.more = more.length >= C.PAGE - 1; ST.shown += C.PAGE; ST.loading = false; say(''); paint();
+    }, function (e) { ST.loading = false; say(errText(e)); });
+  }
+
+  /* ---- emoji + GIF pickers (shared by the post and reply composers) ---- */
+  function insertAt(ta, s) {
+    var a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, b = ta.selectionEnd == null ? a : ta.selectionEnd;
+    ta.value = ta.value.slice(0, a) + s + ta.value.slice(b); var c = a + s.length; try { ta.setSelectionRange(c, c); } catch (_) {} ta.dispatchEvent(new Event('input'));
+  }
+  function tools(ta, getGif, setGif, idp) {
+    var wrap = h('div', { class: 'bd-tools' }), panel = h('div', { class: 'bd-panel hidden', id: idp + 'Panel' }), cat = 'bullish', which = '';
+    var eBtn = h('button', { type: 'button', class: 'btn sm ghost bd-tool', id: idp + 'Emoji', 'aria-expanded': 'false', 'aria-controls': idp + 'Panel', text: '\uD83D\uDE00 Emoji' });
+    var gBtn = h('button', { type: 'button', class: 'btn sm ghost bd-tool', id: idp + 'Gif', 'aria-expanded': 'false', 'aria-controls': idp + 'Panel', text: 'GIF' });
+    var chosen = h('div', { class: 'bd-chosen' });
+    function paintChosen() {
+      chosen.textContent = ''; var g = C.gif(getGif()); if (!g) return;
+      chosen.appendChild(h('div', { class: 'bd-chosen-in' }, h('img', { src: C.gifSrc(g.id), alt: g.alt, width: '140', height: '105' }),
+        h('button', { type: 'button', class: 'btn sm ghost bd-act', 'aria-label': 'Remove GIF ' + g.caption, text: 'Remove GIF', onclick: function () { setGif(''); paintChosen(); } })));
+    }
+    function show(w) {
+      which = which === w ? '' : w; panel.textContent = ''; panel.classList.toggle('hidden', !which);
+      eBtn.setAttribute('aria-expanded', which === 'emoji' ? 'true' : 'false'); gBtn.setAttribute('aria-expanded', which === 'gif' ? 'true' : 'false');
+      if (which === 'emoji') {
+        panel.setAttribute('aria-label', 'Emoji');
+        panel.appendChild(h('div', { class: 'bd-emojis', role: 'group', 'aria-label': 'Pick an emoji' }, C.EMOJI.map(function (e) {
+          return h('button', { type: 'button', class: 'bd-emo', 'aria-label': 'Insert ' + e, text: e, onclick: function () { insertAt(ta, e); ta.focus(); } });
+        })));
+      } else if (which === 'gif') {
+        panel.setAttribute('aria-label', 'GIFs');
+        var grid = h('div', { class: 'bd-gifs', role: 'group', 'aria-label': 'Pick a GIF' });
+        var tabs = h('div', { class: 'bd-gcats', role: 'group', 'aria-label': 'GIF categories' }, C.GIF_CATS.map(function (c) {
+          return h('button', { type: 'button', class: 'bd-gcat' + (cat === c.id ? ' on' : ''), 'aria-pressed': cat === c.id ? 'true' : 'false', text: c.label, onclick: function () { cat = c.id; which = ''; show('gif'); } });
+        }));
+        C.gifsIn(cat).forEach(function (g) {
+          grid.appendChild(h('button', { type: 'button', class: 'bd-gpick' + (getGif() === g.id ? ' on' : ''), 'aria-label': 'Add GIF: ' + g.caption, title: g.caption, onclick: function () { setGif(g.id); paintChosen(); show(''); which = ''; panel.classList.add('hidden'); } },
+            h('img', { src: C.gifSrc(g.id), alt: '', width: '140', height: '105', loading: 'lazy' }), h('span', { class: 'bd-gcap', text: g.caption })));
+        });
+        panel.appendChild(tabs); panel.appendChild(grid);
+        panel.appendChild(h('p', { class: 'bd-gnote', text: 'Our own ApolloQLabs GIF pack. One GIF per post or reply.' }));
+      }
+    }
+    eBtn.addEventListener('click', function () { show('emoji'); }); gBtn.addEventListener('click', function () { show('gif'); });
+    wrap.appendChild(h('div', { class: 'bd-trow' }, eBtn, gBtn)); wrap.appendChild(panel); wrap.appendChild(chosen); paintChosen();
+    return wrap;
+  }
+  function noteEl(id) { return h('p', { class: 'bd-note', id: id, role: 'alert' }); }
+  function cooldown(b, until, label) {
+    function tick() { var left = Math.ceil((until - Date.now()) / 1000); if (!document.contains(b)) return; if (left <= 0) { b.disabled = false; b.textContent = label; return; } b.disabled = true; b.textContent = 'Wait ' + left + 's'; setTimeout(tick, 500); }
+    setTimeout(tick, 0); // the button is attached by the caller after this returns; ticking now would find it detached and never start the countdown
+  }
+
+  /* ---- identity (same as chat: my public profile name and icon) ---- */
+  function myIdentity() {
+    var c = cm(), u = me(), a = Au();
+    var base = { name: CC.cleanName(a && a.shownName ? a.shownName() : '') || 'Member', icon: '' };
+    try { var av = window.AQAvatar && window.AQAvatar.current ? window.AQAvatar.current() : null; if (av && av.kind === 'icon') base.icon = String(av.icon || '').slice(0, 24); } catch (_) {}
+    if (!c || !c.profile) return Promise.resolve(base);
+    return c.profile(u).then(function (d) { return d ? { name: CC.cleanName(d.name) || base.name, icon: String(d.icon || '').slice(0, 24) } : base; }, function () { return base; });
+  }
+
+  /* ---- new post ---- */
+  function composeView() {
+    var D = ST.draft, v = h('div', { class: 'bd-compose', id: 'bdCompose' });
+    v.appendChild(h('button', { type: 'button', class: 'btn sm ghost bd-back-btn', text: '\u2190 All posts', onclick: function () { ST.view = 'feed'; paint(); } }));
+    v.appendChild(h('h3', { class: 'bd-h3', text: 'New post' }));
+    var hint = h('p', { class: 'bd-fhint', id: 'bdFlairHint', text: (C.flair(D.flair) || C.FLAIRS[0]).hint });
+    v.appendChild(h('div', { class: 'bd-flairs', role: 'radiogroup', 'aria-label': 'Post type', 'aria-describedby': 'bdFlairHint' }, C.FLAIRS.map(function (f) {
+      return h('button', { type: 'button', role: 'radio', class: 'bd-chip' + (D.flair === f.id ? ' on' : ''), 'aria-checked': D.flair === f.id ? 'true' : 'false', text: f.label, onclick: function () { D.flair = f.id; paint(); var b = drawer.querySelector('.bd-flairs [aria-checked="true"]'); if (b) b.focus(); } });
+    })));
+    v.appendChild(hint);
+    var ti = h('input', { class: 'inp bd-tin', id: 'bdTitleIn', type: 'text', maxlength: String(C.TITLE_MAX), autocomplete: 'off', placeholder: 'Title, for example: How do I pick a strike price?', 'aria-label': 'Post title' });
+    ti.value = D.title; ti.addEventListener('input', function () { D.title = ti.value; tc.textContent = ti.value.length + '/' + C.TITLE_MAX; });
+    var tc = h('span', { class: 'bd-count', text: D.title.length + '/' + C.TITLE_MAX });
+    var ta = h('textarea', { class: 'inp bd-ta', id: 'bdBodyIn', rows: '6', maxlength: String(C.BODY_MAX), placeholder: 'Add details (optional). What have you tried? What confuses you?', 'aria-label': 'Post details' });
+    ta.value = D.body; ta.addEventListener('input', function () { D.body = ta.value; bc.textContent = ta.value.length + '/' + C.BODY_MAX; });
+    var bc = h('span', { class: 'bd-count', text: D.body.length + '/' + C.BODY_MAX });
+    v.appendChild(h('label', { class: 'bd-lbl', for: 'bdTitleIn', text: 'Title' })); v.appendChild(ti); v.appendChild(h('div', { class: 'bd-crow' }, tc));
+    v.appendChild(h('label', { class: 'bd-lbl', for: 'bdBodyIn', text: 'Details' })); v.appendChild(ta); v.appendChild(h('div', { class: 'bd-crow' }, bc));
+    v.appendChild(tools(ta, function () { return D.gif; }, function (g) { D.gif = g; }, 'bdP'));
+    var note = noteEl('bdComposeNote');
+    v.appendChild(h('p', { class: 'bd-remind', text: 'Educational only: share your reasoning and what you are learning, not tips to copy. No links. Be kind.' }));
+    v.appendChild(note);
+    var go = h('button', { type: 'button', class: 'btn pri bd-send', id: 'bdPostBtn', text: 'Post' });
+    go.addEventListener('click', function () { submitPost(go, note); });
+    v.appendChild(h('div', { class: 'bd-crow end' }, btn('Cancel', function () { ST.view = 'feed'; paint(); }), go));
+    if (Date.now() < ST.coolPost) cooldown(go, ST.coolPost, 'Post');
+    return v;
+  }
+  function submitPost(go, note) {
+    if (ST.sending || !canWrite() || Date.now() < ST.coolPost) return;
+    var D = ST.draft, t = C.check(D.title, { min: C.TITLE_MIN, max: C.TITLE_MAX }), b = C.check(D.body, { min: 0, max: C.BODY_MAX });
+    if (!t.ok) { note.textContent = (t.why === 'short' ? 'Your title needs at least ' + C.TITLE_MIN + ' characters.' : t.msg); return; }
+    if (!b.ok) { note.textContent = b.msg; return; }
+    if (!C.flair(D.flair)) { note.textContent = 'Pick a post type first.'; return; }
+    note.textContent = ''; ST.sending = true; go.disabled = true;
+    var id = CC.newId(), u = me();
+    myIdentity().then(function (who) {
+      var p = { name: who.name, icon: who.icon, title: t.text, body: b.text, flair: D.flair, gif: C.gif(D.gif) ? D.gif : '' };
+      return commit(C.postWrites(NAME_BASE, u, id, p)).then(function (r) {
+        var at = (r && r.commitTime) || new Date().toISOString();
+        var post = Object.assign({ id: id, uid: u, up: 0, down: 0, score: 0, replies: 0, removed: false, createdAt: at, activeAt: at }, p);
+        ST.posts = [post].concat(ST.posts); ST.draft = { flair: 'question', title: '', body: '', gif: '' }; ST.coolPost = Date.now() + C.POST_GAP_MS;
+        say('Posted. Thanks for sharing!'); ST.post = post; ST.replies = []; ST.view = 'post'; paint(); focusFirst();
+      });
+    }).catch(function (e) { note.textContent = errText(e, 'post'); say(note.textContent); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go)) go.disabled = false; });
+  }
+
+  /* ---- post page with threaded replies ---- */
+  function reportBox(t) {
+    var box = h('div', { class: 'bd-report', role: 'group', 'aria-label': 'Report this' }), pick = '';
+    box.appendChild(h('p', { class: 'bd-rq', text: 'What\u2019s wrong with it? Moderators will take a look.' }));
+    var opts = h('div', { class: 'bd-ropts', role: 'radiogroup', 'aria-label': 'Reason' });
+    C.REASONS.forEach(function (r) {
+      opts.appendChild(h('button', { type: 'button', role: 'radio', class: 'bd-chip', 'aria-checked': 'false', 'data-r': r.id, text: r.label, onclick: function (ev) {
+        pick = r.id; Array.prototype.forEach.call(opts.children, function (b) { var on = b.getAttribute('data-r') === pick; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.classList.toggle('on', on); }); send.disabled = false; ev.currentTarget.focus(); } }));
+    });
+    var send = h('button', { type: 'button', class: 'btn pri bd-act bd-rsend', text: 'Send report', disabled: true });
+    send.addEventListener('click', function () {
+      if (!pick) return; send.disabled = true;
+      commit(C.reportWrites(NAME_BASE, me(), t, pick)).then(function () { ST.reportFor = ''; say('Thanks for the report. A moderator will take a look.'); paint(); }, function (e) {
+        ST.reportFor = ''; say(e && (e.status === 409 || e.status === 400 || e.code === 'ALREADY_EXISTS' || e.code === 'FAILED_PRECONDITION') ? 'You already reported this. Thanks!' : errText(e, 'send the report')); paint();
+      });
+    });
+    box.appendChild(opts); box.appendChild(h('div', { class: 'bd-crow end' }, btn('Cancel', function () { ST.reportFor = ''; paint(); }), send));
+    return box;
+  }
+  function modActs(t) {
+    if (!isAdmin() || t.uid === me()) return [];
+    return [btn('Remove', function () { modRemove(t); }, 'bd-danger'), btn('Warn', function () { modWarn(t.uid, nameOf(t)); }), btn('Ban 24h', function () { modBan(t.uid, nameOf(t), '24h'); }, 'bd-danger'), btn('Ban 7d', function () { modBan(t.uid, nameOf(t), '7d'); }, 'bd-danger'), btn('Ban for good', function () { modBan(t.uid, nameOf(t), 'perm'); }, 'bd-danger')];
+  }
+  function replyComposer(parent, depth) {
+    var draft = { text: '', gif: '' }, idp = 'bdR' + (parent ? 'x' : '0');
+    var f = h('form', { class: 'bd-rform' + (parent ? ' inline' : ''), id: parent ? 'bdReplyInline' : 'bdReplyTop' });
+    var ta = h('textarea', { class: 'inp bd-ta sm', id: idp + 'Text', rows: parent ? '2' : '3', maxlength: String(C.REPLY_MAX), placeholder: parent ? 'Write a reply\u2026' : 'Add a reply. Kind and helpful wins.', 'aria-label': parent ? 'Write a reply' : 'Reply to this post' });
+    var count = h('span', { class: 'bd-count', text: '0/' + C.REPLY_MAX });
+    var note = noteEl(idp + 'Note');
+    ta.addEventListener('input', function () { draft.text = ta.value; count.textContent = ta.value.length + '/' + C.REPLY_MAX; note.textContent = ''; });
+    var go = h('button', { type: 'submit', class: 'btn pri bd-send', id: idp + 'Send', text: 'Reply' });
+    f.appendChild(ta); f.appendChild(tools(ta, function () { return draft.gif; }, function (g) { draft.gif = g; }, idp)); f.appendChild(note);
+    f.appendChild(h('div', { class: 'bd-crow end' }, count, parent ? btn('Cancel', function () { ST.replyTo = ''; paint(); }) : null, go));
+    f.addEventListener('submit', function (e) { e.preventDefault(); submitReply(draft, parent, depth, go, note, ta); });
+    if (Date.now() < ST.coolReply) cooldown(go, ST.coolReply, 'Reply');
+    return f;
+  }
+  function submitReply(draft, parent, depth, go, note, ta) {
+    if (ST.sending || !canWrite() || !ST.post || Date.now() < ST.coolReply) return;
+    var gifId = C.gif(draft.gif) ? draft.gif : '', c = C.check(draft.text, { min: gifId ? 0 : 1, max: C.REPLY_MAX });
+    if (!c.ok) { note.textContent = c.why === 'short' ? 'Type a reply or pick a GIF first.' : c.msg; return; }
+    note.textContent = ''; ST.sending = true; go.disabled = true;
+    var rid = CC.newId(), u = me(), p = ST.post;
+    myIdentity().then(function (who) {
+      var r = { name: who.name, icon: who.icon, text: c.text, gif: gifId, parent: parent || '', depth: parent ? depth : 0 };
+      return commit(C.replyWrites(NAME_BASE, u, p.id, rid, r)).then(function (res) {
+        var at = (res && res.commitTime) || new Date().toISOString();
+        ST.replies.push(Object.assign({ id: rid, uid: u, likes: 0, removed: false, createdAt: at }, r)); p.replies = (p.replies | 0) + 1;
+        ST.replyTo = ''; ST.coolReply = Date.now() + C.REPLY_GAP_MS; say('Reply posted.'); paint();
+      });
+    }).catch(function (e) { note.textContent = errText(e, 'reply'); say(note.textContent); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go) && Date.now() >= ST.coolReply) go.disabled = false; });
+  }
+  function like(r) {
+    if (ST.sending || !canWrite()) return; var on = !likedOf(r.id); ST.sending = true;
+    r.likes = (r.likes | 0) + (on ? 1 : -1); setLiked(r.id, on); paint();
+    commit(C.likeWrites(NAME_BASE, me(), ST.post.id, r.id, on)).catch(function (e) {
+      r.likes = (r.likes | 0) + (on ? -1 : 1); setLiked(r.id, !on);
+      if (e && (e.status === 400 || e.status === 409 || e.code === 'FAILED_PRECONDITION' || e.code === 'NOT_FOUND')) { setLiked(r.id, on); r.likes += on ? 1 : -1; } else say(errText(e, 'save your like'));
+      paint();
+    }).then(function () { ST.sending = false; });
+  }
+  function replyNode(n) {
+    var r = n.r, mine = r.uid === me(), t = { postId: ST.post.id, rid: r.id, uid: r.uid, name: r.name, snippet: r.text || ('GIF: ' + ((C.gif(r.gif) || {}).caption || '')) };
+    var li = h('li', { class: 'bd-reply d' + n.depth + (mine ? ' mine' : ''), 'data-id': r.id });
+    var body = h('div', { class: 'bd-rbody' },
+      h('div', { class: 'bd-meta' }, h('span', { class: 'bd-rav' }, avatarFor(r)), h('b', { class: 'bd-by', text: r.removed ? '[deleted]' : nameOf(r) }), when(r.createdAt)));
+    if (r.removed) body.appendChild(h('p', { class: 'bd-rtext bd-gone', text: r.removedBy === 'mod' ? '[removed by a moderator]' : '[deleted by the author]' }));
+    else {
+      if (r.text) body.appendChild(h('p', { class: 'bd-rtext', text: C.display(r.text) }));
+      var g = gifImg(r.gif); if (g) body.appendChild(g);
+      var acts = h('div', { class: 'bd-acts' },
+        h('button', { type: 'button', class: 'btn sm ghost bd-act bd-like' + (likedOf(r.id) ? ' on' : ''), 'aria-pressed': likedOf(r.id) ? 'true' : 'false', 'aria-label': 'Like this reply (' + (r.likes | 0) + ' likes)', disabled: canWrite() ? null : true, text: '\u2665 ' + (r.likes | 0), onclick: function () { like(r); } }),
+        n.depth < C.MAX_DEPTH && canWrite() ? btn('Reply', function () { ST.replyTo = r.id; ST.reportFor = ''; paint(); var x = $('bdRxText'); if (x) x.focus(); }) : null,
+        !mine && signedIn() ? btn('Report', function () { ST.reportFor = 'r:' + r.id; ST.replyTo = ''; paint(); }) : null,
+        mine ? btn('Delete', function () { removeItem(t, false); }, 'bd-danger') : null);
+      modActs(Object.assign({}, r, t)).forEach(function (b) { acts.appendChild(b); });
+      body.appendChild(acts);
+      if (ST.reportFor === 'r:' + r.id) body.appendChild(reportBox(t));
+      if (ST.replyTo === r.id) body.appendChild(replyComposer(r.id, n.depth + 1));
+    }
+    li.appendChild(body);
+    if (n.kids.length) li.appendChild(h('ol', { class: 'bd-kids', 'aria-label': 'Replies to ' + nameOf(r) }, n.kids.map(replyNode)));
+    return li;
+  }
+  function postView() {
+    var p = ST.post, v = h('div', { class: 'bd-postpage' });
+    v.appendChild(h('button', { type: 'button', class: 'btn sm ghost bd-back-btn', id: 'bdBackBtn', text: '\u2190 All posts', onclick: function () { ST.view = 'feed'; ST.replyTo = ''; ST.reportFor = ''; paint(); } }));
+    if (!p) { v.appendChild(h('p', { class: 'bd-empty', text: 'Loading\u2026' })); return v; }
+    var n = notices(); if (n) v.appendChild(n);
+    var mine = p.uid === me(), t = { postId: p.id, uid: p.uid, name: p.name, snippet: p.title + (p.body ? ': ' + p.body : '') };
+    var art = h('article', { class: 'bd-card bd-full', 'aria-labelledby': 'bdPostTitle' }, voteBox(p));
+    var pm = h('div', { class: 'bd-pmain' },
+      h('div', { class: 'bd-meta' }, flairPill(p.flair), h('span', { class: 'bd-rav' }, avatarFor(p)), h('span', { class: 'bd-by', text: p.removed ? '[deleted]' : nameOf(p) }), when(p.createdAt)),
+      h('h3', { class: 'bd-ptitle big', id: 'bdPostTitle', text: C.display(p.title) }));
+    if (p.removed) pm.appendChild(h('p', { class: 'bd-gone', text: p.removedBy === 'mod' ? 'This post was removed by a moderator.' : 'The author deleted this post.' }));
+    else {
+      if (p.body) pm.appendChild(h('p', { class: 'bd-body', text: C.display(p.body) }));
+      var g = gifImg(p.gif); if (g) pm.appendChild(g);
+      var acts = h('div', { class: 'bd-acts' },
+        !mine && signedIn() ? btn('Report', function () { ST.reportFor = 'p'; paint(); }) : null,
+        mine ? btn('Delete post', function () { removeItem(t, false); }, 'bd-danger') : null);
+      modActs(Object.assign({}, p, t)).forEach(function (b) { acts.appendChild(b); });
+      pm.appendChild(acts);
+      if (ST.reportFor === 'p') pm.appendChild(reportBox(t));
+    }
+    art.appendChild(pm); v.appendChild(art);
+    if (!signedIn()) v.appendChild(gateCard());
+    else if (!p.removed && canWrite()) v.appendChild(replyComposer('', 0));
+    var tree = C.thread(ST.replies);
+    v.appendChild(h('h4', { class: 'bd-h4', id: 'bdRepliesH', text: (p.replies | 0) + ((p.replies | 0) === 1 ? ' reply' : ' replies') }));
+    var ol = h('ol', { class: 'bd-thread', id: 'bdThread', 'aria-labelledby': 'bdRepliesH' }, tree.map(replyNode));
+    if (!tree.length && !ST.loading) ol.appendChild(h('li', { class: 'bd-empty', text: 'No replies yet. Help out with the first one!' }));
+    v.appendChild(ol);
+    if (ST.repMore) v.appendChild(h('button', { type: 'button', class: 'btn sm ghost bd-more', text: 'Load more replies', onclick: moreReplies }));
+    return v;
+  }
+  function openPost(id) {
+    var have = ST.posts.filter(function (x) { return x.id === id; })[0] || null;
+    ST.view = 'post'; ST.post = have; ST.replies = []; ST.replyTo = ''; ST.reportFor = ''; ST.repMore = false; paint(); focusFirst();
+    if (!signedIn()) return Promise.resolve();
+    ST.loading = true;
+    return Promise.all([getDoc('boardPosts/' + id), run('boardPosts/' + id, C.qReplies())]).then(function (r) {
+      ST.loading = false; if (!r[0]) { say('That post is gone.'); ST.view = 'feed'; paint(); return; }
+      ST.post = r[0]; ST.posts = ST.posts.map(function (x) { return x.id === id ? r[0] : x; });
+      ST.replies = r[1].filter(C.replyOk); ST.repMore = r[1].length >= C.REPLY_PAGE; paint();
+    }, function (e) { ST.loading = false; say(errText(e)); paint(); });
+  }
+  function moreReplies() {
+    var last = ST.replies[ST.replies.length - 1]; if (!last || !ST.post) return;
+    run('boardPosts/' + ST.post.id, C.qReplies(last.createdAt)).then(function (rows) {
+      var had = {}; ST.replies.forEach(function (x) { had[x.id] = 1; }); rows = rows.filter(function (x) { return C.replyOk(x) && !had[x.id]; });
+      ST.replies = ST.replies.concat(rows); ST.repMore = rows.length >= C.REPLY_PAGE - 1; paint();
+    }, function (e) { say(errText(e)); });
+  }
+  function removeItem(t, byMod) {
+    var what = t.rid ? 'reply' : 'post';
+    return confirmIt(byMod ? 'Remove this ' + what + ' for everyone?' : 'Delete your ' + what + '?', byMod ? 'Remove it' : 'Delete it', byMod ? 'The words and GIF are wiped. Replies under it stay.' : 'The words and GIF are wiped. This cannot be undone.').then(function (yes) {
+      if (!yes) return false;
+      return commit(C.removeWrites(NAME_BASE, t, byMod)).then(function () {
+        var tgt = t.rid ? ST.replies.filter(function (x) { return x.id === t.rid; })[0] : (ST.post && ST.post.id === t.postId ? ST.post : ST.posts.filter(function (x) { return x.id === t.postId; })[0]);
+        if (tgt) { tgt.removed = true; tgt.removedBy = byMod ? 'mod' : 'author'; tgt.gif = ''; if (t.rid) tgt.text = ''; else { tgt.title = '[removed]'; tgt.body = ''; } }
+        say(byMod ? 'Removed.' : 'Deleted.'); paint(); return true;
+      }, function (e) { say(errText(e, 'remove it')); return false; });
+    });
+  }
+
+  /* ---- moderator tools (admins: users/{uid}.role == 'admin') ---- */
+  function modRemove(t) { return removeItem(t, true); }
+  function modWarn(uid, name, after) {
+    var text = window.prompt ? window.prompt('Warning for ' + name + ' (they will see this note):', 'Please keep it friendly and follow the community rules. Thanks!') : 'Please follow the community rules.';
+    if (!text) return Promise.resolve(false);
+    return commit(C.warnWrites(NAME_BASE, me(), uid, CC.newId(), CC.clean(text).slice(0, 300))).then(function () { say('Warning sent to ' + name + '.'); if (after) after(); return true; }, function (e) { say(errText(e, 'send the warning')); return false; });
+  }
+  function modBan(uid, name, kind, after) {
+    var label = kind === 'perm' ? 'for good' : kind === '7d' ? 'for 7 days' : 'for 24 hours';
+    return confirmIt('Pause ' + name + '\u2019s board posting ' + label + '?', 'Ban ' + label, 'They can still read. You can lift it any time under Mod queue \u2192 Bans.').then(function (yes) {
+      if (!yes) return false;
+      return commit(C.banWrites(NAME_BASE, me(), uid, kind, 'Board rules')).then(function () { say(name + ' is banned ' + label + '.'); if (after) after(); return true; }, function (e) { say(errText(e, 'ban them')); return false; });
+    });
+  }
+  function modView() {
+    var v = h('div', { class: 'bd-mod', id: 'bdMod' });
+    v.appendChild(h('button', { type: 'button', class: 'btn sm ghost bd-back-btn', text: '\u2190 All posts', onclick: function () { ST.view = 'feed'; paint(); } }));
+    v.appendChild(h('h3', { class: 'bd-h3', text: 'Moderator queue' }));
+    v.appendChild(h('p', { class: 'bd-sub', text: 'Reports from members, newest first. Remove wipes the words; Warn sends a private note; a ban pauses posting (reading still works).' }));
+    v.appendChild(h('div', { class: 'bd-sorts', role: 'group', 'aria-label': 'Queue' }, [['reports', 'Reports'], ['bans', 'Bans']].map(function (x) {
+      return h('button', { type: 'button', class: 'bd-sort' + (ST.modTab === x[0] ? ' on' : ''), 'aria-pressed': ST.modTab === x[0] ? 'true' : 'false', text: x[1] + (ST.mod ? ' (' + (x[0] === 'reports' ? ST.mod.reports.length : ST.mod.bans.length) + ')' : ''), onclick: function () { ST.modTab = x[0]; paint(); } });
+    })));
+    if (!ST.mod) { v.appendChild(h('p', { class: 'bd-empty', text: 'Loading the queue\u2026' })); return v; }
+    var list = h('ol', { class: 'bd-list' });
+    if (ST.modTab === 'reports') {
+      if (!ST.mod.reports.length) list.appendChild(h('li', { class: 'bd-empty', text: 'Nothing reported. Nice and quiet.' }));
+      ST.mod.reports.forEach(function (x) {
+        var reason = (C.REASONS.filter(function (r) { return r.id === x.reason; })[0] || { label: x.reason }).label, t = { postId: x.postId, rid: x.rid || '', uid: x.targetUid };
+        var done = function () { return delDoc('boardReports/' + x.id).then(loadMod, loadMod); };
+        list.appendChild(h('li', { class: 'bd-card bd-rep' },
+          h('div', { class: 'bd-meta' }, h('span', { class: 'bd-flair bd-f-rep', text: x.kind === 'reply' ? 'Reply' : 'Post' }), h('b', { text: reason }), when(x.at)),
+          h('p', { class: 'bd-snip' }, h('b', { text: (CC.cleanName(x.name) || 'Member') + ': ' }), C.display(x.snippet || '')),
+          h('div', { class: 'bd-acts' },
+            btn('View', function () { openPost(x.postId); }),
+            btn('Remove', function () { removeItem(t, true).then(function (ok) { if (ok) done(); }); }, 'bd-danger'),
+            btn('Warn', function () { modWarn(x.targetUid, CC.cleanName(x.name) || 'this member', done); }),
+            btn('Ban 24h', function () { modBan(x.targetUid, CC.cleanName(x.name) || 'this member', '24h', done); }, 'bd-danger'),
+            btn('Ban 7d', function () { modBan(x.targetUid, CC.cleanName(x.name) || 'this member', '7d', done); }, 'bd-danger'),
+            btn('Ban for good', function () { modBan(x.targetUid, CC.cleanName(x.name) || 'this member', 'perm', done); }, 'bd-danger'),
+            btn('Dismiss', function () { done(); }))));
+      });
+    } else {
+      if (!ST.mod.bans.length) list.appendChild(h('li', { class: 'bd-empty', text: 'No one is banned.' }));
+      ST.mod.bans.forEach(function (b) {
+        list.appendChild(h('li', { class: 'bd-card bd-rep' },
+          h('p', { class: 'bd-snip', text: 'Member ' + b.id.slice(0, 6) + '\u2026 \u00B7 ' + (b.perm ? 'for good' : (C.banActive(b) ? 'until ' + CC.fullTime(b.until) : 'expired')) + (b.reason ? ' \u00B7 ' + b.reason : '') }),
+          h('div', { class: 'bd-acts' }, btn('Lift ban', function () { delDoc('boardBans/' + b.id).then(loadMod, function (e) { say(errText(e, 'lift it')); }); }))));
+      });
+    }
+    v.appendChild(list);
+    return v;
+  }
+  function loadMod() {
+    if (!isAdmin()) return Promise.resolve();
+    return Promise.all([run('', C.qReports()), run('', C.qBans())]).then(function (r) { ST.mod = { reports: r[0], bans: r[1] }; if (ST.view === 'mod') paint(); }, function (e) { say(errText(e, 'load the queue')); });
+  }
+  function recheckBan() { return getDoc('boardBans/' + me()).then(function (b) { var was = !!(ST.ban && C.banActive(ST.ban)); ST.ban = b; if (was !== !!(b && C.banActive(b))) paint(); }, function () {}); } // repaint only when the ban state changed, so a refusal note is not wiped
+
+  /* ---- paint ---- */
+  function paint() {
+    var keep = main.scrollTop, ae = document.activeElement, hadFocus = !!(ae && main.contains(ae)), fid = hadFocus ? ae.id : '';
+    var si = signedIn(); modBtn.classList.toggle('hidden', !(si && isAdmin()));
+    modBtn.setAttribute('aria-pressed', ST.view === 'mod' ? 'true' : 'false');
+    main.textContent = '';
+    if (ST.view === 'post') main.appendChild(postView());
+    else if (ST.view === 'compose' && si) main.appendChild(composeView());
+    else if (ST.view === 'mod' && si && isAdmin()) main.appendChild(modView());
+    else { ST.view = 'feed'; main.appendChild(feedView()); }
+    main.scrollTop = keep;
+    // Re-rendering replaces the buttons: keep keyboard focus in the panel (same control when it has an id).
+    if (hadFocus && !main.contains(document.activeElement)) { var nf = fid && $(fid); try { (nf || main).focus({ preventScroll: true }); } catch (_) {} }
+  }
+  function focusFirst() { main.scrollTop = 0; var f = main.querySelector('.bd-back-btn, #bdTitleIn'); if (ST.view === 'compose') f = $('bdTitleIn') || f; if (f) try { f.focus({ preventScroll: true }); } catch (_) {} }
+
+  /* ---- open / close ---- */
+  var lastFocus = null;
+  function setMode(m) { lsSet(MODE_K, m === 'chat' ? 'chat' : 'board'); }
+  function mode() { return lsGet(MODE_K, 'board') === 'chat' ? 'chat' : 'board'; }
+  function focusables() { return Array.prototype.filter.call(drawer.querySelectorAll('button,textarea,input,summary,[tabindex="0"],a[href]'), function (e) { return !e.disabled && e.getClientRects().length > 0; }); }
+  function open(opts) {
+    opts = opts || {}; setMode('board');
+    if (window.AQChat && window.AQChat.isOpen && window.AQChat.isOpen()) window.AQChat.close();
+    if (!ST.open) {
+      ST.open = true; lastFocus = document.activeElement;
+      back.classList.remove('hidden'); drawer.classList.remove('hidden'); drawer.setAttribute('aria-hidden', 'false');
+      var tab = $('chTab'); if (tab) tab.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('bd-open'); document.documentElement.classList.add('bd-open');
+      requestAnimationFrame(function () { drawer.classList.add('in'); back.classList.add('in'); });
+    }
+    var who = me() + ':' + ST.sort, first = ST.loadedFor !== who;
+    if (opts.post) openPost(opts.post); else { ST.view = 'feed'; paint(); try { (($('bdNew') && !$('bdNew').disabled) ? $('bdNew') : ($('bdSignIn') || closeBtn)).focus({ preventScroll: true }); } catch (_) {} }
+    if (signedIn()) {
+      Promise.all([getDoc('boardBans/' + me()).then(function (b) { ST.ban = b; }, function () {}), run('', C.qMyWarnings(me())).then(function (w) { ST.warnings = w; }, function () {})]).then(function () { if (ST.open) paint(); });
+      if (!opts.post && first) loadFeed();
+    }
+  }
+  function close() {
+    if (!ST.open) return;
+    ST.open = false; drawer.classList.remove('in'); back.classList.remove('in'); drawer.setAttribute('aria-hidden', 'true');
+    var tab = $('chTab'); if (tab) tab.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('bd-open'); document.documentElement.classList.remove('bd-open');
+    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () { if (!ST.open) { drawer.classList.add('hidden'); back.classList.add('hidden'); } }, rm ? 0 : 220);
+    if (/^#board/.test(location.hash || '')) try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    var f = lastFocus && lastFocus.focus && document.contains(lastFocus) ? lastFocus : $('chTab'); try { if (f) f.focus({ preventScroll: true }); } catch (_) {}
+  }
+  closeBtn.addEventListener('click', close);
+  back.addEventListener('click', close);
+  swChat.addEventListener('click', function () { setMode('chat'); close(); if (window.AQChat) window.AQChat.open(); });
+  modBtn.addEventListener('click', function () { if (ST.view === 'mod') { ST.view = 'feed'; paint(); return; } ST.view = 'mod'; ST.mod = null; paint(); loadMod(); });
+  drawer.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      if (document.querySelector('.aq-modal:not(.hidden)') || (window.AQConfirm && window.AQConfirm.isOpen && window.AQConfirm.isOpen())) return;
+      e.preventDefault(); e.stopPropagation();
+      if (ST.reportFor || ST.replyTo) { ST.reportFor = ''; ST.replyTo = ''; paint(); } else if (ST.view !== 'feed') { ST.view = 'feed'; paint(); } else close(); return;
+    }
+    if (e.key === 'Tab') { var f = focusables(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
+  });
+  document.addEventListener('keydown', function (e) { if (ST.open && (e.key === 'Escape' || e.key === 'Esc') && !drawer.contains(document.activeElement) && !document.querySelector('.aq-modal:not(.hidden)') && !(window.AQConfirm && window.AQConfirm.isOpen && window.AQConfirm.isOpen())) close(); });
+  window.addEventListener('pagehide', function () { if (ST.open) close(); });
+  // Deep links: #board opens the feed, #board/<postId> opens a post.
+  // A saved session takes a moment to restore after page load: wait for it (up to ~8 s) before the first read.
+  function whenAuth(fn) {
+    var n = 0; (function tryIt() {
+      var a = Au(), restoring = false; try { restoring = !!localStorage.getItem('apolloqlabs.auth.v1'); } catch (_) {}
+      if (signedIn() || !restoring || !a || ++n > 20) { fn(); return; }
+      setTimeout(tryIt, 400);
+    })();
+  }
+  function fromHash() { var m = /^#board(?:\/([A-Za-z0-9]{1,40}))?$/.exec(location.hash || ''); if (m) whenAuth(function () { open(m[1] ? { post: m[1] } : {}); }); }
+  window.addEventListener('hashchange', fromHash);
+  if (document.readyState === 'complete') setTimeout(fromHash, 600); else window.addEventListener('load', function () { setTimeout(fromHash, 600); });
+
+  window.AQBoard = { open: open, close: close, isOpen: function () { return ST.open; }, mode: mode, setMode: setMode, toggle: function () { ST.open ? close() : open(); }, openPost: function (id) { return open({ post: id }); },
+    _state: function () { return { view: ST.view, sort: ST.sort, n: ST.posts.length, replies: ST.replies.length, ban: !!(ST.ban && C.banActive(ST.ban)), warnings: ST.warnings.length, mod: ST.mod ? { reports: ST.mod.reports.length, bans: ST.mod.bans.length } : null }; } };
 })();
 
 /* ---------- APOLLOQLabs AI Assistant: answer engine (no network, no LLM). ----------
