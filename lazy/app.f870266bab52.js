@@ -32207,7 +32207,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function noteEl(id) { return h('p', { class: 'bd-note', id: id, role: 'alert' }); }
   function cooldown(b, until, label) {
     function tick() { var left = Math.ceil((until - Date.now()) / 1000); if (!document.contains(b)) return; if (left <= 0) { b.disabled = false; b.textContent = label; return; } b.disabled = true; b.textContent = 'Wait ' + left + 's'; setTimeout(tick, 500); }
-    tick();
+    setTimeout(tick, 0); // the button is attached by the caller after this returns; ticking now would find it detached and never start the countdown
   }
 
   /* ---- identity (same as chat: my public profile name and icon) ---- */
@@ -32263,7 +32263,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
         ST.posts = [post].concat(ST.posts); ST.draft = { flair: 'question', title: '', body: '', gif: '' }; ST.coolPost = Date.now() + C.POST_GAP_MS;
         say('Posted. Thanks for sharing!'); ST.post = post; ST.replies = []; ST.view = 'post'; paint(); focusFirst();
       });
-    }).catch(function (e) { note.textContent = errText(e, 'post'); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go)) go.disabled = false; });
+    }).catch(function (e) { note.textContent = errText(e, 'post'); say(note.textContent); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go)) go.disabled = false; });
   }
 
   /* ---- post page with threaded replies ---- */
@@ -32316,7 +32316,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
         ST.replies.push(Object.assign({ id: rid, uid: u, likes: 0, removed: false, createdAt: at }, r)); p.replies = (p.replies | 0) + 1;
         ST.replyTo = ''; ST.coolReply = Date.now() + C.REPLY_GAP_MS; say('Reply posted.'); paint();
       });
-    }).catch(function (e) { note.textContent = errText(e, 'reply'); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go) && Date.now() >= ST.coolReply) go.disabled = false; });
+    }).catch(function (e) { note.textContent = errText(e, 'reply'); say(note.textContent); if (e && e.status === 403) recheckBan(); }).then(function () { ST.sending = false; if (document.contains(go) && Date.now() >= ST.coolReply) go.disabled = false; });
   }
   function like(r) {
     if (ST.sending || !canWrite()) return; var on = !likedOf(r.id); ST.sending = true;
@@ -32468,7 +32468,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (!isAdmin()) return Promise.resolve();
     return Promise.all([run('', C.qReports()), run('', C.qBans())]).then(function (r) { ST.mod = { reports: r[0], bans: r[1] }; if (ST.view === 'mod') paint(); }, function (e) { say(errText(e, 'load the queue')); });
   }
-  function recheckBan() { return getDoc('boardBans/' + me()).then(function (b) { ST.ban = b; paint(); }, function () {}); }
+  function recheckBan() { return getDoc('boardBans/' + me()).then(function (b) { var was = !!(ST.ban && C.banActive(ST.ban)); ST.ban = b; if (was !== !!(b && C.banActive(b))) paint(); }, function () {}); } // repaint only when the ban state changed, so a refusal note is not wiped
 
   /* ---- paint ---- */
   function paint() {
@@ -35745,5 +35745,75 @@ window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.AQTickerGuard = { scan: scan, plausible: plausible, isUserName: isUserName };
+})();
+
+/* ---------- AQStats: GoatCounter visitor counter (pixel only, no third-party script, no cookies).
+   The site code comes from build.py (GOATCOUNTER_SITE), the one config place. Counts one page view per tab shown,
+   as its own path (/markets, /dashboard, ...). Sends only that path, a title, screen size and the referring site
+   (origin only). Never sends the page's query string, tickers, emails or account ids (referrerPolicy no-referrer).
+   Counts only on the live host(s): never on file://, localhost, LAN addresses or in tests. Honours Do Not Track
+   and Global Privacy Control. ---------- */
+var AQStats = (function () {
+  'use strict';
+  var CODE = 'apolloqlabs';
+  var HOSTS = ["thingscomeez83.github.io"];
+  var NAMES = { dash: 'dashboard' };
+  var TITLES = { dashboard: 'Dashboard', markets: 'Markets', chain: 'Options chain', planner: 'Planner', sim: 'Simulator',
+    learn: 'Learn', investors: 'Investors', ta: 'Technical Analysis', charts: 'Charts', tools: 'Tools', flow: 'Options Flow',
+    finder: 'Finder', profile: 'Profile', mystats: 'My Stats' };
+  var last = '';
+  var sent = [];
+  function codeOk() { return typeof CODE === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(CODE); }
+  function liveHost() {
+    try {
+      var l = window.location;
+      if (!l || (l.protocol !== 'https:' && l.protocol !== 'http:')) return false;
+      return HOSTS.indexOf(String(l.hostname || '').toLowerCase()) !== -1;
+    } catch (_) { return false; }
+  }
+  function optedOut() {
+    try {
+      var dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      if (dnt === '1' || dnt === 'yes' || dnt === 1) return true;
+      if (navigator.globalPrivacyControl === true) return true;
+    } catch (_) {}
+    return false;
+  }
+  function enabled() { return codeOk() && liveHost() && !optedOut(); }
+  function pathFor(tab) {
+    var n = String(tab || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (!n || n.length > 40) return '';
+    return '/' + (NAMES[n] || n);
+  }
+  function url(path) {
+    var ref = '';
+    try { if (document.referrer) ref = new URL(document.referrer).origin; } catch (_) {}
+    if (ref === window.location.origin) ref = '';
+    var name = path.slice(1);
+    return 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent(path) +
+      '&t=' + encodeURIComponent('ApolloQLabs ' + (TITLES[name] || name)) +
+      (ref ? '&r=' + encodeURIComponent(ref) : '') +
+      '&s=' + (screen.width || 0) + ',' + (screen.height || 0) + ',' + (window.devicePixelRatio || 1) +
+      '&rnd=' + Math.random().toString(36).slice(2, 10);
+  }
+  function tab(name) {
+    try {
+      var path = pathFor(name);
+      if (!path || path === last) return false;
+      last = path;
+      if (!enabled()) return false;
+      var u = url(path);
+      sent.push(u);
+      var img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.alt = '';
+      img.src = u;
+      return true;
+    } catch (_) { return false; }
+  }
+  document.addEventListener('aq:tabshow', function (e) { tab(e && e.detail); });
+  // If the first tab was already shown before this code ran, count it now.
+  try { var cur = document.body && document.body.getAttribute('data-tab'); if (cur) tab(cur); } catch (_) {}
+  return { tab: tab, pathFor: pathFor, url: url, enabled: enabled, sent: sent, code: CODE };
 })();
 
