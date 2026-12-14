@@ -10754,11 +10754,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       t.appendChild(h('thead', null, h('tr', null,
         h('th', { scope: 'col', text: '#' }),
 
-        h('th', { scope: 'col', text: 'Strike' }),
-        h('th', { scope: 'col', text: 'Expiry' }),
-        h('th', { scope: 'col', text: 'Volume' }),
-        h('th', { scope: 'col', text: 'Open interest' }),
-        h('th', { scope: 'col', text: 'Est. premium' }),
+        h('th', { scope: 'col' }, 'Strike ', info('flowstrike')),
+        h('th', { scope: 'col' }, 'Expiry ', info('flowexp')),
+        h('th', { scope: 'col' }, 'Volume ', info('flowvol')),
+        h('th', { scope: 'col' }, 'Open interest ', info('flowoi')),
+        h('th', { scope: 'col' }, 'Est. premium ', info('flowprem')),
         h('th', { scope: 'col', class: 'why', text: 'Why flagged' }))));
       var tb = h('tbody');
       pack.rows.forEach(function (r, i) {
@@ -10870,7 +10870,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('span', { class: 'note', text: 'Premium P/C ' + pcTxt(st.pcp) + ' \u00B7 Volume P/C ' + pcTxt(st.pcv) })));
     function td(label, text, cls) { return h('td', { 'data-label': label, class: cls || null, text: text }); }
     var t = h('table', { class: 'tbl fltbl flsenttbl' });
-    t.appendChild(h('thead', null, h('tr', null, h('th', { text: 'Call vol' }), h('th', { text: 'Put vol' }), h('th', { text: 'P/C vol' }), h('th', { text: 'Call prem.' }), h('th', { text: 'Put prem.' }), h('th', { text: 'P/C prem.' }), h('th', { text: 'Read' }))));
+    t.appendChild(h('thead', null, h('tr', null, h('th', null, 'Call vol ', info('flowvol')), h('th', null, 'Put vol ', info('flowvol')), h('th', null, 'P/C vol ', info('flowpc')), h('th', null, 'Call prem. ', info('flowprem')), h('th', null, 'Put prem. ', info('flowprem')), h('th', null, 'P/C prem. ', info('flowpcprem')), h('th', null, 'Read ', info('flowsent')))));
     t.appendChild(h('tbody', null, h('tr', null, td('Call volume', num(st.cv)), td('Put volume', num(st.pv)), td('Put/call (volume)', pcTxt(st.pcv)), td('Call premium', money(st.cp)), td('Put premium', money(st.pp)), td('Put/call (premium)', pcTxt(st.pcp)),
       h('td', { 'data-label': 'Read' }, h('span', { class: 'flread ' + st.read[1], text: st.read[0] })))));
     box.appendChild(h('div', { class: 'scroll' }, t));
@@ -12240,7 +12240,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
         h('ol', { class: 'sim-steps' }, h('li', { text: 'Open the Trading Dashboard (pick a strategy preset or edit the legs).' }), h('li', { text: 'Press \u201CPaper trade \u00B7 fake money\u201D next to Save trade.' }), h('li', { text: 'Check the ticket here, write your thesis, and open it.' }), h('li', { text: 'Update the price as the stock moves, then close, roll or let it expire. Every step is journaled.' })),
         h('div', { class: 'row sim-empty-acts' },
           h('button', { class: 'btn pri', type: 'button', text: 'Go to the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
-          window.AQGuide ? h('button', { class: 'btn', type: 'button', id: 'simGuideBtn', text: 'Walk me through my first trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } }) : null)));
+          (window.AQGuide && !(function () { try { var L = window.AQLearnStore && window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })()) ? h('button', { class: 'btn', type: 'button', id: 'simGuideBtn', text: 'Walk me through my first trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } }) : null, (window.AQGuide && window.AQLearnStore && window.AQLearnCore && !(function () { try { var L = window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })()) ? h('button', { class: 'aqh-hide sim-gx', type: 'button', id: 'simGuideHide', 'aria-label': 'Hide the guided first trade prompt', title: 'Hide this', text: '\u00D7', onclick: function () { try { var S = window.AQLearnStore; S.set(window.AQLearnCore.guideSet(S.get(), { hidden: true }, Date.now(), today())); } catch (_) {} render(); } }) : null)));
       return c;
     }
     var g = h('div', { class: 'sim-posgrid' });
@@ -16264,8 +16264,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         h('p', { class: 'note mt8', text: pxNote }),
         ST.noSpot && ST.noSpot === ST.ticker ? h('p', { class: 'note mt8 fdr-nospot', role: 'status', text: 'This page has no delayed price for ' + ST.ticker + ' (free prices cover the ' + (FLOW && FLOW.watchlist ? FLOW.watchlist.length : 11) + ' Options Flow tickers). The price box below still shows the last ticker\u2019s price, so type ' + ST.ticker + '\u2019s current price for accurate results.' }) : null),
       h('div', { class: 'fdr-numrow' },
-        h('div', { class: 'f' }, h('label', { for: 'fdrS', text: 'Stock price ($)' }), pInp),
-        h('div', { class: 'f' }, h('label', { for: 'fdrIV', text: 'IV (implied volatility) %' }), ivInp)),
+        h('div', { class: 'f' }, h('label', { for: 'fdrS' }, 'Stock price ($) ', A.info('price')), pInp),
+        h('div', { class: 'f' }, h('label', { for: 'fdrIV' }, 'IV (implied volatility) % ', A.info('iv')), ivInp)),
       h('p', { class: 'note fdr-ivsrc', id: 'fdrIVSrc', role: 'status', text: ST.ivSrc === 'chain' ? 'IV ' + ST.iv + '% is ' + ST.ticker + '\u2019s 30-day implied volatility from last night\u2019s closing option prices' + (ST.ivAsof ? ' (' + ST.ivAsof + ')' : '') + ': how big a move the options market expects. Type your own to try another.' : ST.ivSrc === 'user' ? 'IV ' + ST.iv + '% is the number you typed: how big a move you expect the options market to price in.' : ST.ivSrc === 'default' ? 'No closing option prices for ' + ST.ticker + ' here, so IV starts at ' + ST.iv + '% (' + (defaultIV(ST.ticker) === 20 ? 'typical for a broad index fund' : 'typical for a single stock') + '). IV is how big a move the options market expects; type the real number if you know it.' : 'IV is how big a move the options market expects; higher IV makes options cost more.' }),
       h('div', { class: 'fdr-step' }, h('span', { class: 'fdr-lbl', text: 'What do you think the stock will do?' }), outlookBox),
       h('div', { class: 'fdr-step' }, h('span', { class: 'fdr-lbl', text: 'Budget: the most you would risk on one trade, or shares' }), budgetBox),
@@ -22188,7 +22188,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
 
   /* ---------- state ---------- */
-  function emptyState() { return { v: 1, owner: '', lessons: { done: {}, days: {} }, guide: { status: 'new', step: 0, updatedAt: 0, doneAt: '' }, updatedAt: 0, readDays: {} }; }
+  function emptyState() { return { v: 1, owner: '', lessons: { done: {}, days: {} }, guide: { status: 'new', step: 0, updatedAt: 0, doneAt: '', hidden: false }, updatedAt: 0, readDays: {} }; }
   function num(v, lo, hi) { return typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null; }
   function str(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
   /* Never trust stored or cloud data: keep only well-formed fields, drop the rest. */
@@ -22211,6 +22211,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     s.guide.step = Math.round(num(g.step, 0, 50) || 0);
     s.guide.updatedAt = num(g.updatedAt, 0, 9e15) || 0;
     s.guide.doneAt = validDate(g.doneAt) ? g.doneAt : '';
+    s.guide.hidden = g.hidden === true; // the learner chose to hide the first-trade prompts
     s.updatedAt = num(raw.updatedAt, 0, 9e15) || 0;
     var rd = raw.readDays && typeof raw.readDays === 'object' && !Array.isArray(raw.readDays) ? raw.readDays : {};
     Object.keys(rd).filter(validDate).sort().slice(-MAX_DAYS).forEach(function (d) { if (rd[d]) s.readDays[d] = 1; });
@@ -22234,6 +22235,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       var dn = [ga, gb].filter(function (g) { return g.status === 'done'; });
       out.guide = Object.assign({}, dn[0]); if (dn[1] && dn[1].doneAt && (!out.guide.doneAt || dn[1].doneAt < out.guide.doneAt)) out.guide.doneAt = dn[1].doneAt;
     } else out.guide = Object.assign({}, gb.updatedAt > ga.updatedAt ? gb : ga);
+    out.guide.hidden = !!(ga.hidden || gb.hidden); // once hidden on any device, stays hidden
     out.updatedAt = Math.max(a.updatedAt, b.updatedAt);
     var rk = Object.keys(a.readDays).concat(Object.keys(b.readDays)).filter(validDate).sort().slice(-MAX_DAYS); rk.forEach(function (d) { out.readDays[d] = 1; });
     return out;
@@ -22297,6 +22299,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   /* ---------- guided first trade ---------- */
   function guideSet(s, patch, nowMs, today) {
     var o = validate(s), g = o.guide;
+    if (typeof patch.hidden === 'boolean') g.hidden = patch.hidden;
     if (patch.status && Object.prototype.hasOwnProperty.call(GUIDE_STATUS, patch.status)) g.status = patch.status;
     if (typeof patch.step === 'number' && patch.step >= 0 && patch.step <= 50) g.step = Math.round(patch.step);
     if (g.status === 'done' && !g.doneAt && validDate(today)) g.doneAt = today;
@@ -22687,7 +22690,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function save() { try { localStorage.setItem(K.KEY, JSON.stringify(ST)); return true; } catch (_) { return false; } }
   function emit() { subs.forEach(function (f) { try { f(ST); } catch (_) {} }); }
   function cloudPing() { try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {} }
-  function hasProgress(s) { return Object.keys(s.lessons.done).length > 0 || s.guide.status !== 'new' || s.guide.step > 0; }
+  function hasProgress(s) { return Object.keys(s.lessons.done).length > 0 || s.guide.status !== 'new' || s.guide.step > 0 || !!s.guide.hidden; }
   var Store = {
     get: function () { return ST; },
     set: function (next, opts) { ST = K.validate(next, IDS); save(); emit(); if (!opts || opts.cloud !== false) cloudPing(); },
@@ -22836,6 +22839,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
   /* ---------- the hub card (Learn tab and Profile) ---------- */
   function guide() { return window.AQGuide || null; }
+  /* First-trade prompts hide once the guided walkthrough is done, once a practice trade was placed (open or closed,
+     this browser's practice account, which signed-in members also sync), or once the learner hid them with the X. */
+  function simTraded() {
+    try { var a = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); return !!(a && ((Array.isArray(a.positions) && a.positions.length) || (Array.isArray(a.history) && a.history.length))); } catch (_) { return false; }
+  }
+  function guideHidden() { return ST.guide.status === 'done' || !!ST.guide.hidden || simTraded(); }
+  function hideGuide() { Store.set(K.guideSet(ST, { hidden: true }, Date.now(), today())); if (A.toast) A.toast('Hidden. You can still start the guided trade from Learn or Profile.'); paintAll(); }
+  function hideBtn(cls) { return h('button', { class: 'aqh-hide ' + (cls || ''), type: 'button', 'aria-label': 'Hide the guided first trade prompt', title: 'Hide this', text: '\u00D7', onclick: hideGuide }); }
+  function redoLink(prefix) { return h('p', { class: 'aqh-redo note' }, h('button', { class: 'linkbtn aqh-redobtn', type: 'button', id: prefix + 'GuideRedo', text: 'Redo guided trade', onclick: function () { if (guide()) guide().restart(); } })); }
   function hub(prefix) {
     var x = info(), st = x.st, td = x.td, g = ST.guide, G = guide(), total = G ? G.total() : 8;
     var dl = h('div', { class: 'aqh-tile aqh-daily', id: prefix + 'Daily' },
@@ -22848,9 +22860,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         btn('All lessons (' + st.total + '/' + LESSONS.length + ')', openList, '', { id: prefix + 'DailyAll' })));
     dl.querySelector('.aqh-meter i').style.width = Math.round(st.total / LESSONS.length * 100) + '%';
     var gs = g.status, active = gs === 'active' || gs === 'paused';
-    var gt = h('div', { class: 'aqh-tile aqh-guide', id: prefix + 'Guide' },
+    var hide = guideHidden();
+    var gt = hide ? null : h('div', { class: 'aqh-tile aqh-guide', id: prefix + 'Guide' },
       h('div', { class: 'aqh-top' }, h('span', { class: 'aqh-eyebrow', text: 'Guided first trade' }), h('span', { class: 'sp' }),
-        h('span', { class: 'aqdl-chip t-' + (gs === 'done' ? 'ok' : active ? 'warn' : 'mute'), text: gs === 'done' ? '\u2713 Done' : active ? 'Step ' + Math.min(total, g.step + 1) + ' of ' + total : 'About 5 minutes' })),
+        h('span', { class: 'aqdl-chip t-' + (gs === 'done' ? 'ok' : active ? 'warn' : 'mute'), text: gs === 'done' ? '\u2713 Done' : active ? 'Step ' + Math.min(total, g.step + 1) + ' of ' + total : 'About 5 minutes' }), hideBtn()),
       h('h3', { class: 'aqh-title', text: gs === 'done' ? 'You placed your first practice trade' : active ? 'Pick up where you left off' : 'Place your first practice trade, step by step' }),
       h('p', { class: 'aqh-sub', text: 'We walk you through picking a stock, reading the option chain, choosing a call or a put, reading the risk, placing it with fake money and setting an exit plan. Skip any time.' }),
       stepsMini(g, total),
@@ -22860,7 +22873,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
             : btn('Start the guided trade', function () { if (G) G.start(); }, 'pri', { id: prefix + 'GuideGo' }),
         active ? btn('Start over', function () { if (G) G.restart(); }, '', { id: prefix + 'GuideRe' }) : null));
     var note = h('p', { class: 'aqh-save note', text: (window.AQAuth && window.AQAuth.uid && window.AQAuth.uid()) ? 'Progress is saved in this browser and in your account.' : 'Progress is saved in this browser. Sign in to keep it in your account too.' });
-    return h('div', { class: 'aqh', id: prefix }, h('div', { class: 'aqh-row' }, dl, gt), note);
+    return h('div', { class: 'aqh', id: prefix }, h('div', { class: 'aqh-row' + (hide ? ' aqh-solo' : '') }, dl, gt), hide ? redoLink(prefix) : null, note);
   }
   function stepsMini(g, total) {
     var names = guide() ? guide().names() : [];
@@ -22886,7 +22899,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function mountNudge() {
     var col = document.querySelector('#view-dash .dash-build') || document.querySelector('#view-dash .col-in'); if (!col) return;
     var old = $('aqLearnNudge'), x = info(), st = x.st, td = x.td, g = ST.guide, hidden = ui().hide === today();
-    var showGuide = g.status !== 'done', showDaily = !td.done;
+    var showGuide = !guideHidden(), showDaily = !td.done;
     if (hidden || (!showGuide && !showDaily) || (window.AQGuide && window.AQGuide.running())) { if (old) old.parentNode.removeChild(old); return; }
     var rows = [];
     if (showDaily) rows.push(h('div', { class: 'aqn-row' }, flame(st.current, false),
@@ -22895,7 +22908,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     if (showGuide) { var act = g.status === 'active' || g.status === 'paused';
       rows.push(h('div', { class: 'aqn-row' }, h('span', { class: 'aqn-ic', 'aria-hidden': 'true', text: '\uD83E\uDDED' }),
         h('div', { class: 'aqn-txt' }, h('b', { text: act ? 'Finish your guided trade' : 'Guided first trade' }), h('small', { text: act ? 'Step ' + (g.step + 1) + ' of ' + (window.AQGuide ? window.AQGuide.total() : 8) + ' \u00B7 fake money' : 'New here? 5 min, fake money' })),
-        btn(act ? 'Continue' : 'Start', function () { if (window.AQGuide) { if (act) window.AQGuide.resume(); else window.AQGuide.start(); } }, 'sm', { id: 'aqNudgeGuide' }))); }
+        btn(act ? 'Continue' : 'Start', function () { if (window.AQGuide) { if (act) window.AQGuide.resume(); else window.AQGuide.start(); } }, 'sm', { id: 'aqNudgeGuide' }), hideBtn('aqn-gx'))); }
     var phone = !!(window.matchMedia && window.matchMedia('(max-width:700px)').matches);
     if (phone) rows = rows.slice(0, 1); // phones: one slim row, placed after the inputs so the Trading Dashboard inputs and legs do not move
     var card = h('div', { class: 'aqn', id: 'aqLearnNudge', role: 'region', 'aria-label': 'Learning reminders' },
@@ -22918,6 +22931,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     b.setAttribute('aria-label', lbl); b.title = lbl;
   }
 
+  try { var _set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { var r = _set.apply(this, arguments); if (k === 'apolloqlabs.sim.v1') setTimeout(paintAll, 0); return r; }; } catch (_) {}
+  window.addEventListener('storage', function (e) { if (e.key === 'apolloqlabs.sim.v1' || e.key === null) paintAll(); });
   function paintAll() {
     mountBadge(); mountNudge();
     var tab = document.body.getAttribute('data-tab');
