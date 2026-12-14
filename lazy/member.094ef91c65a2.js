@@ -64,7 +64,7 @@
     var c = cm(), p = CUR.p, all = CUR.all;
     var first = all.map(function (t) { return S.ymd(t.openedAt); }).filter(Boolean).sort()[0];
     body.appendChild(h('div', { class: 'md-head' }, c.avatar(p.name, p.icon, 'lg', p.uid),
-      h('div', { class: 'md-hbody' }, h('div', { class: 'md-name', text: p.name + (CUR.mine ? ' (you)' : '') }),
+      h('div', { class: 'md-hbody' }, h('div', { class: 'md-name' }, document.createTextNode(p.name + (CUR.mine ? ' (you)' : '')), c.fire ? c.fire(p.uid) : null),
         h('div', { class: 'note', text: (p.joinedAt ? 'Member since ' + C.shortDay(p.joinedAt) : first ? 'First shared trade ' + C.shortDay(first) : 'No shared trades yet') + ' \u00B7 ' + all.length + ' shared trade' + (all.length === 1 ? '' : 's') }),
         h('div', { class: 'note', text: 'Practice trades in fake money. Only trades the member chose to share are counted.' })),
       CUR.mine && all.length && X.shareButton ? h('div', { class: 'md-share' }, X.shareButton('mdRecord', {
@@ -84,7 +84,7 @@
     var list = view(), tot = S.memberTotals(list, X.reactions().tally), run = 0, pts = [0];
     list.filter(function (t) { return C.isDone(t); }).sort(function (a, b) { return String(a.closedAt).localeCompare(String(b.closedAt)); }).forEach(function (t) { run += Number(t.pnl) || 0; pts.push(run); });
     return X.drawCard({ kicker: 'Practice record \u00B7 ' + list.length + ' shared trade' + (list.length === 1 ? '' : 's'), title: CUR.p.name, big: C.money(tot.pnl, true), bigLabel: 'TOTAL P/L', bigSub: tot.n + ' finished', tone: tone(tot.pnl), spark: pts.length > 2 ? pts : null,
-      stats: [['Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%'], ['Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet)], ['Best trade', tot.best ? C.money(tot.best.pnl, true) : '\u2014', tot.best ? tone(tot.best.pnl) : ''], ['Reactions', String(tot.reactions)]],
+      stats: [['Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%'], ['Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet)], ['Best Trade', tot.best ? C.money(tot.best.pnl, true) : '\u2014', tot.best ? tone(tot.best.pnl) : ''], ['Reactions', String(tot.reactions)]],
       who: '' });
   }
   function setF(k, v) { if (v) CUR.f[k] = v; else delete CUR.f[k]; X.replaceHash(S.memberHash(CUR.uid, CUR.f)); paintFilters(k); paintOut(); }
@@ -115,7 +115,7 @@
     var lab = h('span', { class: 'md-rl', id: 'mdRangeLbl', text: C.shortDay(dates[a]) + ' \u2013 ' + C.shortDay(dates[b]) });
     var commit = function () { var x = +rf.value, y = +rt.value; if (x > y) { var t = x; x = y; y = t; } CUR.f.from = x > 0 ? dates[x] : ''; CUR.f.to = y < dates.length - 1 ? dates[y] : ''; if (!CUR.f.from) delete CUR.f.from; if (!CUR.f.to) delete CUR.f.to; X.replaceHash(S.memberHash(CUR.uid, CUR.f)); paintOut(); lab.textContent = C.shortDay(dates[x]) + ' \u2013 ' + C.shortDay(dates[y]); presets.querySelectorAll('.md-pre').forEach(function (bn) { bn.classList.remove('on'); bn.setAttribute('aria-pressed', 'false'); }); };
     rf.addEventListener('input', commit); rt.addEventListener('input', commit);
-    fb.appendChild(h('div', { class: 'md-date' }, h('div', { class: 'md-gl', text: 'Date range' }), presets, h('div', { class: 'md-sliders' }, rf, rt), lab, h('p', { class: 'md-gh', text: 'Drag the two sliders to pick the first and last day. Finished trades count on the day they closed; open trades on the day they opened.' })));
+    fb.appendChild(h('div', { class: 'md-date' }, h('div', { class: 'md-gl', text: 'Date Range' }), presets, h('div', { class: 'md-sliders' }, rf, rt), lab, h('p', { class: 'md-gh', text: 'Drag the two sliders to pick the first and last day. Finished trades count on the day they closed; open trades on the day they opened.' })));
     var n = S.FKEYS.filter(function (k) { return k !== 'from' && k !== 'to' && f[k]; }).length;
     var det = h('details', { class: 'md-slicers', id: 'mdSlicers' }, h('summary', { class: 'md-sum', text: 'Filters' + (n ? ' (' + n + ' on)' : '') }));
     if (window.innerWidth > 760 || CUR.slOpen) det.open = true;
@@ -129,7 +129,7 @@
     inner.appendChild(chips('st', 'Open or closed', [['open', ST.open], ['closed', ST.closed]]));
     inner.appendChild(chips('res', 'Win or loss', [['win', RES.win], ['loss', RES.loss]]));
     inner.appendChild(chips('hold', 'Holding period', S.HOLD.map(function (x) { return [x[0], x[1]]; }), 'How long the trade stayed open.'));
-    if (n || f.from || f.to) inner.appendChild(h('button', { type: 'button', class: 'btn sm ghost md-reset', text: 'Clear all filters', onclick: function () { CUR.f = {}; X.replaceHash(S.memberHash(CUR.uid, {})); paintFilters(); paintOut(); } }));
+    if (n || f.from || f.to) inner.appendChild(h('button', { type: 'button', class: 'btn sm ghost md-reset', text: 'Clear All Filters', onclick: function () { CUR.f = {}; X.replaceHash(S.memberHash(CUR.uid, {})); paintFilters(); paintOut(); } }));
     fb.appendChild(det);
     if (keep) { var el = keep.id ? document.getElementById(keep.id) : fb.querySelector('[data-k="' + keep.k + '"][data-v="' + keep.v + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (_) {} }
   }
@@ -144,8 +144,8 @@
     g.appendChild(tile('Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%', '', EXPL.winRate, 'mdWin'));
     g.appendChild(tile('Finished trades', String(tot.n), '', EXPL.n, 'mdN'));
     g.appendChild(tile('Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet), EXPL.avgRet, 'mdAvg'));
-    g.appendChild(tile('Best trade', tot.best ? C.money(tot.best.pnl, true) + ' ' + tot.best.ticker : '\u2014', tot.best ? tone(tot.best.pnl) : '', EXPL.best, 'mdBest'));
-    g.appendChild(tile('Worst trade', tot.worst ? C.money(tot.worst.pnl, true) + ' ' + tot.worst.ticker : '\u2014', tot.worst ? tone(tot.worst.pnl) : '', EXPL.worst, 'mdWorst'));
+    g.appendChild(tile('Best Trade', tot.best ? C.money(tot.best.pnl, true) + ' ' + tot.best.ticker : '\u2014', tot.best ? tone(tot.best.pnl) : '', EXPL.best, 'mdBest'));
+    g.appendChild(tile('Worst Trade', tot.worst ? C.money(tot.worst.pnl, true) + ' ' + tot.worst.ticker : '\u2014', tot.worst ? tone(tot.worst.pnl) : '', EXPL.worst, 'mdWorst'));
     g.appendChild(tile('Average days held', tot.avgDays == null ? '\u2014' : String(tot.avgDays), '', EXPL.days, 'mdDays'));
     g.appendChild(tile('Reactions received', String(tot.reactions), '', EXPL.rx, 'mdRx'));
     g.appendChild(tile('Open trades (unrealized)', tot.open ? C.money(tot.unrealized, true) + ' on ' + tot.open : 'None', tone(tot.unrealized), EXPL.unreal, 'mdOpen'));
@@ -156,7 +156,7 @@
     ['week', 'month'].forEach(function (k) { tg.appendChild(h('button', { type: 'button', class: 'md-chip' + (CUR.by === k ? ' on' : ''), 'aria-pressed': CUR.by === k ? 'true' : 'false', text: k === 'week' ? 'Weekly' : 'Monthly', onclick: function () { CUR.by = k; paintOut(); } })); });
     var bc = card('Profit and loss by ' + CUR.by, 'Green bars made money that ' + CUR.by + ', red bars lost money.', barsSvg(S.bars(list, CUR.by))); bc.insertBefore(tg, bc.children[1]); charts.appendChild(bc);
     charts.appendChild(card('Wins and losses', 'How the finished trades in view turned out.', donut(tot)));
-    charts.appendChild(card('By strategy', 'Finished trades, profit or loss and win rate for each strategy.', hbars(S.breakdown(list, function (t) { return C.labelOf(t.strategy); }))));
+    charts.appendChild(card('By Strategy', 'Finished trades, profit or loss and win rate for each strategy.', hbars(S.breakdown(list, function (t) { return C.labelOf(t.strategy); }))));
     charts.appendChild(card('By ticker', 'Finished trades, profit or loss and win rate for each stock.', hbars(S.breakdown(list, function (t) { return t.ticker; }))));
     out.appendChild(ratiosPanel(list));
     out.appendChild(tradeList(list));
@@ -197,7 +197,7 @@
     return ul;
   }
   function ratiosPanel(list) {
-    var sec = h('section', { class: 'md-card md-ratios', id: 'mdRatios' }, h('h3', { text: 'Probability ratios' }));
+    var sec = h('section', { class: 'md-card md-ratios', id: 'mdRatios' }, h('h3', { text: 'Probability Ratios' }));
     var done = list.filter(S.isDone), riskOf = function (t) { var sh = S.shape(t.legs, t.entry); return sh.maxLoss != null && sh.maxLoss < 0 ? -sh.maxLoss : null; };
     var pops = {};
     var paint = function () {
@@ -208,7 +208,7 @@
       var it = function (k, v, x, cls, id) { g.appendChild(h('div', { class: 'md-r', id: id || null }, h('div', { class: 'md-rh' }, h('span', { class: 'md-rk', text: k }), h('b', { class: 'md-rv ' + (cls || ''), text: v })), h('p', { class: 'md-rx', text: x }))); };
       it('Win rate', pct(r.winRate, 1), RX_EXPL.winRate, '', 'mrWin');
       it('Loss rate', pct(r.lossRate, 1), RX_EXPL.lossRate, '', 'mrLoss');
-      it('Break-even win rate', pct(r.breakEvenWR, 1), RX_EXPL.beWR, r.breakEvenWR != null ? (r.winRate >= r.breakEvenWR ? 'pos' : 'neg') : '', 'mrBe');
+      it('Break-Even Win Rate', pct(r.breakEvenWR, 1), RX_EXPL.beWR, r.breakEvenWR != null ? (r.winRate >= r.breakEvenWR ? 'pos' : 'neg') : '', 'mrBe');
       it('Profit factor', r.profitFactor == null ? (r.avgWin != null ? 'No losses' : '\u2014') : num(r.profitFactor), RX_EXPL.pf, r.profitFactor == null ? '' : r.profitFactor >= 1 ? 'pos' : 'neg', 'mrPf');
       it('Payoff ratio', r.payoff == null ? '\u2014' : num(r.payoff), RX_EXPL.payoff, '', 'mrPay');
       it('Expectancy ($ per trade)', C.money(r.expectancy, true), RX_EXPL.expD, tone(r.expectancy), 'mrExp');
@@ -216,7 +216,7 @@
       it('Sharpe (per trade, yearly)', r.sharpe == null ? '\u2014' : num(r.sharpe), RX_EXPL.sharpe + ' Pace now: about ' + r.tradesPerYear + ' trades a year.', '', 'mrSharpe');
       it('Sortino (per trade, yearly)', r.sortino == null ? (r.lossRate === 0 ? 'No losing trades' : '\u2014') : num(r.sortino), RX_EXPL.sortino, '', 'mrSortino');
       it('Calmar', r.calmar == null ? '\u2014' : num(r.calmar), RX_EXPL.calmar, '', 'mrCalmar');
-      it('Max drawdown', C.money(-r.maxDD) + ' (' + r.maxDDPct.toFixed(2) + '%)', RX_EXPL.dd, r.maxDD ? 'neg' : '', 'mrDD');
+      it('Max Drawdown', C.money(-r.maxDD) + ' (' + r.maxDDPct.toFixed(2) + '%)', RX_EXPL.dd, r.maxDD ? 'neg' : '', 'mrDD');
       it('Recovery factor', r.recovery == null ? '\u2014' : num(r.recovery), RX_EXPL.recov, '', 'mrRec');
       it('Longest drawdown', r.longestDD + ' day' + (r.longestDD === 1 ? '' : 's'), RX_EXPL.ddDays, '', 'mrDDd');
       it('Streaks', 'Best ' + r.longWin + ' wins \u00B7 worst ' + r.longLoss + ' losses \u00B7 now ' + (r.streak.kind === 'none' ? 'none' : r.streak.n + ' ' + (r.streak.kind === 'win' ? 'win' : 'loss') + (r.streak.n === 1 ? '' : r.streak.kind === 'win' ? 's' : 'es')), RX_EXPL.streaks, '', 'mrStreak');
@@ -231,7 +231,7 @@
     return sec;
   }
   function tradeList(list) {
-    var sec = h('section', { class: 'md-card md-trades' }, h('h3', { text: 'Trades in view' }), h('p', { class: 'md-gh', text: 'Tap a trade to see every detail.' }));
+    var sec = h('section', { class: 'md-card md-trades' }, h('h3', { text: 'Trades in View' }), h('p', { class: 'md-gh', text: 'Tap a trade to see every detail.' }));
     var ul = h('ul', { class: 'md-tl' });
     list.slice().sort(function (a, b) { return String(b.closedAt || b.openedAt).localeCompare(String(a.closedAt || a.openedAt)); }).slice(0, 100).forEach(function (t) {
       ul.appendChild(h('li', null, h('button', { type: 'button', class: 'md-ti', onclick: function () { X.openTrade(t.id); } },
