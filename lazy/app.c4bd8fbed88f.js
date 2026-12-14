@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.49fecc2c279a.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-UVl/+sgPuOHScz5KZO2HAUWt9VF6ay8GBG19Mb4/EMNqLXr02Vs88RWbR+OV99r7","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.f60a18262a92.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.eba693efb4ed.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-kiWV2XuMN5hHdTxgHepm+cs46LdmKmTu/L+xL4N6E+OEAclmFuJjoMX6d94+zv5l","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-hPLvpHeOOLZ0U+OnmJRTmd9wlwnl1fZc3em9Pcdj5ZaRAt/Du3kTfS0P6YcovNFL"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -3012,6 +3012,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
 
   /* ---------- legs editor ---------- */
+  function setLegsOpen(open) {
+    var p = $('legsPanel'), b = $('editLegs'); if (!p || !b) return;
+    p.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? 'Hide legs' : 'Edit legs';
+  }
   function renderLegs() {
     var box = $('legs'); clear(box);
     state.legs.forEach(function (L, i) {
@@ -3142,6 +3146,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     bad.forEach(function (n) { legErrs.push('Leg ' + n + ': ' + rowMsgs[n - 1].join(' ')); });
     $('mktErr').textContent = errs.join(' ');
     $('legErr').textContent = bad.length ? 'Fix the box marked in red in ' + (bad.length === 1 ? 'Leg ' + bad[0] : 'Legs ' + bad.join(', ')) + ' to see your results.' : '';
+    if (bad.length) setLegsOpen(true); // a leg needs fixing: show the editor so the red box is visible
     if (errs.length) return false;
     var changed = S !== state.S || dte !== state.dte;
     state.S = S; state.iv = iv; state.r = r; state.dte = dte;
@@ -3770,6 +3775,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     $('inR').addEventListener('input', function (e) { if (e.isTrusted) this.dataset.touched = '1'; });
     // Days to expiration: a number the user typed is kept (never snapped to a listed date); app-filled premiums follow the new date.
     $('inDTE').addEventListener('input', function (e) { if (e.isTrusted) this.dataset.touched = '1'; syncDte(); if (refillPremiums()) { renderLegs(); update(); } else renderPremHint(); });
+    // Legs live in a panel inside step 2 (Strategy presets): hidden until "Edit legs" is pressed. The legs still fill in from the strategy as before.
+    $('editLegs').addEventListener('click', function () { setLegsOpen($('legsPanel').hidden); });
+    $('legsDone').addEventListener('click', function () { setLegsOpen(false); $('editLegs').focus(); });
+    $('legsPanel').addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.defaultPrevented) { setLegsOpen(false); $('editLegs').focus(); } });
     $('addLeg').addEventListener('click', function () {
       if (state.legs.length >= MAX_LEGS) return;
       var st = niceStep(state.S), K = Math.round(state.S / st) * st || st;
