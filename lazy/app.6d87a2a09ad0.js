@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.31525e222e72.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.c852feffabab.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-Q3xlQbIql0iFTFHOjC1u7j8CSEAwlQSuwHXCBY0DMu88Y6Cwn2RsUnO9EzlAf1ks","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-dAhPXPIKuR0GcDIovxhYsuPQRRHueeEX4xogOBeRc9yiYpqMfRESoXn1l7I5/qqf"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.8ac938776e60.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.9121ddae9821.js","member":"lazy/member.9e701d342127.js","chartstab":"lazy/chartstab.f60a18262a92.js","historylab":"lazy/historylab.23f6803a11c8.js","mystats":"lazy/mystats.eba693efb4ed.js"},"sri":{"charts":"sha384-BIS77V5L9CZtcLoI107zImOXvLeYIlZt8kWaqeI5VkjfM8zhK73Iqcfumj+XGvRT","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-eJdBHQzjbZUkltsCQpqwzH4ceL8Sr3kPdnneQ4IDwpb12/0+Ti32HCLo+AXS3drW","member":"sha384-9I8V3LSeAjGVJ9fhiVx4Lqj9loRA+fpCpjlUyBQ0Jy9inYpcUc1vj6eHw1XKH6iR","chartstab":"sha384-kiWV2XuMN5hHdTxgHepm+cs46LdmKmTu/L+xL4N6E+OEAclmFuJjoMX6d94+zv5l","historylab":"sha384-LfJ3THFgNsV31AIsUFDxoSou22lUxT7LT6a0uUs2ZWg+wi/1Inkiz8+gkjy6wqIV","mystats":"sha384-hPLvpHeOOLZ0U+OnmJRTmd9wlwnl1fZc3em9Pcdj5ZaRAt/Du3kTfS0P6YcovNFL"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -3558,7 +3558,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       if (setY >= 0 && Math.abs(window.scrollY - setY) > 120) { clearInterval(trendsJump); return; } // the reader scrolled away
       if (!e || !e.firstChild) return;
       var y = Math.round(e.getBoundingClientRect().top + window.scrollY);
-      if (y === last) { clearInterval(trendsJump); return; } // stopped moving: the page above has settled
+      // Keep checking until the time limit: the page above can pause and then grow again (e.g. the Markets strip
+      // fills in), which would push the section down after an early stop. Only re-scroll when the section moved.
+      if (y === last) return;
       last = y;
       try { e.scrollIntoView({ block: 'start' }); } catch (_) { window.scrollTo(0, y); }
       setY = window.scrollY;

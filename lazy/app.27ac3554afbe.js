@@ -3558,7 +3558,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       if (setY >= 0 && Math.abs(window.scrollY - setY) > 120) { clearInterval(trendsJump); return; } // the reader scrolled away
       if (!e || !e.firstChild) return;
       var y = Math.round(e.getBoundingClientRect().top + window.scrollY);
-      if (y === last) { clearInterval(trendsJump); return; } // stopped moving: the page above has settled
+      // Keep checking until the time limit: the page above can pause and then grow again (e.g. the Markets strip
+      // fills in), which would push the section down after an early stop. Only re-scroll when the section moved.
+      if (y === last) return;
       last = y;
       try { e.scrollIntoView({ block: 'start' }); } catch (_) { window.scrollTo(0, y); }
       setY = window.scrollY;
@@ -10752,11 +10754,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       t.appendChild(h('thead', null, h('tr', null,
         h('th', { scope: 'col', text: '#' }),
 
-        h('th', { scope: 'col', text: 'Strike' }),
-        h('th', { scope: 'col', text: 'Expiry' }),
-        h('th', { scope: 'col', text: 'Volume' }),
-        h('th', { scope: 'col', text: 'Open interest' }),
-        h('th', { scope: 'col', text: 'Est. premium' }),
+        h('th', { scope: 'col' }, 'Strike ', info('flowstrike')),
+        h('th', { scope: 'col' }, 'Expiry ', info('flowexp')),
+        h('th', { scope: 'col' }, 'Volume ', info('flowvol')),
+        h('th', { scope: 'col' }, 'Open interest ', info('flowoi')),
+        h('th', { scope: 'col' }, 'Est. premium ', info('flowprem')),
         h('th', { scope: 'col', class: 'why', text: 'Why flagged' }))));
       var tb = h('tbody');
       pack.rows.forEach(function (r, i) {
@@ -10868,7 +10870,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('span', { class: 'note', text: 'Premium P/C ' + pcTxt(st.pcp) + ' \u00B7 Volume P/C ' + pcTxt(st.pcv) })));
     function td(label, text, cls) { return h('td', { 'data-label': label, class: cls || null, text: text }); }
     var t = h('table', { class: 'tbl fltbl flsenttbl' });
-    t.appendChild(h('thead', null, h('tr', null, h('th', { text: 'Call vol' }), h('th', { text: 'Put vol' }), h('th', { text: 'P/C vol' }), h('th', { text: 'Call prem.' }), h('th', { text: 'Put prem.' }), h('th', { text: 'P/C prem.' }), h('th', { text: 'Read' }))));
+    t.appendChild(h('thead', null, h('tr', null, h('th', null, 'Call vol ', info('flowvol')), h('th', null, 'Put vol ', info('flowvol')), h('th', null, 'P/C vol ', info('flowpc')), h('th', null, 'Call prem. ', info('flowprem')), h('th', null, 'Put prem. ', info('flowprem')), h('th', null, 'P/C prem. ', info('flowpcprem')), h('th', null, 'Read ', info('flowsent')))));
     t.appendChild(h('tbody', null, h('tr', null, td('Call volume', num(st.cv)), td('Put volume', num(st.pv)), td('Put/call (volume)', pcTxt(st.pcv)), td('Call premium', money(st.cp)), td('Put premium', money(st.pp)), td('Put/call (premium)', pcTxt(st.pcp)),
       h('td', { 'data-label': 'Read' }, h('span', { class: 'flread ' + st.read[1], text: st.read[0] })))));
     box.appendChild(h('div', { class: 'scroll' }, t));
@@ -16262,8 +16264,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         h('p', { class: 'note mt8', text: pxNote }),
         ST.noSpot && ST.noSpot === ST.ticker ? h('p', { class: 'note mt8 fdr-nospot', role: 'status', text: 'This page has no delayed price for ' + ST.ticker + ' (free prices cover the ' + (FLOW && FLOW.watchlist ? FLOW.watchlist.length : 11) + ' Options Flow tickers). The price box below still shows the last ticker\u2019s price, so type ' + ST.ticker + '\u2019s current price for accurate results.' }) : null),
       h('div', { class: 'fdr-numrow' },
-        h('div', { class: 'f' }, h('label', { for: 'fdrS', text: 'Stock price ($)' }), pInp),
-        h('div', { class: 'f' }, h('label', { for: 'fdrIV', text: 'IV (implied volatility) %' }), ivInp)),
+        h('div', { class: 'f' }, h('label', { for: 'fdrS' }, 'Stock price ($) ', A.info('price')), pInp),
+        h('div', { class: 'f' }, h('label', { for: 'fdrIV' }, 'IV (implied volatility) % ', A.info('iv')), ivInp)),
       h('p', { class: 'note fdr-ivsrc', id: 'fdrIVSrc', role: 'status', text: ST.ivSrc === 'chain' ? 'IV ' + ST.iv + '% is ' + ST.ticker + '\u2019s 30-day implied volatility from last night\u2019s closing option prices' + (ST.ivAsof ? ' (' + ST.ivAsof + ')' : '') + ': how big a move the options market expects. Type your own to try another.' : ST.ivSrc === 'user' ? 'IV ' + ST.iv + '% is the number you typed: how big a move you expect the options market to price in.' : ST.ivSrc === 'default' ? 'No closing option prices for ' + ST.ticker + ' here, so IV starts at ' + ST.iv + '% (' + (defaultIV(ST.ticker) === 20 ? 'typical for a broad index fund' : 'typical for a single stock') + '). IV is how big a move the options market expects; type the real number if you know it.' : 'IV is how big a move the options market expects; higher IV makes options cost more.' }),
       h('div', { class: 'fdr-step' }, h('span', { class: 'fdr-lbl', text: 'What do you think the stock will do?' }), outlookBox),
       h('div', { class: 'fdr-step' }, h('span', { class: 'fdr-lbl', text: 'Budget: the most you would risk on one trade, or shares' }), budgetBox),
