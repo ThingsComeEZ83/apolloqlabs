@@ -1,5 +1,5 @@
 {
- "built": "2026-12-13T12:10:01Z",
+ "built": "2026-12-14T12:10:01Z",
  "timezone": "America/Chicago",
  "timezoneLabel": "CT",
  "forecastNote": "Forecast (what most economists expected) comes from commercial surveys. We do not republish those figures. Open Full calendar for TradingView\u2019s consensus numbers. Previous is the last official print when the agency has published it. Actual is filled only from official sources after the release; until then it says \u201cNot yet released.\u201d",
@@ -467,6 +467,30 @@
    "sourceName": "U.S. Department of Labor, Employment and Training Administration",
    "sourceUrl": "https://oui.doleta.gov/unemploy/claims.asp",
    "unit": "people (thousands)"
+  },
+  {
+   "id": "construction-2027-01-04",
+   "key": "construction",
+   "plainName": "Construction spending: how much was spent on building projects last month",
+   "officialName": "Construction Spending",
+   "period": null,
+   "when": "2027-01-04T15:00:00Z",
+   "whenCt": "Monday, Jan 4, 9:00 AM CT",
+   "dayKey": "2027-01-04",
+   "importance": "Low",
+   "forecast": null,
+   "previous": {
+    "display": "$2,215.7 billion",
+    "period": "October 2026"
+   },
+   "actual": null,
+   "released": false,
+   "why": "This adds up residential, commercial and public construction. It is a useful backdrop for the economy, but it rarely moves markets on its own.",
+   "how": "The headline is the monthly percent change in total construction spending. Higher means more building activity; lower means less.",
+   "stocksHint": "A surprise here is typically a small move for construction-related stocks and a muted one for the broader market. Typical, not guaranteed.",
+   "sourceName": "U.S. Census Bureau",
+   "sourceUrl": "https://www.census.gov/economic-indicators/",
+   "unit": "billions of dollars or percent change"
   }
  ]
 }
