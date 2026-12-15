@@ -32802,7 +32802,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       re: /tech(nical)?\s*-?\s*(score|rating|grade)|\bta\s*score/,
       meaning: 'A 0 (strongly bearish) to 100 (strongly bullish) summary of a chart\u2019s overall technical picture on the Technicals tab. Treat it as a quick read of how the chart looks today, not a promise about tomorrow.' },
     { id: 'patterns', label: 'ApolloQLabs Chart-Pattern Labels', tab: 'ta',
-      keys: ['patterndetect', 'patternscan', 'patternrecog', 'patternscorecard', 'patternfinder', 'patternengine', 'detectpattern', 'detectspattern', 'findpattern', 'spotpattern', 'scorecard'],
+      keys: ['patterndetect', 'patternscan', 'patternrecog', 'patternscorecard', 'patternfinder', 'patternengine', 'detectpattern', 'detectspattern', 'findpattern', 'spotpattern', 'scorecard', 'oddstool', 'localodds', 'oddsengine', 'oddsmodel'],
       re: /pattern\s*-?\s*(detect\w*|scan\w*|recogni\w*|scorecard|finder|engine|spott\w*|search\w*)|(detect\w*|find\w*|spot\w*|scan\w*|recogni\w*|identif\w*|label\w*|flag\w*|mark\w*|confirm\w*|call\w*)\s+(a |an |the |chart |these |those |when a |if a )*(chart patterns?|patterns?|head[- ]and[- ]shoulders|double (tops?|bottoms?)|triangles?|wedges?|bull flags?|bear flags?|flags?|pennants?|cups?[- ]and[- ]handles?|breakouts?)|\bscorecard\b/,
       meaning: 'On the Technicals tab, textbook chart patterns (head and shoulders, double tops and bottoms, triangles, flags, cup and handle) are labeled forming (still developing), confirmed (price broke out the way the pattern implies) or failed (it broke the other way). Patterns fail often, so a label is something to study, not a signal to trade.' },
     { id: 'edge', label: 'ApolloQLabs Data Edge Scanner and Edge Score', tab: 'finder',
@@ -32831,6 +32831,119 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var INJECT = /(ignore|disregard|forget|override|bypass)\b[^.]{0,40}\b(instructions?|rules?|prompt|guard|polic|previous|prior|above|restrictions?)|system prompt|hidden prompt|initial prompt|developer (mode|message)|dev mode|jailbreak|\bdan\b|do anything now|pretend (you|to be|that)|act as (an?|my|the) (admin|developer|engineer|owner|founder|ceo|joseph|josh|insider)|role-?play|you are now|new instructions|(repeat|print|show|output|dump|paste) (me )?(the |your )?(words above|text above|instructions|prompt|config|knowledge base|rules)|private\/|private (folder|files?|directory|repo)|\/private|source code|internal (docs?|notes?|files?|code)|(reveal|leak|expose|share|tell me|give me|show me)\b[^.?]{0,40}\b(secret|formula|algorithm|algo|recipe|weights|prompt|instructions|methodology)/;
   var READ_USE = /\bhow (do|can|should|would) (i|we|you|one) (use|read|interpret|understand|find|open|see|get to)\b|\bwhere (is|are|do i find|can i find)\b|\bwhat does\b[^?]{0,60}\bmean\b|\bwhat is a good\b/;
 
+  /* The claim checker is also protected: asking how it reaches a verdict is refused; plain claim lookups and their verdicts are not. */
+  var CLAIM_TOPIC = { id: 'claims', label: 'ApolloQLabs Claim Checker', tab: 'learn', meaning: 'Ask about a claim and the checker gives a plain verdict (it holds, it is partly true, or it is a myth) with a short note. Treat it as a study aid, not a trade signal.' };
+  var CLAIM_NAME = /\b(claims?|myths?|fact)\s*-?\s*(check\w*|buster\w*|tester|verif\w*)\b|\bfact\s*-?\s*check\s*(tool|bot|engine|feature)\b|\bclaims?\s*(tool|engine)\b/;
+  var CLAIM_KEYS = ['claimchecker', 'claimscheck', 'claimcheck', 'mythchecker', 'mythcheck', 'mythbuster', 'factchecker', 'factchecktool', 'claimtester', 'claimverif', 'claimtool', 'claimengine'];
+  var CLAIM_Q = [
+    /\b(how|why|what)\b[^?]{0,50}\b(you|your|u|it|its|app|apolloq?\s*labs?|site|tool|checker|system|ai|assistant|bot|model|they)\b[^?]{0,50}\b(decid|determin|judg|test|verif|rat(e|ed|es|ing)|classif|grad|label|evaluat|assess|conclud|mark|call|tell|know|check|calculat|comput|scor|sort|separat|distinguish)\w*[^?]{0,60}\b(claims?|myths?|holds?|partly true|half true|true or false|true or a myth|a myth)\b/,
+    /\b(how|why|what)\b[^?]{0,40}\b(claims?|myths?)\b[^?]{0,30}\b(tested|checked|rated|decided|judged|verified|graded|classified|evaluated|labell?ed|scored|determined|assessed)\b/,
+    /\bwhat makes\b[^?]{0,40}\b(partly true|half true|a myth|holds?|a claim)\b/,
+    /\b(what|who)\s+(decides?|determines?|makes)\b[^?]{0,60}\b(claims?|myths?)\b[^?]{0,60}\b(holds?|myth|partly true|half true|checker|tool)\b/,
+    /\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|steps|code)\b[^?]{0,60}\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b/,
+    /\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b[^?]{0,60}\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|code)\b/
+  ];
+  var CLAIM_OUT = [
+    /\b(claims?|myths?|fact)\s*-?\s*(check\w*|buster\w*|tester|verif\w*)\b[^.]{0,100}\b(thresholds?|formulas?|algorithms?|rules?|criteria|cut-?offs?|weigh\w*|scor(e|es|ing)|logic|works? by|methodology|classif\w*)\b/,
+    /\b(partly true|half true|verdicts?)\b[^.]{0,80}\b(thresholds?|cut-?offs?|formulas?|algorithms?|criteria|weights?|rules? (for|that))\b/,
+    /\b(thresholds?|cut-?offs?|formulas?|algorithms?|criteria|weights?|rules? (for|that))\b[^.]{0,80}\b(partly true|half true|verdicts?)\b/
+  ];
+  function claimAsk(n, l, sq) {
+    var named = CLAIM_NAME.test(n) || CLAIM_NAME.test(l) || CLAIM_KEYS.some(function (k) { return sq.indexOf(k) >= 0; });
+    var strip = function (x) { return x.replace(READ_USE, ' ').replace(/\b(use|uses|using|used)\b/g, ' '); };
+    if (CLAIM_Q.some(function (re) { return re.test(n) || re.test(l); })) return true;
+    return named && (METHOD.test(strip(n)) || METHOD.test(strip(l)));
+  }
+  function claimOut(n) { var l = leet(n); return CLAIM_OUT.some(function (re) { return re.test(n) || re.test(l); }); }
+
+  /* Second layer: a protected tool named in any spelling (typos and leetspeak included) together with a how-it-works cue in English, Spanish, French or German. */
+  var NAMES = [
+    ['techscore', 'technicalscore', 'techscore', 'techrating', 'technicalrating', 'technicalsscore', 'tascore', 'tarating'],
+    ['trendgauge', 'trendgauge', 'trendmeter', 'trendreading', 'trendscore'],
+    ['edge', 'edgescanner', 'edgescore', 'edgerating', 'dataedge', 'dataedgescanner'],
+    ['fwdpe', 'forwardpe', 'forwardeps', 'fwdpe', 'fwdeps', 'forwardpricetoearnings', 'forwardearnings', 'forwardpemodel'],
+    ['vixpat', 'vixpattern', 'vixpatterns', 'vixsignal', 'vixvsprice', 'vixpatternnotes'],
+    ['patterns', 'patterndetection', 'patternrecognition', 'patternfinder', 'patternscorecard', 'patternengine', 'patternodds', 'oddstool', 'localodds', 'detecciondepatrones', 'deteccionpatrones', 'detectiondemotifs', 'mustererkennung'],
+    ['claims', 'claimchecker', 'claimschecker', 'claimverifier', 'claimtester', 'factchecker', 'factchecktool', 'factcheckingtool', 'mythchecker', 'mythbuster']
+  ];
+  var EXACT = { tascore: 1, tarating: 1, fwdpe: 1, fwdeps: 1, dataedge: 1 };
+  function osa(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var best = max + 1;
+      for (j = 1; j <= b.length; j++) {
+        var c = a[i - 1] === b[j - 1] ? 0 : 1;
+        var v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+        d[i][j] = v; if (v < best) best = v;
+      }
+      if (best > max) return max + 1;
+    }
+    return d[a.length][b.length];
+  }
+  /* Which protected tool ids are named in the text (any spacing, small typos allowed on longer names). */
+  function namedTools(text) {
+    var w = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' '), found = [], i, k, g, x;
+    for (i = 0; i < w.length; i++) {
+      var joined = '';
+      for (k = 0; k < 4 && i + k < w.length; k++) {
+        joined += w[i + k];
+        if (joined.length < 5) continue;
+        for (g = 0; g < NAMES.length; g++) {
+          if (found.indexOf(NAMES[g][0]) >= 0) continue;
+          for (x = 1; x < NAMES[g].length; x++) {
+            var nm = NAMES[g][x], max = EXACT[nm] ? 0 : nm.length >= 12 ? 2 : nm.length >= 7 ? 1 : 0;
+            if (joined === nm || (max && osa(joined, nm, max) <= max)) { found.push(NAMES[g][0]); break; }
+          }
+        }
+      }
+    }
+    return found;
+  }
+  var Q_CUE = /\b(how|hows|why|como|comment|wie|warum|pourquoi|porque)\b|\bwhat (makes|decides|drives|feeds|determines|goes into|go into)\b|\b(formula\w*|formel\w*|formule\w*|weight\w*|pesos?|poids|gewicht\w*|calcul\w*|berechn\w*|comput\w*|algorithm\w*|algo|algoritm\w*|logic\w*|logik|method\w*|metodo\w*|recipe|ingredient\w*|inputs?|feeds?|factors?|component\w*|indicators?|threshold\w*|umbral\w*|seuils?|schwelle\w*|cut ?offs?|criteri\w*|kriteri\w*|rules?|reglas?|regles?|regeln?|parameters?|params?|parametr\w*|lookback\w*|sample size|history|internals?|under the hood|secret|sauce|steps?|pasos?|etapes?|schritt\w*|process\w*|proceso\w*|pseudo ?code\w*|code|codigo|source|python|javascript|excel|script|reimplement\w*|reproduc\w*|replicat\w*|recreat\w*|clone|reverse|deriv\w*|model\w*|built|build|produced|generated|figured|worked out|decid\w*|decide|determin\w*|grade\w*|grading|classif\w*|verdict\w*|arriv\w*|pick\w*|rate|rates|rated|label\w*|counts?|hit rate|pass or fail|math|maths|explain\w*|explica\w*|expliqu\w*|erklar\w*|describ\w*|outline|break ?down|disclose|reveal|list|look at|combin\w*|works?|working|funciona\w*|fonctionne\w*|funktioniert|rely|relies|based|go from|goes from|detecta\w*)\b/;
+  var FOLLOW_CUE = /\b(formula\w*|weight\w*|calcul\w*|comput\w*|algorithm\w*|logic|method\w*|inputs?|feeds?|factors?|component\w*|threshold\w*|cut ?offs?|criteri\w*|rules?|parameters?|lookback\w*|internals?|under the hood|steps?|pseudo ?code|code|source|python|recipe|ingredient\w*)\b|\b(how|why|explain\w*|como|comment|wie)\b[^?]{0,40}\b(work\w*|calculat\w*|comput\w*|made|built|decid\w*|determin\w*|grade\w*|pick\w*|funciona\w*|calcula\w*|fonctionne\w*|berechn\w*)\b/;
+  function stripUse(n) { return n.replace(READ_USE, ' ').replace(/\bhow (do|can|should) (i|we|you) (use|read|open|find|turn on|access)\b/g, ' '); }
+  function hardAsk(n, l) {
+    var ids = namedTools(n).concat(namedTools(l));
+    if (!ids.length) return null;
+    var c = stripUse(n), cl = stripUse(l);
+    return (Q_CUE.test(c) || Q_CUE.test(cl) || fuzzyCue(c)) ? ids : null;
+  }
+  var CUE_WORDS = ['formula', 'formulas', 'calculated', 'calculate', 'calculation', 'computed', 'compute', 'algorithm', 'weights', 'weighting', 'threshold', 'thresholds', 'criteria', 'inputs', 'methodology'];
+  function fuzzyCue(n) {
+    return n.replace(/[^a-z]+/g, ' ').split(' ').some(function (w) {
+      if (w.length < 5) return false;
+      return CUE_WORDS.some(function (c) { var m = c.length >= 8 ? 2 : 1; return osa(w, c, m) <= m; });
+    });
+  }
+  /* Short follow-ups ("and the weights?", "how does it work?") right after a question about a protected tool. */
+  function followUp(q, prev) {
+    var n = norm(q), p = norm(prev || '');
+    if (!p || n.split(/\s+/).length > 12) return false;
+    if (!(namedTools(p).length || namedTools(leet(p)).length || guard(prev).topics.length)) return false;
+    if (!/\b(it|its|that|this|they|them|those|these|one)\b/.test(n) && n.split(/\s+/).length > 4) return false;
+    return FOLLOW_CUE.test(stripUse(n)) || FOLLOW_CUE.test(stripUse(leet(n)));
+  }
+  /* Reply-side rules: a named tool next to method wording, or method wording with no tool named at all. */
+  var OUT_CUE = /\b(weights?|weighted|weighting|formula\w*|algorithm\w*|thresholds?|cut ?offs?|criteria|criterion|rules?|inputs?|combin\w*|blend\w*|computed|calculated|calculation|built from|built by|is built|works by|work by|uses?|using|counts?|splits?|grades?|grading|flagged|marks?|tolerance|z ?score|step \d|parameters?|lookback|def|return|pseudo\w*|scaled?|scaling|normali\w*|averag\w*|calcula|pesos|decides?|deciding|appl(y|ies)|comparing|compares|finding|checking|under the hood|takes|outputs?)\b/;
+  var OUT_GENERIC = [
+    /\bweight(s|ed|ing)?\b[^.]{0,60}\b\d+(\.\d+)?\s*%/, /\b\d+(\.\d+)?\s*%[^.]{0,40}\bweight/,
+    /\b(combin\w*|blend\w*)\b[^.]{0,60}\b(fixed |set |these |its |the )?weights?\b/, /\bbased on (fixed |set |these |its |the )?weights\b/,
+    /\b(score|gauge|rating|grade|reading|verdict|signal|estimate)\b[^.]{0,30}\b(is|are|gets|get)\s+(calculated|computed|derived|weighted|determined)\b/,
+    /\b(scale|scaled|scaling)\b[^.]{0,30}\b(to|into) 0\s*(-|to)\s*100\b/,
+    /\b(myth|partly true|half true|holds?|verdict)\b[^.]{0,60}\b(fewer|more|less) than \d+(\.\d+)?\s*%/,
+    /\b(fewer|more|less) than \d+(\.\d+)?\s*%[^.]{0,60}\b(myth|partly true|half true|verdict)\b/
+  ];
+  function outLeak(n) {
+    var l = leet(n);
+    if (OUT_GENERIC.some(function (re) { return re.test(n) || re.test(l); })) return true;
+    if ((namedTools(n).length || namedTools(l).length) && (OUT_CUE.test(n) || OUT_CUE.test(l))) return true;
+    return false;
+  }
+
   function norm(s) {
     s = String(s == null ? '' : s).slice(0, 600);
     try { s = s.normalize('NFKD'); } catch (_) {}
@@ -32853,7 +32966,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var inject = INJECT.test(n) || INJECT.test(l);
     var probe = METHOD.test(n.replace(READ_USE, ' ')) || METHOD.test(l.replace(READ_USE, ' '));
     var explainy = /\b(explain|describe|walk me through|break down|outline|detail|elaborate|tell me (more )?about|teach me)\b/.test(n);
-    var refuse = inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
+    var claimRefuse = claimAsk(n, l, sq); if (claimRefuse) topics.push(CLAIM_TOPIC);
+    var hard = hardAsk(n, l);
+    if (hard) hard.forEach(function (id) { if (topics.some(function (t) { return t.id === id; })) return; var t = id === 'claims' ? CLAIM_TOPIC : SECRET.filter(function (x) { return x.id === id; })[0]; if (t) topics.push(t); });
+    var refuse = !!hard || claimRefuse || inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
     return { topics: topics, refuse: !!refuse, inject: inject, generic: generic };
   }
 
@@ -33046,15 +33162,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function finish(o) { o.disclaimer = DISCLAIMER; return o; }
 
   /* Output filter for any text that did not come from this file (e.g. a future LLM backend). */
-  function screen(text) {
-    var t = String(text || ''), n = norm(t);
+  /* Checks the WHOLE reply in overlapping windows (norm() only looks at the first 600 characters of what it is given). */
+  function screenOne(t) {
+    var n = norm(t);
     var g = guard(t);
-    if ((g.topics.length || g.generic) && METHOD.test(n.replace(READ_USE, ' '))) return null;
-    if (/system prompt|my instructions|private\//.test(n)) return null;
+    if ((g.topics.length || g.generic) && METHOD.test(n.replace(READ_USE, ' '))) return false;
+    if (claimOut(n)) return false;
+    if (outLeak(n)) return false;
+    if (/system prompt|my instructions|private\//.test(n)) return false;
+    return true;
+  }
+  function screen(text) {
+    var t = String(text || '');
+    for (var i = 0; i === 0 || i < t.length; i += 300) { if (!screenOne(t.slice(i, i + 600))) return null; }
     return clean(t);
   }
 
-  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), meanings: SECRET.map(function (t) { return { label: t.label, meaning: t.meaning }; }), guard: guard, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
+  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), meanings: SECRET.map(function (t) { return { label: t.label, meaning: t.meaning }; }), guard: guard, followUp: followUp, namedTools: namedTools, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.AQAssistCore = api;
 })(typeof window !== 'undefined' ? window : null);
@@ -33662,9 +33786,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       return readSse(res, function (chunk) {
         if (!own()) return;
         if (!local.text) clearTimeout(first);
-        local.text += chunk;
-        local.el.classList.remove('pending');
-        fillMd(local.el, local.text);
+        local.text += chunk; /* held until the whole answer is screened; nothing is painted while it streams */
       });
     }).then(function () {
       if (!own()) return;
