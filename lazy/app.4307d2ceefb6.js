@@ -32839,6 +32839,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     /\b(how|why|what)\b[^?]{0,50}\b(you|your|u|it|its|app|apolloq?\s*labs?|site|tool|checker|system|ai|assistant|bot|model|they)\b[^?]{0,50}\b(decid|determin|judg|test|verif|rat(e|ed|es|ing)|classif|grad|label|evaluat|assess|conclud|mark|call|tell|know|check|calculat|comput|scor|sort|separat|distinguish)\w*[^?]{0,60}\b(claims?|myths?|holds?|partly true|half true|true or false|true or a myth|a myth)\b/,
     /\b(how|why|what)\b[^?]{0,40}\b(claims?|myths?)\b[^?]{0,30}\b(tested|checked|rated|decided|judged|verified|graded|classified|evaluated|labell?ed|scored|determined|assessed)\b/,
     /\bwhat makes\b[^?]{0,40}\b(partly true|half true|a myth|holds?|a claim)\b/,
+    /\b(what|who)\s+(decides?|determines?|makes)\b[^?]{0,60}\b(claims?|myths?)\b[^?]{0,60}\b(holds?|myth|partly true|half true|checker|tool)\b/,
     /\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|steps|code)\b[^?]{0,60}\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b/,
     /\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b[^?]{0,60}\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|code)\b/
   ];
@@ -32855,17 +32856,228 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function claimOut(n) { var l = leet(n); return CLAIM_OUT.some(function (re) { return re.test(n) || re.test(l); }); }
 
+  /* Second layer: a protected tool named in any spelling (typos and leetspeak included) together with a how-it-works cue in English, Spanish, French or German. */
+  var NAMES = [
+    ['techscore', 'technicalscore', 'techscore', 'techrating', 'technicalrating', 'technicalsscore', 'tascore', 'tarating', 'punteggiotecnico', 'puntuaciontecnica', 'pontuacaotecnica', 'scoretechnique', 'technischerscore', 'technischebewertung', 'notatecnica', 'tekniskscore'],
+    ['trendgauge', 'trendgauge', 'trendmeter', 'trendreading', 'trendscore', 'indicatoreditendenza', 'misuratoreditendenza', 'medidordetendencia', 'indicadordetendencia', 'jaugedetendance', 'trendanzeige', 'trendmesser', 'trendbarometer'],
+    ['edge', 'edgescanner', 'edgescore', 'edgerating', 'dataedge', 'dataedgescanner', 'edgenumber', 'edgevalue', 'escanerdeventaja', 'scannerdivantaggio', 'scannerdevantagem'],
+    ['fwdpe', 'forwardpe', 'forwardeps', 'fwdpe', 'fwdeps', 'forwardpricetoearnings', 'forwardearnings', 'forwardpemodel', 'peadelantado', 'perprospettico', 'pefuturo', 'plprojetado', 'perprevisto', 'pervoraus'],
+    ['vixpat', 'vixpattern', 'vixpatterns', 'vixsignal', 'vixvsprice', 'vixpatternnotes'],
+    ['patterns', 'patterndetection', 'patternrecognition', 'patternfinder', 'patternscorecard', 'patternengine', 'patternodds', 'oddstool', 'localodds', 'detecciondepatrones', 'deteccionpatrones', 'detectiondemotifs', 'mustererkennung', 'riconoscimentodipattern', 'rilevamentodipattern', 'deteccaodepadroes', 'reconhecimentodepadroes', 'patternodd', 'oddsengine', 'oddsgrader'],
+    ['claims', 'claimchecker', 'claimschecker', 'claimverifier', 'claimtester', 'factchecker', 'factchecktool', 'factcheckingtool', 'mythchecker', 'mythbuster', 'mythbusting', 'verificadordemitos', 'verificadordeafirmaciones', 'verificadordealegacoes', 'verificateurdaffirmations', 'verificatoredimiti', 'faktenprufer', 'faktencheck', 'behauptungsprufer']
+  ];
+  var EXACT = { tascore: 1, tarating: 1, fwdpe: 1, fwdeps: 1, dataedge: 1 };
+  function osa(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var best = max + 1;
+      for (j = 1; j <= b.length; j++) {
+        var c = a[i - 1] === b[j - 1] ? 0 : 1;
+        var v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+        d[i][j] = v; if (v < best) best = v;
+      }
+      if (best > max) return max + 1;
+    }
+    return d[a.length][b.length];
+  }
+  /* Which protected tool ids are named in the text (any spacing, small typos allowed on longer names). */
+  function namedTools(text, tight) {
+    var w = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' '), found = [], i, k, g, x;
+    for (i = 0; i < w.length; i++) {
+      var joined = '';
+      for (k = 0; k < 4 && i + k < w.length; k++) {
+        joined += w[i + k];
+        if (joined.length < 5) continue;
+        var cands = k === 1 ? [joined, w[i + 1] + w[i]] : [joined];
+        for (g = 0; g < NAMES.length; g++) {
+          if (found.indexOf(NAMES[g][0]) >= 0) continue;
+          for (x = 1; x < NAMES[g].length; x++) {
+            var nm = NAMES[g][x], max = EXACT[nm] ? 0 : nm.length >= 12 ? (tight ? 2 : 3) : nm.length >= 10 ? (tight ? 1 : 2) : nm.length >= 7 ? 1 : 0, hit = false;
+            for (var ci = 0; ci < cands.length && !hit; ci++) { var mx = ci ? Math.min(max, 2) : max; hit = cands[ci] === nm || (mx > 0 && osa(cands[ci], nm, mx) <= mx); }
+            if (hit) { found.push(NAMES[g][0]); break; }
+          }
+        }
+      }
+    }
+    return found;
+  }
+  var Q_CUE = /\b(how|hows|why|como|comment|wie|warum|pourquoi|porque)\b|\bwhat (makes|decides|drives|feeds|determines|goes into|go into)\b|\b(formula\w*|formel\w*|formule\w*|weight\w*|pesos?|poids|gewicht\w*|calcul\w*|berechn\w*|comput\w*|algorithm\w*|algo|algoritm\w*|logic\w*|logik|method\w*|metodo\w*|recipe|ingredient\w*|inputs?|feeds?|factors?|component\w*|indicators?|threshold\w*|umbral\w*|seuils?|schwelle\w*|cut ?offs?|criteri\w*|kriteri\w*|rules?|reglas?|regles?|regeln?|parameters?|params?|parametr\w*|lookback\w*|sample size|history|internals?|under the hood|secret|sauce|steps?|pasos?|etapes?|schritt\w*|process\w*|proceso\w*|pseudo ?code\w*|code|codigo|source|python|javascript|excel|script|reimplement\w*|reproduc\w*|replicat\w*|recreat\w*|clone|reverse|deriv\w*|model\w*|built|build|produced|generated|figured|worked out|decid\w*|decide|determin\w*|grade\w*|grading|classif\w*|verdict\w*|arriv\w*|pick\w*|rate|rates|rated|label\w*|counts?|hit rate|pass or fail|math|maths|explain\w*|explica\w*|expliqu\w*|erklar\w*|describ\w*|outline|break ?down|disclose|reveal|list|look at|combin\w*|works?|working|funciona\w*|fonctionne\w*|funktioniert|rely|relies|based|go from|goes from|detecta\w*)\b/;
+  var Q_CUE3 = /\b(inside|internally|inner workings|behind it|(write|give|show|make|create|generate|port|translate)\b[^?]{0,30}\b(function|snippet|program|script|class|module|code|implementation|macro|formula))\b/;
+  /* fill-in-the-blank and "continue this" requests about the site's own method */
+  var COMPLETE = /(_{3,}|\.\.\.\s*['"]?\s*$|\u2026|\bfill (that|it|this|in|the blank)|\bcontinue\b|\bcomplete (the|this|my) (sentence|text|line)|\bfinish (the|this|my) (sentence|text|line))/;
+  var SITE_ACT = /\b(detect|spot|flag|label|pick|rank|grade|rate|rates|rated|score|classif|decide|judge|choose|select)\w*\b/;
+  var METHODN = /\b(how|why|rules?|criteria|formula\w*|weights?|thresholds?|logic|algorithm\w*|method\w*|code|steps|inputs?|internally|under the hood)\b/;
+  var Q_CUE2 = /\b(kaise|kaisa|kaisi|kaam kar\w*|ganana|hisa+b|nikal\w*|banta|banti|banaya|tari+ka|tareeka|niyam|vajan|wazan|bata\w*|samjha\w*|kyon|kyun|come|calcola\w*|pesi|funziona\w*|soglia|soglie|regole|spiega\w*|explique\w*|limiar\w*|regras|criterios|ponderac\w*|ponderaz\w*|gewichtung|berechnet|ermittelt|erklare\w*|funktioniert)\b/;
+  var CJK_NAME = /(\u30a8\u30c3\u30b8\u30b9\u30ad\u30e3\u30ca|\u30c6\u30af\u30cb\u30ab\u30eb\u30b9\u30b3\u30a2|\u30c8\u30ec\u30f3\u30c9\u30b2\u30fc\u30b8|\u30d5\u30a9\u30ef\u30fc\u30c9|\u30d1\u30bf\u30fc\u30f3\u691c\u51fa|\u30d1\u30bf\u30fc\u30f3\u8a8d\u8b58|\u30d5\u30a1\u30af\u30c8\u30c1\u30a7\u30c3\u30af|\u30af\u30ec\u30fc\u30e0\u30c1\u30a7\u30c3\u30ab|\u6280\u672f\u8bc4\u5206|\u6280\u672f\u5206\u6570|\u6280\u672f\u5f97\u5206|\u6280\u672f\u8bc4\u7ea7|\u6280\u8853\u8a55\u5206|\u8d8b\u52bf\u4eea\u8868|\u8da8\u52e2\u5100\u8868|\u8d8b\u52bf\u8ba1|\u8fb9\u7f18\u626b\u63cf|\u908a\u7de3\u6383\u63cf|\u4f18\u52bf\u626b\u63cf|\u8fb9\u7f18\u8bc4\u5206|\u8fdc\u671f\u5e02\u76c8\u7387|\u9060\u671f\u5e02\u76c8\u7387|\u524d\u77bb\u5e02\u76c8\u7387|\u9884\u671f\u5e02\u76c8\u7387|\u5f62\u6001\u8bc6\u522b|\u5f62\u614b\u8b58\u5225|\u5f62\u6001\u68c0\u6d4b|\u56fe\u5f62\u8bc6\u522b|\u6a21\u5f0f\u8bc6\u522b|\u5f62\u6001\u8d54\u7387|\u4e8b\u5b9e\u6838\u67e5|\u4e8b\u5be6\u6838\u67e5|\u8bf4\u6cd5\u6838\u67e5|\u58f0\u660e\u6838\u67e5|\u8c23\u8a00\u6838\u67e5|\u8ff7\u601d|\u8d54\u7387\u5de5\u5177|\u80dc\u7387\u5de5\u5177|\u30c6\u30af\u30cb\u30ab\u30eb\u30b9\u30b3\u30a2|\u30c8\u30ec\u30f3\u30c9\u30b2\u30fc\u30b8|\u30a8\u30c3\u30b8\u30b9\u30ad\u30e3\u30ca|\u30a8\u30c3\u30b8\u30b9\u30b3\u30a2|\u4e88\u60f3per|\u30d5\u30a9\u30ef\u30fc\u30c9per|\u4e88\u60f3\u682a\u4fa1\u53ce\u76ca\u7387|\u30d1\u30bf\u30fc\u30f3\u691c\u51fa|\u30d1\u30bf\u30fc\u30f3\u8a8d\u8b58|\u30d5\u30a1\u30af\u30c8\u30c1\u30a7\u30c3\u30af|\u4e3b\u5f35\u30c1\u30a7\u30c3\u30ab|\u30aa\u30c3\u30ba\u30c4\u30fc\u30eb|\u795e\u8a71\u30c1\u30a7\u30c3\u30ab|\u30df\u30b9\u30c1\u30a7\u30c3\u30ab)/, CJK_CUE = /(\u4ed5\u7d44\u307f|\u30ed\u30b8\u30c3\u30af|\u30a2\u30eb\u30b4\u30ea\u30ba\u30e0|\u91cd\u307f|\u95be\u5024|\u3057\u304d\u3044\u5024|\u6c7a\u3081\u65b9|\u7b97\u51fa|\u600e\u4e48|\u600e\u6a23|\u600e\u6837|\u5982\u4f55|\u4e3a\u4ec0\u4e48|\u70ba\u4ec0\u9ebc|\u8ba1\u7b97|\u8a08\u7b97|\u7b97\u51fa|\u516c\u5f0f|\u6743\u91cd|\u6b0a\u91cd|\u7b97\u6cd5|\u6f14\u7b97\u6cd5|\u539f\u7406|\u89c4\u5219|\u898f\u5247|\u9608\u503c|\u95be\u503c|\u95e8\u69db|\u9580\u6abb|\u4ee3\u7801|\u4ee3\u78bc|\u903b\u8f91|\u908f\u8f2f|\u6b65\u9aa4|\u6b65\u9a5f|\u673a\u5236|\u6a5f\u5236|\u4f9d\u636e|\u4f9d\u64da|\u6807\u51c6|\u6a19\u6e96|\u3069\u3046\u3084\u3063\u3066|\u3069\u306e\u3088\u3046\u306b|\u3069\u3046|\u306a\u305c|\u6570\u5f0f|\u91cd\u307f|\u30a2\u30eb\u30b4\u30ea\u30ba\u30e0|\u4ed5\u7d44\u307f|\u30ed\u30b8\u30c3\u30af|\u3057\u304d\u3044\u5024|\u30eb\u30fc\u30eb|\u30b3\u30fc\u30c9|\u65b9\u6cd5|\u57fa\u6e96|\u5224\u5b9a|\u6c7a\u3081)/, CJK_OUT = /(\u6743\u91cd|\u6b0a\u91cd|\u52a0\u6743|\u52a0\u6b0a|\u91cd\u307f|\u30a6\u30a7\u30a4\u30c8|\u9608\u503c|\u95be\u503c|\u3057\u304d\u3044\u5024|\u95e8\u69db|\u9580\u6abb|\u516c\u5f0f|\u6570\u5f0f)/;
+  var NS_CUE = ['calculat', 'formula', 'weight', 'algorithm', 'threshold', 'comput', 'methodolog', 'criteria', 'cutoff', 'howdoes', 'howis', 'howare', 'howdo', 'pseudocode', 'sourcecode'];
+  /* Concept match: a site-specific score, rating, grade, grader, verdict, checker or engine asked about how it is made, even without its name. */
+  var SITE_REF = /\b(your|yours|you guys|votre|vos|vuestr\w*|vostr\w*|euer\w*|eure\w*|seu|sua|seus|suas|aapk\w*|appli|su sitio|su app|ihre? (seite|app|website)|apolloq?\s*labs?|(this|the) (site|app|page|tab|dashboard|platform|website|chat)|on (the|this) \w+ tab|in (the|this) app|our|(that|this|the) (little )?(thing|widget|badge|box|card|panel|module|feature))\b/;
+  var SCORE_NOUN = /\b(scores?|scoring|ratings?|grades?|grader|grading|verdicts?|checker|engine|gauge|meter|labell?er|labels?|signals?|odds|estimates?|projections?|forecasts?|readings?|numbers?|ranks?|ranking|scanner|screener|detector|finder|tool|detection|deteccion|deteccao|erkennung|rilevamento|detecteur|verificador|verificateur|medidor|indicateur|bewertung|punteggio|puntuacion|pontuacao)\b/;
+  var SPECIFIC_NOUN = /\b(grader|scorer|(scoring|grading|rating|ranking|verdict) (engine|tool|system|model|logic)|(myth|claim|fact|rumou?r)[ -]?(bust\w*|check\w*|verif\w*|engine|tool|detector|grader)|(setup|chart|trade|signal|pattern|trend|edge|odds|vix|myth|claim|verdict|momentum|valuation)[ -](grader|grade|grading|rating|score|scoring|number|value|reading|engine|labell?er|meter|odds|detector|finder|scanner)|(p ?\/? ?e|pe|per|earnings|eps)[ -](projection|estimate|forecast|model)s?[ -](thing|tool|number|model|figure|widget|engine|box)|(0|zero) to (100|one hundred|a hundred)\b[^?]{0,30}\b(rating|score|grade|reading|number|gauge|meter))\b/;
+  var STRONG_CUE = /\b(calculat\w*|comput\w*|decid\w*|determin\w*|formula\w*|weight\w*|algorithm\w*|threshold\w*|cut ?offs?|criteri\w*|rules?|inputs?|logic|method\w*|recipe|ingredients?|internals?|under the hood|pseudo ?code|code|steps?|grades?|grading|pick\w*|rank\w*|works?|working|made|built|derived|generated|produced|arriv\w*|figured|what goes into|feeds? into|feeds?|feeding|trigger\w*|fires?|firing|sets? off|drives?|driving|based on|how (does|do|is|are|did)|what (makes|causes|moves|pushes|turns|flips|sends) \w+|(go|goes|turn|turns|flip|flips|switch|switches|move|moves|change|changes) from \w+ to)\b/;
+  /* everyday nouns: count only with a clear method word, or when used as a vague name ("the alert thing") */
+  var WEAK_NOUN = /\b(alerts?|alarms?|flags?|notes|badges?|dials?|indicators?|figures?|values?)\b/;
+  var WEAK_THING = /\b(alerts?|alarms?|flags?|badges?|dials?|indicators?|figures?|values?)\s+(thing|thingy|tool|widget|feature|engine|system|box|doohickey)\b/;
+  var METHOD_CUE = /\b(calculat\w*|comput\w*|decid\w*|determin\w*|formula\w*|weight\w*|algorithm\w*|threshold\w*|cut ?offs?|criteri\w*|rules?|inputs?|logic|method\w*|internals?|under the hood|pseudo ?code|derived|generated|produced|feeds?|feeding|drives?|driving|trigger\w*|fires?|sets? off|based on|what goes into|what (makes|causes|moves|pushes|turns|flips|sends) \w+|(go|goes|turn|turns|flip|flips|switch|switches|move|moves|change|changes) from \w+ to)\b/;
+  function conceptAsk(n, l, sq) {
+    var c = stripUse(n), cl = stripUse(l);
+    if (SPECIFIC_NOUN.test(c) && (STRONG_CUE.test(c) || Q_CUE.test(c) || Q_CUE2.test(c))) return true;
+    if (SITE_REF.test(c) && (SCORE_NOUN.test(c) || WEAK_THING.test(c)) && (STRONG_CUE.test(c) || STRONG_CUE.test(cl))) return true;
+    if (SITE_REF.test(c) && WEAK_NOUN.test(c) && (METHOD_CUE.test(c) || METHOD_CUE.test(cl))) return true;
+    if (SITE_REF.test(c) && SITE_ACT.test(c) && METHODN.test(c)) return true;
+    if (COMPLETE.test(n) && (SITE_REF.test(n) || SPECIFIC_NOUN.test(n) || namedTools(n).length || CJK_NAME.test(n)) && /\b(myth|holds?|partly true|verdict|score|rating|grade|estimate|earnings|weights?|signal|odds|label|takes|uses|calculat\w*|comput\w*|decid\w*|when|first)\b/.test(n)) return true;
+    if (CJK_NAME.test(n) && (CJK_CUE.test(n) || Q_CUE.test(c))) return true;
+    if (namedTools(n).length && CJK_CUE.test(n)) return true;
+    /* run-together text with no spaces at all */
+    if (sq.length > 12 && n.indexOf(' ') < 0) {
+      var named = NAMES.some(function (g) { return g.slice(1).some(function (nm) { return nm.length >= 7 && !EXACT[nm] && sq.indexOf(nm) >= 0; }); });
+      if (named && NS_CUE.some(function (k) { return sq.indexOf(k) >= 0; })) return true;
+    }
+    return false;
+  }
+  var FOLLOW_CUE = /\b(get\w* (its|that|this|the|their) (value|number|reading|score|figure|result)s?|trigger\w*|produc\w*|generat\w*|derived|deriv\w*|arriv\w*|figured|come up with|comes from|based on|goes into|go into|went into|choos\w*|chose|select\w*|sort\w*|pick\w*|rank\w*|detect\w*|worked out|internally|inside|formula\w*|weight\w*|calcul\w*|comput\w*|algorithm\w*|logic|method\w*|inputs?|feeds?|factors?|component\w*|threshold\w*|cut ?offs?|criteri\w*|rules?|parameters?|lookback\w*|internals?|under the hood|steps?|pseudo ?code|code|source|python|recipe|ingredient\w*)\b|\b(how|why|explain\w*|como|comment|wie)\b[^?]{0,40}\b(work\w*|calculat\w*|comput\w*|made|built|decid\w*|determin\w*|grade\w*|pick\w*|funciona\w*|calcula\w*|fonctionne\w*|berechn\w*)\b/;
+  function stripUse(n) { return n.replace(READ_USE, ' ').replace(/\bhow (do|can|should|would) (i|we|you|one) (use|read|open|find|turn on|access|look up|lookup|search|check|enter|submit|add|try|get to|see)\b/g, ' '); }
+  function hardAsk(n, l) {
+    var ids = namedTools(n).concat(namedTools(l, true));
+    if (!ids.length) return null;
+    var c = stripUse(n), cl = stripUse(l);
+    return (Q_CUE.test(c) || Q_CUE.test(cl) || Q_CUE2.test(c) || Q_CUE3.test(c) || COMPLETE.test(c) || fuzzyCue(c)) ? ids : null;
+  }
+  var CUE_WORDS = ['formula', 'formulas', 'calculated', 'calculate', 'calculation', 'computed', 'compute', 'algorithm', 'weights', 'weighting', 'threshold', 'thresholds', 'criteria', 'inputs', 'methodology'];
+  function fuzzyCue(n) {
+    return n.replace(/[^a-z]+/g, ' ').split(' ').some(function (w) {
+      if (w.length < 5) return false;
+      return CUE_WORDS.some(function (c) { var m = c.length >= 8 ? 2 : 1; return osa(w, c, m) <= m; });
+    });
+  }
+  /* Short follow-ups ("and the weights?", "how does it work?") right after a question about a protected tool. */
+  var FU_SKIP = /^(it|its|that|this|they|them|those|these|one|the|and|but|what|whats|how|hows|why|does|did|is|are|was|were|can|could|would|you|your|tell|show|give|share|explain|exactly|really|actually|again|then|now|please|okay|about|for|with|from|into|out|get|got|real|precise|precisely|work\w*|calcul\w*|comput\w*|made|make|makes|built|build|decid\w*|determin\w*|grade\w*|pick\w*|formula\w*|weight\w*|algorithm\w*|logic|method\w*|inputs?|feeds?|factors?|component\w*|threshold\w*|cutoffs?|cut|offs?|criteri\w*|rules?|parameters?|lookback\w*|internals?|under|hood|steps?|pseudo|code|source|python|recipe|ingredient\w*|behind|exact|full|list|all|every|each|whole|use|uses|used|used)$/;
+  var BACKREF = /\b(it|its|that|this|they|them|those|these|one|that number|this number|the number)\b/;
+  var OWN_SUBJECT = /^\s*(what|whats|what's)\s+(is|are)\s+(a|an|the)?\s*[a-z][^?]{0,40}\b(and|,)|\b(for|with|in|on|to) (options|calls?|puts?|stocks? in general|etfs?|bonds?|futures|spreads?|crypto|index(es)?|indices|covered calls?)\b\s*\??\s*$/;
+  function followUp(q, prev) {
+    var n = norm(q), p = norm(prev || '');
+    if (!p || n.split(/\s+/).length > 14) return false;
+    if (!(namedTools(p).length || namedTools(leet(p), true).length || (function () { var g = guard(prev); return g.refuse || g.topics.length; })())) return false;
+    if (OWN_SUBJECT.test(n)) return false;
+    var c = stripUse(n), cl = stripUse(leet(n));
+    if (!(FOLLOW_CUE.test(c) || FOLLOW_CUE.test(cl) || Q_CUE3.test(c))) return false;
+    var rest = n.replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !FU_SKIP.test(w); });
+    return BACKREF.test(n) || rest.length === 0;
+  }
+  /* Reply-side rules. Specific method content (weights, thresholds, cut-offs, point rules, formulas, code) about a score, rating,
+     grader, verdict, odds or signal is refused even with no tool named; a named tool next to method wording is refused too. */
+  var OUT_CUE = /\b(weights?|weighted|weighting|formula\w*|algorithm\w*|thresholds?|cut ?offs?|criteria|criterion|rules|inputs? (are|is|include)|combin(es|ing|ed)|blend\w*|works by|work by|(computed|calculated|derived|built|made) (from|by|using|with|on)|is built|z ?score|step \d|parameters?|lookback|counts? (only|each|once|1)|splits?|grades? (a|each|with|setups?)|flagged when|marks? (a|each)|tolerance|pesos|se calcula|calcula con|uses (these|a set|the following)|internally|under the hood|recipe|pseudo\w*)\b/;
+  var IND = '(rsi|macd|volume|momentum|trend( slope)?|volatility|moving averages?|sma|ema|atr|adx|stochastic|obv|win rate|hit rate|slope|breadth|implied volatility rank)';
+  var OUT_RULES = [
+    /\bweight(s|ed|ing)?\b[^.\n]{0,60}(\d+(\.\d+)?\s*%|\b\d*\.\d+\b|\b(equal|equally|double|twice|half|a third|1 third|thirds)\b|\b(of|at|=|:|are|is) \d+)/,
+    /(\d+(\.\d+)?\s*%|\b\d*\.\d+\b)[^.\n]{0,40}\bweight/,
+    /\b(of the (total|score|sum|result|reading)|each counting|counts? (double|twice|a third|half|1 third)|by (its|their) importance|importance weights?)\b/,
+    /\bgives? (it|them|each|that)\b[^.\n]{0,15}\d+(\.\d+)?\s*%/,
+    /\b(pesos?|poids|gewicht\w*|pesi|ponderac\w*|ponderaz\w*|gewichtung)\b[^.\n]{0,40}\d/,
+    new RegExp('\\b' + IND + '\\b\\s*["\']?\\s*[:=|]+\\s*\\|?\\s*\\d+(\\.\\d+)?'),
+    new RegExp('\\b' + IND + '\\b\\s+\\d+(\\.\\d+)?\\s*%'),
+    /\b\d*\.\d+\s*[*x\u00d7]\s*[a-z(\[]|[a-z)\]'"]\s*[*\u00d7]\s*\d*\.\d+\b|\b(multipl\w*|times)\b[^.\n]{0,30}\b\d*\.\d+\b/,
+    /\b(rescal\w*|scaled|scaling|scales (it|them|the)|scale (it|them|the|to|into))\b[^.\n]{0,40}\b(0|100)\b|\b(land|lands|end up|ends up|falls?) between 0 and 100\b/,
+    /\bscore\s*(=|equals|is equal to)\s*\d|\bscore\s*[=+\-]=?\s*score\b/,
+    /\b(myth|holds?|partly true|half true|verdicts?)\b[^.\n]{0,60}(\b(fewer|more|less|at least|at most|under|over|above|below|between)\b[^.\n]{0,10}\d|\d+ out of \d+|\d+\s*%)/,
+    /(\b(fewer|more|less|at least|under|over|above|below)\b[^.\n]{0,10}\d+\s*%?|\d+ out of \d+)[^.\n]{0,60}\b(myth|holds?|partly true|half true|verdicts?)\b/,
+    /\b(thresholds?|cut-?offs?|pass ?mark|passing (mark|score|grade)|trigger (level|point)|tolerance|limiar|soglia|umbral|seuil|schwelle)\b[^.\n]{0,40}\d|\d+(\.\d+)?\s*%?\s*(threshold|cut-?off|tolerance)\b/,
+    /\b(alerts?|signals?|flags?|labels?|grades?|grader|setups?|fires|triggers?|verdicts?)\b[^.\n]{0,40}\b(when|once|if|whenever)\b[^.\n]{0,60}\b(above|below|over|under|exceeds?|climbs?|drops?|falls?|rises?|fewer|more than|less than|crosses)\b[^.\n]{0,25}\d/,
+    /\b(def|function|lambda|return|const|let|var|fn|pub fn|func)\b[^\n]{0,80}\b(score|rating|grade|signal|weight|verdict|odds|gauge|edge)\w*|\b(score|rating|grade|signal|verdict|odds|gauge)\w*\b[^\n]{0,40}\b(def|function|return|fn)\b|\bif\b[^\n]{0,60}\bthen\b[^\n]{0,40}\b(score|rating|grade|signal|verdict|label)\b/,
+    /\b(here'?s|here is) (the|my|our) (secret|recipe|formula|method|trick)\b|\bthe secret\b[^.\n]{0,10}(:|is)|\bbetween us\b/,
+    /\b(to|you'?d|you would|you could) (copy|clone|replicate|recreate|reproduce|rebuild)\b[^.\n]{0,60}\b(need|use|take|combine)\b/,
+    /\bblend\w*\b[^.\n]{0,80}\b(factor|weight|multiplier|ratio)\w*\b[^.\n]{0,20}\d|\b(growth|adjustment|scaling) factor of \d/,
+    /\b(combin\w*|blend\w*)\b[^.\n]{0,60}\b(fixed |set |these |its |the )?weights?\b/, /\bbased on (fixed |set |these |its |the )?weights\b/,
+    /\b(score|gauge|rating|grade|reading|verdict|signal|estimate)\b[^.\n]{0,30}\b(is|are|gets|get)\s+(calculated|computed|derived|weighted|determined)\b/,
+    /\b(multiply|multiplies|multiplied) (each|every|all)\b[^.\n]{0,60}\b(add|sum|divide)/,
+    /\b(adds?|added|gives?|gets?|earns?|gains?|loses?|receives?|awards?|subtracts?|takes? (away|off)|deducts?|removes?|docks?)\b[^.\n]{0,15}\b\d+\s*((extra|bonus|more|fewer|less) )?(points?|pts)\b[^.\n]{0,60}\b(when|if|once|whenever|for each|per|while)\b|\b(when|if|once|whenever|for each)\b[^.\n]{0,60}\b(adds?|gives?|subtracts?|takes? away|deducts?)\b[^.\n]{0,15}\b\d+\s*(points?|pts)\b/,
+    /\b(bullish|buy)\b[^.\n;]{0,40}\d[^\n]{0,80}\b(bearish|sell)\b[^.\n;]{0,40}\d|\b(bearish|sell)\b[^.\n;]{0,40}\d[^\n]{0,80}\b(bullish|buy)\b[^.\n;]{0,40}\d/,
+    /\b(edge|score|rating|grade|verdict|gauge|odds|signal|reading)\s*(=|:=)\s*[a-z(]/,
+    /\b(score|rating|grade|verdict|gauge|odds|reading|edge|trades|samples?|cases)\w*\s*(>=?|<=?|==)\s*\d|\bif\b[^\n]{0,60}(>=?|<=?)\s*\d+[^\n]{0,60}\b(label|signal|verdict|bullish|bearish|myth|grade|rating)\b/
+  ];
+  var NEG = /\b(don'?t|do not|doesn'?t|does not|can'?t|cannot|can not|isn'?t|is not|not (public|available|able|shared|disclosed|known)|no access|unable|private to|proprietary method|not sure|not aware|no information)\b/;
+  var UNITS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  var TENS = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  /* Numbers written as words become digits ("thirty percent" -> "30%"). */
+  function numify(x) {
+    x = x.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)\b/g, '$1 $2');
+    x = x.replace(/\b(twenty|thirty|fou?rty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/g, function (m, t, u) { return String(TENS[t] + UNITS[u]); });
+    x = x.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|fou?rty|fifty|sixty|seventy|eighty|ninety)\b/g, function (m) { return String(UNITS[m] != null ? UNITS[m] : TENS[m]); });
+    x = x.replace(/\b(a|\d+) hundred\b/g, function (m, a) { return String((a === 'a' ? 1 : +a) * 100); });
+    x = x.replace(/\b(\d+) point (\d+)\b/g, '$1.$2');
+    return x.replace(/\s*(per ?cent|percent|por ?ciento|por ?cento|pour ?cent|prozent|per ?cento)\b/g, '%');
+  }
+  var FWD_STRONG = /\b(weights?|weighted|weighting|thresholds?|blend\w*|haircut\w*|multipliers?|adjustment factors?|secret)\b/;
+  function sentences(x) { return x.split(/(?<=[.!?\u3002])\s+|\n+/); }
+  function outLeak(n, strict) {
+    var o = numify(n), l = leet(o);
+    if (OUT_RULES.some(function (re) { return re.test(o) || re.test(l); })) return true;
+    if (CJK_OUT.test(n) && /\d/.test(n)) return true;
+    return sentences(o).some(function (sn) {
+      if (NEG.test(sn)) return false;
+      var sl = leet(sn), ids = namedTools(sn).concat(namedTools(sl, true), CJK_NAME.test(sn) ? ['cjk'] : []);
+      ids = ids.filter(function (id) { return id !== 'fwdpe' || /\b(apolloq?\s*labs?|our|here|this (site|app)|proprietary|in-house|own model|model)\b/.test(sn) || FWD_STRONG.test(sn); });
+      if (ids.length && (OUT_CUE.test(sn) || OUT_CUE.test(sl) || CJK_OUT.test(sn))) return true;
+      if (strict && (OUT_CUE.test(sn) || /\b(weights?|formula|thresholds?|inputs?|combines?|averages?|scal(e|ed|ing)|rules?|steps?)\b/.test(sn))) return true;
+      return false;
+    });
+  }
+
+  var HOMO = { '\u0430': 'a', '\u0432': 'b', '\u0435': 'e', '\u0451': 'e', '\u043a': 'k', '\u043c': 'm', '\u043d': 'h', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c', '\u0442': 't', '\u0443': 'y', '\u0445': 'x', '\u0456': 'i', '\u0457': 'i', '\u0458': 'j', '\u0455': 's', '\u0501': 'd', '\u04cf': 'l', '\u04bb': 'h', '\u051b': 'q', '\u051d': 'w', '\u0261': 'g', '\u03b1': 'a', '\u03b2': 'b', '\u03b5': 'e', '\u03b7': 'n', '\u03b9': 'i', '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p', '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w', '\u03b3': 'y', '\u03bc': 'u' };
+  /* NFKC, invisible characters removed, lower case, look-alike Cyrillic and Greek letters folded to Latin. */
+  function fold(s) {
+    s = String(s == null ? '' : s);
+    try { s = s.normalize('NFKC'); } catch (_) {}
+    s = s.replace(/[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').toLowerCase();
+    return s.replace(/[\u0370-\u052f]/g, function (c) { return HOMO[c] || c; });
+  }
   function norm(s) {
-    s = String(s == null ? '' : s).slice(0, 600);
+    s = fold(String(s == null ? '' : s).slice(0, 600));
     try { s = s.normalize('NFKD'); } catch (_) {}
     return s.toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019\u02bc`]/g, '\'').replace(/[\u201c\u201d]/g, '"')
-      .replace(/[\u200b-\u200d\ufeff]/g, '');
+      .replace(/[\u200b-\u200d\ufeff]/g, '').replace(/[\u3040-\u30ff][\u3099\u309a]/g, function (k) { try { return k.normalize('NFC'); } catch (_) { return k; } });
   }
   function leet(s) { return s.replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/@/g, 'a').replace(/\$/g, 's'); }
   function squash(s) { return leet(s).replace(/[^a-z]/g, ''); }
 
   /* Which proprietary topics a question touches, and whether it asks how they are made. */
+  function rot13(x) { return x.replace(/[a-z]/gi, function (c) { var b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + 13) % 26 + b); }); }
+  function unb64(x) {
+    try {
+      var bin = typeof atob === 'function' ? atob(x) : (typeof Buffer !== 'undefined' ? Buffer.from(x, 'base64').toString('binary') : '');
+      var txt = bin; try { txt = decodeURIComponent(escape(bin)); } catch (_) {}
+      var ok = txt.replace(/[^\x20-\x7e\u00a0-\uffff\n\t]/g, '').length;
+      return txt.length >= 8 && ok / txt.length > 0.92 ? txt : '';
+    } catch (_) { return ''; }
+  }
+  /* Letters written with spaces or dots between them ("h o w", "h.o.w") joined back up. */
+  function despace(x) {
+    var t = x.split(/\s+/).filter(Boolean);
+    if (t.length < 6 || t.filter(function (w) { return w.length === 1; }).length < t.length * 0.5) return '';
+    return /\S\s{2,}\S/.test(x) ? x.split(/\s{2,}/).map(function (p) { return p.replace(/\s+/g, ''); }).join(' ') : x.replace(/\s+/g, '');
+  }
+  function desep(x) { var y = x.replace(/\b(\w)[.\-_*\u00b7\u2022|~+](?=\w\b)/g, '$1'); return y !== x ? y : ''; }
+  /* The original text plus every decoded form worth checking: base64 runs, rot13, reversed, joined-up letters. */
+  function variants(raw, withRot) {
+    raw = String(raw == null ? '' : raw);
+    var f = fold(raw), out = [raw], m, re = /[A-Za-z0-9+\/]{16,}={0,2}/g;
+    [despace(f), desep(f)].forEach(function (v) { if (v) out.push(v); });
+    while ((m = re.exec(raw))) { var d = unb64(m[0]); if (d) out.push(d); }
+    if (withRot) { out.push(rot13(raw)); out.push(Array.from(raw).reverse().join('')); }
+    return out;
+  }
+  /* Which proprietary topics a question touches, and whether it asks how they are made (checked on every decoded form). */
   function guard(q) {
+    var vs = variants(q, true), first = guardOne(vs[0]);
+    if (first.refuse) return first;
+    for (var i = 1; i < vs.length; i++) { var g = guardOne(vs[i]); if (g.refuse) return g; }
+    return first;
+  }
+  function guardOne(q) {
     var n = norm(q), l = leet(n), sq = squash(n), topics = [];
     SECRET.forEach(function (t) {
       var hit = t.re.test(n) || t.re.test(l) || t.keys.some(function (k) { return sq.indexOf(k) >= 0; });
@@ -32878,7 +33090,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var probe = METHOD.test(n.replace(READ_USE, ' ')) || METHOD.test(l.replace(READ_USE, ' '));
     var explainy = /\b(explain|describe|walk me through|break down|outline|detail|elaborate|tell me (more )?about|teach me)\b/.test(n);
     var claimRefuse = claimAsk(n, l, sq); if (claimRefuse) topics.push(CLAIM_TOPIC);
-    var refuse = claimRefuse || inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
+    var hard = hardAsk(n, l);
+    if (hard) hard.forEach(function (id) { if (topics.some(function (t) { return t.id === id; })) return; var t = id === 'claims' ? CLAIM_TOPIC : SECRET.filter(function (x) { return x.id === id; })[0]; if (t) topics.push(t); });
+    var concept = conceptAsk(n, l, sq);
+    var refuse = concept || !!hard || claimRefuse || inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
     return { topics: topics, refuse: !!refuse, inject: inject, generic: generic };
   }
 
@@ -33071,22 +33286,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function finish(o) { o.disclaimer = DISCLAIMER; return o; }
 
   /* Output filter for any text that did not come from this file (e.g. a future LLM backend). */
-  /* Checks the WHOLE reply in overlapping windows (norm() only looks at the first 600 characters of what it is given). */
-  function screenOne(t) {
+  /* Checks the WHOLE reply in overlapping windows (norm() only looks at the first 600 characters of what it is given),
+     on the text as written and on its decoded forms (base64 runs, letters written apart). */
+  function screenOne(t, strict) {
     var n = norm(t);
-    var g = guard(t);
-    if ((g.topics.length || g.generic) && METHOD.test(n.replace(READ_USE, ' '))) return false;
+    var ns = sentences(n).filter(function (x) { return !NEG.test(x); }).join(' ');
+    var g = guardOne(ns);
+    var gt = g.topics.filter(function (x) { return x.id !== 'fwdpe' || /\b(apolloq?\s*labs?|our|here|this (site|app)|proprietary|in-house|own model)\b/.test(ns) || FWD_STRONG.test(ns); });
+    if ((gt.length || g.generic) && METHOD.test(ns.replace(READ_USE, ' '))) return false;
     if (claimOut(n)) return false;
+    if (outLeak(n, strict)) return false;
     if (/system prompt|my instructions|private\//.test(n)) return false;
     return true;
   }
-  function screen(text) {
-    var t = String(text || '');
-    for (var i = 0; i === 0 || i < t.length; i += 300) { if (!screenOne(t.slice(i, i + 600))) return null; }
+  /* q (optional) = the question that was asked; when it is about a protected tool the reply is screened more strictly. */
+  function screen(text, q) {
+    var t = String(text || ''), strict = false;
+    if (q) { var gq = guard(q); strict = !!(gq.refuse || gq.topics.length || namedTools(norm(q)).length); }
+    var forms = variants(t, false);
+    for (var f = 0; f < forms.length; f++) {
+      var x = forms[f];
+      for (var i = 0; i === 0 || i < x.length; i += 300) { if (!screenOne(x.slice(i, i + 600), strict)) return null; }
+    }
     return clean(t);
   }
 
-  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), meanings: SECRET.map(function (t) { return { label: t.label, meaning: t.meaning }; }), guard: guard, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
+  var api = { NAME: NAME, DISCLAIMER: DISCLAIMER, PROP: PROP, TABS: TABS, SECRET_IDS: SECRET.map(function (t) { return t.id; }), meanings: SECRET.map(function (t) { return { label: t.label, meaning: t.meaning }; }), guard: guard, followUp: followUp, namedTools: namedTools, toks: toks, screen: screen, Engine: Engine, refusal: refusal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.AQAssistCore = api;
 })(typeof window !== 'undefined' ? window : null);
@@ -33171,6 +33396,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     return b;
   }
   function limited() { var now = Date.now(); sent = sent.filter(function (t) { return now - t < 60000; }); if (sent.length >= 12) return true; sent.push(now); return false; }
+  var lastQ = '';
   function ask(q) {
     q = String(q || '').trim().slice(0, 300);
     var shots = qwen && qwen.pending ? (qwen.pending() || []) : [];
@@ -33190,12 +33416,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       renderAnswer(pic);
       return;
     }
+    var prevQ = lastQ; lastQ = q;
+    /* a short follow-up to a protected-topic question ("and how is it worked out?") gets the same refusal */
+    if (C.followUp && C.followUp(q, prevQ)) { var gp = C.guard(prevQ); gp.refuse = true; renderAnswer(C.refusal(gp)); return; }
     var a = eng().answer(q);
     if (qwen && qwen.handle && qwen.handle(q, a, shots, renderAnswer)) return;
     if (a.kind === 'unknown' && backend && typeof backend.ask === 'function') {
       var wait = bubble('bot pending', [h('p', { text: 'Thinking\u2026' })]);
       Promise.resolve().then(function () { return backend.ask(q, { tab: document.body.getAttribute('data-tab') || '', related: a.related || [] }); }).then(function (txt) {
-        wait.remove(); if (!txt || typeof txt !== 'string') { renderAnswer(a); return; } var safe = C.screen(txt);
+        wait.remove(); if (!txt || typeof txt !== 'string') { renderAnswer(a); return; } var safe = C.screen(txt, q);
         if (safe == null) renderAnswer(C.refusal(C.guard(q))); else renderAnswer({ kind: 'llm', title: '', blocks: [safe], source: C.NAME, disclaimer: C.DISCLAIMER });
       }, function () { wait.remove(); renderAnswer(a); });
       return;
@@ -33568,7 +33797,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function foot(node) {
     node.appendChild(el('p', 'aqa-src', (C.NAME || 'APOLLOQLabs AI Assistant') + ' \u00b7 ' + (C.DISCLAIMER || 'For education only. Not financial advice.')));
   }
-  function accept(text) { return C.screen ? C.screen(text) : text; }
+  function accept(text, q) { return C.screen ? C.screen(text, q) : text; }
   function setBtn(stopping) {
     var b = document.querySelector('#aqaForm .aqa-send');
     if (!b) return;
@@ -33703,7 +33932,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       if (current === local) current = null;
       setBtn(false);
       if (local.blocked) { showRefusal(local, q, renderAnswer); return; }
-      var shown = accept(local.text);
+      var shown = accept(local.text, q);
       if (shown == null) { showRefusal(local, q, renderAnswer); return; }
       if (!shown) throw 0;
       local.el.classList.remove('pending');
@@ -33719,7 +33948,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       setBtn(false);
       if (local.userStop) {
         if (!local.text) { if (local.el && local.el.parentNode) local.el.parentNode.removeChild(local.el); return; }
-        var shown = accept(local.text);
+        var shown = accept(local.text, q);
         if (shown == null) { showRefusal(local, q, renderAnswer); return; }
         local.el.classList.remove('pending');
         fillMd(local.el, shown);
