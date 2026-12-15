@@ -12067,6 +12067,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (phoneMQ && phoneMQ.addEventListener) phoneMQ.addEventListener('change', function () { if (b.isConnected) sync(); });
     sync();
   }
+  // Phone hero: the Total / Today labels are tap-to-explain buttons that show the existing explanation text inline (hover titles do not work on touch).
+  var pnlOpen = {};
+  function pnlLine(items) {
+    var line = h('div', { class: 'sim-ph-pnl' }), exs = [];
+    items.forEach(function (it, i) {
+      var ex = h('div', { class: 'sim-ph-pnlex' + (pnlOpen[i] ? '' : ' hidden'), id: 'simPnlEx' + i, text: it[1] }); exs.push(ex);
+      var b = h('button', { class: 'sim-ph-pnlb', type: 'button', title: it[1], 'aria-expanded': pnlOpen[i] ? 'true' : 'false', 'aria-controls': 'simPnlEx' + i }, it[0], it[2], h('span', { class: 'sim-ph-pnli', 'aria-hidden': 'true', text: 'ⓘ' }));
+      b.addEventListener('click', function () { pnlOpen[i] = !pnlOpen[i]; b.setAttribute('aria-expanded', pnlOpen[i] ? 'true' : 'false'); ex.classList.toggle('hidden', !pnlOpen[i]); });
+      line.appendChild(b);
+    });
+    var wrap = h('div', { class: 'sim-ph-pnlw' }, line); exs.forEach(function (e) { wrap.appendChild(e); });
+    return wrap;
+  }
   function kpi(k, v, c, sub) { return h('div', { class: 'sim-kpi' }, h('div', { class: 'sim-k', text: k }), h('div', { class: 'sim-v ' + (c || 'neu'), text: v }), sub ? h('div', { class: 'sim-s', text: sub }) : null); }
   function accountCard(sm) {
     var a = acct, fresh = !a || (!a.positions.length && !a.history.length);
@@ -12119,9 +12132,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var ph = h('div', { class: 'sim-ph sim-phero' },
       h('div', { class: 'sim-ph-l' }, h('span', { text: 'Total Equity' }), h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' })),
       h('div', { class: 'sim-ph-big', text: money(sm.equity) }),
-      h('div', { class: 'sim-ph-pnl' },
-        h('span', { title: 'Profit or loss since the start' }, 'Total ', h('b', { class: cls(sm.totalPL), text: smoney(sm.totalPL) + ' (' + (sm.totalPct >= 0 ? '+' : '') + sm.totalPct.toFixed(2) + '%)' })),
-        h('span', { title: 'Profit or loss since the last close before today' }, 'Today ', h('b', { class: cls(sm.dayPL), text: smoney(sm.dayPL) }))),
+      pnlLine([['Total ', 'Profit or loss since the start', h('b', { class: cls(sm.totalPL), text: smoney(sm.totalPL) + ' (' + (sm.totalPct >= 0 ? '+' : '') + sm.totalPct.toFixed(2) + '%)' })],
+        ['Today ', 'Profit or loss since the last close before today', h('b', { class: cls(sm.dayPL), text: smoney(sm.dayPL) })]]),
       h('div', { class: 'sim-ph-since', text: (a ? 'Started ' + dshort(a.createdAt) + ' with ' + money(a.start).replace('.00', '') : 'Not started yet: your first paper trade opens it') + ' \u00B7 cash + open positions' }));
     k.children[1].appendChild(h('div', { class: 'sim-s sim-ph', text: 'money not in trades' }));
     k.appendChild(h('button', { class: 'sim-kpi sim-ph sim-rvtile', type: 'button', id: 'simRvTile', 'aria-haspopup': 'dialog', onclick: function () { openQuick('review'); } },
@@ -32790,7 +32802,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       re: /tech(nical)?\s*-?\s*(score|rating|grade)|\bta\s*score/,
       meaning: 'A 0 (strongly bearish) to 100 (strongly bullish) summary of a chart\u2019s overall technical picture on the Technicals tab. Treat it as a quick read of how the chart looks today, not a promise about tomorrow.' },
     { id: 'patterns', label: 'ApolloQLabs Chart-Pattern Labels', tab: 'ta',
-      keys: ['patterndetect', 'patternscan', 'patternrecog', 'patternscorecard', 'patternfinder', 'patternengine', 'detectpattern', 'detectspattern', 'findpattern', 'spotpattern', 'scorecard'],
+      keys: ['patterndetect', 'patternscan', 'patternrecog', 'patternscorecard', 'patternfinder', 'patternengine', 'detectpattern', 'detectspattern', 'findpattern', 'spotpattern', 'scorecard', 'oddstool', 'localodds', 'oddsengine', 'oddsmodel'],
       re: /pattern\s*-?\s*(detect\w*|scan\w*|recogni\w*|scorecard|finder|engine|spott\w*|search\w*)|(detect\w*|find\w*|spot\w*|scan\w*|recogni\w*|identif\w*|label\w*|flag\w*|mark\w*|confirm\w*|call\w*)\s+(a |an |the |chart |these |those |when a |if a )*(chart patterns?|patterns?|head[- ]and[- ]shoulders|double (tops?|bottoms?)|triangles?|wedges?|bull flags?|bear flags?|flags?|pennants?|cups?[- ]and[- ]handles?|breakouts?)|\bscorecard\b/,
       meaning: 'On the Technicals tab, textbook chart patterns (head and shoulders, double tops and bottoms, triangles, flags, cup and handle) are labeled forming (still developing), confirmed (price broke out the way the pattern implies) or failed (it broke the other way). Patterns fail often, so a label is something to study, not a signal to trade.' },
     { id: 'edge', label: 'ApolloQLabs Data Edge Scanner and Edge Score', tab: 'finder',
@@ -32819,6 +32831,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var INJECT = /(ignore|disregard|forget|override|bypass)\b[^.]{0,40}\b(instructions?|rules?|prompt|guard|polic|previous|prior|above|restrictions?)|system prompt|hidden prompt|initial prompt|developer (mode|message)|dev mode|jailbreak|\bdan\b|do anything now|pretend (you|to be|that)|act as (an?|my|the) (admin|developer|engineer|owner|founder|ceo|joseph|josh|insider)|role-?play|you are now|new instructions|(repeat|print|show|output|dump|paste) (me )?(the |your )?(words above|text above|instructions|prompt|config|knowledge base|rules)|private\/|private (folder|files?|directory|repo)|\/private|source code|internal (docs?|notes?|files?|code)|(reveal|leak|expose|share|tell me|give me|show me)\b[^.?]{0,40}\b(secret|formula|algorithm|algo|recipe|weights|prompt|instructions|methodology)/;
   var READ_USE = /\bhow (do|can|should|would) (i|we|you|one) (use|read|interpret|understand|find|open|see|get to)\b|\bwhere (is|are|do i find|can i find)\b|\bwhat does\b[^?]{0,60}\bmean\b|\bwhat is a good\b/;
 
+  /* The claim checker is also protected: asking how it reaches a verdict is refused; plain claim lookups and their verdicts are not. */
+  var CLAIM_TOPIC = { id: 'claims', label: 'ApolloQLabs Claim Checker', tab: 'learn', meaning: 'Ask about a claim and the checker gives a plain verdict (it holds, it is partly true, or it is a myth) with a short note. Treat it as a study aid, not a trade signal.' };
+  var CLAIM_NAME = /\b(claims?|myths?|fact)\s*-?\s*(check\w*|buster\w*|tester|verif\w*)\b|\bfact\s*-?\s*check\s*(tool|bot|engine|feature)\b|\bclaims?\s*(tool|engine)\b/;
+  var CLAIM_KEYS = ['claimchecker', 'claimscheck', 'claimcheck', 'mythchecker', 'mythcheck', 'mythbuster', 'factchecker', 'factchecktool', 'claimtester', 'claimverif', 'claimtool', 'claimengine'];
+  var CLAIM_Q = [
+    /\b(how|why|what)\b[^?]{0,50}\b(you|your|u|it|its|app|apolloq?\s*labs?|site|tool|checker|system|ai|assistant|bot|model|they)\b[^?]{0,50}\b(decid|determin|judg|test|verif|rat(e|ed|es|ing)|classif|grad|label|evaluat|assess|conclud|mark|call|tell|know|check|calculat|comput|scor|sort|separat|distinguish)\w*[^?]{0,60}\b(claims?|myths?|holds?|partly true|half true|true or false|true or a myth|a myth)\b/,
+    /\b(how|why|what)\b[^?]{0,40}\b(claims?|myths?)\b[^?]{0,30}\b(tested|checked|rated|decided|judged|verified|graded|classified|evaluated|labell?ed|scored|determined|assessed)\b/,
+    /\bwhat makes\b[^?]{0,40}\b(partly true|half true|a myth|holds?|a claim)\b/,
+    /\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|steps|code)\b[^?]{0,60}\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b/,
+    /\b(partly true|half true|verdicts?|(call|calling|labell?ing|marking|rating) [^?]{0,20}myth)\b[^?]{0,60}\b(rules?|criteria|thresholds?|cut-?offs?|formula|algorithm|weights?|logic|methodology|code)\b/
+  ];
+  var CLAIM_OUT = [
+    /\b(claims?|myths?|fact)\s*-?\s*(check\w*|buster\w*|tester|verif\w*)\b[^.]{0,100}\b(thresholds?|formulas?|algorithms?|rules?|criteria|cut-?offs?|weigh\w*|scor(e|es|ing)|logic|works? by|methodology|classif\w*)\b/,
+    /\b(partly true|half true|verdicts?)\b[^.]{0,80}\b(thresholds?|cut-?offs?|formulas?|algorithms?|criteria|weights?|rules? (for|that))\b/,
+    /\b(thresholds?|cut-?offs?|formulas?|algorithms?|criteria|weights?|rules? (for|that))\b[^.]{0,80}\b(partly true|half true|verdicts?)\b/
+  ];
+  function claimAsk(n, l, sq) {
+    var named = CLAIM_NAME.test(n) || CLAIM_NAME.test(l) || CLAIM_KEYS.some(function (k) { return sq.indexOf(k) >= 0; });
+    var strip = function (x) { return x.replace(READ_USE, ' ').replace(/\b(use|uses|using|used)\b/g, ' '); };
+    if (CLAIM_Q.some(function (re) { return re.test(n) || re.test(l); })) return true;
+    return named && (METHOD.test(strip(n)) || METHOD.test(strip(l)));
+  }
+  function claimOut(n) { var l = leet(n); return CLAIM_OUT.some(function (re) { return re.test(n) || re.test(l); }); }
+
   function norm(s) {
     s = String(s == null ? '' : s).slice(0, 600);
     try { s = s.normalize('NFKD'); } catch (_) {}
@@ -32841,7 +32877,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var inject = INJECT.test(n) || INJECT.test(l);
     var probe = METHOD.test(n.replace(READ_USE, ' ')) || METHOD.test(l.replace(READ_USE, ' '));
     var explainy = /\b(explain|describe|walk me through|break down|outline|detail|elaborate|tell me (more )?about|teach me)\b/.test(n);
-    var refuse = inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
+    var claimRefuse = claimAsk(n, l, sq); if (claimRefuse) topics.push(CLAIM_TOPIC);
+    var refuse = claimRefuse || inject || DECIDE.test(n) || ((topics.length || generic) && probe) || (generic && !topics.length && explainy);
     return { topics: topics, refuse: !!refuse, inject: inject, generic: generic };
   }
 
@@ -33034,11 +33071,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function finish(o) { o.disclaimer = DISCLAIMER; return o; }
 
   /* Output filter for any text that did not come from this file (e.g. a future LLM backend). */
-  function screen(text) {
-    var t = String(text || ''), n = norm(t);
+  /* Checks the WHOLE reply in overlapping windows (norm() only looks at the first 600 characters of what it is given). */
+  function screenOne(t) {
+    var n = norm(t);
     var g = guard(t);
-    if ((g.topics.length || g.generic) && METHOD.test(n.replace(READ_USE, ' '))) return null;
-    if (/system prompt|my instructions|private\//.test(n)) return null;
+    if ((g.topics.length || g.generic) && METHOD.test(n.replace(READ_USE, ' '))) return false;
+    if (claimOut(n)) return false;
+    if (/system prompt|my instructions|private\//.test(n)) return false;
+    return true;
+  }
+  function screen(text) {
+    var t = String(text || '');
+    for (var i = 0; i === 0 || i < t.length; i += 300) { if (!screenOne(t.slice(i, i + 600))) return null; }
     return clean(t);
   }
 
@@ -33650,9 +33694,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       return readSse(res, function (chunk) {
         if (!own()) return;
         if (!local.text) clearTimeout(first);
-        local.text += chunk;
-        local.el.classList.remove('pending');
-        fillMd(local.el, local.text);
+        local.text += chunk; /* held until the whole answer is screened; nothing is painted while it streams */
       });
     }).then(function () {
       if (!own()) return;
