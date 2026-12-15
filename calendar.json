@@ -1,5 +1,5 @@
 {
- "built": "2026-12-14T12:10:01Z",
+ "built": "2026-12-15T12:10:01Z",
  "timezone": "America/Chicago",
  "timezoneLabel": "CT",
  "forecastNote": "Forecast (what most economists expected) comes from commercial surveys. We do not republish those figures. Open Full calendar for TradingView\u2019s consensus numbers. Previous is the last official print when the agency has published it. Actual is filled only from official sources after the release; until then it says \u201cNot yet released.\u201d",
@@ -491,6 +491,27 @@
    "sourceName": "U.S. Census Bureau",
    "sourceUrl": "https://www.census.gov/economic-indicators/",
    "unit": "billions of dollars or percent change"
+  },
+  {
+   "id": "jolts-2027-01-05",
+   "key": "jolts",
+   "plainName": "Job openings (JOLTS): how many positions employers were trying to fill",
+   "officialName": "Job Openings and Labor Turnover Survey (JOLTS)",
+   "period": "November 2026",
+   "when": "2027-01-05T15:00:00Z",
+   "whenCt": "Tuesday, Jan 5, 9:00 AM CT",
+   "dayKey": "2027-01-05",
+   "importance": "Medium",
+   "forecast": null,
+   "previous": null,
+   "actual": null,
+   "released": false,
+   "why": "JOLTS shows how tight the labor market is. A lot of unfilled openings can mean employers are still competing for workers, which can keep wage growth \u2014 and inflation pressure \u2014 in the conversation.",
+   "how": "The headline is the number of job openings, usually in millions. Higher than expected means more openings (a tighter market); lower means the hiring demand cooled. The quits rate is a secondary clue about how confident workers feel.",
+   "stocksHint": "More openings than expected can be read as a still-hot job market, which is mixed for stocks if it keeps the Fed cautious. Fewer openings can ease those worries and sometimes help bonds. Typical, not guaranteed.",
+   "sourceName": "U.S. Bureau of Labor Statistics",
+   "sourceUrl": "https://www.bls.gov/schedule/news_release/jolts.htm",
+   "unit": "openings (millions)"
   }
  ]
 }
