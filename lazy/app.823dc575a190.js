@@ -11867,7 +11867,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   var h = A.h, clear = A.clear;
   var KEY = 'apolloqlabs.sim.v1';
   var BANNER = 'Simulated trading with fake money. Not real orders. Open positions use delayed closing option prices (updated after each market close). A price you type is a what-if, estimated from a model, not a market price. Results will not match real trading. Education, not investment advice.';
-  var acct = null, ticket = null, pendingFocus = null, chartPts = null, dashSnap = null, setOpen = false, moreOpen = {};
+  var acct = null, ticket = null, pendingFocus = null, chartPts = null, dashSnap = null, setOpen = false, bannerOpen = false, moreOpen = {};
   function $(id) { return document.getElementById(id); }
   function Q() { return window.AQConfirm; }
   function now() { return new Date().toISOString(); }
@@ -12052,6 +12052,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function useClose(ticker) { C.clearOverride(acct, ticker); save(); remarkAndPaint(true); }
 
   /* ---- cards ---- */
+  // Phones: the notice is a one-line pill; tap it to read the full wording (desktop keeps the full text, role note).
+  var phoneMQ = window.matchMedia ? window.matchMedia('(max-width:760px)') : null;
+  function bannerPhone(b) {
+    function sync() {
+      var ph = !!(phoneMQ && phoneMQ.matches);
+      if (ph) { b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0'); b.setAttribute('aria-expanded', bannerOpen ? 'true' : 'false'); b.setAttribute('aria-label', 'Practice only, fake money. Tap to read the full notice.'); }
+      else { b.setAttribute('role', 'note'); b.removeAttribute('tabindex'); b.removeAttribute('aria-expanded'); b.removeAttribute('aria-label'); }
+      b.classList.toggle('sim-bopen', ph && bannerOpen);
+    }
+    function flip() { if (phoneMQ && phoneMQ.matches) { bannerOpen = !bannerOpen; sync(); } }
+    b.addEventListener('click', flip);
+    b.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && phoneMQ && phoneMQ.matches) { e.preventDefault(); flip(); } });
+    if (phoneMQ && phoneMQ.addEventListener) phoneMQ.addEventListener('change', function () { if (b.isConnected) sync(); });
+    sync();
+  }
+  // Phone hero: the Total / Today labels are tap-to-explain buttons that show the existing explanation text inline (hover titles do not work on touch).
+  var pnlOpen = {};
+  function pnlLine(items) {
+    var line = h('div', { class: 'sim-ph-pnl' }), exs = [];
+    items.forEach(function (it, i) {
+      var ex = h('div', { class: 'sim-ph-pnlex' + (pnlOpen[i] ? '' : ' hidden'), id: 'simPnlEx' + i, text: it[1] }); exs.push(ex);
+      var b = h('button', { class: 'sim-ph-pnlb', type: 'button', title: it[1], 'aria-expanded': pnlOpen[i] ? 'true' : 'false', 'aria-controls': 'simPnlEx' + i }, it[0], it[2], h('span', { class: 'sim-ph-pnli', 'aria-hidden': 'true', text: 'ⓘ' }));
+      b.addEventListener('click', function () { pnlOpen[i] = !pnlOpen[i]; b.setAttribute('aria-expanded', pnlOpen[i] ? 'true' : 'false'); ex.classList.toggle('hidden', !pnlOpen[i]); });
+      line.appendChild(b);
+    });
+    var wrap = h('div', { class: 'sim-ph-pnlw' }, line); exs.forEach(function (e) { wrap.appendChild(e); });
+    return wrap;
+  }
   function kpi(k, v, c, sub) { return h('div', { class: 'sim-kpi' }, h('div', { class: 'sim-k', text: k }), h('div', { class: 'sim-v ' + (c || 'neu'), text: v }), sub ? h('div', { class: 'sim-s', text: sub }) : null); }
   function accountCard(sm) {
     var a = acct, fresh = !a || (!a.positions.length && !a.history.length);
@@ -12100,7 +12128,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('span', { class: 'sim-setd-s', text: 'Start ' + money(a ? a.start : 100000).replace('.00', '') + ' \u00B7 commission ' + money(st.commission) + ' per contract \u00B7 slippage ' + st.slippagePct + '% \u00B7 beginner mode ' + (st.beginner ? 'on' : 'off') })), set, setBar);
     if (setOpen) setD.open = true;
     setD.addEventListener('toggle', function () { setOpen = setD.open; });
-    return h('div', { class: 'card sim-acct', id: 'simAcct' }, head, k, setD, window.AQAuth ? window.AQAuth.syncNote() : null);
+    // Phone layout pieces (display:none everywhere else; same numbers as the tiles above): equity hero, Total / Today line, To Review tile.
+    var ph = h('div', { class: 'sim-ph sim-phero' },
+      h('div', { class: 'sim-ph-l' }, h('span', { text: 'Total Equity' }), h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' })),
+      h('div', { class: 'sim-ph-big', text: money(sm.equity) }),
+      pnlLine([['Total ', 'Profit or loss since the start', h('b', { class: cls(sm.totalPL), text: smoney(sm.totalPL) + ' (' + (sm.totalPct >= 0 ? '+' : '') + sm.totalPct.toFixed(2) + '%)' })],
+        ['Today ', 'Profit or loss since the last close before today', h('b', { class: cls(sm.dayPL), text: smoney(sm.dayPL) })]]),
+      h('div', { class: 'sim-ph-since', text: (a ? 'Started ' + dshort(a.createdAt) + ' with ' + money(a.start).replace('.00', '') : 'Not started yet: your first paper trade opens it') + ' \u00B7 cash + open positions' }));
+    k.children[1].appendChild(h('div', { class: 'sim-s sim-ph', text: 'money not in trades' }));
+    k.appendChild(h('button', { class: 'sim-kpi sim-ph sim-rvtile', type: 'button', id: 'simRvTile', 'aria-haspopup': 'dialog', onclick: function () { openQuick('review'); } },
+      h('div', { class: 'sim-k', text: 'To Review' }), h('div', { class: 'sim-v neu', id: 'simRvN', text: '\u2014' }), h('div', { class: 'sim-s', text: 'tap to look back' })));
+    return h('div', { class: 'card sim-acct', id: 'simAcct' }, head, ph, k, setD, window.AQAuth ? window.AQAuth.syncNote() : null);
   }
   function legRows(legs, priceKey, extra) {
     var t = h('div', { class: 'sim-legs' });
@@ -12315,6 +12353,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
 
   /* ---- Practice sub-tab bar buttons: Core principles · Challenges (done / total) · What to review, each opening a slide-out panel ---- */
   var quick = {}, qPanel = null, qLast = null;
+  function paintRv() { var rv = $('simRvN'); if (rv) rv.textContent = (quick.reviewN || 0) + (quick.reviewN === 1 ? ' item' : ' items'); }
   function paintQuick() {
     var sv = $('simViews'); if (!sv) return;
     var box = $('simQuick');
@@ -12330,6 +12369,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     box.appendChild(mk('simQCore', 'core', '\uD83D\uDCD8', 'Core Principles', null, 'The short version of Learn: sizing, defined risk, IV, time decay, liquidity'));
     box.appendChild(mk('simQChal', 'chal', '\uD83C\uDFC6', 'Challenges', (quick.chalDone || 0) + '/' + (quick.chalAll || 6), 'Optional practice goals: ' + (quick.chalDone || 0) + ' of ' + (quick.chalAll || 6) + ' done'));
     box.appendChild(mk('simQReview', 'review', '\uD83D\uDCDD', 'What to Review', quick.reviewN ? String(quick.reviewN) : null, 'Things to work on, built from your own practice trades'));
+    paintRv();
     if (qPanel && qPanel.key && qPanel.el.isConnected) fillQuick(qPanel.key);
   }
   var QTITLE = { core: 'Core Principles', chal: 'Challenges', review: 'What to Review' };
@@ -12410,7 +12450,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var sm = acct ? C.summary(acct, today(), mk) : { cash: 100000, positionsValue: 0, equity: 100000, buyingPower: 100000, reserved: 0, dayPL: 0, totalPL: 0, totalPct: 0 };
     var st = acct ? C.stats(acct) : C.stats(C.newAccount(100000, now()));
     clear(root);
-    root.appendChild(h('div', { class: 'sim-banner', role: 'note' }, h('span', { class: 'sim-bl', text: 'Practice only' }), h('span', { class: 'sim-btext', text: BANNER })));
+    var ban = h('div', { class: 'sim-banner', role: 'note' }, h('span', { class: 'sim-bl', text: 'Practice only' }), h('span', { class: 'sim-btext', text: BANNER }));
+    bannerPhone(ban);
+    root.appendChild(ban);
     var grid = h('div', { class: 'sim-grid' + (ticket ? ' has-ticket' : '') });
     grid.appendChild(accountCard(sm));
     if (ticket) grid.appendChild(ticketCard());
@@ -12427,6 +12469,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     paintQuick();
     grid.appendChild(main); grid.appendChild(side);
     root.appendChild(grid);
+    paintRv();
     var pts = acct ? acct.curve.map(function (c) { return { t: Date.parse(c.t), eq: c.eq }; }).filter(function (p) { return isFinite(p.t); }) : [];
     if (acct) pts.push({ t: Date.now(), eq: sm.equity });
     if (pts.length < 2) pts = [{ t: Date.now() - 86400000, eq: sm.equity }, { t: Date.now(), eq: sm.equity }];
@@ -23398,8 +23441,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
               h('span', {}, h('i', { class: 'aqo-g' }), 'Green candle = price went up that day'),
               h('span', {}, h('i', { class: 'aqo-r' }), 'Red candle = price went down that day'))),
           h('div', { class: 'aqo-card aqo-q' },
-            h('div', { class: 'aqo-qrow' }, AKI ? h('img', { class: 'aqo-aki', src: AKI, alt: 'Apollo Ultra, our AI Assistant', width: 64, height: 64 }) : null,
-              h('div', { class: 'aqo-bubble' }, h('b', { text: "Hi, I'm Apollo Ultra (our\u00A0AI\u00A0Assistant)!" }), ' Look at the chart. The price line is making a shape. Tap what you think it is.')),
+            h('div', { class: 'aqo-qrow' }, AKI ? h('img', { class: 'aqo-aki', src: AKI, alt: 'Apollo Ultra', width: 64, height: 64 }) : null,
+              h('div', { class: 'aqo-bubble' }, h('b', { text: "Hi, I'm Apollo Ultra!" }), ' Look at the chart. The price line is making a shape. Tap what you think it is.')),
             h('h2', { text: 'What shape is this chart forming?' }),
             opts, res)),
         h('section', { class: 'aqo-levels', 'aria-labelledby': 'aqoLvH' },
