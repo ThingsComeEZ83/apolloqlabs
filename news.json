@@ -1,6 +1,14 @@
 {
- "built": "2026-12-16T22:58:32Z",
+ "built": "2026-12-16T23:03:54Z",
  "items": [
+  {
+   "t": "Major Economic Indicators Latest Numbers",
+   "url": "https://www.bls.gov/bls/",
+   "src": "BLS",
+   "kind": "economic releases",
+   "at": "2026-12-16T15:00:25Z",
+   "home": "https://www.bls.gov/"
+  },
   {
    "t": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
@@ -8,14 +16,6 @@
    "kind": "press releases",
    "at": "2026-12-11T16:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Major Economic Indicators Latest Numbers",
-   "url": "https://www.bls.gov/bls/",
-   "src": "BLS",
-   "kind": "economic releases",
-   "at": "2026-12-11T15:01:02Z",
-   "home": "https://www.bls.gov/"
   },
   {
    "t": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",

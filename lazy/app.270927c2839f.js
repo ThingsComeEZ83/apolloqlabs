@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.1a0cd9ee091a.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.60c2e307cc88.js"},"sri":{"charts":"sha384-ppoCFD7hfH8BTJKJQEHAhlz/t6PRVI0abFpFr4x71y9IEjG1yxRKY0fHjJnRUDkR","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-DFJqeT0KTaR3rp4iEzOxAWmpwCOyGVO4I9xcgbbMap+xeVl+YyJqxnFuJgMegLd5"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.60c2e307cc88.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-DFJqeT0KTaR3rp4iEzOxAWmpwCOyGVO4I9xcgbbMap+xeVl+YyJqxnFuJgMegLd5"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -33533,7 +33533,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var MODEL = 'qwen3.6-35b-a3b';
   var MAX_IMG = 3, EDGE = 1600;
   var history = [], shots = [], current = null, gen = 0;
-  var bar, dot, stateEl, shotBar, imgBtn, fileInput, panel;
+  var bar, dot, stateEl, v6El, shotBar, imgBtn, fileInput, panel;
   var healthAt = 0, healthOk = false, wasAdmin = false;
 
   function admin() { return !!(window.AQAuth && typeof AQAuth.isAdmin === 'function' && AQAuth.isAdmin()); }
@@ -33541,7 +33541,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var HOST = 'asus-qwen.tail2c9a73.ts.net', ORIGIN = 'https://' + HOST;
   /* Admins always use the one locked host; nothing is read from localStorage. A saved address from the earlier version is removed. */
   function forgetSaved() { try { localStorage.removeItem(KEY); } catch (e) {} }
-  function readBase() { return admin() ? ORIGIN : ''; }
+  /* Joe-only v6 test: only the owner's admin account is sent to the v6 test model, served at ORIGIN + '/v6' on the same
+     tailnet-only host (Tailscale Serve, not public). Every other admin stays on the stock model at ORIGIN; non-admins make no requests. */
+  var V6_EMAIL = 'joseph.apollo@gmail.com';
+  function joe() { try { return admin() && typeof AQAuth.hubInfo === 'function' && String(AQAuth.hubInfo().email || '').toLowerCase() === V6_EMAIL; } catch (e) { return false; } }
+  function readBase() { return admin() ? (joe() ? ORIGIN + '/v6' : ORIGIN) : ''; }
   function qwenOn() { return !!(admin() && readBase()); }
 
   function el(tag, cls, text) {
@@ -33552,6 +33556,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function setDot(state, label) {
     if (!dot) return;
+    if (v6El) v6El.hidden = !(state !== 'builtin' && joe());
     dot.className = 'aqa-dot' + (state === 'online' ? ' on' : state === 'offline' ? ' off' : '');
     if (stateEl) stateEl.textContent = label;
   }
@@ -33666,7 +33671,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     dot.setAttribute('aria-hidden', 'true');
     stateEl = el('span', 'aqa-qw-st', 'Built-in answers');
     stateEl.setAttribute('role', 'status');
-    row.appendChild(dot); row.appendChild(stateEl);
+    v6El = el('span', 'aqa-v6', 'v6 test'); v6El.id = 'aqaV6'; v6El.hidden = true;
+    v6El.title = 'You are talking to the v6 test model (only your account sees this)';
+    row.appendChild(dot); row.appendChild(stateEl); row.appendChild(v6El);
     bar.appendChild(row);
     head.parentNode.insertBefore(bar, head.nextSibling);
 
@@ -33864,7 +33871,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var CLAIMS_MS = 4000, CLAIMS_MAX_Q = 1500, CLAIMS_MAX_BLOCK = 12000;
   function claimsBlock(q, local) {
     return new Promise(function (resolve) {
-      var base = readBase();
+      var base = readBase() ? ORIGIN : '';
       if (!base || !q || typeof fetch !== 'function') { resolve(''); return; }
       var ctl = new AbortController(), done = false;
       var t = setTimeout(function () { ctl.abort(); }, CLAIMS_MS);
