@@ -1,5 +1,5 @@
 {
- "built": "2026-12-15T12:10:01Z",
+ "built": "2026-12-16T12:20:31Z",
  "timezone": "America/Chicago",
  "timezoneLabel": "CT",
  "forecastNote": "Forecast (what most economists expected) comes from commercial surveys. We do not republish those figures. Open Full calendar for TradingView\u2019s consensus numbers. Previous is the last official print when the agency has published it. Actual is filled only from official sources after the release; until then it says \u201cNot yet released.\u201d",
@@ -259,7 +259,7 @@
    "forecast": null,
    "previous": null,
    "actual": null,
-   "released": false,
+   "released": true,
    "why": "PPI is an earlier look at inflation in the production pipeline. It usually moves markets less than CPI, but a surprise can still shift rate expectations.",
    "how": "Read the monthly percent change, and the core figure that leaves out food and energy. Higher than expected means costs in the pipeline rose faster; lower means they cooled.",
    "stocksHint": "A hotter PPI is typically a mild headwind for stocks and bonds; a cooler one is typically friendlier. It rarely moves option prices as much as CPI or the jobs report, unless the surprise is large. Typical, not guaranteed.",
