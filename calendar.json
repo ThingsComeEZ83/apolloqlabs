@@ -1,5 +1,5 @@
 {
- "built": "2026-12-16T12:20:31Z",
+ "built": "2026-12-17T12:19:14Z",
  "timezone": "America/Chicago",
  "timezoneLabel": "CT",
  "forecastNote": "Forecast (what most economists expected) comes from commercial surveys. We do not republish those figures. Open Full calendar for TradingView\u2019s consensus numbers. Previous is the last official print when the agency has published it. Actual is filled only from official sources after the release; until then it says \u201cNot yet released.\u201d",
@@ -247,51 +247,6 @@
  },
  "events": [
   {
-   "id": "ppi-2026-12-15",
-   "key": "ppi",
-   "plainName": "Producer prices (PPI): what companies are paying for goods and services, before those costs reach shoppers",
-   "officialName": "Producer Price Index",
-   "period": "November 2026",
-   "when": "2026-12-15T13:30:00Z",
-   "whenCt": "Tuesday, Dec 15, 7:30 AM CT",
-   "dayKey": "2026-12-15",
-   "importance": "Medium",
-   "forecast": null,
-   "previous": null,
-   "actual": null,
-   "released": true,
-   "why": "PPI is an earlier look at inflation in the production pipeline. It usually moves markets less than CPI, but a surprise can still shift rate expectations.",
-   "how": "Read the monthly percent change, and the core figure that leaves out food and energy. Higher than expected means costs in the pipeline rose faster; lower means they cooled.",
-   "stocksHint": "A hotter PPI is typically a mild headwind for stocks and bonds; a cooler one is typically friendlier. It rarely moves option prices as much as CPI or the jobs report, unless the surprise is large. Typical, not guaranteed.",
-   "sourceName": "U.S. Bureau of Labor Statistics",
-   "sourceUrl": "https://www.bls.gov/schedule/news_release/ppi.htm",
-   "unit": "percent change"
-  },
-  {
-   "id": "retail-2026-12-16",
-   "key": "retail",
-   "plainName": "Retail sales: how much people spent in stores and restaurants last month",
-   "officialName": "Advance Monthly Sales for Retail and Food Services",
-   "period": null,
-   "when": "2026-12-16T13:30:00Z",
-   "whenCt": "Wednesday, Dec 16, 7:30 AM CT",
-   "dayKey": "2026-12-16",
-   "importance": "High",
-   "forecast": null,
-   "previous": {
-    "display": "748.2",
-    "period": "October 2026"
-   },
-   "actual": null,
-   "released": false,
-   "why": "Consumer spending is a large part of the U.S. economy. A surprise here can change the growth outlook and, with it, expectations for company earnings and interest rates.",
-   "how": "The headline is the monthly percent change in retail sales. \u201cControl group\u201d or \u201cex-autos\u201d figures strip out noisy categories. Higher than expected means shoppers spent more; lower means they pulled back.",
-   "stocksHint": "Stronger spending is typically friendly for stocks, especially retailers, unless it is so strong it fans inflation worries. Weaker spending is typically a headwind. Typical, not guaranteed.",
-   "sourceName": "U.S. Census Bureau",
-   "sourceUrl": "https://www.census.gov/economic-indicators/",
-   "unit": "percent change or billions of dollars"
-  },
-  {
    "id": "housing-2026-12-17",
    "key": "housing",
    "plainName": "Housing starts: how many new homes builders began last month",
@@ -512,6 +467,51 @@
    "sourceName": "U.S. Bureau of Labor Statistics",
    "sourceUrl": "https://www.bls.gov/schedule/news_release/jolts.htm",
    "unit": "openings (millions)"
+  },
+  {
+   "id": "trade-2027-01-07",
+   "key": "trade",
+   "plainName": "International trade balance: the gap between what the U.S. exported and imported",
+   "officialName": "U.S. International Trade in Goods and Services",
+   "period": null,
+   "when": "2027-01-07T13:30:00Z",
+   "whenCt": "Thursday, Jan 7, 7:30 AM CT",
+   "dayKey": "2027-01-07",
+   "importance": "Medium",
+   "forecast": null,
+   "previous": {
+    "display": "$120.3 billion",
+    "period": "October 2026"
+   },
+   "actual": null,
+   "released": false,
+   "why": "A wider deficit (more imports than exports) can trim GDP; a narrower one can add to it. The report also offers a look at global demand for U.S. goods.",
+   "how": "The headline is the trade balance in billions of dollars. A more negative number is a wider deficit; a less negative (or a surplus) is narrower. Look at whether exports or imports drove the change.",
+   "stocksHint": "A narrower deficit is typically a small plus for the growth picture; a wider one a small minus. The day is usually quieter for option prices than CPI or jobs. Typical, not guaranteed.",
+   "sourceName": "U.S. Census Bureau and U.S. Bureau of Economic Analysis",
+   "sourceUrl": "https://www.census.gov/economic-indicators/",
+   "unit": "billions of dollars"
+  },
+  {
+   "id": "claims-2027-01-07",
+   "key": "claims",
+   "plainName": "Weekly jobless claims: how many people filed for unemployment last week",
+   "officialName": "Unemployment Insurance Weekly Claims",
+   "period": "week ended the prior Saturday",
+   "when": "2027-01-07T13:30:00Z",
+   "whenCt": "Thursday, Jan 7, 7:30 AM CT",
+   "dayKey": "2027-01-07",
+   "importance": "Medium",
+   "forecast": null,
+   "previous": null,
+   "actual": null,
+   "released": false,
+   "why": "This is a fresh, weekly pulse on the job market. It is less of a market-mover than the monthly jobs report, but a sudden jump can rattle stocks and boost expectations of Fed rate cuts.",
+   "how": "The headline is new (\u201cinitial\u201d) claims, usually in thousands of people. A higher number means more people filed for unemployment \u2014 a softer job market. A lower number suggests a still-solid one. The four-week average smooths a noisy week.",
+   "stocksHint": "A sharp rise in claims can be soft for stocks in the moment but friendlier for rate-cut hopes. A drop can do the opposite. This weekly print rarely moves option prices as much as CPI or jobs day, unless the change is unusually large. Typical, not guaranteed.",
+   "sourceName": "U.S. Department of Labor, Employment and Training Administration",
+   "sourceUrl": "https://oui.doleta.gov/unemploy/claims.asp",
+   "unit": "people (thousands)"
   }
  ]
 }
