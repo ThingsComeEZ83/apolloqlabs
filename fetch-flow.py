@@ -15,6 +15,7 @@ import http.client
 import json
 import os
 import random
+import subprocess
 import re
 import sys
 import time
@@ -106,14 +107,32 @@ def parse_last_trade(raw: str | None) -> tuple[float | None, str, str]:
     return spot, '', txt
 
 
-def _read_json_response(resp) -> dict:
-    raw = resp.read()
-    enc = (resp.headers.get('Content-Encoding') or '').lower()
-    if 'gzip' in enc:
-        raw = gzip.decompress(raw)
-    elif 'deflate' in enc:
-        raw = zlib.decompress(raw)
-    return json.loads(raw.decode('utf-8'))
+def _curl_get_json(url: str) -> tuple[dict | None, str]:
+    """GET url over HTTP/2 with curl. Return (parsed json or None, status description)."""
+    cmd = ['curl', '-sS', '--http2', '--compressed', '--max-time', str(REQUEST_TIMEOUT),
+           '-w', '\n%{http_code}']
+    for k, v in HEADERS.items():
+        if k == 'Accept-Encoding':
+            continue  # --compressed negotiates and decodes encoding itself
+        cmd += ['-H', f'{k}: {v}']
+    cmd.append(url)
+    try:
+        p = subprocess.run(cmd, capture_output=True, timeout=REQUEST_TIMEOUT + 10)
+    except subprocess.TimeoutExpired:
+        return None, 'curl subprocess timeout'
+    except OSError as e:
+        return None, f'curl not runnable: {type(e).__name__}: {e}'
+    out = p.stdout.decode('utf-8', 'replace')
+    body, _, code = out.rpartition('\n')
+    err = p.stderr.decode('utf-8', 'replace').strip().replace('\n', ' ')[:200]
+    if p.returncode != 0:
+        return None, f'curl exit {p.returncode}: {err or "no stderr"}'
+    if code != '200':
+        return None, f'HTTP {code or "?"}' + (f' {body.strip()[:80]}' if body.strip() else '')
+    try:
+        return json.loads(body), 'HTTP 200'
+    except ValueError as e:
+        return None, f'HTTP 200 but invalid JSON: {e}'
 
 
 def fetch_symbol(sym: str) -> dict | None:
@@ -125,17 +144,12 @@ def fetch_symbol(sym: str) -> dict | None:
         )
         j = None
         for attempt in range(1, MAX_RETRIES + 1):
-            req = urllib.request.Request(url, headers=HEADERS)
-            try:
-                with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as r:
-                    j = _read_json_response(r)
+            j, status = _curl_get_json(url)
+            if j is not None:
                 break
-            except urllib.error.HTTPError as e:
-                print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: HTTP {e.code} {e.reason}', file=sys.stderr)
-                if e.code in (400, 404):
-                    break
-            except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError, ValueError) as e:
-                print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: {type(e).__name__}: {e}', file=sys.stderr)
+            print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: {status}', file=sys.stderr)
+            if status.startswith('HTTP 400') or status.startswith('HTTP 404'):
+                break
             if attempt < MAX_RETRIES:
                 delay = BACKOFF_BASE * (2 ** (attempt - 1)) + random.uniform(0.2, 1.0)
                 time.sleep(delay)
