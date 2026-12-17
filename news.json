@@ -1,6 +1,22 @@
 {
- "built": "2026-12-17T15:21:44Z",
+ "built": "2026-12-17T16:04:19Z",
  "items": [
+  {
+   "t": "Federal Reserve Board issues enforcement action with former employee of Heritage State Bank",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm",
+   "src": "Federal Reserve",
+   "kind": "press releases",
+   "at": "2026-12-17T16:00:00Z",
+   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
+  {
+   "t": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm",
+   "src": "Federal Reserve",
+   "kind": "press releases",
+   "at": "2026-12-17T16:00:00Z",
+   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
   {
    "t": "Major Economic Indicators Latest Numbers",
    "url": "https://www.bls.gov/bls/",
@@ -231,22 +247,6 @@
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-09T21:00:00Z",
-   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Federal Reserve Board announces termination of enforcement action with Allegiant United Holdings, LLC, Nano Financial Holdings, Inc., and Nano Banc",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261105a.htm",
-   "src": "Federal Reserve",
-   "kind": "press releases",
-   "at": "2026-11-05T16:00:00Z",
-   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Federal Reserve Board announces approval of application by The Bank of Nova Scotia",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261029a.htm",
-   "src": "Federal Reserve",
-   "kind": "press releases",
-   "at": "2026-10-29T20:30:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
