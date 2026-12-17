@@ -10,12 +10,17 @@ at build time and on a 15-minute market-hours schedule (scripts/refresh-flow.yml
 from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
+import gzip
+import http.client
 import json
 import os
+import random
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
+import zlib
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +43,20 @@ WATCHLIST = ['SPY', 'QQQ', 'IWM', 'AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'META'
 ETFS = {'SPY', 'QQQ', 'IWM'}
 MIN_KEEP_VOL = 100
 TOP_PREM_PER_TICKER = 100
+
+REQUEST_TIMEOUT = 20
+MAX_RETRIES = 3
+BACKOFF_BASE = 1.5
+MAX_WORKERS = 3
+
+HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Accept-Encoding': 'gzip, deflate',
+    'Origin': 'https://www.nasdaq.com',
+    'Referer': 'https://www.nasdaq.com/',
+}
 
 
 def parse_num(v) -> float:
@@ -87,6 +106,16 @@ def parse_last_trade(raw: str | None) -> tuple[float | None, str, str]:
     return spot, '', txt
 
 
+def _read_json_response(resp) -> dict:
+    raw = resp.read()
+    enc = (resp.headers.get('Content-Encoding') or '').lower()
+    if 'gzip' in enc:
+        raw = gzip.decompress(raw)
+    elif 'deflate' in enc:
+        raw = zlib.decompress(raw)
+    return json.loads(raw.decode('utf-8'))
+
+
 def fetch_symbol(sym: str) -> dict | None:
     ac_order = ['etf', 'stocks'] if sym in ETFS else ['stocks', 'etf']
     for ac in ac_order:
@@ -94,19 +123,29 @@ def fetch_symbol(sym: str) -> dict | None:
             f'https://api.nasdaq.com/api/quote/{sym}/option-chain'
             f'?assetclass={ac}&limit=9999&money=all&fromdate=all&todate=undefined'
         )
-        req = urllib.request.Request(url, headers={
-            'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'Accept': 'application/json, text/plain, */*',
-            'Accept-Language': 'en-US,en;q=0.9',
-        })
-        try:
-            with urllib.request.urlopen(req, timeout=25) as r:
-                j = json.loads(r.read().decode('utf-8'))
-        except (urllib.error.URLError, TimeoutError, ValueError):
+        j = None
+        for attempt in range(1, MAX_RETRIES + 1):
+            req = urllib.request.Request(url, headers=HEADERS)
+            try:
+                with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as r:
+                    j = _read_json_response(r)
+                break
+            except urllib.error.HTTPError as e:
+                print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: HTTP {e.code} {e.reason}', file=sys.stderr)
+                if e.code in (400, 404):
+                    break
+            except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError, ValueError) as e:
+                print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: {type(e).__name__}: {e}', file=sys.stderr)
+            if attempt < MAX_RETRIES:
+                delay = BACKOFF_BASE * (2 ** (attempt - 1)) + random.uniform(0.2, 1.0)
+                time.sleep(delay)
+
+        if not isinstance(j, dict):
             continue
         data = j.get('data') or {}
         rows = (data.get('table') or {}).get('rows') or []
         if not rows:
+            print(f'warn: {sym} ({ac}): empty option-chain rows', file=sys.stderr)
             continue
 
         spot, as_of_iso, as_of_raw = parse_last_trade(data.get('lastTrade'))
@@ -174,41 +213,83 @@ def fetch_symbol(sym: str) -> dict | None:
     return None
 
 
+def _load_previous_snapshot(path: str) -> tuple[dict, dict[str, list]]:
+    """Return (prev_tickers_meta, prev_contracts_by_sym) from an existing flow.json."""
+    if not path or not os.path.isfile(path):
+        return {}, {}
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            prev = json.load(f)
+    except (OSError, ValueError):
+        return {}, {}
+    if not isinstance(prev, dict):
+        return {}, {}
+    prev_wl = prev.get('watchlist') or []
+    prev_tickers = prev.get('tickers') or {}
+    if not isinstance(prev_wl, list) or not isinstance(prev_tickers, dict):
+        return {}, {}
+    by_sym: dict[str, list] = {}
+    for c in prev.get('contracts') or []:
+        if not isinstance(c, list) or len(c) < 7:
+            continue
+        key = c[0]
+        if isinstance(key, int) and 0 <= key < len(prev_wl):
+            sym = prev_wl[key]
+        elif isinstance(key, str):
+            sym = key.upper()
+        else:
+            continue
+        by_sym.setdefault(sym, []).append(c[1:])
+    return prev_tickers, by_sym
+
+
 def main() -> int:
     now_utc = dt.datetime.now(dt.timezone.utc)
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         results = list(ex.map(fetch_symbol, WATCHLIST))
+
+    prev_tickers, prev_contracts = _load_previous_snapshot(DST)
 
     tickers_meta = {}
     contracts = []
-    sym_idx = {}
     ok_syms = []
+    fresh_syms = []
+    carried_syms = []
     failed_syms = []
 
     for sym, res in zip(WATCHLIST, results):
-        if not res:
+        if res:
+            idx = len(ok_syms)
+            ok_syms.append(sym)
+            fresh_syms.append(sym)
+            tickers_meta[sym] = {
+                'spot': res['spot'],
+                'asOf': res['asOf'],
+                'asOfRaw': res['asOfRaw'],
+                'totals': res['totals'],
+                'activeCount': res['activeCount'],
+            }
+            for c in res['kept']:
+                # Compact tuple: [tickerIndex, expYYYYMMDD, strike, cp, vol, oi, px]
+                contracts.append([idx] + c)
+        else:
             failed_syms.append(sym)
-            continue
-        idx = len(ok_syms)
-        ok_syms.append(sym)
-        sym_idx[sym] = idx
-        tickers_meta[sym] = {
-            'spot': res['spot'],
-            'asOf': res['asOf'],
-            'asOfRaw': res['asOfRaw'],
-            'totals': res['totals'],
-            'activeCount': res['activeCount'],
-        }
-        for c in res['kept']:
-            # Compact tuple: [tickerIndex, expYYYYMMDD, strike, cp, vol, oi, px]
-            contracts.append([idx] + c)
+            if sym in prev_tickers and prev_contracts.get(sym):
+                idx = len(ok_syms)
+                ok_syms.append(sym)
+                carried_syms.append(sym)
+                tickers_meta[sym] = prev_tickers[sym]
+                for c in prev_contracts[sym]:
+                    contracts.append([idx] + c)
 
-    if not ok_syms:
+    if not fresh_syms:
         print('fetch-flow.py: all watchlist fetches failed', file=sys.stderr)
         return 1
 
-    # Latest intraday timestamp across tickers if present, else fetch time
-    ts_candidates = [m['asOf'] for m in tickers_meta.values() if m['asOf'] and 'T' in m['asOf']]
+    # Latest intraday timestamp across freshly fetched tickers if present, else all tickers, else fetch time
+    ts_candidates = [tickers_meta[s]['asOf'] for s in fresh_syms if tickers_meta[s].get('asOf') and 'T' in tickers_meta[s]['asOf']]
+    if not ts_candidates:
+        ts_candidates = [m['asOf'] for m in tickers_meta.values() if m.get('asOf') and 'T' in m['asOf']]
     as_of_utc = max(ts_candidates) if ts_candidates else now_utc.strftime('%Y-%m-%dT%H:%M:%SZ')
 
     payload = {
@@ -233,7 +314,9 @@ def main() -> int:
             f.write(text)
 
     ct_str = now_utc.astimezone(CT).strftime('%b %d, %Y %-I:%M %p %Z')
-    print(f'ok: {len(ok_syms)}/{len(WATCHLIST)} tickers, {len(contracts)} contracts, {len(text)} bytes -> {DST} ({ct_str})')
+    print(f'ok: {len(fresh_syms)}/{len(WATCHLIST)} fresh, {len(ok_syms)} total tickers, {len(contracts)} contracts, {len(text)} bytes -> {DST} ({ct_str})')
+    if carried_syms:
+        print('warn: carried over from previous snapshot:', ','.join(carried_syms), file=sys.stderr)
     if failed_syms:
         print('warn: failed:', ','.join(failed_syms), file=sys.stderr)
     return 0
