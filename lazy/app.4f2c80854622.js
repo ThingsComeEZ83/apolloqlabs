@@ -29659,27 +29659,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     c.appendChild(h('div', { class: 'cm-nums' },
       num('Entry', C.money(t.entry), '', C.TERMS.entry), num(done ? 'Exit' : 'Now', t.exit == null || (t.mk && t.mk.state === 'journal') ? '\u2014' : C.money(t.exit), t.mk && (t.mk.state === 'unpriced' || t.mk.state === 'old') ? 'stale' : '', done ? C.TERMS.exit : C.TERMS.now),
       num('P/L', C.money(t.pnl, true), tone(t.pnl), C.TERMS.pnl), num('P/L %', C.pctText(t.pnlPct), tone(t.pnl), C.TERMS.pnlPct)));
-    var cap = done ? null : C.markCaption(t);
-    if (cap) c.appendChild(h('div', { class: 'cm-asof t-' + cap.tone },
-      h('p', { class: 'cm-asof-h' }, h('span', { class: 'cm-asof-dot', 'aria-hidden': 'true' }), h('span', { text: cap.head })),
-      h('p', { class: 'cm-asof-s', text: cap.short }),
-      h('details', { class: 'cm-asof-d' }, h('summary', { text: 'What does this mean?' }), h('p', { class: 'cm-asof-t', text: cap.text }))));
-    if (SX && SX.cardIV) c.appendChild(SX.cardIV(t));
-    if (SX && t.source !== 'journal') c.appendChild(SX.cardOdds(t));
-    c.appendChild(h('p', { class: 'cm-dates', text: 'Opened ' + (C.shortDay(t.openedAt) || '\u2014') + (done ? ' \u00B7 ' + (t.status === 'expired' ? 'Expired ' : 'Closed ') + (C.shortDay(t.closedAt) || '\u2014') : '') }));
-    if (ST.editing === t.id && mine) c.appendChild(noteEditor(t));
-    else if (t.note) c.appendChild(h('blockquote', { class: 'cm-note' }, h('span', { class: 'cm-note-k', text: 'Note from ' + (mine ? 'you' : t.name) + ': ' }), document.createTextNode(t.note)));
-    var acts = h('div', { class: 'cm-cacts' });
-    if (mine && ST.editing !== t.id) {
-      acts.appendChild(btn(t.note ? 'Edit note' : 'Add a note', function () { ST.editing = t.id; refreshIfOpen(); }, ''));
-      acts.appendChild(btn('Remove from feed', function () { removeMine(t); }, 'danger'));
-    }
-    if (SX) { c.appendChild(SX.bar(t, false)); acts.insertBefore(btn('See details', function () { SX.openTrade(t.id); }, '', { 'aria-label': 'See details of ' + t.name + '\u2019s ' + t.ticker + ' trade' }), acts.firstChild); }
-    if (admin()) acts.appendChild(btn(t.hidden ? 'Unhide' : 'Hide from feed', function () { hideTrade(t, !t.hidden); }, t.hidden ? 'pri' : 'danger', { 'aria-label': (t.hidden ? 'Unhide ' : 'Hide ') + t.name + ' ' + t.ticker + ' trade' }));
-    if (acts.childNodes.length) c.appendChild(acts);
+    // Compact card (Joe, Dec 17 2026): only the header, ticker + strategy + P/L pill, legs and the ENTRY / NOW / P/L / P/L % bar.
+    // Everything that used to sit below the bar (delayed-price note, IV and Expected Move, odds, dates, note, reactions, actions)
+    // now lives in the trade details view, which opens by clicking the card.
+    if (t.hidden) c.setAttribute('data-hidden', '1');
     if (SX) {
       c.classList.add('cm-tap');
       c.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button,a,input,textarea,select,summary,details,label,.rx-bar,.cm-noteed')) return; var sel = window.getSelection && String(window.getSelection() || ''); if (sel) return; SX.openTrade(t.id); });
+      c.setAttribute('tabindex', '0'); c.setAttribute('role', 'button'); c.setAttribute('aria-haspopup', 'dialog');
+      c.setAttribute('aria-label', t.name + ' ' + t.ticker + ' ' + C.labelOf(t.strategy) + '. Open trade details');
+      c.addEventListener('keydown', function (e) { if (e.target !== c) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); SX.openTrade(t.id); } });
     }
     return c;
   }
@@ -29903,6 +29892,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   window.AQCommunity = { simSaved: function (a) { sync(a); }, journalSaved: journalSaved, setShared: setShared, authChanged: authChanged, apply: apply, applyDisplayName: applyDisplayName, forget: forget, adminPanel: adminPanel, sync: sync, reload: function () { bust(); return refreshIfOpen(); },
     _cm: { fire: fire, streakOf: streakOf, profile: profDoc, list: function () { return ST.list || []; }, uid: uid, signedIn: signedIn, admin: admin, avatar: avatar, load: function () { return Promise.all([loadMe(), load(false)]).then(function (r) { return r[1]; }); } },
+    // Trade details view: the parts moved off the compact feed card (delayed-price note, dates, note + editor, owner/admin actions).
+    detailParts: function (t) {
+      var mine = t.uid === uid(), done = C.isDone(t), out = {};
+      var cap = done ? null : C.markCaption(t);
+      out.asof = cap ? h('div', { class: 'cm-asof t-' + cap.tone },
+        h('p', { class: 'cm-asof-h' }, h('span', { class: 'cm-asof-dot', 'aria-hidden': 'true' }), h('span', { text: cap.head })),
+        h('p', { class: 'cm-asof-s', text: cap.short }),
+        h('details', { class: 'cm-asof-d' }, h('summary', { text: 'What does this mean?' }), h('p', { class: 'cm-asof-t', text: cap.text }))) : null;
+      out.dates = h('p', { class: 'cm-dates', text: 'Opened ' + (C.shortDay(t.openedAt) || '\u2014') + (done ? ' \u00B7 ' + (t.status === 'expired' ? 'Expired ' : 'Closed ') + (C.shortDay(t.closedAt) || '\u2014') : '') });
+      out.mine = mine;
+      out.noteEditor = function () { return noteEditor(t); };
+      out.editing = function () { return ST.editing === t.id && mine; };
+      out.startEdit = function () { ST.editing = t.id; };
+      out.actions = function (rerender) {
+        var acts = h('div', { class: 'cm-cacts sx-acts' });
+        var again = function () { refreshIfOpen(); if (rerender) rerender(); };
+        if (mine && ST.editing !== t.id) {
+          acts.appendChild(btn(t.note ? 'Edit note' : 'Add a note', function () { ST.editing = t.id; again(); }, ''));
+          acts.appendChild(btn('Remove from feed', function () { removeMine(t); }, 'danger'));
+        }
+        if (admin()) acts.appendChild(btn(t.hidden ? 'Unhide' : 'Hide from feed', function () { hideTrade(t, !t.hidden, rerender); }, t.hidden ? 'pri' : 'danger', { 'aria-label': (t.hidden ? 'Unhide ' : 'Hide ') + t.name + ' ' + t.ticker + ' trade' }));
+        return acts.childNodes.length ? acts : null;
+      };
+      return out;
+    },
     show: function (spot) { spot = SPOTS[spot] ? spot : 'sim'; setView(spot, 'community'); A.showTab(spot); return apply(spot); }, state: function () { return { n: ST.list.length, rules: ST.rules, share: ST.me ? ST.me.share !== false : null }; } };
 })();
 
@@ -30544,16 +30558,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var i1 = rows.length - 1; for (var i = rows.length - 1; i >= 0; i--) if (rows[i][0] <= d1) { i1 = i; break; }
     var a = Math.max(0, i0 - 5), b = Math.min(rows.length - 1, Math.max(i1, i0) + 3), seg = rows.slice(a, b + 1);
     if (seg.length < 2) return h('p', { class: 'note', text: 'Not enough price history to draw a chart.' });
-    var W = 600, H = 170, P = 8, lo = Infinity, hi = -Infinity; seg.forEach(function (r) { lo = Math.min(lo, r[4]); hi = Math.max(hi, r[4]); }); if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
-    var X = function (i) { return P + (W - 2 * P) * i / (seg.length - 1); }, Y = function (v) { return P + (H - 2 * P) * (1 - (v - lo) / (hi - lo)); };
+    // Axes (Joe, Dec 17 2026): dollar prices on the left with gridlines, dates along the bottom, price labels on the Open and Now/Close dots.
+    var W = 600, H = 230, L = 62, R = 14, T = 16, B = 34, lo = Infinity, hi = -Infinity; seg.forEach(function (r) { lo = Math.min(lo, r[4]); hi = Math.max(hi, r[4]); });
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; } var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    var X = function (i) { return L + (W - L - R) * i / (seg.length - 1); }, Y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); };
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'sx-chart'); svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', t.ticker + ' closing prices from ' + C.shortDay(seg[0][0]) + ' to ' + C.shortDay(seg[seg.length - 1][0]) + ', with the open and close of the trade marked');
-    var mk = function (n, at) { var e = document.createElementNS(NS, n); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); svg.appendChild(e); return e; };
+    var mk = function (n, at, txt) { var e = document.createElementNS(NS, n); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
     var j0 = i0 - a, j1 = Math.max(i1, i0) - a;
-    mk('rect', { x: X(j0), y: P, width: Math.max(1, X(j1) - X(j0)), height: H - 2 * P, class: 'sx-held' });
+    var money = function (v) { return '$' + (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(Math.abs(hi - lo) < 5 ? 2 : Math.abs(v) < 10 ? 2 : 0)); };
+    // Y axis: 4 price ticks + horizontal gridlines
+    for (var k = 0; k < 4; k++) { var pv = lo + (hi - lo) * (k + 0.5) / 4, yy = Y(pv);
+      mk('line', { x1: L, x2: W - R, y1: yy.toFixed(1), y2: yy.toFixed(1), class: 'sx-grid-l' });
+      mk('text', { x: L - 8, y: (yy + 4).toFixed(1), 'text-anchor': 'end', class: 'sx-ax' }, money(pv)); }
+    mk('line', { x1: L, x2: L, y1: T, y2: H - B, class: 'sx-axis' });
+    mk('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, class: 'sx-axis' });
+    // X axis: start, Open date, middle ticks, Now/latest date (skip labels that would crowd each other)
+    var ticks = [0]; var mid1 = Math.round(j0 / 2), mid2 = Math.round((j0 + j1) / 2), mid3 = Math.round((j1 + seg.length - 1) / 2);
+    [mid1, j0, mid2, j1, mid3, seg.length - 1].forEach(function (i) { if (ticks.indexOf(i) < 0) ticks.push(i); });
+    ticks.sort(function (x, y) { return x - y; });
+    var placed = [];
+    ticks.forEach(function (i) {
+      var x = X(i), key = (i === j0) || (i === j1) || i === 0 || i === seg.length - 1;
+      if (!key && placed.some(function (q) { return Math.abs(q - x) < 78; })) return;
+      if (key && placed.some(function (q) { return Math.abs(q - x) < 40; }) && i !== j0 && i !== j1) return;
+      placed.push(x);
+      mk('line', { x1: x.toFixed(1), x2: x.toFixed(1), y1: H - B, y2: H - B + 5, class: 'sx-axis' });
+      var anchor = x < L + 30 ? 'start' : x > W - R - 30 ? 'end' : 'middle';
+      mk('text', { x: x.toFixed(1), y: H - B + 20, 'text-anchor': anchor, class: 'sx-ax' + (i === j0 || i === j1 ? ' sx-ax-key' : '') }, C.shortDay(seg[i][0]));
+    });
+    mk('rect', { x: X(j0).toFixed(1), y: T, width: Math.max(1, X(j1) - X(j0)).toFixed(1), height: H - T - B, class: 'sx-held' });
     mk('polyline', { points: seg.map(function (r, k) { return X(k).toFixed(1) + ',' + Y(r[4]).toFixed(1); }).join(' '), class: 'sx-line', fill: 'none' });
-    [[j0, 'Open', 'sx-mo'], [j1, S.isDone(t) ? 'Close' : 'Now', 'sx-mc']].forEach(function (m) { mk('circle', { cx: X(m[0]), cy: Y(seg[m[0]][4]), r: 5, class: m[2] }); var tx = mk('text', { x: Math.min(W - 40, Math.max(4, X(m[0]) - 14)), y: Math.max(14, Y(seg[m[0]][4]) - 10), class: 'sx-ml' }); tx.textContent = m[1]; });
+    [[j0, 'Open', 'sx-mo'], [j1, S.isDone(t) ? 'Close' : 'Now', 'sx-mc']].forEach(function (m) {
+      var cx = X(m[0]), cy = Y(seg[m[0]][4]); mk('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 5, class: m[2] });
+      var label = m[1] + ' $' + Number(seg[m[0]][4]).toFixed(2), above = cy - 12 > T + 8, ly = above ? cy - 11 : cy + 20;
+      var anchor = cx > W - R - 70 ? 'end' : cx < L + 50 ? 'start' : 'middle';
+      mk('text', { x: cx.toFixed(1), y: ly.toFixed(1), 'text-anchor': anchor, class: 'sx-ml' }, label); });
     return h('figure', { class: 'sx-fig' }, svg, h('figcaption', { class: 'note', text: 'Daily closing prices (free delayed data). The shaded part is while the trade was open.' }));
   }
   function showTrade(id) {
@@ -30575,7 +30616,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
       h('div', { class: 'sx-wb' }, h('button', { type: 'button', class: 'sx-wname', text: t.name + (mine ? ' (you)' : ''), onclick: function () { openMember(t.uid); } }),
         h('div', { class: 'note', text: C.labelOf(t.strategy) + ' on ' + t.ticker + ' \u00B7 ' + C.statusText(t.status) + ' \u00B7 ' + (t.source === 'journal' ? 'Journal' : 'Simulator') })),
       h('span', { class: 'cm-status st-' + t.status, text: C.statusText(t.status) }));
-    body.appendChild(who);
     var hero = h('div', { class: 'sx-hero ' + (t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'flat') },
       h('div', { class: 'sx-hero-l' }, h('span', { class: 'sx-hero-tk', text: t.ticker }), h('span', { class: 'sx-hero-st', text: C.labelOf(t.strategy) })),
       h('div', { class: 'sx-hero-r', title: 'P/L: ' + C.TERMS.pnl }, h('span', { class: 'sx-hero-k', text: done ? 'Final P/L (profit or loss)' : 'P/L so far (profit or loss)' }), h('b', { class: 'sx-hero-v ' + tone(t.pnl), text: C.money(t.pnl, true) }), h('span', { class: 'sx-hero-p ' + tone(t.pnl), text: C.pctText(t.pnlPct) })));
@@ -30585,27 +30625,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
       url: function () { return location.origin + location.pathname + '#trade/' + t.id; },
       text: function () { return 'My ' + t.ticker + ' ' + C.labelOf(t.strategy) + ' practice trade on ApolloQLabs: ' + C.money(t.pnl, true) + ' (' + C.pctText(t.pnlPct) + '), in fake money.'; }
     })));
+    hero.insertBefore(who, hero.firstChild);
     body.appendChild(hero);
+    var DP = window.AQCommunity && window.AQCommunity.detailParts ? window.AQCommunity.detailParts(t) : null;
+    var left = h('div', { class: 'sx-col sx-col-l' }), right = h('div', { class: 'sx-col sx-col-r' });
     var TSm = window.AQTradeSummary, sumEl = h('div', { class: 'sx-sum', id: 'sxSummary' }, h('span', { class: 'sx-k', text: 'Trader Summary' }), h('p', { class: 'sx-sumt' }));
     var paintSum = function (od) { if (!TSm) return; var r = TSm.result(t, { days: S.heldDays(t, nowIso()), odds: od }); sumEl.lastChild.textContent = r.text; sumEl.classList.toggle('hidden', !r.text); };
-    paintSum(null); body.appendChild(sumEl);
-    var ivSec = h('div', { class: 'sx-sec', id: 'sxIV' }, h('h3', { text: 'Implied Volatility (IV)' })); body.appendChild(ivSec);
-    body.appendChild(h('p', { class: 'sx-plain', text: C.TERMS.strategy }));
+    paintSum(null); left.appendChild(sumEl);
+    var ivSec = h('div', { class: 'sx-sec', id: 'sxIV' }, h('h3', { text: 'Implied Volatility (IV)' })); right.appendChild(ivSec);
+    left.appendChild(h('p', { class: 'sx-plain', text: C.TERMS.strategy }));
     var tbl = h('table', { class: 'sx-legs' }, h('caption', { class: 'note', text: 'Legs: ' + C.TERMS.legs }),
       h('thead', null, h('tr', null, h('th', { text: 'Side' }), h('th', { text: 'Qty' }), h('th', { text: 'Type' }), h('th', { text: 'Strike' }), h('th', { text: 'Expires' }))));
     var tb = h('tbody'); t.legs.forEach(function (L) { tb.appendChild(h('tr', { class: L.side }, h('td', { text: L.side === 'sell' ? 'Sell' : 'Buy' }), h('td', { text: L.type === 'stock' ? String(Math.round(L.qty * 100)) + ' sh' : String(L.qty) }), h('td', { text: L.type }), h('td', { text: L.type === 'stock' ? '\u2014' : '$' + Number(L.strike).toFixed(2) }), h('td', { text: L.expiry ? C.shortDay(L.expiry) : '\u2014' }))); });
-    tbl.appendChild(tb); body.appendChild(h('div', { class: 'sx-tw' }, tbl));
-    body.appendChild(h('p', { class: 'sx-plain', text: 'Call: ' + C.TERMS.call + ' Put: ' + C.TERMS.put + ' Strike: ' + C.TERMS.strike + ' Expires: ' + C.TERMS.expiry }));
-    var nums = h('div', { class: 'sx-grid' }); body.appendChild(nums);
+    tbl.appendChild(tb); left.appendChild(h('div', { class: 'sx-tw' }, tbl));
+    left.appendChild(h('p', { class: 'sx-plain', text: 'Call: ' + C.TERMS.call + ' Put: ' + C.TERMS.put + ' Strike: ' + C.TERMS.strike + ' Expires: ' + C.TERMS.expiry }));
+    var nums = h('div', { class: 'sx-grid' }); left.appendChild(nums);
     var odds = h('div', { class: 'sx-sec' }, h('h3', { text: 'Odds and Ratios' })); var chartBox = h('div', { class: 'sx-sec' }, h('h3', { text: 'Stock price while the trade was open' }));
     var noteSec = h('div', { class: 'sx-sec' });
-    body.appendChild(chartBox); body.appendChild(odds);
+    right.appendChild(chartBox); right.appendChild(odds);
     noteSec.appendChild(h('h3', { text: 'Note and Dates' }));
     noteSec.appendChild(t.note ? h('blockquote', { class: 'cm-note sx-note' }, h('span', { class: 'cm-note-k', text: 'Note from ' + (mine ? 'you' : t.name) + ': ' }), document.createTextNode(t.note)) : h('p', { class: 'note', text: 'No note on this trade.' }));
     var when = function (s) { var d = new Date(s); return s && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '\u2014'; };
     noteSec.appendChild(h('p', { class: 'sx-dates', text: 'Opened ' + when(t.openedAt) + (done ? ' \u00B7 ' + (t.status === 'expired' ? 'Expired ' : 'Closed ') + when(t.closedAt) : '') }));
-    body.appendChild(noteSec);
-    var rx = h('div', { class: 'sx-sec' }, h('h3', { text: 'Reactions' }), bar(t, true)); var whoEl = h('div', { id: 'sxWho' }); rx.appendChild(whoEl); body.appendChild(rx);
+    if (DP && DP.asof) left.appendChild(DP.asof);
+    left.appendChild(noteSec);
+    var rx = h('div', { class: 'sx-sec' }, h('h3', { text: 'Reactions' }), bar(t, true));     var whoEl = h('div', { id: 'sxWho' }); rx.appendChild(whoEl);
+    var rerender = function () { if (body.isConnected) { clear(body); renderTrade(body, t); } };
+    if (DP && DP.editing()) left.appendChild(DP.noteEditor());
+    if (DP) { var acts = DP.actions(rerender); if (acts) left.appendChild(acts); }
+    left.appendChild(rx);
+    body.appendChild(h('div', { class: 'sx-cols' }, left, right));
     paintWho(whoEl, t); loadReactions([t.id]);
     var paintNums = function (ex, od) {
       clear(nums);
