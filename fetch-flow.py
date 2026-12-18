@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Build data/flow.json from Nasdaq's public delayed option-chain API.
+"""Build data/flow.json from Cboe's public delayed options JSON.
 
-Fetches full-chain 15-minute-delayed quotes (volume, open interest, bid, ask, last)
+Fetches delayed option-chain quotes (volume, open interest, bid, ask, last)
 for the default ApolloQLabs watchlist with zero API keys required.
+(Switched from Nasdaq's option-chain API on Dec 18, 2026, after Nasdaq began
+refusing GitHub Actions runners and later the box.)
+
+Only standard option roots are used: a contract is kept only when its option
+root symbol equals the requested ticker, which skips Cboe's B1* binary-option
+roots (B1SPY, B1VDA, ...).
 
 Writes data/flow.json (and site/flow.json when site/ exists). Designed to run both
-at build time and on a 15-minute market-hours schedule (scripts/refresh-flow.yml).
+at build time and on a schedule (scripts/refresh-flow.yml).
 """
 from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
-import gzip
-import http.client
 import json
 import os
 import random
@@ -19,9 +23,6 @@ import subprocess
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
-import zlib
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,23 +42,27 @@ ET = ZoneInfo('America/New_York')
 CT = ZoneInfo('America/Chicago')
 
 WATCHLIST = ['SPY', 'QQQ', 'IWM', 'AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'META', 'GOOGL', 'AMD']
-ETFS = {'SPY', 'QQQ', 'IWM'}
 MIN_KEEP_VOL = 100
 TOP_PREM_PER_TICKER = 100
 
-REQUEST_TIMEOUT = 20
+REQUEST_TIMEOUT = 30
 MAX_RETRIES = 3
 BACKOFF_BASE = 1.5
 MAX_WORKERS = 3
+
+CBOE_URL = 'https://cdn.cboe.com/api/global/delayed_quotes/options/{sym}.json'
+SOURCE_LABEL = 'Cboe delayed quotes (15-min delayed)'
+SOURCE_URL = 'https://www.cboe.com/delayed_quotes/'
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     'Accept': 'application/json, text/plain, */*',
     'Accept-Language': 'en-US,en;q=0.9',
-    'Accept-Encoding': 'gzip, deflate',
-    'Origin': 'https://www.nasdaq.com',
-    'Referer': 'https://www.nasdaq.com/',
+    'Referer': 'https://www.cboe.com/',
 }
+
+# OCC-style symbol: root + YYMMDD + C/P + strike * 1000 (8 digits)
+OCC_RE = re.compile(r'^([A-Z0-9./]+?)(\d{6})([CP])(\d{8})$')
 
 
 def parse_num(v) -> float:
@@ -69,51 +74,40 @@ def parse_num(v) -> float:
         return 0.0
 
 
-def parse_exp(group: str | None, url: str | None) -> str:
-    if group:
+def parse_as_of(data: dict, file_ts: str | None) -> tuple[str, str]:
+    """Return (iso_utc, human_et_text) for the delayed quote time.
+
+    Cboe's underlying last_trade_time is Eastern time; the file timestamp is UTC.
+    """
+    raw = data.get('last_trade_time')
+    if isinstance(raw, str) and raw:
         try:
-            return dt.datetime.strptime(group.strip(), '%B %d, %Y').strftime('%Y-%m-%d')
+            parsed = dt.datetime.fromisoformat(raw)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=ET)
+            et = parsed.astimezone(ET)
+            return (parsed.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                    et.strftime('%b %d, %Y %-I:%M %p ET').upper().replace('AM', 'AM').replace('PM', 'PM'))
         except ValueError:
             pass
-    if url:
-        m = re.search(r'--(\d{6})[cp]', url)
-        if m:
-            raw = m.group(1)
-            return f'20{raw[:2]}-{raw[2:4]}-{raw[4:6]}'
-    return ''
-
-
-def parse_last_trade(raw: str | None) -> tuple[float | None, str, str]:
-    """Return (spot_price, iso_utc_or_date, human_et_text) from Nasdaq's lastTrade string."""
-    if not raw or not isinstance(raw, str):
-        return None, '', ''
-    spot = None
-    mp = re.search(r'\$([0-9,]+(?:\.[0-9]+)?)', raw)
-    if mp:
-        spot = parse_num(mp.group(1)) or None
-    mt = re.search(r'AS OF\s+([A-Z]{3}\s+\d{1,2},\s+\d{4}(?:\s+\d{1,2}:\d{2}\s+[AP]M\s+ET)?)', raw, re.I)
-    if not mt:
-        return spot, '', ''
-    txt = ' '.join(mt.group(1).split())
-    for fmt, has_time in (('%b %d, %Y %I:%M %p ET', True), ('%b %d, %Y', False)):
+    if isinstance(file_ts, str) and file_ts:
         try:
-            parsed = dt.datetime.strptime(txt, fmt)
-            if has_time:
-                aware = parsed.replace(tzinfo=ET)
-                return spot, aware.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), txt
-            return spot, parsed.strftime('%Y-%m-%d'), txt
+            parsed = dt.datetime.strptime(file_ts.strip(), '%Y-%m-%d %H:%M:%S').replace(tzinfo=dt.timezone.utc)
+            et = parsed.astimezone(ET)
+            return parsed.strftime('%Y-%m-%dT%H:%M:%SZ'), et.strftime('%b %d, %Y %-I:%M %p ET')
         except ValueError:
             pass
-    return spot, '', txt
+    return '', ''
 
 
 def _curl_get_json(url: str) -> tuple[dict | None, str]:
-    """GET url over HTTP/2 with curl. Return (parsed json or None, status description)."""
-    cmd = ['curl', '-sS', '--http2', '--compressed', '--max-time', str(REQUEST_TIMEOUT),
+    """GET url with curl, following redirects (cdn.cboe.com -> cdn-api.cboe.com).
+
+    Return (parsed json or None, status description).
+    """
+    cmd = ['curl', '-sS', '-L', '--compressed', '--max-time', str(REQUEST_TIMEOUT),
            '-w', '\n%{http_code}']
     for k, v in HEADERS.items():
-        if k == 'Accept-Encoding':
-            continue  # --compressed negotiates and decodes encoding itself
         cmd += ['-H', f'{k}: {v}']
     cmd.append(url)
     try:
@@ -128,7 +122,8 @@ def _curl_get_json(url: str) -> tuple[dict | None, str]:
     if p.returncode != 0:
         return None, f'curl exit {p.returncode}: {err or "no stderr"}'
     if code != '200':
-        return None, f'HTTP {code or "?"}' + (f' {body.strip()[:80]}' if body.strip() else '')
+        snippet = ' '.join(re.sub(r'<[^>]+>', ' ', body).split())[:80]
+        return None, f'HTTP {code or "?"}' + (f' {snippet}' if snippet else '')
     try:
         return json.loads(body), 'HTTP 200'
     except ValueError as e:
@@ -136,95 +131,101 @@ def _curl_get_json(url: str) -> tuple[dict | None, str]:
 
 
 def fetch_symbol(sym: str) -> dict | None:
-    ac_order = ['etf', 'stocks'] if sym in ETFS else ['stocks', 'etf']
-    for ac in ac_order:
-        url = (
-            f'https://api.nasdaq.com/api/quote/{sym}/option-chain'
-            f'?assetclass={ac}&limit=9999&money=all&fromdate=all&todate=undefined'
-        )
-        j = None
-        for attempt in range(1, MAX_RETRIES + 1):
-            j, status = _curl_get_json(url)
-            if j is not None:
+    url = CBOE_URL.format(sym=sym)
+    j = None
+    for attempt in range(1, MAX_RETRIES + 1):
+        j, status = _curl_get_json(url)
+        if j is not None:
+            data = j.get('data') if isinstance(j, dict) else None
+            if isinstance(data, dict) and isinstance(data.get('options'), list) and data['options']:
                 break
-            print(f'warn: {sym} ({ac}) attempt {attempt}/{MAX_RETRIES}: {status}', file=sys.stderr)
-            if status.startswith('HTTP 400') or status.startswith('HTTP 404'):
+            print(f'warn: {sym} attempt {attempt}/{MAX_RETRIES}: {status} but no options in payload', file=sys.stderr)
+            j = None
+        else:
+            print(f'warn: {sym} attempt {attempt}/{MAX_RETRIES}: {status}', file=sys.stderr)
+            if status.startswith('HTTP 404'):
                 break
-            if attempt < MAX_RETRIES:
-                delay = BACKOFF_BASE * (2 ** (attempt - 1)) + random.uniform(0.2, 1.0)
-                time.sleep(delay)
+        if attempt < MAX_RETRIES:
+            delay = BACKOFF_BASE * (2 ** (attempt - 1)) + random.uniform(0.2, 1.0)
+            time.sleep(delay)
 
-        if not isinstance(j, dict):
+    if not isinstance(j, dict):
+        return None
+    data = j['data']
+    spot = parse_num(data.get('current_price')) or None
+    as_of_iso, as_of_raw = parse_as_of(data, j.get('timestamp'))
+
+    all_contracts = []
+    totals = {'cv': 0, 'pv': 0, 'cp': 0.0, 'pp': 0.0}
+    skipped_roots = 0
+    for o in data['options']:
+        if not isinstance(o, dict):
             continue
-        data = j.get('data') or {}
-        rows = (data.get('table') or {}).get('rows') or []
-        if not rows:
-            print(f'warn: {sym} ({ac}): empty option-chain rows', file=sys.stderr)
+        m = OCC_RE.match(str(o.get('option') or ''))
+        if not m:
             continue
+        root, ymd, cp, kraw = m.groups()
+        if root != sym:
+            skipped_roots += 1  # e.g. B1* binary roots or adjusted roots
+            continue
+        vol = int(parse_num(o.get('volume')))
+        if vol <= 0:
+            continue
+        try:
+            exp = dt.datetime.strptime(ymd, '%y%m%d').strftime('%Y-%m-%d')
+        except ValueError:
+            continue
+        k = round(int(kraw) / 1000.0, 4)
+        if k <= 0:
+            continue
+        oi = int(parse_num(o.get('open_interest')))
+        bid = parse_num(o.get('bid'))
+        ask = parse_num(o.get('ask'))
+        last = parse_num(o.get('last_trade_price'))
+        if bid > 0 and ask > 0:
+            px = round((bid + ask) / 2.0, 2)
+        elif last > 0:
+            px = round(last, 2)
+        elif ask > 0:
+            px = round(ask, 2)
+        else:
+            px = 0.0
+        prem = vol * px * 100.0
+        if cp == 'C':
+            totals['cv'] += vol
+            totals['cp'] += prem
+        else:
+            totals['pv'] += vol
+            totals['pp'] += prem
+        all_contracts.append((exp, k, cp, vol, oi, px, prem))
 
-        spot, as_of_iso, as_of_raw = parse_last_trade(data.get('lastTrade'))
-        cur_exp = ''
-        all_contracts = []
-        totals = {'cv': 0, 'pv': 0, 'cp': 0.0, 'pp': 0.0}
+    if not all_contracts:
+        print(f'warn: {sym}: no standard-root contracts with volume > 0', file=sys.stderr)
+        return None
 
-        for row in rows:
-            if row.get('expirygroup'):
-                cur_exp = parse_exp(row.get('expirygroup'), '')
-            if not row.get('strike'):
-                continue
-            exp = parse_exp('', row.get('drillDownURL')) or cur_exp
-            k = round(parse_num(row.get('strike')), 4)
-            if not exp or k <= 0:
-                continue
-            for side, cp in (('c_', 'C'), ('p_', 'P')):
-                vol = int(parse_num(row.get(side + 'Volume')))
-                if vol <= 0:
-                    continue
-                oi = int(parse_num(row.get(side + 'Openinterest')))
-                bid = parse_num(row.get(side + 'Bid'))
-                ask = parse_num(row.get(side + 'Ask'))
-                last = parse_num(row.get(side + 'Last'))
-                if bid > 0 and ask > 0:
-                    px = round((bid + ask) / 2.0, 2)
-                elif last > 0:
-                    px = round(last, 2)
-                elif ask > 0:
-                    px = round(ask, 2)
-                else:
-                    px = 0.0
-                prem = vol * px * 100.0
-                if cp == 'C':
-                    totals['cv'] += vol
-                    totals['cp'] += prem
-                else:
-                    totals['pv'] += vol
-                    totals['pp'] += prem
-                all_contracts.append((exp, k, cp, vol, oi, px, prem))
+    # Keep all potential unusual alerts (vol >= 100 and vol/OI >= 1 or OI == 0)
+    # plus the top TOP_PREM_PER_TICKER contracts by estimated premium.
+    top_by_prem = sorted(all_contracts, key=lambda c: c[6], reverse=True)[:TOP_PREM_PER_TICKER]
+    keep_keys = {(c[0], c[1], c[2]) for c in top_by_prem}
+    kept = []
+    for c in all_contracts:
+        exp, k, cp, vol, oi, px, _prem = c
+        is_cand = vol >= MIN_KEEP_VOL and (oi == 0 or vol / oi >= 1.0)
+        if is_cand or (exp, k, cp) in keep_keys:
+            kept.append([exp, k, cp, vol, oi, px])
 
-        # Keep all potential unusual alerts (vol >= 100 and vol/OI >= 1 or OI == 0)
-        # plus the top TOP_PREM_PER_TICKER contracts by estimated premium.
-        top_by_prem = sorted(all_contracts, key=lambda c: c[6], reverse=True)[:TOP_PREM_PER_TICKER]
-        keep_keys = {(c[0], c[1], c[2]) for c in top_by_prem}
-        kept = []
-        for c in all_contracts:
-            exp, k, cp, vol, oi, px, _prem = c
-            is_cand = vol >= MIN_KEEP_VOL and (oi == 0 or vol / oi >= 1.0)
-            if is_cand or (exp, k, cp) in keep_keys:
-                kept.append([exp, k, cp, vol, oi, px])
-
-        totals['cp'] = round(totals['cp'], 0)
-        totals['pp'] = round(totals['pp'], 0)
-        return {
-            'sym': sym,
-            'assetClass': ac,
-            'spot': spot,
-            'asOf': as_of_iso,
-            'asOfRaw': as_of_raw,
-            'totals': totals,
-            'activeCount': len(all_contracts),
-            'kept': kept,
-        }
-    return None
+    totals['cp'] = round(totals['cp'], 0)
+    totals['pp'] = round(totals['pp'], 0)
+    return {
+        'sym': sym,
+        'spot': spot,
+        'asOf': as_of_iso,
+        'asOfRaw': as_of_raw,
+        'totals': totals,
+        'activeCount': len(all_contracts),
+        'kept': kept,
+        'skippedRoots': skipped_roots,
+    }
 
 
 def _load_previous_snapshot(path: str) -> tuple[dict, dict[str, list]]:
@@ -307,8 +308,8 @@ def main() -> int:
     as_of_utc = max(ts_candidates) if ts_candidates else now_utc.strftime('%Y-%m-%dT%H:%M:%SZ')
 
     payload = {
-        'source': 'Nasdaq option-chain API (15-min delayed)',
-        'sourceUrl': 'https://www.nasdaq.com/market-activity/stocks',
+        'source': SOURCE_LABEL,
+        'sourceUrl': SOURCE_URL,
         'delayMinutes': 15,
         'fetchedAt': now_utc.strftime('%Y-%m-%dT%H:%M:%SZ'),
         'asOf': as_of_utc,
