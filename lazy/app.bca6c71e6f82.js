@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.60c2e307cc88.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-DFJqeT0KTaR3rp4iEzOxAWmpwCOyGVO4I9xcgbbMap+xeVl+YyJqxnFuJgMegLd5"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.132df3d25b6d.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-i+qhZbpSII0q6Y/K9rWdl07cOwu0xXAWWZE0XIp1WWOONifyBsc+5lbaTlg/knfX"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -12608,12 +12608,26 @@ var AQAuthCore = (function () {
   }
 
   /* ---- cloud sync decision for the practice account ----
-     local/cloud: account objects or null. marker: { uid, accountId, at } from the last successful sync. */
+     local/cloud: account objects or null. marker: { uid, accountId, at, cloudAt, dirty } from the last successful sync.
+     cloudAt (optional): ISO timestamp (updatedAt) of the cloud doc just read from Firestore. */
   function hasTrades(a) { return !!(a && ((a.positions && a.positions.length) || (a.history && a.history.length))); }
-  function syncPlan(local, cloud, marker, uid) {
+  function isCloudNewer(cloudAt, markerAt) {
+    if (!cloudAt || typeof cloudAt !== 'string') return false;
+    if (!markerAt || typeof markerAt !== 'string') return true;
+    var cMs = Date.parse(cloudAt), mMs = Date.parse(markerAt);
+    if (isFinite(cMs) && isFinite(mMs)) return cMs > mMs + 1000;
+    return cloudAt > markerAt;
+  }
+  function syncPlan(local, cloud, marker, uid, cloudAt) {
     if (!cloud) return hasTrades(local) ? 'ask-upload' : 'none';
     if (!local || !hasTrades(local)) return 'pull';
-    if (local.id === cloud.id) return marker && marker.uid === uid && marker.dirty ? 'push' : 'pull';
+    if (local.id === cloud.id) {
+      if (marker && marker.uid === uid && marker.dirty) {
+        if (cloudAt && isCloudNewer(cloudAt, marker.cloudAt || marker.at)) return 'pull';
+        return 'push';
+      }
+      return 'pull';
+    }
     return 'ask-choose';
   }
 
@@ -12706,7 +12720,7 @@ var AQAuthCore = (function () {
   }
 
   return { config: config, enc: enc, dec: dec, fields: fields, unfields: unfields, docId: docId, claims: claims, validEmail: validEmail, passwordProblem: passwordProblem,
-    errText: errText, CHALLENGE_IDS: CHALLENGE_IDS, challengeMap: challengeMap, allDone: allDone, gate: gate, hasTrades: hasTrades, syncPlan: syncPlan,
+    errText: errText, CHALLENGE_IDS: CHALLENGE_IDS, challengeMap: challengeMap, allDone: allDone, gate: gate, hasTrades: hasTrades, isCloudNewer: isCloudNewer, syncPlan: syncPlan,
     cleanCreative: cleanCreative, cleanAnnouncement: cleanAnnouncement, RE_URL: RE_URL, JOURNAL_MAX: JOURNAL_MAX, journalSummary: journalSummary, legacyJournal: legacyJournal, journalFromDoc: journalFromDoc,
     MAX_DISPLAY_NAME: MAX_DISPLAY_NAME, MIN_DISPLAY_NAME: MIN_DISPLAY_NAME, DISPLAY_NAME_NOTE: DISPLAY_NAME_NOTE,
     trimDisplayName: trimDisplayName, cleanDisplayName: cleanDisplayName, displayNameProblem: displayNameProblem,
@@ -12946,7 +12960,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       return jfetch(FS.slice(0, -1) + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ structuredQuery: sq }) });
     }); }).then(function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (x) { return x && x.document; }).map(function (x) { return Object.assign({ id: K.docId(x.document.name) }, K.unfields(x.document.fields || {})); }); });
   }
-  // Query a subcollection such as c5kBoard/2026-12/rows. anon = no sign-in token (rules must allow public read).
+  // Query a subcollection such as someCollection/2026-12/rows. anon = no sign-in token (rules must allow public read).
   function queryAt(parent, coll, limit, orderBy, where, anon) {
     var sq = { from: [{ collectionId: coll }], limit: Math.min(limit || 10, 50) };
     if (orderBy) sq.orderBy = [{ field: { fieldPath: orderBy[0] }, direction: orderBy[1] === 'ASC' ? 'ASCENDING' : 'DESCENDING' }];
@@ -12987,32 +13001,117 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
      price-only re-marks at most every 5 minutes, and flush a pending write when the page is hidden.
      The "Saved to your account" time is only updated when a write actually happened. */
   var lastPushed = {}, lastPushAt = 0, pendingKind = '';
-  var PRICE_MS = 5 * 60 * 1000, THROTTLE_MS = 30000, DEBOUNCE_MS = 1500;
+  var simUt = '', simExists = false, simSynced = false, lastVisCheckAt = 0;
+  var PRICE_MS = 5 * 60 * 1000, THROTTLE_MS = 30000, DEBOUNCE_MS = 1500, VIS_CHECK_MS = 60000;
   function rememberPush(uid, a) { try { lastPushed[uid] = JSON.stringify(a); lastPushAt = Date.now(); } catch (_) {} }
   function sameAsLast(a) { if (!sess || !a) return false; try { return lastPushed[sess.uid] === JSON.stringify(a); } catch (_) { return false; } }
-  function pushSim(a) {
+  function parseCloudSim(doc) {
+    var cloud = null;
+    if (doc && doc.json) { try { cloud = JSON.parse(doc.json); } catch (_) { cloud = null; } }
+    if (cloud && window.AQSimCore) cloud = window.AQSimCore.validAccount(cloud);
+    return cloud;
+  }
+  function applyCloudSim(uid, cloud, doc, ut, notifyCommunity) {
+    simUt = ut || ''; simExists = !!ut; simSynced = true; lastVisCheckAt = Date.now();
+    var cAt = (doc && doc.updatedAt) || nowIso();
+    writeLocalSim(cloud); rememberPush(uid, cloud);
+    setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), cloudAt: cAt, dirty: false });
+    sync = { status: 'saved', at: cAt }; refreshSim();
+    if (notifyCommunity && window.AQCommunity && window.AQCommunity.simSaved) { try { window.AQCommunity.simSaved(cloud); } catch (_) {} }
+  }
+  function pushSim(a, opts) {
     if (!sess || !a || disabled()) return Promise.resolve(false);
-    var js, uid = sess.uid;
+    var js, uid = sess.uid, force = !!(opts && opts.force);
     try { js = JSON.stringify(a); } catch (_) { return Promise.resolve(false); }
-    if (lastPushed[uid] === js) {
-      var mk = marker() || {}; if (mk.uid === uid) { mk.dirty = false; setMarker(mk); }
+    if (!force && lastPushed[uid] === js) {
+      var mk0 = marker() || {}; if (mk0.uid === uid) { mk0.dirty = false; setMarker(mk0); }
       return Promise.resolve(true);
     }
     sync.status = 'saving'; refreshSim();
-    return setDoc('simAccounts/' + uid, { json: js, accountId: String(a.id || ''), updatedAt: nowIso() }).then(function () {
+    var writeAt = nowIso(), payload = { json: js, accountId: String(a.id || ''), updatedAt: writeAt };
+    var onSaved = function (ut) {
+      if (ut) { simUt = ut; simExists = true; }
+      simSynced = true; lastVisCheckAt = Date.now();
       lastPushed[uid] = js; lastPushAt = Date.now();
-      sync = { status: 'saved', at: nowIso() }; setMarker({ uid: uid, accountId: a.id, at: sync.at, dirty: false }); refreshSim();
+      sync = { status: 'saved', at: writeAt };
+      setMarker({ uid: uid, accountId: a.id, at: writeAt, cloudAt: writeAt, dirty: false });
+      refreshSim();
       if (window.AQCommunity && window.AQCommunity.simSaved) { try { window.AQCommunity.simSaved(a); } catch (_) {} } // shared practice trades (community.js)
       return true;
-    }, function (e) {
-      sync = { status: 'error', at: '', msg: K.errText(e.code) }; var m = marker() || {}; m.uid = sess.uid; m.dirty = true; setMarker(m); refreshSim(); return false;
-    });
+    };
+    var onFail = function (e) {
+      sync = { status: 'error', at: '', msg: K.errText(e.code) };
+      var m = marker() || {}; m.uid = uid; m.dirty = true; setMarker(m); refreshSim();
+      return false;
+    };
+    if (force) {
+      return setDoc('simAccounts/' + uid, payload).then(function (res) {
+        return onSaved((res && res.updateTime) || '');
+      }, onFail);
+    }
+    var pullNewerFromCloud = function () {
+      return getDocFull('simAccounts/' + uid).then(function (full) {
+        if (!sess || sess.uid !== uid) return false;
+        var cloud = full ? parseCloudSim(full.data) : null;
+        if (cloud) {
+          applyCloudSim(uid, cloud, full.data, full.ut, true);
+          A.toast('Loaded newer Practice Account from your other device.');
+          return false;
+        }
+        simUt = full ? full.ut : ''; simExists = !!full;
+        return commitDoc('simAccounts/' + uid, payload, full ? { updateTime: full.ut } : { exists: false })
+          .then(function (r) { return onSaved(r.updateTime); }, onFail);
+      }, onFail);
+    };
+    var attempt = function (pre) {
+      return commitDoc('simAccounts/' + uid, payload, pre).then(function (r) {
+        return onSaved(r.updateTime);
+      }, function (e) {
+        if (isConflict(e)) return pullNewerFromCloud();
+        return onFail(e);
+      });
+    };
+    if (simUt) return attempt({ updateTime: simUt });
+    // No known cloud updateTime yet: check cloud freshness before pushing so a stale device never clobbers a newer cloud account.
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      if (!sess || sess.uid !== uid) return false;
+      var mk = marker();
+      if (full && full.data) {
+        var cloud = parseCloudSim(full.data);
+        if (cloud && K.isCloudNewer(full.data.updatedAt, mk && mk.uid === uid ? (mk.cloudAt || mk.at) : '')) {
+          applyCloudSim(uid, cloud, full.data, full.ut, true);
+          A.toast('Loaded newer Practice Account from your other device.');
+          return false;
+        }
+      }
+      simUt = full ? full.ut : ''; simExists = !!full;
+      return attempt(full ? { updateTime: full.ut } : { exists: false });
+    }, onFail);
   }
   function flushSimPush() {
     clearTimeout(pushTimer); pushTimer = null; pendingKind = '';
     if (!sess || disabled()) return Promise.resolve(false);
     var m = marker(); if (m && m.uid === sess.uid && m.paused) return Promise.resolve(false);
     var a = readLocalSim(); return a ? pushSim(a) : Promise.resolve(false);
+  }
+  function checkSimFresh() {
+    if (!sess || booting || disabled() || pushTimer) return Promise.resolve();
+    if (Date.now() - lastVisCheckAt < VIS_CHECK_MS) return Promise.resolve();
+    var m = marker(), uid = sess.uid;
+    if (m && m.uid === uid && m.paused) return Promise.resolve();
+    lastVisCheckAt = Date.now();
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      if (!sess || sess.uid !== uid || !full || !full.data) return;
+      var mk = marker(), knownAt = mk && mk.uid === uid ? (mk.cloudAt || mk.at) : '';
+      var utChanged = !!(full.ut && simUt && full.ut !== simUt);
+      if (!utChanged && !K.isCloudNewer(full.data.updatedAt, knownAt)) {
+        if (full.ut && !simUt) { simUt = full.ut; simExists = true; }
+        return;
+      }
+      var cloud = parseCloudSim(full.data);
+      if (!cloud) return;
+      applyCloudSim(uid, cloud, full.data, full.ut, true);
+    }).catch(function () {});
   }
   function pullSim() {
     if (!sess || !profile) return Promise.resolve();
@@ -13023,25 +13122,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       A.toast('Your Simulator progress was reset by an ApolloQLabs administrator.');
     }
     if (disabled()) { sync = { status: 'disabled', at: '' }; return Promise.resolve(); }
-    return getDoc('simAccounts/' + uid).then(function (doc) {
-      var cloud = null; if (doc && doc.json) { try { cloud = JSON.parse(doc.json); } catch (_) { cloud = null; } }
-      if (cloud && window.AQSimCore) cloud = window.AQSimCore.validAccount(cloud);
-      var local = readLocalSim(), plan = K.syncPlan(local, cloud, mk, uid);
-      if (plan === 'none') { setMarker({ uid: uid, accountId: null, at: nowIso(), dirty: false }); sync = { status: 'empty', at: '' }; return; }
-      if (plan === 'pull') { writeLocalSim(cloud); rememberPush(uid, cloud); setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), dirty: false }); sync = { status: 'saved', at: doc.updatedAt || nowIso() }; return; }
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      var doc = full ? full.data : null;
+      simUt = full ? full.ut : ''; simExists = !!full; lastVisCheckAt = Date.now();
+      var cloud = parseCloudSim(doc);
+      var local = readLocalSim(), plan = K.syncPlan(local, cloud, mk, uid, doc && doc.updatedAt);
+      if (plan === 'none') { simSynced = true; setMarker({ uid: uid, accountId: null, at: nowIso(), dirty: false }); sync = { status: 'empty', at: '' }; return; }
+      if (plan === 'pull') { applyCloudSim(uid, cloud, doc, simUt, false); return; }
       if (plan === 'push') return pushSim(local);
       if (plan === 'ask-upload') {
         return window.AQConfirm.ask({ title: 'Save Your Practice Account?', danger: false, confirmLabel: 'Save to my account', cancelLabel: 'Not Now',
           message: 'Save the practice account on this device to your ApolloQLabs account? It is fake money. Your API keys stay on this device.' }).then(function (yes) {
-          if (yes) return pushSim(local);
+          if (yes) return pushSim(local, { force: true });
           setMarker({ uid: uid, accountId: null, at: nowIso(), paused: true }); sync = { status: 'paused', at: '' };
         });
       }
       return window.AQConfirm.choose({ title: 'Two Practice Accounts Found', cancelValue: 'later',
         message: ['Your account already has a different practice account saved (started ' + fmtDay(cloud.createdAt) + '). It is fake money.', 'Use the saved one: it is loaded on this device and this device\u2019s practice account is replaced.', 'Keep this one: this device\u2019s practice account is saved to your account instead.'],
         choices: [{ label: 'Decide Later', value: 'later' }, { label: 'Keep This Device\u2019s', value: 'local' }, { label: 'Use the Saved One', value: 'cloud', kind: 'pri' }] }).then(function (pick) {
-        if (pick === 'cloud') { writeLocalSim(cloud); rememberPush(uid, cloud); setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), dirty: false }); sync = { status: 'saved', at: doc.updatedAt || nowIso() }; return; }
-        if (pick === 'local') return pushSim(local);
+        if (pick === 'cloud') { applyCloudSim(uid, cloud, doc, simUt, false); return; }
+        if (pick === 'local') return pushSim(local, { force: true });
         setMarker({ uid: uid, accountId: null, at: nowIso(), paused: true }); sync = { status: 'paused', at: '' };
       });
     }).catch(function (e) { sync = { status: 'error', at: '', msg: K.errText(e.code) }; });
@@ -13116,7 +13216,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     });
     return cj.saving;
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } else if (document.visibilityState === 'visible') { checkSimFresh(); } });
   window.addEventListener('pagehide', function () { if (cj.dirty) pushJ(); flushSimPush(); });
   window.addEventListener('beforeunload', function (e) { if (JON && (cj.dirty || cj.saving)) { pushJ(); e.preventDefault(); e.returnValue = ''; } });
   function readLegacy() { var g = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } }; return K.legacyJournal(g(JV1), g(JOLD), g(JV2)); }
@@ -13223,7 +13323,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
         signOut(true); return true; }); }); }); }
   function signOut(silent) {
     clearTimeout(cj.timer); cj.mem = null; cj.loaded = false; cj.dirty = false; cj.status = 'idle'; cj.migDismissed = false;
-    listCachedClear(); sess = null; profile = null; completion = null; justSignedIn = false; sync = { status: 'idle', at: '' };
+    listCachedClear(); sess = null; profile = null; completion = null; justSignedIn = false; sync = { status: 'idle', at: '' }; simUt = ''; simExists = false; simSynced = false; lastVisCheckAt = 0;
     try { localStorage.removeItem(SKEY); localStorage.removeItem(MKEY); } catch (_) {}
     renderAll();
   }
@@ -13710,7 +13810,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
   window.AQAuth = { configured: cfg.configured, open: open, hubInfo: hubInfo, avatarCloud: avatarCloud, uid: function () { return sess && !booting ? sess.uid : ''; }, accountPanel: accountPanel, displayNamePanel: displayNamePanel, saveDisplayName: saveDisplayName, setAuthName: setAuthName, adoptPublicName: adoptPublicName, shownName: function () { return shownName(); }, accountHelp: function () { return accountHelp(); }, openAdmin: function () { if (isAdmin()) { lastFocus = document.activeElement; renderAdmin(); } }, simChanged: simChanged, learnChanged: learnChanged, syncNote: syncNote, completionBlock: completionBlock, isSignedIn: function () { return !!sess; }, isAdmin: isAdmin,
     isBooting: function () { return booting; }, idToken: function () { return token(); },
     // Firestore helpers for community.js. Every call is still checked by firestore.rules on the server.
-    fs: { get: getDoc, set: setDoc, del: delDoc, list: listDocs, listCached: listCached, query: runQuery, add: addDoc, queryAt: queryAt }, disabled: disabled, closeModal: closeModal,
+    fs: { get: getDoc, set: setDoc, del: delDoc, list: listDocs, listCached: listCached, query: runQuery, add: addDoc, queryAt: queryAt }, disabled: disabled, closeModal: closeModal, simSynced: function () { return simSynced; },
     profileDates: function () { return profile ? { createdAt: profile.createdAt || '', lastSignIn: profile.lastSignIn || '' } : null } };
   renderHeader(); updJournal();
   if (cfg.configured) {
@@ -18445,12 +18545,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
       Object.keys(keepOpen).forEach(function (id) { var e = $(id); if (e) e.open = true; });
     } else sec.appendChild(h('p', { class: 'ph-mini', text: u.configured ? 'Sign in to change your password, sign out or delete your account.' : 'Accounts are not switched on yet.' }));
     box.appendChild(sec);
-    // Export my trades: Simulator trades (practice account and $5K challenge) plus their notes. Replaces the old Journal export.
+    // Export my trades: Simulator trades (practice account) plus their notes. Replaces the old Journal export.
     function exportTrades() {
       var sim = null; try { sim = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); } catch (_) {}
-      var c5k = null; try { c5k = JSON.parse(localStorage.getItem('apolloqlabs.c5k.v1') || 'null'); } catch (_) {}
       var notes = {}; try { if (window.AQSim && window.AQSim.allNotes) notes = window.AQSim.allNotes() || {}; else if (sim && sim.notes) notes = sim.notes; } catch (_) {}
-      var blob = new Blob([JSON.stringify({ app: 'ApolloQLabs', version: 3, exportedAt: new Date().toISOString(), simulator: sim, challenge: c5k, notes: notes, note: 'Practice account values are fake money.' }, null, 2)], { type: 'application/json' });
+      var blob = new Blob([JSON.stringify({ app: 'ApolloQLabs', version: 3, exportedAt: new Date().toISOString(), simulator: sim, notes: notes, note: 'Practice account values are fake money.' }, null, 2)], { type: 'application/json' });
       var url = URL.createObjectURL(blob), link = h('a', { href: url, download: 'apolloqlabs-trades-' + new Date().toISOString().slice(0, 10) + '.json' });
       document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       var n = sim && sim.positions ? sim.positions.length : 0;
@@ -21998,8 +22097,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
-  var VIEWS = ['practice', 'compare', 'challenge'], VBTN = { practice: 'simVPractice', compare: 'simVCompare', challenge: 'simVChallenge' };
-  function okView(v) { return VIEWS.indexOf(v) >= 0 && (v !== 'challenge' || !!document.getElementById('simC5')) ? v : 'practice'; }
+  var VIEWS = ['practice', 'compare'], VBTN = { practice: 'simVPractice', compare: 'simVCompare' };
+  function okView(v) { return VIEWS.indexOf(v) >= 0 ? v : 'practice'; } // a saved view that no longer exists (e.g. the removed $5K challenge) falls back to Practice
   var view = okView(lsGet(VKEY)), shown = false, focusId = {};
 
   /* ---- plain-English helpers ---- */
@@ -22219,11 +22318,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
   /* ---- the Practice account / Compare markets tab switch ---- */
   function applyView() {
-    var cmp = view === 'compare', c5 = view === 'challenge', root = $('view-sim'); if (!root) return;
+    var cmp = view === 'compare', root = $('view-sim'); if (!root) return;
     root.setAttribute('data-simview', view);
-    $('sim').classList.toggle('hidden', cmp || c5); $('simCompare').classList.toggle('hidden', !cmp); if ($('simC5')) $('simC5').classList.toggle('hidden', !c5);
+    $('sim').classList.toggle('hidden', cmp); $('simCompare').classList.toggle('hidden', !cmp);
     VIEWS.forEach(function (v) { var b = $(VBTN[v]); if (b) { b.setAttribute('aria-selected', v === view ? 'true' : 'false'); b.tabIndex = v === view ? 0 : -1; } });
-    if (c5 && window.AQC5K) window.AQC5K.render();
     if (cmp) {
       paint();
       if (!shown) { shown = true; requestAnimationFrame(function () { if (F.remountCompare) F.remountCompare(); }); } // draw the chart at its real size now that the tab is visible
@@ -28617,6 +28715,23 @@ var AQCommunityCore = (function () {
   function fullSig(t) { return shapeSig(t) + '|' + Math.round(t.pnl) + '|' + (t.exit == null ? '' : Math.round(t.exit)) + '|' + Math.round(t.entry); }
   // What to write for one trade given the last thing this device wrote:
   // 'create' | 'shape' (logged) | 'meta' (name/icon only) | 'mark' (numbers only, at most every markEveryMs) | ''.
+  // Identify orphaned source:'sim' publicTrades docs for a member that are no longer in their Practice Account.
+  // Safety: returns [] whenever the account is not loaded or the first sync was capped, so a blank device can never wipe a feed.
+  function orphanedSimTradeIds(remoteRows, keepMap, opts) {
+    opts = opts || {};
+    if (!opts.accountLoaded || opts.capped || !opts.uid) return [];
+    keepMap = keepMap || {};
+    var rem = opts.removedMap || {}, out = [];
+    (Array.isArray(remoteRows) ? remoteRows : []).forEach(function (r) {
+      if (!r || !r.id || r.uid !== opts.uid) return;
+      if (keepMap[r.id]) return;
+      if (rem[r.id] && rem[r.id].removed) return;
+      var src = r.source === 'sim' ? 'sim' : (r.source == null || r.source === '' ? (/^p\d+(-|$)/.test(String(r.posId || '')) ? 'sim' : 'journal') : r.source);
+      if (src !== 'sim') return;
+      out.push(r.id);
+    });
+    return out;
+  }
   function writeKind(t, prev, nowMs, markEveryMs) {
     if (!prev) return 'create';
     if (prev.removed) return '';
@@ -28857,7 +28972,7 @@ var AQCommunityCore = (function () {
   function cleanPhoto(v) { return typeof v === 'string' && v.length <= MAX_PHOTO && RE_PHOTO.test(v) ? v : ''; }
   return { LABELS: LABELS, TERMS: TERMS, MAX_NAME: MAX_NAME, MAX_NOTE: MAX_NOTE, MAX_FIRST: MAX_FIRST, MIN_RANK: MIN_RANK, PRIVATE_KEYS: PRIVATE_KEYS, labelOf: labelOf, defaultName: defaultName, localPart: localPart, publicName: publicName, cleanName: cleanName, nameProblem: nameProblem,
     cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
-    cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, cleanDoc: cleanDoc, isDone: isDone,
+    cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, orphanedSimTradeIds: orphanedSimTradeIds, cleanDoc: cleanDoc, isDone: isDone,
     filterSort: filterSort, memberStats: memberStats, aggregate: aggregate, periodStart: periodStart, inPeriod: inPeriod, ymdOf: ymdOf, leaderboard: leaderboard, money: money, pctText: pctText, shortDay: shortDay, legText: legText, statusText: statusText, hash: hash,
     applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice };
 })();
@@ -29150,31 +29265,65 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var snap = JSON.stringify({ ticker: t.ticker, strategy: t.strategy, legs: t.legs, openedAt: t.openedAt, closedAt: t.closedAt, entry: t.entry, exit: t.exit, pnl: t.pnl, pnlPct: t.pnlPct, status: t.status, note: t.note || '' }).slice(0, 6000);
     return F().add('tradeLog', { uid: t.uid, by: uid(), tradeId: tid, action: action, at: nowIso(), snap: snap }).catch(function () {});
   }
-  function sync(acct) {
+  var RECONCILE_MS = 10 * 60 * 1000;
+  function sync(acct, opts) {
     if (!signedIn() || !F()) return Promise.resolve();
     var a = Au(); if (a.disabled && a.disabled()) return Promise.resolve();
     if (ST.syncing) { ST.again = acct || ST.again || true; return Promise.resolve(); }
-    ST.syncing = true; var wrote = false;
+    ST.syncing = true; var wrote = false, explicitAcct = !!(acct && acct !== true), forceReconcile = !!(opts && opts.forceReconcile);
     return loadMe().then(function (me) {
       if (!me || me.share === false || !ST.rules) return;
-      acct = acct && acct !== true ? acct : readAcct();
+      acct = explicitAcct ? acct : readAcct();
+      var validAcct = !!(acct && typeof acct === 'object' && Array.isArray(acct.positions) && Array.isArray(acct.history));
+      var accountLoaded = validAcct && (explicitAcct || (a.simSynced ? a.simSynced() : (acct.positions.length > 0 || acct.history.length > 0)));
       var c = cache(), u = uid(), first = !Object.keys(c.items).length, un = unsharedMap();
-      if (acct) (acct.positions || []).forEach(function (p) { if (p && p.id && p.expiry) c.exp[p.id] = p.expiry; });
-      var list = (acct ? C.fromAccount(acct, { uid: u, name: me.name, icon: me.icon, expiries: c.exp, unshared: un }) : [])
+      if (validAcct) acct.positions.forEach(function (p) { if (p && p.id && p.expiry) c.exp[p.id] = p.expiry; });
+      var rawList = (validAcct ? C.fromAccount(acct, { uid: u, name: me.name, icon: me.icon, expiries: c.exp, unshared: un }) : [])
         .concat(C.fromJournal(manualTrades(), { uid: u, name: me.name, icon: me.icon, unshared: un }));
-      if (first) list = list.slice(0, C.MAX_FIRST);
+      var capped = first && rawList.length > C.MAX_FIRST;
+      var list = first ? rawList.slice(0, C.MAX_FIRST) : rawList;
       var keep = {}; list.forEach(function (t) { keep[C.tradeId(u, t.posId)] = 1; });
+      var keepSig = Object.keys(keep).sort().join(',');
       var chain = me.saved && Date.now() - (c.active || 0) < ACTIVE_MS ? Promise.resolve() : saveMe({}).catch(function (e) { if (denied(e)) ST.rules = false; });
-      // Drop trades the member opted out of, or Journal plans that were deleted (never on a first capped sync).
+      // Drop trades the member opted out of, or deleted Practice/Journal trades (never on a capped first sync or unloaded account).
       Object.keys(c.items).forEach(function (tid) {
         if (c.items[tid].removed || keep[tid]) return;
         var pos = tid.indexOf('_') >= 0 ? tid.slice(tid.indexOf('_') + 1) : '';
-        if (!(un[pos] || (!first && c.items[tid].source === 'journal'))) return;
+        var dropSim = accountLoaded && !capped && c.items[tid].source === 'sim';
+        if (!(un[pos] || dropSim || (!first && c.items[tid].source === 'journal'))) return;
         chain = chain.then(function () {
           if (!ST.rules) return;
-          return F().del('publicTrades/' + tid).then(function () { c.items[tid] = { removed: true }; writeJ(CKEY, c); wrote = true; }, function (e) { if (denied(e)) ST.rules = false; });
+          return F().del('publicTrades/' + tid).then(function () {
+            if (un[pos]) c.items[tid] = { removed: true }; else delete c.items[tid];
+            writeJ(CKEY, c); ST.list = ST.list.filter(function (x) { return x.id !== tid; }); wrote = true;
+          }, function (e) { if (denied(e)) ST.rules = false; });
         });
       });
+      var myRemoteRows = null;
+      var needReconcile = accountLoaded && !capped && ST.rules && (forceReconcile || c.reconciledSig !== keepSig || !c.reconciledAt || (Date.now() - c.reconciledAt >= RECONCILE_MS));
+      if (needReconcile) {
+        chain = chain.then(function () {
+          if (!ST.rules) return;
+          return F().query('publicTrades', ['uid', 'EQUAL', u], 500).then(function (rows) {
+            myRemoteRows = rows || [];
+            var orphans = C.orphanedSimTradeIds(myRemoteRows, keep, { uid: u, accountLoaded: accountLoaded, capped: capped, removedMap: c.items });
+            var delChain = Promise.resolve();
+            orphans.forEach(function (tid) {
+              delChain = delChain.then(function () {
+                if (!ST.rules) return;
+                return F().del('publicTrades/' + tid).then(function () {
+                  delete c.items[tid]; writeJ(CKEY, c);
+                  ST.list = ST.list.filter(function (x) { return x.id !== tid; });
+                  wrote = true;
+                }, function (e) { if (denied(e)) ST.rules = false; });
+              });
+            });
+            return delChain.then(function () {
+              c.reconciledAt = Date.now(); c.reconciledSig = keepSig; writeJ(CKEY, c);
+            });
+          }, function (e) { if (denied(e)) ST.rules = false; });
+        });
+      }
       list.forEach(function (t) {
         chain = chain.then(function () {
           if (!ST.rules) return;
@@ -29193,7 +29342,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
             function (e) { if (denied(e)) { c.items[tid] = { removed: true }; writeJ(CKEY, c); return; } throw e; }); // removed by the admin: never re-publish it
         }).catch(function (e) { if (denied(e)) ST.rules = false; });
       });
-      return chain.then(function () { if (wrote) ST.dirty = true; backfillHidden(); if (acct && window.AQSocial) return window.AQSocial.pushStats(acct, c.exp).catch(function () {}); });
+      return chain.then(function () { if (wrote) ST.dirty = true; backfillHidden(myRemoteRows); if (validAcct && window.AQSocial) return window.AQSocial.pushStats(acct, c.exp).catch(function () {}); });
     }).then(fin, fin);
     function fin() { ST.syncing = false; var nx = ST.again; ST.again = null; if (nx) return sync(nx); refreshIfOpen(); }
   }
@@ -29219,7 +29368,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     return p;
   }
   var backfilled = false, BFKEY = 'apolloqlabs.community.backfill.v1';
-  function backfillHidden() {
+  function backfillHidden(prefetchedRows) {
     if (backfilled || !signedIn() || !F()) return;
     var me = uid(), role = admin() ? 'admin' : 'member', flag = readJ(BFKEY);
     if (flag && flag.uid === me && (flag.role === 'admin' || role === 'member')) return;
@@ -29231,7 +29380,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
         if (!bad && todo.length < 200) writeJ(BFKEY, { uid: me, role: role, at: Date.now() });
       });
     };
-    (admin() ? allTrades() : F().query('publicTrades', ['uid', 'EQUAL', me], 500)).then(fix, function () { backfilled = false; });
+    var src = admin() ? allTrades() : (Array.isArray(prefetchedRows) ? Promise.resolve(prefetchedRows) : F().query('publicTrades', ['uid', 'EQUAL', me], 500));
+    src.then(fix, function () { backfilled = false; });
   }
   function load(force) {
     if (!signedIn() || !F()) return Promise.resolve(ST.list || []);
@@ -34271,7 +34421,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
 })();
 
-/* ---------- AQI5: small shared helpers for the earnings expected move, assignment simulator, $5K challenge, daily chart
+/* ---------- AQI5: small shared helpers for the earnings expected move, assignment simulator, daily chart
    quiz and chain decoder (element builder, money/percent formats, "real term + plain English" rows, a modal sheet that
    reuses the trade-decision tools' look, Central Time dates, a tiny SVG line chart). No network, no storage. ---------- */
 (function () {
@@ -35067,272 +35217,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
 })();
 
-/* ---------- AQC5KCore: the $5K challenge account (pure, no DOM, no network). Unit-tested by test-c5k.js. ----------
-   A practice account that starts each calendar month (Central Time) with $5,000 of fake money, the size of a real starter
-   account. Trading, fills, buying power, marks and stats all reuse the Practice account engine (AQSimCore), so the rules
-   match. On the first visit of a new month the old month is closed into a recap (kept for 12 months) and a fresh $5,000
-   account starts. Stored only in this browser (localStorage); nothing is written to the cloud. */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(root.AQSimCore || (typeof require === 'function' ? require('./sim-core.js') : null));
-  else root.AQC5KCore = factory(root.AQSimCore);
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
-  'use strict';
-  var START = 5000, KEY = 'apolloqlabs.c5k.v1', KEEP = 12, MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  function r2(v) { return Math.round((v + (v >= 0 ? 1e-9 : -1e-9)) * 100) / 100; }
-  function ctDay(ms) { return new Date(ms == null ? Date.now() : ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); }
-  function monthOf(day) { return String(day).slice(0, 7); }
-  function monthName(m) { var p = String(m).split('-'); return MON[(+p[1] || 1) - 1] + ' ' + p[0]; }
-  function daysLeft(day) { var y = +day.slice(0, 4), m = +day.slice(5, 7), d = +day.slice(8, 10), last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return last - d; }
-  function newAcct(nowIso) {
-    var a = C.newAccount(10000, nowIso, { commission: 0.65, slippagePct: 0, beginner: true });
-    a.start = START; a.cash = START; a.curve = [{ t: nowIso, eq: START }]; a.kind = 'c5k';
-    return a;
-  }
-  function fresh(day, nowIso, past) { return { v: 1, month: monthOf(day), attempt: 1, acct: newAcct(nowIso), past: past || [] }; }
-  function valid(s) { return !!(s && s.v === 1 && /^\d{4}-\d{2}$/.test(s.month) && s.acct && Array.isArray(s.acct.positions) && Array.isArray(s.past)); }
-  // Lessons for the recap: from the month's own trades only, never a market call.
-  function lessons(acct, st) {
-    var out = [];
-    if (!st.n) { out.push('No finished trades this month. One small, planned trade a week is a good start.'); return out; }
-    var big = acct.history.filter(function (h) { return fin(h.maxLoss) && h.maxLoss > 0.05 * START; }).length;
-    if (big) out.push(big + ' trade' + (big === 1 ? '' : 's') + ' could lose more than 5% of the account ($250). With $5,000, keeping each trade\u2019s worst case near $50\u2013$100 (1\u20132%) lets you survive a losing streak.');
-    if (st.losses && st.wins && Math.abs(st.avgLoss) > st.avgWin && st.winRate < 0.6) out.push('Your average loss (' + C.fmt(-st.avgLoss) + ') was bigger than your average win (' + C.fmt(st.avgWin) + '). Decide where you will exit before you open a trade.');
-    var exp = st.trades.filter(function (t) { return t.reasons.indexOf('expired') >= 0 && t.pnl < 0; }).length;
-    if (exp) out.push(exp + ' losing trade' + (exp === 1 ? ' was' : 's were') + ' held to expiration. Time decay speeds up in the last weeks; closing earlier often saves part of the premium.');
-    if (st.n && st.fees > 0.25 * Math.abs(st.netPL) && st.fees > 5) out.push('Commissions (' + C.fmt(st.fees) + ') ate a big part of the result. On a small account, fewer and larger-edge trades cost less.');
-    if (!out.length) out.push(st.netPL > 0 ? 'Solid month: profits came without oversized risk. Keep the same sizing and write down why each winner worked.' : 'Losses stayed small. That is the main job with a small account; next, look for trades where the possible gain is bigger than the possible loss.');
-    return out;
-  }
-  function fin(v) { return typeof v === 'number' && isFinite(v); }
-  function recap(s, summary) {
-    var a = s.acct, st = C.stats(a), eq = summary ? summary.equity : r2(a.cash), best = null, worst = null;
-    st.trades.forEach(function (t) { if (!best || t.pnl > best.pnl) best = t; if (!worst || t.pnl < worst.pnl) worst = t; });
-    var pct = (eq / START - 1) * 100;
-    return { month: s.month, attempt: s.attempt, start: START, end: r2(eq), pl: r2(eq - START), pct: Math.round(pct * 10) / 10, trades: st.n, wins: st.wins, losses: st.losses,
-      winRate: st.n ? Math.round(st.winRate * 100) : null, best: best ? { ticker: best.ticker, preset: best.preset, pnl: best.pnl } : null, worst: worst ? { ticker: worst.ticker, preset: worst.preset, pnl: worst.pnl } : null,
-      open: a.positions.length, fees: st.fees, lessons: lessons(a, st), badge: pct >= 10 ? 'Top month' : pct > 0 ? 'Finished up' : pct > -5 ? 'Kept It Small' : 'Rebuild month' };
-  }
-  /* Bring the state up to date. Returns { state, recap } where recap is set when a month just closed. markFn(acct) may return
-     AQSimCore.summary(...) for the last marks (open positions count at their last saved value). */
-  function roll(s, day, nowIso, markFn) {
-    if (!valid(s)) return { state: fresh(day, nowIso), recap: null, started: true };
-    if (s.month === monthOf(day)) return { state: s, recap: null };
-    var sum = null; try { sum = markFn ? markFn(s.acct) : C.summary(s.acct, day); } catch (_) { sum = null; }
-    var rc = recap(s, sum), past = [rc].concat(s.past || []).slice(0, KEEP);
-    var ns = fresh(day, nowIso, past); ns.seen = null;
-    return { state: ns, recap: rc };
-  }
-  // Start this month over (blown account): counts as a new attempt and keeps no recap.
-  function restart(s, day, nowIso) { var n = fresh(day, nowIso, s.past || []); n.attempt = (s.month === monthOf(day) ? (s.attempt || 1) : 0) + 1; return n; }
-  /* Strategies offered (defined risk only, so one trade can never lose more than its stated worst case):
-     legs(kind, k1, k2) -> [{ side, type, strike }] where k2 is the second strike of a spread. */
-  var KINDS = [
-    { id: 'long_call', name: 'Buy a Call', plain: 'Profits if the stock rises enough. Most you can lose: what you pay.', legs: function (a) { return [{ side: 'buy', type: 'call', strike: a }]; } },
-    { id: 'long_put', name: 'Buy a Put', plain: 'Profits if the stock falls enough. Most you can lose: what you pay.', legs: function (a) { return [{ side: 'buy', type: 'put', strike: a }]; } },
-    { id: 'bull_call', name: 'Bull Call Spread', plain: 'Buy a call, sell a higher one to cut the cost. Gains if the stock rises, capped at the higher strike.', two: 'up', legs: function (a, b) { return [{ side: 'buy', type: 'call', strike: a }, { side: 'sell', type: 'call', strike: b }]; } },
-    { id: 'bear_put', name: 'Bear Put Spread', plain: 'Buy a put, sell a lower one to cut the cost. Gains if the stock falls, capped at the lower strike.', two: 'down', legs: function (a, b) { return [{ side: 'buy', type: 'put', strike: a }, { side: 'sell', type: 'put', strike: b }]; } },
-    { id: 'bull_put', name: 'Bull Put Spread', plain: 'Sell a put, buy a lower one as protection. Collects cash; keeps it if the stock stays above the sold strike.', two: 'down', legs: function (a, b) { return [{ side: 'sell', type: 'put', strike: a }, { side: 'buy', type: 'put', strike: b }]; } },
-    { id: 'csp', name: 'Cash-Secured Put', plain: 'Sell a put with cash set aside to buy 100 shares at the strike. Needs strike × 100 in cash, so it only fits cheaper stocks on $5,000.', legs: function (a) { return [{ side: 'sell', type: 'put', strike: a }]; } }];
-  function kind(id) { return KINDS.filter(function (k) { return k.id === id; })[0] || KINDS[0]; }
-  // An order for AQSimCore.open. o = { ticker, S, iv, dte, kind, qty, legs: [{ side, type, strike, premium }] }
-  function order(o) {
-    return { ticker: o.ticker, S: o.S, iv: o.iv, r: 4.5, dte: o.dte, preset: kind(o.kind).id, name: '$5K Challenge', priceSource: 'Cboe delayed quotes (closing price)',
-      legs: o.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: o.qty || 1 }; }) };
-  }
-  return { START: START, KEY: KEY, KEEP: KEEP, ctDay: ctDay, monthOf: monthOf, monthName: monthName, daysLeft: daysLeft, fresh: fresh, valid: valid, recap: recap, roll: roll, restart: restart, order: order, lessons: lessons, KINDS: KINDS, kind: kind };
-}));
-
-/* ---------- $5K challenge (Simulator tab, third view next to Practice account and Compare markets). A $5,000 fake-money
-   account that resets on the 1st of each month (Central Time) with a recap of the month. Trades use the Practice account
-   engine (AQSimCore: fills, buying power, marks, expiration settlement) and the trade checkup (AQDecideCore), priced from
-   last night's closing option prices (Cboe delayed quotes through ApolloQLabs Data). Saved only in this browser
-   (localStorage): no Firestore reads or writes. ---------- */
-(function () {
-  'use strict';
-  var U = window.AQI5, K = window.AQC5KCore, C = window.AQSimCore; if (!U || !K || !C) return;
-  var el = U.el, add = U.add, CH = {}, st = null, tk = { sym: '', kind: 'bull_call', exp: '', k1: null, k2: null, qty: 1 }, busy = false;
-  function $(id) { return document.getElementById(id); }
-  function D() { return window.ApolloQLabsData; }
-  function nowIso() { return new Date().toISOString(); }
-  function today() { return C.ymd(new Date()); }
-  function load() {
-    var raw = U.store(K.KEY), r = K.roll(raw, K.ctDay(), nowIso(), function (a) { return C.summary(a, today()); });
-    st = r.state; if (r.recap || r.started) save();
-    return r;
-  }
-  function save() { U.store(K.KEY, st); }
-  function ask(o) { return window.AQConfirm && window.AQConfirm.ask ? window.AQConfirm.ask(o) : Promise.resolve(true); }
-  function chain(sym) {
-    if (Object.prototype.hasOwnProperty.call(CH, sym)) return Promise.resolve(CH[sym]);
-    var d = D(); if (!d || !d.options || !d.reachable || !d.reachable()) return Promise.resolve(null);
-    return d.options(sym).then(function (c) { CH[sym] = c || null; return CH[sym]; }, function () { return null; });
-  }
-  function mid(row, type) { var o = type === 'call' ? 1 : 6, b = Number(row[o]) || 0, a = Number(row[o + 1]) || 0, l = Number(row[o + 2]) || 0; return b > 0 && a >= b ? Math.round((b + a) * 50) / 100 : l > 0 ? l : a > 0 ? Math.round(a * 50) / 100 : null; }
-  function rowAt(c, exp, K0) { var rows = (c && c.x && c.x[exp]) || []; for (var i = 0; i < rows.length; i++) if (Math.abs(rows[i][0] - K0) < 0.0005) return rows[i]; return null; }
-  /* ---- account header ---- */
-  function header(mk) {
-    var s = C.summary(st.acct, today(), mk), dl = K.daysLeft(K.ctDay());
-    var box = add(el('div', 'card c5-head'), add(el('div', 'c5-title'), add(el('div'), el('span', 'c5-eyebrow', '$5K Challenge'), add(el('h2'), K.monthName(st.month))),
-      (function () { var f = U.pill('FAKE MONEY \u00B7 PRACTICE ONLY', ''); f.classList.add('c5-fake'); return f; })(), U.pill(dl === 0 ? 'Resets tomorrow' : dl + ' day' + (dl === 1 ? '' : 's') + ' left this month', 'acc')));
-    var k = el('div', 'c5-kpis');
-    [['Account Value', U.usd(s.equity), 'cash plus what your open trades are worth', ''], ['This Month', U.susd(s.totalPL) + ' (' + U.pct(s.totalPct) + ')', 'versus the $5,000 start', U.cls(s.totalPL)],
-      ['Cash', U.usd(s.cash), 'fake money not in a trade', ''], ['Buying Power', U.usd(s.buyingPower), 'cash you can still use (some is set aside as collateral for sold options)', '']].forEach(function (x) {
-      k.appendChild(add(el('div', 'c5-kpi'), el('small', null, x[0]), el('b', x[3] || null, x[1]), el('span', null, x[2])));
-    });
-    box.appendChild(k);
-    var rules = add(el('details', 'c5-rules'), el('summary', null, 'How the Challenge Works'));
-    var ul = el('ul'); ['Everyone starts the month with $5,000 of fake money, the size of a real starter options account.', 'On the 1st of each month (Central Time) the account resets to $5,000 and you get a recap of the month. Open trades count at their last price.',
-      'Only defined-risk trades: the most any trade can lose is shown before you place it.', 'Prices are last night\u2019s closing option prices (Cboe delayed quotes): buying uses the bid/ask midpoint. Real fills would differ a little.',
-      'Saved only on this device. It is separate from your Practice account.'].forEach(function (t) { ul.appendChild(el('li', null, t)); });
-    rules.appendChild(ul);
-    var re = U.btn('sm ghost c5-restart', 'Start This Month Over', function () { ask({ title: 'Start This Month Over?', message: 'Your $5K challenge account goes back to $5,000 and this month\u2019s trades are cleared. This is fake money, so nothing real is traded.', confirmLabel: 'Start over', cancelLabel: 'Keep going' }).then(function (yes) { if (!yes) return; st = K.restart(st, K.ctDay(), nowIso()); save(); render(); U.toast('Challenge restarted: attempt ' + st.attempt); }); }); re.id = 'c5Restart';
-    add(rules, add(el('p', 'note'), 'Blew up the account? You can restart the month; it counts as attempt ' + ((st.attempt || 1) + 1) + '. ', re));
-    box.appendChild(rules);
-    return box;
-  }
-  /* ---- month-end recap ---- */
-  function recapCard(r, live) {
-    var c = add(el('div', 'card c5-recap' + (live ? ' live' : '')), add(el('div', 'c5-title'), add(el('div'), el('span', 'c5-eyebrow', live ? 'This Month So Far' : 'Month-end recap'), add(el('h2'), K.monthName(r.month))), U.pill(r.badge, r.pl >= 0 ? 'pos' : 'neg')));
-    var k = el('div', 'c5-kpis');
-    [['Finished At', U.usd(r.end), U.susd(r.pl) + ' (' + U.pct(r.pct) + ')', U.cls(r.pl)], ['Trades Closed', String(r.trades), r.trades ? r.wins + ' won \u00B7 ' + r.losses + ' lost' : 'none yet', ''],
-      ['Best Trade', r.best ? U.susd(r.best.pnl) : '\u2014', r.best ? r.best.ticker + ' ' + C.labelOf(r.best.preset) : '', r.best ? U.cls(r.best.pnl) : ''],
-      ['Worst Trade', r.worst ? U.susd(r.worst.pnl) : '\u2014', r.worst ? r.worst.ticker + ' ' + C.labelOf(r.worst.preset) : '', r.worst ? U.cls(r.worst.pnl) : '']].forEach(function (x) {
-      k.appendChild(add(el('div', 'c5-kpi'), el('small', null, x[0]), el('b', x[3] || null, x[1]), el('span', null, x[2])));
-    });
-    c.appendChild(k);
-    var ul = el('ul', 'c5-lessons'); (r.lessons || []).forEach(function (t) { ul.appendChild(el('li', null, t)); });
-    add(c, el('h3', null, live ? 'What to Work on' : 'Lessons from the month'), ul);
-    if (!live) add(c, U.btn('sm c5-seen', 'Got it, start the new month', function () { st.seen = r.month; save(); render(); }));
-    return c;
-  }
-  /* ---- trade ticket ---- */
-  function ticket() {
-    var box = add(el('div', 'card c5-ticket'), add(el('h3'), 'Place a Trade'));
-    var form = el('div', 'c5-form'), out = el('div', 'c5-preview'); out.id = 'c5Preview';
-    var symIn = el('input', 'inp c5-sym'); symIn.id = 'c5Sym'; symIn.value = tk.sym; symIn.placeholder = 'SPY'; symIn.autocomplete = 'off'; symIn.setAttribute('autocapitalize', 'characters'); symIn.maxLength = 10;
-    var go = U.btn('sm pri', 'Load Prices', function () { tk.sym = String(symIn.value || '').toUpperCase().trim(); tk.exp = ''; tk.k1 = null; tk.k2 = null; paintTicket(form, out); }); go.id = 'c5Load';
-    symIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); });
-    add(form, add(el('label', 'c5-f'), el('span', null, 'Stock or ETF'), add(el('div', 'c5-row'), symIn, go), el('small', null, 'ticker symbol, e.g. SPY, AAPL, F')));
-    box.appendChild(form); box.appendChild(out);
-    paintTicket(form, out);
-    return box;
-  }
-  function sel(id, label, hint, opts, val, onCh) {
-    var s = el('select', 'inp'); s.id = id; opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = String(o[0]); if (String(o[0]) === String(val)) op.selected = true; s.appendChild(op); });
-    s.addEventListener('change', function () { onCh(s.value); });
-    return add(el('label', 'c5-f'), el('span', null, label), s, hint ? el('small', null, hint) : null);
-  }
-  function paintTicket(form, out) {
-    Array.prototype.slice.call(form.querySelectorAll('.c5-dyn')).forEach(function (n) { n.parentNode.removeChild(n); });
-    out.textContent = '';
-    if (!tk.sym) { out.appendChild(el('p', 'note', 'Type a ticker and press Load prices to see its options.')); return; }
-    out.appendChild(el('p', 'note', 'Loading closing prices for ' + tk.sym + '\u2026'));
-    chain(tk.sym).then(function (c) {
-      out.textContent = '';
-      if (!c || !c.x) { out.appendChild(el('p', 'note', 'No closing option prices for ' + tk.sym + ' on this connection. ApolloQLabs saves them each evening for about 1,000 of the most traded stocks and ETFs.')); return; }
-      var t0 = today(), exps = Object.keys(c.x).filter(function (e) { return e > t0 && C.daysBetween(t0, e) >= 1; }).sort().slice(0, 12);
-      if (!exps.length) { out.appendChild(el('p', 'note', 'No future expirations saved for ' + tk.sym + '.')); return; }
-      if (exps.indexOf(tk.exp) < 0) { var pref = exps.filter(function (e) { return C.daysBetween(t0, e) >= 14; })[0]; tk.exp = pref || exps[exps.length - 1]; }
-      var rows = c.x[tk.exp].filter(function (r) { return mid(r, 'call') || mid(r, 'put'); }), ks = rows.map(function (r) { return r[0]; });
-      var ai = 0; ks.forEach(function (k, i) { if (Math.abs(k - c.px) < Math.abs(ks[ai] - c.px)) ai = i; });
-      var near = ks.slice(Math.max(0, ai - 10), ai + 11);
-      if (tk.k1 == null || near.indexOf(tk.k1) < 0) tk.k1 = ks[ai];
-      var kd = K.kind(tk.kind), i1 = ks.indexOf(tk.k1);
-      if (kd.two) { var cand = kd.two === 'up' ? ks.slice(i1 + 1, i1 + 9) : ks.slice(Math.max(0, i1 - 8), i1).reverse(); if (cand.indexOf(tk.k2) < 0) tk.k2 = cand[Math.min(1, cand.length - 1)] != null ? cand[Math.min(1, cand.length - 1)] : null; }
-      var dyn = el('div', 'c5-dyn c5-grid');
-      add(dyn, sel('c5Kind', 'Strategy', kd.plain, K.KINDS.map(function (k) { return [k.id, k.name]; }), tk.kind, function (v) { tk.kind = v; tk.k2 = null; paintTicket(form, out); }),
-        sel('c5Exp', 'Expiration', 'the last day the options exist', exps.map(function (e) { return [e, U.day(e, { dow: true }) + ' (' + C.daysBetween(t0, e) + ' days)']; }), tk.exp, function (v) { tk.exp = v; paintTicket(form, out); }),
-        sel('c5K1', kd.two ? (kd.id === 'bull_put' ? 'Strike you sell' : 'Strike you buy') : 'Strike', 'the price in the contract; stock closed at ' + U.usd(c.px), near.map(function (k) { return [k, '$' + k + (k === ks[ai] ? '  (at the money)' : '')]; }), tk.k1, function (v) { tk.k1 = Number(v); tk.k2 = null; paintTicket(form, out); }));
-      if (kd.two) { var c2 = kd.two === 'up' ? ks.slice(i1 + 1, i1 + 9) : ks.slice(Math.max(0, i1 - 8), i1).reverse(); dyn.appendChild(sel('c5K2', kd.id === 'bull_put' ? 'Strike you buy (protection)' : 'Strike you sell', 'the second leg caps the risk', c2.map(function (k) { return [k, '$' + k]; }), tk.k2, function (v) { tk.k2 = Number(v); paintTicket(form, out); })); }
-      dyn.appendChild(sel('c5Qty', 'Contracts', '1 contract = 100 shares', [1, 2, 3, 4, 5].map(function (n) { return [n, String(n)]; }), tk.qty, function (v) { tk.qty = Number(v); paintTicket(form, out); }));
-      form.appendChild(dyn);
-      preview(c, out);
-    });
-  }
-  function build(c) {
-    var kd = K.kind(tk.kind), legs = kd.legs(tk.k1, tk.k2);
-    if (legs.some(function (L) { return L.strike == null; })) return null;
-    var priced = legs.map(function (L) { var r = rowAt(c, tk.exp, L.strike), p = r ? mid(r, L.type) : null; return p ? { side: L.side, type: L.type, strike: L.strike, premium: p, iv: r[L.type === 'call' ? 4 : 9] } : null; });
-    if (priced.some(function (x) { return !x; })) return null;
-    var iv = priced[0].iv > 0 ? priced[0].iv : (c.iv30 || 30);
-    return K.order({ ticker: tk.sym, S: c.px, iv: Math.round(iv * 10) / 10, dte: C.daysBetween(today(), tk.exp), kind: kd.id, qty: tk.qty, legs: priced });
-  }
-  function preview(c, out) {
-    var o = build(c); out.textContent = '';
-    if (!o) { out.appendChild(el('p', 'note', 'No closing price for one of these contracts. Pick another strike or expiration.')); return; }
-    var pv = C.preview(st.acct, o), eq = C.summary(st.acct, today()).equity;
-    var legs = el('ul', 'c5-legs'); o.legs.forEach(function (L) { legs.appendChild(add(el('li'), el('b', null, (L.side === 'buy' ? 'Buy ' : 'Sell ') + L.qty + ' \u00D7 ' + tk.sym + ' $' + L.strike + ' ' + L.type), ' at ' + U.usd(L.premium) + ' per share (midpoint at the close)')); });
-    out.appendChild(legs);
-    if (pv.legs) {
-      var maxL = pv.req.maxLoss, maxP = pv.req.maxProfit, debit = pv.debit;
-      var k = el('div', 'c5-kpis sm');
-      [[debit >= 0 ? 'You pay' : 'You collect', U.usd(Math.abs(debit)), debit >= 0 ? 'the premium, plus ' + U.usd(pv.commission) + ' fees' : 'premium, minus ' + U.usd(pv.commission) + ' fees'],
-        ['Most You Can Lose', C.fin(maxL) ? U.usd(maxL) : 'Unlimited', C.fin(maxL) ? (maxL / eq * 100).toFixed(1) + '% of your account' : ''],
-        ['Most you can make', C.fin(maxP) ? U.usd(maxP) : 'Unlimited', 'if it works out by expiration'],
-        ['Buying power after', U.usd(pv.bpAfter), 'cash left for other trades']].forEach(function (x) { k.appendChild(add(el('div', 'c5-kpi'), el('small', null, x[0]), el('b', null, x[1]), el('span', null, x[2]))); });
-      out.appendChild(k);
-    }
-    (pv.errors || []).forEach(function (t) { out.appendChild(el('p', 'c5-err', t)); });
-    (pv.warnings || []).forEach(function (t) { out.appendChild(el('p', 'c5-warn', t)); });
-    var DC = window.AQDecideCore;
-    if (DC && pv.ok) {
-      var ck = DC.checkup({ ticker: tk.sym, S: o.S, iv: o.iv, r: 4.5, dte: o.dte, legs: o.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; }) }, { account: eq, earn: earnOf(o) });
-      if (ck && ck.ok) {
-        var cb = add(el('div', 'c5-check'), add(el('h4'), 'Trade checkup: ', el('span', null, ck.head)));
-        ck.sorted.filter(function (i) { return i.level !== 'na'; }).slice(0, 4).forEach(function (i) { cb.appendChild(add(el('p', 'c5-ck lv-' + i.level), el('b', null, i.title + ': '), i.reason, i.instead ? add(el('em'), ' ' + i.instead) : null)); });
-        out.appendChild(cb);
-      }
-    }
-    var place = U.btn('pri c5-place', 'Place Practice Trade', function () {
-      var r = C.open(st.acct, o, nowIso(), today());
-      if (!r.ok) { U.toast((r.errors || ['Could not place the trade.'])[0]); return; }
-      save(); U.toast('Placed in your $5K challenge account'); render();
-    }); place.id = 'c5Place'; place.disabled = !pv.ok;
-    out.appendChild(place);
-  }
-  function earnOf(o) { try { var e = window.AQEarn && window.AQEarn.info({ ticker: o.ticker, dte: o.dte }); return e && e.warn ? e : null; } catch (_) { return null; } }
-  /* ---- open positions ---- */
-  function positions(mk) {
-    var box = add(el('div', 'card c5-pos'), add(el('h3'), 'Open Trades'));
-    if (!st.acct.positions.length) { box.appendChild(el('p', 'note', 'No open trades. Place one above; it is marked at each evening\u2019s closing prices.')); return box; }
-    st.acct.positions.forEach(function (p) {
-      var m = mk[p.id] || {}, un = m.unreal || 0;
-      var row = add(el('div', 'c5-p'), add(el('div', 'c5-p-main'), el('b', null, p.ticker + ' \u00B7 ' + C.labelOf(p.preset)), el('small', null, p.legs.map(function (L) { return (L.side === 'buy' ? '+' : '\u2212') + L.qty + ' $' + L.strike + ' ' + L.type; }).join(', ') + ' \u00B7 expires ' + U.day(p.expiry) + ' (' + C.daysLeft(p, today()) + 'd)')),
-        add(el('div', 'c5-p-pl'), el('b', U.cls(un), U.susd(un)), el('small', null, m.mk && m.mk.asof ? 'closing prices ' + U.day(m.mk.asof) : 'last saved value')));
-      var cl = U.btn('sm', 'Close', function () { ask({ title: 'Close This Trade?', message: 'Close ' + p.ticker + ' ' + C.labelOf(p.preset) + ' at last night\u2019s closing prices (about ' + U.susd(un) + ' before fees). Fake money only.', confirmLabel: 'Close trade', cancelLabel: 'Keep it open', danger: false }).then(function (yes) { if (!yes) return; var r = C.close(st.acct, p.id, C.units(p.legs), nowIso(), today()); if (r.ok) { save(); U.toast('Closed: ' + U.susd(r.record.pnl)); render(); } else U.toast(r.errors[0]); }); });
-      row.appendChild(cl); box.appendChild(row);
-    });
-    return box;
-  }
-  function pastList() {
-    var past = st.past || []; if (!past.length) return null;
-    var box = add(el('div', 'card c5-past'), add(el('h3'), 'Past months'));
-    past.forEach(function (r) { box.appendChild(add(el('div', 'c5-pm'), el('b', null, K.monthName(r.month)), el('span', U.cls(r.pl), U.susd(r.pl) + ' (' + U.pct(r.pct) + ')'), el('small', null, r.trades + ' trade' + (r.trades === 1 ? '' : 's') + ' \u00B7 ' + r.badge))); });
-    return box;
-  }
-  function render() {
-    var root = $('simC5'); if (!root) return;
-    load();
-    var tickers = {}; st.acct.positions.forEach(function (p) { tickers[p.ticker] = 1; });
-    Promise.all(Object.keys(tickers).map(function (s) { return chain(s); })).then(function () {
-      var t0 = today(), ev = C.settleExpired(st.acct, nowIso(), t0); if (ev.length) save();
-      var mk = C.marks(st.acct, t0, { chains: CH, nowIso: nowIso() }); save();
-      if (!tk.sym) { var g = window.AQTickerState && window.AQTickerState.get(); tk.sym = g && /^[A-Z.]{1,6}$/.test(g) ? g : 'SPY'; }
-      root.textContent = '';
-      var last = (st.past || [])[0];
-      if (last && st.seen !== last.month && st.month !== last.month) root.appendChild(recapCard(last, false));
-      root.appendChild(header(mk));
-      // Right column: Open trades, then "This Month So Far" and the Leaderboard side by side (stacked on phones), then past months.
-      var pair = add(el('div', 'c5-pair'), add(el('div', 'c5-pcol'), recapCard(K.recap(st, C.summary(st.acct, t0, mk)), true)));
-      pair.id = 'c5Pair';
-      if (window.AQC5KBoard) pair.appendChild(add(el('div', 'c5-pcol'), window.AQC5KBoard.card(st))); // this month's leaderboard (its own file, its own small summary doc)
-      var grid = add(el('div', 'c5-grid2'), add(el('div', 'c5-col'), ticket()), add(el('div', 'c5-col'), positions(mk), pair, pastList()));
-      root.appendChild(grid);
-    });
-  }
-  window.AQC5K = { render: render, state: function () { return st; }, _chain: chain };
-})();
-
 /* ---------- AQDecodeCore: options chain decoder text (pure, no DOM). Unit-tested by test-decoder.js. ----------
    explain(key, ctx) -> { term, short, plain, example, extra[] } for one column or one number on the chain. ctx (all optional):
    { side: 'call'|'put', strike, px (stock price), dte (days to expiration), sym, v (the number tapped), bid, ask, last, theo, iv (%) }. */
@@ -35533,177 +35417,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   window.AQDecoder = { set: setOn, isOn: function () { return on; }, close: close };
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
-})();
-
-/* ---------- AQC5KBoardCore: this month's $5K challenge leaderboard (pure: no DOM, no network; also loaded by node tests).
-   Uses the same fair score as the Community board (AQFairCore.scoreOf): each trade's return is capped, steady results and
-   small drops score higher, and a member needs a minimum number of finished trades to be ranked, so one lucky trade can't
-   top the board. The method is public on purpose and explained on screen in plain words. ---------- */
-var AQC5KBoardCore = (function () {
-  'use strict';
-  var F = typeof AQFairCore !== 'undefined' ? AQFairCore : (typeof require === 'function' ? require('./fair-board-core.js') : null);
-  var TOP = 10, MIN = F ? F.MIN_TRADES : 5;
-  function fin(v) { return typeof v === 'number' && isFinite(v); }
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function r1(v) { return Math.round((Number(v) || 0) * 10) / 10; }
-  /* Return on one closed trade, in percent of the money put in or at risk (the bigger of the cost basis and the max loss). */
-  function pctOf(r) {
-    var b = Math.abs(Number(r.basis) || 0), ml = fin(r.maxLoss) ? Math.abs(r.maxLoss) : 0, d = Math.max(b, ml);
-    return d > 0 ? Math.round(Number(r.pnl) / d * 1000) / 10 : 0;
-  }
-  /* Closed trades of this month's challenge account, oldest first (partial closes count as their own result). */
-  function trades(state) {
-    var a = state && state.acct; if (!a || !Array.isArray(a.history)) return [];
-    return a.history.filter(function (r) { return r && fin(r.pnl) && (!r.account || r.account === a.id); })
-      .map(function (r) { return { pnl: r.pnl, pnlPct: pctOf(r), closedAt: r.closedAt || '' }; })
-      .sort(function (x, y) { return String(x.closedAt).localeCompare(String(y.closedAt)); });
-  }
-  /* The small summary doc a member shares (one per member per month). sc = score when ranked, -1 while still qualifying. */
-  function summary(state, name, icon) {
-    var t = trades(state), s = F.scoreOf(t), ranked = s.n >= MIN;
-    return { month: String(state && state.month || ''), name: String(name || '').slice(0, 30), icon: String(icon || '').slice(0, 24), n: s.n,
-      score: s.score, sc: ranked ? s.score : -1, avg: s.avg, spread: s.spread, dd: s.dd, winRate: s.winRate, conf: s.conf };
-  }
-  function sig(d) { return d ? [d.month, d.name, d.icon, d.n, d.score, d.sc, d.avg, d.spread, d.dd, d.winRate].join('|') : ''; }
-  /* Clean one doc read back from the server (anything odd is dropped). */
-  function clean(d) {
-    if (!d || typeof d.id !== 'string' || !fin(d.sc) || !fin(d.n)) return null;
-    return { uid: d.id, name: String(d.name || '').slice(0, 30) || 'Trader', icon: String(d.icon || '').slice(0, 24), n: clamp(Math.round(d.n), 0, 9999),
-      score: clamp(Math.round(Number(d.score) || 0), 0, 100), sc: d.sc, avg: r1(d.avg), spread: r1(d.spread), dd: r1(d.dd), winRate: clamp(Math.round(Number(d.winRate) || 0), 0, 100), conf: clamp(Math.round(Number(d.conf) || 0), 0, 100) };
-  }
-  /* Merge the top-10 list with my own latest summary (fresher than the server copy) and rank it. above = members ahead of me
-     when known (the app does not count them, to keep reads to one capped query), else null. */
-  function board(top, mine, meUid, above) {
-    var rows = (top || []).map(clean).filter(function (r) { return r && r.sc >= 0 && r.n >= MIN && r.uid !== meUid; });
-    var me = null;
-    if (mine && meUid) { me = Object.assign({ uid: meUid }, mine); if (me.sc >= 0) rows.push(me); }
-    rows.sort(function (a, b) { return b.sc - a.sc || b.n - a.n || String(a.name).localeCompare(String(b.name)); });
-    rows = rows.slice(0, TOP); rows.forEach(function (r, i) { r.rank = i + 1; });
-    var inTop = me && rows.some(function (r) { return r.uid === meUid; });
-    if (me && me.sc >= 0 && !inTop) me.rank = fin(above) ? above + 1 : null;
-    if (me) me.need = Math.max(0, MIN - me.n);
-    return { rows: rows, me: me, inTop: !!inTop, min: MIN, top: TOP };
-  }
-  var HOW = [
-    ['Who Is Ranked', 'Members who joined this month\u2019s board and finished at least ' + MIN + ' trades in their $5K challenge account this month. Everyone starts the month with the same $5,000 of fake money.'],
-    ['One Fair Score, 0 to 100', 'The same score as the Community board: 40% average return, 30% steadiness, 20% drawdown control and 10% win rate.'],
-    ['No Lucky Shots', 'Each trade\u2019s return (profit or loss compared with the money put in or at risk) counts as at most +' + (F ? F.CAP : 100) + '% or \u2212' + (F ? F.CAP : 100) + '%, so one big winner can\u2019t carry the score.'],
-    ['Steadiness and Drawdown', 'Steadiness means your results are close to each other. Drawdown is the biggest drop from a high point before recovering. Smaller swings and smaller drops score higher.'],
-    ['Short Streaks Count Less', 'Until you have ' + (F ? F.FULL_AT : 10) + ' finished trades the score is pulled toward the middle (50), so a short hot streak can\u2019t take the top spot.'],
-    ['Fresh Every Month', 'The board starts over on the 1st (Central Time) with the challenge account. Only your community name and these numbers are shown, never your email.']
-  ];
-  return { summary: summary, trades: trades, pctOf: pctOf, sig: sig, clean: clean, board: board, HOW: HOW, TOP: TOP, MIN: MIN };
-})();
-if (typeof module !== 'undefined' && module.exports) module.exports = AQC5KBoardCore;
-
-/* ---------- $5K challenge leaderboard (Simulator > $5K challenge, under the account). This month's standings by fair score.
-   Firestore cost, kept small for the free plan:
-   - Reads: one query of at most 10 summary docs (c5kBoard/<month>/rows, highest score first) per session, cached in
-     sessionStorage. Your own row comes from this device, so it is never read back.
-   - Writes: one small summary doc per member (c5kBoard/<month>/rows/<uid>), written only after you join and only when your
-     numbers change, which happens when a challenge trade closes or expires. Never one doc per trade.
-   Guests see the board and a prompt to sign in to join. ---------- */
-(function () {
-  'use strict';
-  var U = window.AQI5, B = window.AQC5KBoardCore, F = window.AQFairCore; if (!U || !B || !F) return;
-  var el = U.el, add = U.add;
-  var JKEY = 'apolloqlabs.c5kboard.v1', SKEY = 'apolloqlabs.c5kboard.cache.v1';
-  var howOpen = false, busy = {}, node = null, lastState = null;
-  function auth() { return window.AQAuth && window.AQAuth.configured ? window.AQAuth : null; }
-  function uid() { var a = auth(); return a && a.uid ? a.uid() : ''; }
-  function fs() { var a = auth(); return a && a.fs && a.fs.queryAt ? a.fs : null; }
-  function readJ(k, ss) { try { return JSON.parse((ss ? sessionStorage : localStorage).getItem(k) || 'null'); } catch (_) { return null; } }
-  function writeJ(k, v, ss) { try { (ss ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch (_) {} }
-  function joined(u, month) { var j = readJ(JKEY); return !!(j && j.uid === u && j.on && j.on[month]); }
-  function setJoined(u, month, sig) { var j = { uid: u, on: {}, sig: {} }; j.on[month] = 1; j.sig[month] = sig || ''; writeJ(JKEY, j); } // only the current month is kept
-  function lastSig(u, month) { var j = readJ(JKEY); return j && j.uid === u && j.sig ? j.sig[month] || '' : ''; }
-  // Community name and icon from the Community tab's own profile cache on this device (no read).
-  function myName(u) {
-    var p = readJ('apolloqlabs.community.profiles.v1'), d = p && p.uid === u && p.m && p.m[u] && p.m[u].d;
-    var CC = window.AQCommunityCore, n = d && d.name ? (CC && CC.cleanName ? CC.cleanName(d.name) : d.name) : '';
-    return { name: n || (CC && CC.defaultName ? CC.defaultName(u) : 'Trader'), icon: d && d.icon ? String(d.icon) : '' };
-  }
-  function mine(state, u) { var me = myName(u); return B.summary(state, me.name, me.icon); }
-  /* ---- reads (cached for the session) ---- */
-  function cache(month) { var c = readJ(SKEY, true); return c && c.month === month && c.who === (uid() || 'guest') ? c : null; }
-  function load(month, force) {
-    var f = fs(), c = cache(month);
-    if (c && !force) return Promise.resolve(c);
-    if (!f) return Promise.resolve({ month: month, who: uid() || 'guest', top: [], off: true });
-    if (busy.q) return busy.q;
-    busy.q = f.queryAt('c5kBoard/' + month, 'rows', B.TOP, ['sc', 'DESC'], null, !uid()).then(function (top) {
-      var c2 = { month: month, who: uid() || 'guest', top: top, at: Date.now() }; writeJ(SKEY, c2, true); busy.q = null; return c2;
-    }, function () { busy.q = null; return { month: month, who: uid() || 'guest', top: [], err: true }; });
-    return busy.q;
-  }
-  /* ---- the one write: my monthly summary, only when it changed ---- */
-  function push(state, force) {
-    var u = uid(), f = fs(); if (!u || !f || !state || !joined(u, state.month) && !force) return Promise.resolve(false);
-    var d = mine(state, u), s = B.sig(d);
-    if (!force && s === lastSig(u, state.month)) return Promise.resolve(false);
-    if (busy.w) return busy.w;
-    d.updatedAt = new Date().toISOString();
-    busy.w = f.set('c5kBoard/' + state.month + '/rows/' + u, d).then(function () {
-      busy.w = null; setJoined(u, state.month, s);
-      var c = cache(state.month); if (c) { c.top = (c.top || []).filter(function (x) { return x.id !== u; }); writeJ(SKEY, c, true); }
-      return true;
-    }, function () { busy.w = null; if (window.AQI5) U.toast('Could not update the leaderboard right now. It will try again after your next trade.'); return false; });
-    return busy.w;
-  }
-  /* ---- view ---- */
-  function sgn(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v); }
-  function rowEl(x, me) {
-    var bar = el('span', 'c5b-bar'); bar.setAttribute('aria-hidden', 'true'); var i = el('i'); i.style.width = Math.max(2, Math.min(100, x.score)) + '%'; bar.appendChild(i);
-    var li = add(el('li', 'c5b-row' + (me ? ' me' : '') + (x.rank <= 3 ? ' top' : '')), el('span', 'c5b-rk', x.rank ? String(x.rank) : '\u2014'),
-      add(el('span', 'c5b-who'), el('span', 'c5b-n', x.name + (me ? ' (you)' : '')), el('span', 'c5b-st', 'avg ' + sgn(x.avg) + '% a trade \u00B7 spread ' + x.spread + ' pts \u00B7 biggest drop ' + x.dd + ' pts \u00B7 ' + x.winRate + '% wins \u00B7 ' + x.n + ' trades')),
-      bar, el('b', 'c5b-sc', String(x.score)));
-    li.setAttribute('aria-label', (x.rank ? '#' + x.rank + ' ' : '') + x.name + (me ? ' (you)' : '') + ', fair score ' + x.score + ' of 100, ' + x.n + ' trades');
-    return li;
-  }
-  function paint(box, state, c) {
-    box.textContent = '';
-    var u = uid(), on = !!(u && joined(u, state.month)), my = u ? mine(state, u) : null;
-    var bd = B.board(c ? c.top : [], on ? my : null, u, null);
-    var hd = add(el('div', 'c5b-hd'), add(el('div'), el('span', 'c5-eyebrow', 'Leaderboard'), (function () { var t = el('h3', 'c5b-h', 'This Month\u2019s Standings'); t.id = 'c5bTitle'; return t; })()),
-      U.btn('sm c5b-howbtn', howOpen ? 'Hide how it works' : 'How It Works', function () { howOpen = !howOpen; paint(box, state, c); }, { 'aria-expanded': howOpen ? 'true' : 'false', 'aria-controls': 'c5bHow', id: 'c5bHowBtn' }));
-    box.appendChild(hd);
-    box.appendChild(el('p', 'note c5b-lead', 'Ranked by fair score (0 to 100), not by the biggest profit. You need ' + B.MIN + ' finished challenge trades this month to be ranked.'));
-    var how = add(el('div', 'c5b-how'), (function () { var dl = el('dl', 'c5b-dl'); B.HOW.forEach(function (x) { dl.appendChild(add(el('div', 'c5b-di'), el('dt', null, x[0]), el('dd', null, x[1]))); }); return dl; })(),
-      el('p', 'note', 'Practice results with fake money. Education, not investment advice.'));
-    how.id = 'c5bHow'; how.hidden = !howOpen; box.appendChild(how);
-    if (!c) box.appendChild(el('p', 'c5b-empty', 'Loading this month\u2019s standings\u2026'));
-    else if (c.off || c.err) box.appendChild(el('p', 'c5b-empty', c.err ? 'The standings could not load right now. Your challenge account works as usual; try again later.' : 'The leaderboard needs the free accounts feature, which is off on this copy of ApolloQLabs.'));
-    else if (!bd.rows.length) box.appendChild(el('p', 'c5b-empty', 'Nobody is ranked yet this month. Finish ' + B.MIN + ' challenge trades and join to be the first on the board.'));
-    else { var ol = el('ol', 'c5b-ol'); ol.setAttribute('aria-label', 'Top ' + B.TOP + ' this month'); bd.rows.forEach(function (x) { ol.appendChild(rowEl(x, x.uid === u)); }); ol.style.setProperty('--c5b-rows', String(Math.ceil(bd.rows.length / 2))); box.appendChild(ol); }
-    // you
-    var you = el('div', 'c5b-me');
-    if (!u) {
-      add(you, el('p', null, 'Sign in to join the board. Guests can practice the challenge; only members can be ranked.'),
-        add(el('div', 'row c5b-acts'), U.btn('pri sm', 'Create Free Account', function () { auth() && auth().open('signup'); }), U.btn('sm', 'Sign in', function () { auth() && auth().open('signin'); })));
-    } else if (!on) {
-      add(you, el('p', null, 'Join this month\u2019s board to see where you stand. Only your community name (' + my.name + ') and your score numbers are shown, never your email. ' + (my.n ? 'You have ' + my.n + ' finished challenge trade' + (my.n === 1 ? '' : 's') + ' this month.' : '')),
-        add(el('div', 'row c5b-acts'), U.btn('pri sm', 'Join the Leaderboard', function () { var b = this; b.disabled = true; push(state, true).then(function (ok) { if (ok) U.toast('You joined this month\u2019s leaderboard'); repaint(); }); }, { id: 'c5bJoin' })));
-    } else if (bd.me && bd.me.need) {
-      you.appendChild(el('p', null, 'You are on the board with ' + bd.me.n + ' finished trade' + (bd.me.n === 1 ? '' : 's') + '. Finish ' + bd.me.need + ' more this month to be ranked.'));
-    } else if (bd.me && bd.inTop) {
-      you.appendChild(el('p', 'on', 'You are #' + bd.me.rank + ' this month with a fair score of ' + bd.me.score + ' over ' + bd.me.n + ' trades.' + (bd.me.conf < 100 ? ' Your score firms up as you reach ' + F.FULL_AT + ' trades.' : '')));
-    } else if (bd.me) {
-      you.appendChild(el('p', 'on', 'Your fair score is ' + bd.me.score + ' over ' + bd.me.n + ' trades, just outside the top ' + B.TOP + ' this month.' + (bd.rows.length ? ' The top ' + B.TOP + ' starts at ' + bd.rows[bd.rows.length - 1].score + '.' : '')));
-    }
-    box.appendChild(you);
-  }
-  function repaint() { if (node && lastState && node.isConnected) { var c = cache(lastState.month); paint(node, lastState, c); } }
-  /* Called by the $5K challenge view each time it draws. Pushes my summary if it changed (a challenge trade closed or
-     expired), then shows the cached board or reads it once. */
-  function card(state) {
-    lastState = state; node = el('section', 'card c5b'); node.id = 'c5Board'; node.setAttribute('aria-labelledby', 'c5bTitle');
-    var box = node, c = cache(state.month);
-    paint(box, state, c);
-    push(state, false).then(function (w) { if (w) repaint(); });
-    if (!c) load(state.month).then(function (c2) { if (box.isConnected || box === node) paint(box, state, c2); });
-    return node;
-  }
-  window.AQC5KBoard = { card: card, _push: push, _load: load };
 })();
 
 /* ---------- Markets Overview: the "Index ETFs" chart follows the Time range in the top bar (NBHF-163) ----------
