@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.04cde3f0647f.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-38bZMaj3iPSMlxRBvQ4RoycgAP/+/rRVc5NlDe8RTj6YxvOtxjii73COkM9grY+O"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.6734b867aef1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-XPrMovSk5V08yjUjbfmZB4swMU1KaNUQPx4YYKHBXV8IrhVp2gZNNIx+XdtHHmZr"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -35955,7 +35955,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { etf: 'DIA', idx: '^DJI', name: 'Dow 30', color: '#fbbf24' },
     { etf: 'IWM', idx: '^RUT', name: 'Russell 2000', color: '#34d399' }
   ];
-  var LEAD = 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H to YTD). Each line shows the percent change since the start of that range, so the four can be compared on one scale.';
+  var LEAD = 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). Use the 1D, 1M, 3M, 1Y, 5Y and All buttons under the chart (the same intervals as the Top Gainers, Losers & Most Active card beside it); the chart also follows the Time range in the top bar, using the closest of those intervals. Each line shows the percent change since the start of that range, so the four can be compared on one scale.';
+
+  /* NB-79 (Joe, Dec 18 2026): this card's own interval buttons match the movers card's TradingView intervals. */
+  var CARD_RANGES = ['1D', '1M', '3M', '1Y', '5Y', 'All'];
+  var CARD_TIP = { '1D': '1D: the last trading session (today, or the most recent day the market was open)', '1M': '1M: the last month (about 21 trading days)', '3M': '3M: the last 3 months (about 63 trading days)', '1Y': '1Y: the last 12 months, one full year (about 252 trading days)', '5Y': '5Y: the last 5 years', 'All': 'All: the full available daily history' };
+  var ck = null, topSeen = null;
+  /* top-bar Time range -> closest card interval */
+  function mapTop(k) { return k === '1M' ? '1M' : k === '3M' || k === '6M' ? '3M' : k === '12M' || k === 'YTD' ? '1Y' : '1D'; }
+  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); } return ck; }
+  function pickRange(k) { if (CARD_RANGES.indexOf(k) < 0) return; topSeen = R.get(); ck = k; lastKey = ''; render(); }
+  function monthsBackYmd(ymd, n) { var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7) - 1, d = +ymd.slice(8, 10); var last = new Date(Date.UTC(y, m - n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - n, Math.min(d, last))).toISOString().slice(0, 10); }
 
   /* ---------- data ---------- */
   var TK = null;
@@ -36010,6 +36020,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function nyDate(iso) { try { var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; } catch (_) { return String(iso || '').slice(0, 10); } }
   function closeMinFor(ymd) { var N = window.AQNyse; return N && N.early && N.early[ymd] ? 13 * 60 : 16 * 60; }
+  /* Central Time, 24-hour HH:MM, like the TradingView axis on the movers card beside it */
+  function ctHM(ms) { try { var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; }); return (p.hour === '24' ? '00' : p.hour) + ':' + p.minute; } catch (_) { return ''; } }
+  function ctHM12(ms) { try { return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) + ' CT'; } catch (_) { return ''; } }
   function nyTime(ms) { try { return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ET'; } catch (_) { return ''; } }
   function ctWhen(iso) { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT'; } catch (_) { return ''; } }
   function dayLabel(d) { var t = Date.parse(d + 'T12:00:00Z'); return isNaN(t) ? d : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
@@ -36029,7 +36042,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
 
   /* ---------- series for a range ---------- */
   function dailySeries(k) {
-    var sp = R.span(k), out = [], missing = [];
+    var out = [], missing = [], want = null, avail = null;
+    var ends = SYMS.map(function (x) { var r = rowsDaily(x.etf); return r && r.length ? r[r.length - 1][0] : null; }).filter(Boolean).sort();
+    var endD = ends.length ? ends[ends.length - 1] : new Date().toISOString().slice(0, 10);
+    if (k === '1M') want = monthsBackYmd(endD, 1); else if (k === '3M') want = monthsBackYmd(endD, 3); else if (k === '1Y') want = monthsBackYmd(endD, 12); else if (k === '5Y') want = monthsBackYmd(endD, 60);
+    var starts = SYMS.map(function (x) { var r = rowsDaily(x.etf); return r && r.length ? r[0][0] : null; }).filter(Boolean).sort();
+    avail = starts.length ? starts[0] : null;
+    var clipped = !!(want && avail && avail > want);
     SYMS.forEach(function (x) {
       var rows = rowsDaily(x.etf);
       if (!rows || !rows.length) { missing.push(x.etf); return; }
@@ -36038,15 +36057,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       var ss = session(x.idx);
       /* the strip holds index levels, not ETF prices, so carry the session's percent change onto the last ETF close */
       if (ss && ss.date > rows[rows.length - 1][0] && ss.prev > 0 && isFinite(ss.pts[ss.pts.length - 1][1])) rows.push([ss.date, rows[rows.length - 1][1] * ss.pts[ss.pts.length - 1][1] / ss.prev]);
-      var from = sp.from, i0;
-      if (k === 'YTD') { /* year to date starts from the last close of the previous year */ i0 = -1; for (var j = 0; j < rows.length; j++) { if (rows[j][0] < from) i0 = j; else break; } if (i0 < 0) i0 = 0; }
-      else { /* start from the close before the range begins, so e.g. 5D covers 5 daily moves */ i0 = -1; for (var q = 0; q < rows.length; q++) { if (rows[q][0] < from) i0 = q; else break; } if (i0 < 0) i0 = 0; }
+      var from = want, i0 = 0;
+      /* start from the close before the range begins; All (and any range longer than the history) starts at the first saved close */
+      if (from) { i0 = -1; for (var q = 0; q < rows.length; q++) { if (rows[q][0] < from) i0 = q; else break; } if (i0 < 0) i0 = 0; }
       var seg = rows.slice(i0);
       if (seg.length < 2) { missing.push(x.etf); return; }
       var base = seg[0][1];
       out.push({ sym: x, pts: seg.map(function (r) { return [Date.parse(r[0] + 'T12:00:00Z'), (r[1] / base - 1) * 100, r[0], r[1]]; }), from: seg[0][0], to: seg[seg.length - 1][0], base: base, last: seg[seg.length - 1][1], chg: seg[seg.length - 1][1] - base });
     });
-    return { lines: out, missing: missing, kind: 'daily' };
+    return { lines: out, missing: missing, kind: 'daily', clipped: clipped, want: want };
   }
   function sessionSeries(k) {
     var out = [], missing = [], notes = [];
@@ -36083,12 +36102,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: yy, y2: yy, stroke: zero ? 'rgba(226,232,240,.45)' : 'rgba(148,163,184,.14)', 'stroke-dasharray': zero ? '4 4' : '', 'vector-effect': 'non-scaling-stroke' }));
       svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
     }
-    var ticks = 4, labels = [];
-    for (var i = 0; i <= ticks; i++) {
-      var t = x0 + (x1 - x0) * i / ticks;
-      var lab = data.kind === 'daily' ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : nyTime(t).replace(' ET', '');
-      labels.push(lab);
-      svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, lab));
+    var labels = [], tks = [];
+    if (data.kind === 'session') {
+      /* clean round Central Time ticks (every 30 or 60 minutes), like the movers card: never evenly split odd times */
+      var spanMin = (x1 - x0) / 60000, maxN = Math.max(3, Math.floor(pw / 64));
+      var stepM = [30, 60, 120].filter(function (m) { return spanMin / m + 1 <= maxN; })[0] || 120;
+      var stepMs = stepM * 60000;
+      /* CT is a whole-hour offset from UTC, so UTC-aligned half hours are CT-aligned too */
+      for (var tt = Math.ceil((x0 - 1000) / stepMs) * stepMs; tt <= x1 + 1000; tt += stepMs) tks.push(tt);
+      if (!tks.length) tks = [x0, x1];
+      tks.forEach(function (t) {
+        var lab = ctHM(t); labels.push(lab);
+        var xx = X(Math.min(Math.max(t, x0), x1)), anc = xx - L < 18 ? 'start' : (W - Rt) - xx < 18 ? 'end' : 'middle';
+        svg.appendChild(s('line', { x1: xx, x2: xx, y1: T + ph, y2: T + ph + 4, stroke: 'rgba(148,163,184,.35)', 'vector-effect': 'non-scaling-stroke' }));
+        svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, lab));
+      });
+    } else {
+      var ticks = 4, longSpan = (x1 - x0) > 400 * 864e5;
+      for (var i = 0; i <= ticks; i++) {
+        var t = x0 + (x1 - x0) * i / ticks;
+        var lab = new Date(t).toLocaleDateString('en-US', longSpan ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' });
+        labels.push(lab);
+        svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
+      }
     }
     var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
     var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
@@ -36132,8 +36168,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function render() {
     if (!build()) return;
-    var k = R.get(), info = R.info(k) || { tip: k }, sp = R.span(k);
-    var intra = k === '1H' || k === '1D';
+    var k = cardRange(), info = { tip: CARD_TIP[k] || k }, sp = R.span('1D');
+    var intra = k === '1D';
     if (intra && !strip) loadStrip();
     if (!intra) { rowsDaily('SPY'); moreDaily(); }
     var data = intra ? sessionSeries(k) : dailySeries(k);
@@ -36155,11 +36191,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (data.lines.length) {
       if (intra) {
         var ln0 = data.lines[0];
-        txt = info.tip + '. Shown: ' + dayLabel(ln0.date) + ', ' + nyTime(ln0.t0) + ' \u2013 ' + nyTime(ln0.t1) + (k === '1D' ? ', change measured from the previous close' : ', change measured from the start of that hour') + '. Delayed about 15 minutes' + (ln0.asOf ? ' (as of ' + ctWhen(ln0.asOf) + ')' : '') + '.';
+        txt = info.tip + '. Shown: ' + dayLabel(ln0.date) + ', ' + ctHM12(ln0.t0) + ' \u2013 ' + ctHM12(ln0.t1) + ', change measured from the previous close. Times are Central Time. Delayed about 15 minutes' + (ln0.asOf ? ' (as of ' + ctWhen(ln0.asOf) + ')' : '') + '.';
         if (sp.closedNote) txt += ' ' + sp.closedNote;
       } else {
         var d0 = data.lines[0];
-        txt = info.tip + '. Shown: ' + dayLabel(d0.from) + ' \u2013 ' + dayLabel(d0.to) + ' daily closes' + (k === 'YTD' ? ' (from the last close of ' + (+d0.from.slice(0, 4)) + ')' : '') + '.' + (k === '5D' || k === '1W' ? ' These short ranges use one point per trading day.' : '');
+        txt = info.tip + '. Shown: ' + dayLabel(d0.from) + ' \u2013 ' + dayLabel(d0.to) + ' daily closes.';
+        if (data.clipped) txt += ' The free daily history starts ' + dayLabel(d0.from) + ', so ' + k + ' shows the full available span.';
+        else if (k === 'All') txt += ' All shows the full available daily history.';
       }
       if (data.missing.length) txt += ' No data for ' + data.missing.join(', ') + ' in this range.';
     }
@@ -36171,10 +36209,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   /* Range row under the chart: the chosen Time range is highlighted, like the range row under the movers chart. */
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
-    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range shown in this chart (the same Time range as the control in the top bar)' });
-    R.RANGES.forEach(function (rk) {
-      var on = rk === k, info = R.info(rk) || { tip: rk };
-      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rk, title: info.tip, text: rk, onclick: function () { R.set(rk, { source: 'markets-pair' }); } }));
+    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time interval shown in this chart (1D, 1M, 3M, 1Y, 5Y, All, the same intervals as the Top Gainers, Losers & Most Active card)' });
+    CARD_RANGES.forEach(function (rk) {
+      var on = rk === k, info = { tip: CARD_TIP[rk] || rk };
+      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rk, title: info.tip, text: rk, onclick: function () { pickRange(rk); } }));
     });
     rngRow.appendChild(g);
   }
@@ -36261,7 +36299,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     [300, 1200, 3000].forEach(function (ms) { setTimeout(schedule, ms); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.AQMarketsRange = { render: render };
+  window.AQMarketsRange = { render: render, ranges: CARD_RANGES.slice(), get: cardRange, set: pickRange };
 })();
 
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
