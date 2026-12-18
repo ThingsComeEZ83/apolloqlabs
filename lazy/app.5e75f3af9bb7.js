@@ -11991,9 +11991,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
 
   /* ---- Dashboard hook ---- */
   function ivRankOf(sym, iv) { try { var k = window.AQIVUI && window.AQIVUI.rankNow(sym, iv); return k && k.rank != null ? k.rank : null; } catch (e) { return null; } }
-  function fromDashboard() {
+  function fromDashboard(opts) {
     var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Trading Dashboard first.'); return; }
-    ticket = { o: { ticker: s.ticker, S: s.S, iv: s.iv, r: s.r, dte: s.dte, preset: s.preset, name: s.name, legs: s.legs, priceSource: 'Dashboard input', ivRank: ivRankOf(s.ticker, s.iv) }, presetName: s.presetName, thesis: s.notes || '', emotion: '', confidence: 0, tags: '' };
+    var pn = opts && typeof opts.presetName === 'string' && opts.presetName ? opts.presetName : s.presetName; // NB-72: Edge Scanner passes its strategy name
+    ticket = { o: { ticker: s.ticker, S: s.S, iv: s.iv, r: s.r, dte: s.dte, preset: s.preset, name: s.name, legs: s.legs, priceSource: opts && opts.source ? opts.source + ' prices' : 'Dashboard input', ivRank: ivRankOf(s.ticker, s.iv) }, presetName: pn, thesis: s.notes || '', emotion: '', confidence: 0, tags: '' };
+    if (opts && opts.source) ticket.source = opts.source;
     A.showTab('sim'); window.scrollTo(0, 0);
   }
 
@@ -12154,7 +12156,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function ticketCard() {
     ensure();
     var o = ticket.o, pv = C.preview(acct, o);
-    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper Trade Ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'From the Trading Dashboard' })));
+    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper Trade Ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: ticket.source ? 'From the ' + ticket.source : 'From the Trading Dashboard' })));
     var tMain = h('div', { class: 'sim-tmain' }), tSide = h('div', { class: 'sim-tside' });
     var cardTop = card; card = tMain;
     card.appendChild(h('div', { class: 'sim-tsum' }, h('b', { text: o.ticker + ' \u00B7 ' + ticket.presetName }), h('span', { class: 'note', text: ' stock ' + A.px(o.S) + ' \u00B7 ' + o.dte + ' days to expiration' })));
@@ -17081,6 +17083,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     card.appendChild(chips);
   }
 
+  /* ---- NB-72: Place Practice Trade ---- */
+  var KNOWN = { csp: 1, bull_call: 1, bull_put: 1, iron_condor: 1, straddle: 1, covered_call: 1, bear_call: 1, bear_put: 1, strangle: 1 };
+  function ymdToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function daysTo(exp) {
+    if (!exp) return null;
+    var a = ymdToday().split('-').map(Number), b = String(exp).split('-').map(Number);
+    return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+  }
+  function frontExp(t, r) {
+    var exps = r.legs.map(function (l) { return l.exp; }).filter(Boolean).sort();
+    return exps[0] || t.expiry;
+  }
+  function practiceLegs(r) {
+    return r.legs.map(function (l) {
+      if (l.type === 'Shares') return { side: 'buy', type: 'stock', strike: 0, premium: l.price, qty: Math.max(1, Math.round((l.qty || 100) / 100)) };
+      return { side: l.act === 'Sell' ? 'sell' : 'buy', type: String(l.type).toLowerCase() === 'put' ? 'put' : 'call', strike: l.strike, premium: l.price, qty: l.qty || 1 };
+    });
+  }
+  function placePractice(sym, t, r) {
+    if (!A.prefill || !window.AQSim || typeof window.AQSim.fromDashboard !== 'function') { A.toast('The Practice simulator is not available right now.'); return; }
+    var exp = frontExp(t, r), dte = daysTo(exp);
+    if (!(dte >= 1)) { A.toast('This setup expires ' + fdate(exp) + ', so it can no longer be opened as a practice trade. Pick a newer setup.'); return; }
+    var exps = r.legs.map(function (l) { return l.exp; }).filter(Boolean);
+    var later = exps.filter(function (e) { return e !== exp; }).sort()[0];
+    var jn = document.getElementById('jName'), oldName = jn ? jn.value : null;
+    if (jn && !KNOWN[r.key]) jn.value = sym + ' ' + r.name + ' (Edge Scanner)';
+    var ok = A.prefill({ t: sym, S: t.spot, iv: t.atmIV > 0 ? Math.round(t.atmIV * 10000) / 100 : null, dte: dte, p: KNOWN[r.key] ? r.key : 'custom', L: practiceLegs(r) }, { show: false });
+    if (jn && oldName != null) jn.value = oldName;
+    if (!ok) { A.toast('Could not load this setup into Practice. Try again from the Trading Dashboard.'); return; }
+    window.AQSim.fromDashboard({ presetName: r.name, source: 'Edge Scanner' });
+    A.toast('Practice ticket filled in: ' + sym + ' ' + r.name + ', expires ' + fdate(exp) + (later ? ' (the ' + fdate(later) + ' leg uses the same expiration in Practice)' : '') + '. Review it, then press “Open with fake money”.');
+  }
+  function practiceCta(sym, t, r) {
+    var exp = frontExp(t, r);
+    return h('div', { class: 'edg-practice' },
+      h('button', { type: 'button', class: 'btn edg-practice-btn', id: 'edgPlacePractice', 'data-sym': sym, 'data-key': r.key,
+        'aria-label': 'Place Practice Trade: ' + sym + ' ' + r.name + ', paper trade with fake money',
+        onclick: function () { placePractice(sym, t, r); } },
+        h('span', { class: 'edg-practice-lbl' }, 'Place Practice Trade')),
+      h('span', { class: 'edg-practice-hint' }, 'Paper · fake money. Opens this exact ' + sym + ' setup in your Practice ticket (' + r.entry.toLowerCase() + ' ' + usd(r.entryDollars) + ', expires ' + fdate(exp) + '). Nothing is placed until you confirm.'));
+  }
+
   function renderDetail(card) {
     clear(card);
     var t = TK[ST.sym], r = rowFor(ST.sym, ST.key); if (!t || !r) return;
@@ -17095,6 +17139,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       body.appendChild(h('tr', null, h('td', { class: l.act === 'Sell' ? 'sell' : 'buy' }, legText(l)), h('td', null, l.bid != null ? usd(l.bid) : '\u2014'), h('td', null, l.ask != null ? usd(l.ask) : '\u2014'), h('td', null, l.price != null ? usd(l.price) : '\u2014')));
     });
     tb.appendChild(body); card.appendChild(h('div', { class: 'edg-tw' }, tb));
+    // NB-72 (Joe, Dec 17 2026: "There should be place trade button there"): one tap opens the Practice ticket pre-filled with this setup.
+    card.appendChild(practiceCta(ST.sym, t, r));
     var k = h('div', { class: 'edg-kpis' });
     k.appendChild(kpi(r.entry === 'Debit' ? 'You pay' : 'You collect', usd(r.entryDollars), 'debitCredit', r.entry === 'Debit' ? '' : 'pos', 'per contract'));
     k.appendChild(kpi('Chance of profit (data)', pct(r.popData), 'popData', 'acc', pct(r.popDataLo) + ' to ' + pct(r.popDataHi)));
@@ -17840,7 +17886,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       var local = load(), base = local.owner && uid && local.owner !== uid ? C.emptyState() : local; // another member's days on a shared browser are not merged in
       var merged = C.mergeState(base, cloud || null); merged.owner = uid || merged.owner;
       LAST_CLOUD = cloud || null; CLOUD_UID = uid;
-      save(merged); refresh();
+      save(merged); refresh(); streakElsewhere();
       try { render(); } catch (_) {}
       if (window.AQProfile && window.AQProfile.refresh) { try { window.AQProfile.refresh(); } catch (_) {} }
       if (hasDays(merged) && (!cloud || !C.same(merged, cloud))) cloudPing();
@@ -17848,7 +17894,35 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   };
   window.AQChallengeStore = Store;
   if (window.AQChallengePending) { var pend = window.AQChallengePending; window.AQChallengePending = null; try { Store.adopt(pend.cloud, pend.uid); } catch (_) {} }
-  window.addEventListener('storage', function (e) { if (e.key === C.KEY && $('challengeBody')) { refresh(); render(); } });
+  window.addEventListener('storage', function (e) { if ((e.key === C.KEY || (window.AQLearnCore && e.key === window.AQLearnCore.KEY)) && $('challengeBody')) { refresh(); render(); } });
+  window.addEventListener('aq:streak', function () { if ($('challengeBody') && $('challengeBody').childNodes.length) { try { render(); } catch (_) {} } });
+  /* a finished Daily Lesson or Learn card (or the account copy merged on sign-in) changes the one streak: repaint */
+  var learnHooked = false;
+  function hookLearn() { var LS = window.AQLearnStore; if (learnHooked || !LS || !LS.on) return; learnHooked = true; LS.on(function () { if ($('challengeBody') && $('challengeBody').childNodes.length) { try { render(); } catch (_) {} } }); }
+  /* a finished Daily Challenge changes the one streak everywhere: header badge, Learn, Profile, public profile */
+  function streakElsewhere() { try { window.dispatchEvent(new CustomEvent('aq:streak')); } catch (_) {} }
+  if (document.readyState !== 'loading') hookLearn(); else document.addEventListener('DOMContentLoaded', hookLearn);
+  setTimeout(hookLearn, 1500);
+  /* ---------- ONE site-wide streak (Joe, Dec 18 2026: "everything should only be 1") ----------
+     A day counts when a Daily Challenge, a Daily Lesson or a Learn lesson card was finished that day (Central Time).
+     AQLearnCore.streak reads the union; this browser's challenge copy is passed in so it is counted even before it is saved.
+     played / perfect / Days Played stay about the Daily Challenge itself. */
+  function withMine(days) {
+    var out = (days || []).slice(), st = ST.state && ST.state.days || {};
+    Object.keys(st).forEach(function (d) { if (st[d] && st[d].done && out.indexOf(d) < 0) out.push(d); });
+    return out;
+  }
+  function unified(base, today) {
+    var K = window.AQLearnCore, LS = window.AQLearnStore;
+    if (!K || typeof K.streak !== 'function') return base;
+    try {
+      var ls = LS && LS.get ? LS.get() : K.emptyState();
+      var u = K.streak(ls, today, withMine(K.challengeDays ? K.challengeDays() : []));
+      var any = u.current > 0 || u.best > 0 || base.played > 0;
+      return Object.assign({}, base, { current: u.current, best: Math.max(u.best, base.best), any: any, activeToday: !!u.doneToday });
+    } catch (_) { return base; }
+  }
+  function ustats(today) { var b = C.stats(ST.state, today); var u = unified(b, today); if (u.any === undefined) u.any = b.played > 0; if (u.activeToday === undefined) u.activeToday = !!b.doneToday; return u; }
   function refresh() {
     var t = C.ctDate();
     if (ST.today !== t || !ST.set) { ST.today = t; DATA.cal = block('calData') || DATA.cal; ST.set = C.buildSet(t, DATA); }
@@ -17861,7 +17935,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   }
   function currentText() {
     var res = results(); if (!res) return '';
-    var stt = C.stats(ST.state, ST.today);
+    var stt = ustats(ST.today);
     return C.scoreText(ST.today, res, stt.current, shareUrl(stt, res));
   }
 
@@ -17910,7 +17984,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     ctx.fillStyle = '#5d6a7e'; ctx.font = '500 22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif'; ctx.fillText(spec.disclaimer, W / 2, 1010);
   }
   function cardSpecNow() {
-    var res = results(), stt = C.stats(ST.state, ST.today);
+    var res = results(), stt = ustats(ST.today);
     return C.cardSpec(ST.today, res, stt, C.lastDays(ST.state, ST.today, 14));
   }
 
@@ -17936,9 +18010,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     ST.saved = save(ST.state);
     cloudPing();
     render();
-    var now = C.stats(ST.state, ST.today);
+    var now = C.stats(ST.state, ST.today), nowU = ustats(ST.today);
     if (window.AQProfile && window.AQProfile.refresh) window.AQProfile.refresh();
-    if (now.doneToday && !was.doneToday) A.toast('Challenge complete! ' + (now.current > 0 ? now.current + '-day streak.' : ''));
+    if (now.doneToday && !was.doneToday) { A.toast('Challenge complete! ' + (nowU.current > 0 ? nowU.current + '-day streak.' : '')); streakElsewhere(); }
     if (!ST.saved) A.toast('Could not save your streak in this browser (private mode or storage full).');
   }
 
@@ -17972,18 +18046,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     return row;
   }
   function streakCard() {
-    var stt = C.stats(ST.state, ST.today), days = C.lastDays(ST.state, ST.today, 14);
+    var stt = ustats(ST.today), days = C.lastDays(ST.state, ST.today, 14), has = !!stt.any;
     var dots = h('div', { class: 'chl-dots', role: 'list', 'aria-label': 'Last 14 Days' });
     days.forEach(function (d) {
       var label = C.fmtDate(d.date) + ': ' + (d.state === 'perfect' ? 'perfect, 3 of 3' : d.state === 'done' ? d.score + ' of 3' : d.state === 'today' ? 'today, not finished yet' : 'missed');
       dots.appendChild(h('span', { class: 'chl-dot ' + d.state, role: 'listitem', title: label, 'aria-label': label }));
     });
-    var msg = stt.doneToday ? 'You are done for today. A new set arrives at midnight Central Time.' : (stt.current > 0 ? 'Finish today\u2019s 3 questions to keep your ' + stt.current + '-day streak alive.' : 'Answer all 3 questions to start a streak.');
-    return h('div', { class: 'card chl-streak t-' + (stt.doneToday ? 'ok' : stt.played ? 'watch' : 'mute') },
+    var msg = stt.doneToday ? 'You are done for today. A new set arrives at midnight Central Time.'
+      : stt.activeToday ? 'Today already counts toward your streak from a Daily Lesson or Learn card.'
+      : (stt.current > 0 ? 'Finish today\u2019s 3 questions, a Daily Lesson or a Learn card to keep your ' + stt.current + '-day streak alive.' : 'Finish today\u2019s 3 questions, a Daily Lesson or a Learn card to start a streak.');
+    return h('div', { class: 'card chl-streak t-' + (stt.activeToday ? 'ok' : has ? 'watch' : 'mute') },
       h('h2', null, h('span', { text: 'Your Streak' }), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'SAVED ON THIS DEVICE' })),
+      h('p', { class: 'chl-msg chl-one', id: 'chlOneStreak', text: 'One streak for the whole site: a finished Daily Challenge, Daily Lesson or Learn card each day counts. Days follow Central Time.' }),
       h('div', { class: 'chl-bigrow' },
-        h('div', { class: 'chl-big', id: 'chlStreak' }, h('b', { text: stt.played ? String(stt.current) : '\u2014' }), h('span', { text: stt.played ? 'day streak' : 'no streak yet' })),
-        stt.played ? h('div', { class: 'chl-stats' },
+        h('div', { class: 'chl-big', id: 'chlStreak' }, h('b', { text: has ? String(stt.current) : '\u2014' }), h('span', { text: has ? 'day streak' : 'no streak yet' })),
+        has ? h('div', { class: 'chl-stats' },
           h('div', null, h('b', { text: String(stt.best) }), h('span', { text: 'Best Streak' })),
           h('div', null, h('b', { text: String(stt.played) }), h('span', { text: 'Days Played' })),
           h('div', null, h('b', { text: String(stt.perfect) }), h('span', { text: 'Perfect Days' }))) : null),
@@ -18001,7 +18078,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         h('li', null, 'Education only, not investment advice.')),
       h('button', { class: 'btn sm ghost danger', type: 'button', id: 'chlReset', text: 'Clear My Challenge History', onclick: function () {
         window.AQConfirm.ask({ title: 'Clear Your Challenge History?', confirmLabel: 'Yes, clear it', cancelLabel: 'Keep My Streak', message: 'Your Daily Challenge streak and score history on this device are erased. This cannot be undone.' }).then(function (yes) {
-          if (yes) { try { localStorage.removeItem(C.KEY); } catch (_) {} refresh(); render(); A.toast('Challenge history cleared'); } });
+          if (yes) { try { localStorage.removeItem(C.KEY); } catch (_) {} refresh(); render(); streakElsewhere(); A.toast('Challenge history cleared'); } });
       } }));
     var card = h('div', { class: 'card chl-how t-info' }, h('h2', null, h('span', { text: 'How It Works' }), h('span', { class: 'sp' }), tog), body);
     if (C0 && tog) C0.attach({ card: card, body: body, btn: tog, key: 'profile-how', label: 'how the Daily Challenge works' });
@@ -18015,10 +18092,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     var acts = h('div', { class: 'chl-acts' },
       h('button', { class: 'btn pri', type: 'button', id: 'chlCopy', text: 'Copy Score', disabled: !done, onclick: function () { copy(currentText(), 'Copied your score to paste anywhere', 'Could not copy. Select the text and copy it.'); } }),
       window.AQShareMenu ? window.AQShareMenu.build(h, 'chl', { btnClass: '', disabled: !done,
-        copy: function () { var stt = C.stats(ST.state, ST.today), u = shareUrl(stt, results()); try { history.replaceState(null, '', u.slice(u.indexOf('#'))); } catch (_) {} copy(u, 'Copied share link', 'Share link is in the address bar'); },
+        copy: function () { var stt = ustats(ST.today), u = shareUrl(stt, results()); try { history.replaceState(null, '', u.slice(u.indexOf('#'))); } catch (_) {} copy(u, 'Copied share link', 'Share link is in the address bar'); },
         card: function () { drawCard(cv, cardSpecNow()); return cv; },
         fileName: function () { return 'ApolloQLabs-daily-challenge-' + ST.today + '.png'; },
-        url: function () { return shareUrl(C.stats(ST.state, ST.today), results()); },
+        url: function () { return shareUrl(ustats(ST.today), results()); },
         text: function () { return currentText(); }, title: 'ApolloQLabs Daily Challenge', downloaded: 'Downloaded your streak card' }) : null);
     if (window.AQBrandLockup && !window.AQBrandLockup.ready()) window.AQBrandLockup.load().then(function () { if (cv.isConnected) drawCard(cv, cardSpecNow()); });
     return h('div', { class: 'card chl-share t-' + (done ? 'ok' : 'mute') },
@@ -18059,7 +18136,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function boot() { checkSharedHash(); }
 
   // stats(): read-only streak numbers for the Profile hub tiles.
-  function hubStats() { refresh(); var s = C.stats(ST.state, ST.today), e = C.entry(ST.state, ST.today); return { current: s.current, best: s.best, played: s.played, perfect: s.perfect, doneToday: !!s.doneToday, answered: e.a.filter(function (x) { return x >= 0; }).length, score: e.done ? e.c.filter(Boolean).length : 0 }; }
+  function hubStats() { refresh(); var s = ustats(ST.today), e = C.entry(ST.state, ST.today); return { current: s.current, best: s.best, played: s.played, perfect: s.perfect, doneToday: !!s.doneToday, any: !!s.any, activeToday: !!s.activeToday, answered: e.a.filter(function (x) { return x >= 0; }).length, score: e.done ? e.c.filter(Boolean).length : 0 }; }
   window.AQChallenge = { render: render, show: function () { render(); }, stats: hubStats };
   if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
@@ -18458,7 +18535,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
         who.appendChild(h('div', { class: 'ph-cta' }, btn('Sign in', function () { window.AQAuth.open('signin'); }, 'pri', { id: 'phSignIn' }), btn('Create Free Account', function () { window.AQAuth.open('signup'); }, '', { id: 'phSignUp' })));
         who.appendChild(h('ul', { class: 'ph-saves' },
           h('li', null, h('b', { text: 'A free account saves: ' }), 'your private Journal and your Simulator progress, so they follow you to any device.'),
-          h('li', null, h('b', { text: 'Stays in this browser: ' }), 'Learn course progress, your Daily Challenge streak, alerts, saved tickers and settings.')));
+          h('li', null, h('b', { text: 'Stays in this browser: ' }), 'Learn course progress, your streak, alerts, saved tickers and settings.')));
       } else who.appendChild(h('p', { class: 'ph-note', text: 'Accounts are not switched on yet. Everything below works as a guest and is saved on this device.' }));
     }
     kids(ident, [avatar, who]);
@@ -18577,12 +18654,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
     sum.push(cp && cp.done ? 'Learn ' + cpct + '%' : 'Learn not started');
     box.appendChild(cp && cp.done ? tile({ id: 'phTileLearn', tone: cpct >= 100 ? 'ok' : 'watch', chip: cpct >= 100 ? 'Done' : 'In progress', pri: cpct < 100, label: 'Learn Course', value: cpct + '% complete', sub: cp.done + ' of ' + cp.steps + ' steps done (module quizzes and level exams)', bar: cp.pct * (cp.pct <= 1 ? 100 : 1), action: ['Continue learning', go('learn')] })
       : tile({ id: 'phTileLearn', tone: 'mute', chip: 'To do', label: 'Learn Course', value: 'Not started yet', soft: true, sub: cp ? cp.steps + ' short steps, from \u201Cwhat is an option\u201D to full strategies.' : 'Plain-English lessons, from \u201Cwhat is an option\u201D to full strategies.', action: ['Start Level 1', go('learn')] }));
-    // Daily Challenge streak
+    // ONE site-wide streak: Daily Challenge, Daily Lesson or Learn card days in a row (AQChallenge.stats returns the unified current/best)
     var cs = window.AQChallenge && window.AQChallenge.stats ? window.AQChallenge.stats() : null;
-    sum.push(cs && cs.played ? cs.current + '-day streak' : 'No streak yet');
-    box.appendChild(cs && cs.played ? tile({ id: 'phTileStreak', tone: cs.doneToday ? 'ok' : 'watch', chip: cs.doneToday ? 'Done today' : 'Keep it going', pri: !cs.doneToday, label: 'Daily Challenge Streak', term: 'days in a row', value: cs.current + (cs.current === 1 ? ' day in a row' : ' days in a row'), sub: (cs.doneToday ? 'Today done \u00B7 ' + cs.score + ' of 3 right' : 'Today: ' + cs.answered + ' of 3 answered') + ' \u00B7 best ' + cs.best + ' \u00B7 ' + cs.perfect + ' perfect day' + (cs.perfect === 1 ? '' : 's'), action: [cs.doneToday ? 'See today\u2019s answers' : 'Play today\u2019s 3 questions', jumpDaily] })
-      : tile({ id: 'phTileStreak', tone: 'mute', chip: 'To do', label: 'Daily Challenge Streak', term: 'days in a row', value: 'No streak yet', soft: true, sub: 'Answer today\u2019s 3 questions to start one. About 3 minutes.', action: ['Play today\u2019s challenge', jumpDaily] }));
-    var ds = $('phDailySum'); if (ds) ds.textContent = cs ? (cs.doneToday ? 'Today: done, ' + cs.score + ' of 3 right' : 'Today: ' + cs.answered + ' of 3 answered') + ' \u00B7 ' + (cs.played ? cs.current + '-day streak' : 'no streak yet') : '';
+    var has = !!(cs && (cs.any !== undefined ? cs.any : cs.played));
+    var activeToday = !!(cs && (cs.activeToday !== undefined ? cs.activeToday : cs.doneToday));
+    sum.push(has ? cs.current + '-day streak' : 'No streak yet');
+    box.appendChild(has ? tile({ id: 'phTileStreak', tone: activeToday ? 'ok' : 'watch', chip: activeToday ? 'Done today' : 'Keep it going', pri: !activeToday, label: 'Streak', term: 'days in a row', value: cs.current + (cs.current === 1 ? ' day in a row' : ' days in a row'), sub: 'Daily Challenge, Daily Lesson or Learn card \u00B7 best ' + cs.best + ' \u00B7 challenge today: ' + (cs.doneToday ? 'done, ' + cs.score + ' of 3 right' : cs.answered + ' of 3 answered'), action: [cs.doneToday ? 'See today\u2019s answers' : 'Play today\u2019s 3 questions', jumpDaily] })
+      : tile({ id: 'phTileStreak', tone: 'mute', chip: 'To do', label: 'Streak', term: 'days in a row', value: 'No streak yet', soft: true, sub: 'Finish today\u2019s Daily Challenge, Daily Lesson or a Learn card to start one.', action: ['Play today\u2019s challenge', jumpDaily] }));
+    var ds = $('phDailySum'); if (ds) ds.textContent = cs ? (cs.doneToday ? 'Today: done, ' + cs.score + ' of 3 right' : 'Today: ' + cs.answered + ' of 3 answered') + ' \u00B7 ' + (has ? cs.current + '-day streak' : 'no streak yet') : '';
     // Journal (members only)
     var jt;
     if (u.journalNeedsAccount && !u.signedIn) { sum.push('Journal members only'); jt = tile({ id: 'phTileJournal', tone: 'mute', chip: 'Members', label: 'Journal', term: 'members only', value: 'Members only', soft: true, sub: 'A private log of your trades and the reasons behind them, saved to your free account.', action: u.configured ? ['Sign in to use it', function () { window.AQAuth.open('signin'); }] : null }); }
@@ -18665,7 +18744,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
     box.appendChild(h('ul', { class: 'ph-tips' },
       h('li', null, h('b', { text: 'Practice $ ' }), 'is fake money for the Simulator. It starts at $100,000 and never touches a real account.'),
       h('li', null, h('b', { text: 'The Daily Challenge ' }), 'is 3 new questions every day at midnight Central Time, the same for everyone.'),
-      h('li', null, h('b', { text: 'Your Streak ' }), 'counts the days in a row you finished the challenge. It is kept in this browser.'),
+      h('li', null, h('b', { text: 'Your Streak ' }), 'counts the days in a row you finished the Daily Challenge, a Daily Lesson or a Learn card. It is kept in this browser.'),
       h('li', null, h('b', { text: 'Press Esc ' }), 'to leave this page and go back to where you were.')));
     if (window.AQAuth && window.AQAuth.accountHelp) { var d = window.AQAuth.accountHelp(); if (d) { d.removeAttribute('id'); d.id = 'phAcctHelp'; box.appendChild(d); } }
   }
@@ -22591,16 +22670,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
 
   /* ---------- streaks ---------- */
+  // The Daily Challenge keeps its own storage key (AQChallengeCore.KEY); it is read through that module, never named here.
+  function challengeCore() {
+    try { if (typeof AQChallengeCore !== 'undefined' && AQChallengeCore) return AQChallengeCore; } catch (_) {}
+    try { if (typeof require === 'function') return require('./challenge-core.js'); } catch (_) {}
+    try { if (typeof module === 'object' && typeof module.require === 'function') return module.require('./challenge-core.js'); } catch (_) {}
+    return null;
+  }
+  /* Days (Central Time) on which the Daily Challenge was finished (all 3 answered), read from this browser's challenge copy
+     (challenge.js keeps it there and, for signed-in members, syncs it in journals/{uid} json.challenge). No network. */
+  function challengeDays() {
+    var out = [];
+    try {
+      if (typeof localStorage === 'undefined' || !localStorage) return out;
+      var CC = challengeCore(); if (!CC || !CC.KEY) return out;
+      var raw = JSON.parse(localStorage.getItem(CC.KEY) || 'null');
+      if (!raw || typeof raw !== 'object' || !raw.days || typeof raw.days !== 'object') return out;
+      Object.keys(raw.days).forEach(function (d) { var e = raw.days[d]; if (validDate(d) && e && typeof e === 'object' && e.done === true) out.push(d); });
+    } catch (_) {}
+    return out;
+  }
   function daysList(s) { return Object.keys((s && s.lessons && s.lessons.days) || {}).filter(validDate).sort(); }
-  /* One streak for the daily lessons and the Learn lesson cards: a day counts when a daily lesson was finished that day
-     OR a Learn lesson card was read that day (readDays).
+  /* ONE streak for the whole site, for every member: a day counts when a daily lesson was finished that day,
+     a Learn lesson card was read that day (readDays), OR the Daily Challenge was finished that day (challenge days).
      current: consecutive days ending today, or ending yesterday when nothing counts yet today (still alive).
      doneToday / atRisk: about any counted day. lessonToday / lessonAtRisk: about a finished daily lesson only, so the
      daily-lesson screens keep their wording about today's lesson. */
-  function streak(s, today) {
+  function streak(s, today, extraDays) {
     var lessonHave = {}; daysList(s).forEach(function (d) { lessonHave[d] = 1; });
     var have = {}; daysList(s).forEach(function (d) { have[d] = 1; });
     Object.keys((s && s.readDays) || {}).filter(validDate).forEach(function (d) { have[d] = 1; });
+    challengeDays().forEach(function (d) { have[d] = 1; }); // one site-wide streak: a finished Daily Challenge counts too
+    (Array.isArray(extraDays) ? extraDays : []).filter(validDate).forEach(function (d) { have[d] = 1; });
     var doneToday = !!have[today], cur = 0, d = doneToday ? today : addDays(today, -1);
     while (have[d]) { cur++; d = addDays(d, -1); }
     var best = 0, run = 0, prev = null;
@@ -22652,13 +22753,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     if (!st.current) return st.total ? 'Start a new streak today' : 'Start your first streak today';
     var d = st.current + '-day streak';
     if (st.lessonToday) return d + ' \u00B7 today\u2019s lesson done';
-    if (st.doneToday) return d; /* today already counts from a Learn lesson card, so the streak is not waiting on the lesson */
-    return d + ' \u00B7 do today\u2019s lesson to keep it';
+    if (st.doneToday) return d; /* today already counts from a Learn lesson card or the Daily Challenge, so the streak is not waiting on the lesson */
+    return d + ' \u00B7 do today\u2019s lesson, a Learn card or the Daily Challenge to keep it';
   }
 
   return { KEY: KEY, UI_KEY: UI_KEY, MAX_DAYS: MAX_DAYS, ctDate: ctDate, validDate: validDate, addDays: addDays, dayNumber: dayNumber,
     quizView: quizView, emptyState: emptyState, validate: validate, merge: merge, same: same, cloudView: cloudView,
-    streak: streak, readDay: readDay, todays: todays, nextAfter: nextAfter, complete: complete, guideSet: guideSet, streakLine: streakLine };
+    streak: streak, challengeDays: challengeDays, readDay: readDay, todays: todays, nextAfter: nextAfter, complete: complete, guideSet: guideSet, streakLine: streakLine };
 }));
 
 /* ---------- Daily 2-minute lessons (new content; existing Learn and Journal content is unchanged) ----------
@@ -23081,7 +23182,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     var x = h('button', { class: 'aqdl-x', type: 'button', 'aria-label': 'Close the lesson', title: 'Close (Esc)', text: '\u00D7', onclick: close });
     panel.appendChild(h('div', { class: 'aqdl-head' },
       h('span', { class: 'aqdl-eyebrow', text: eyebrow }),
-      h('span', { class: 'aqdl-chip t-' + (st.lessonToday ? 'ok' : st.current ? 'warn' : 'mute') }, flame(st.current, st.lessonToday), h('span', { text: st.current === 1 ? 'day streak' : 'day streak' })),
+      h('span', { class: 'aqdl-chip t-' + (st.doneToday ? 'ok' : st.current ? 'warn' : 'mute') }, flame(st.current, st.doneToday), h('span', { text: st.current === 1 ? 'day streak' : 'day streak' })),
       h('span', { class: 'sp' }), x));
   }
   function openLesson(idx, opts) {
@@ -23134,7 +23235,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       try { foot.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (_) {}
     }
     if (rec && !isToday) foot.appendChild(h('p', { class: 'note', text: 'You finished this lesson on ' + niceDate(rec.d) + ' with ' + rec.s + ' of ' + rec.n + ' right. Reviewing it does not change your streak.' }));
-    else foot.appendChild(h('p', { class: 'note', text: 'Answer all ' + qs.length + ' to finish today\u2019s lesson' + (st.lessonAtRisk ? ' and keep your ' + st.current + '-day streak.' : '.') }));
+    else foot.appendChild(h('p', { class: 'note', text: 'Answer all ' + qs.length + ' to finish today\u2019s lesson' + (st.atRisk ? ' and keep your ' + st.current + '-day streak.' : '.') }));
     right.appendChild(foot);
     panel.appendChild(h('div', { class: 'aqdl-body' }, left, right));
     panel.appendChild(h('p', { class: 'aqdl-disc', text: 'Education only, not investment advice. Example numbers are made up for teaching and rounded.' }));
@@ -23146,7 +23247,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     var panel = shell('aqdlListTitle'); view = { list: true };
     head(panel, 'Daily lessons \u00B7 ' + st.total + ' of ' + LESSONS.length + ' done', st);
     var stats = h('div', { class: 'aqdl-stats' },
-      stat('Current streak', st.current + (st.current === 1 ? ' day' : ' days'), 'days in a row with a finished lesson'),
+      stat('Current streak', st.current + (st.current === 1 ? ' day' : ' days'), 'days in a row with a Daily Lesson, Learn card or Daily Challenge'),
       stat('Best Streak', st.best + (st.best === 1 ? ' day' : ' days'), 'your longest run so far'),
       stat('Lessons done', st.total + ' / ' + LESSONS.length, 'one new lesson unlocks each day'));
     var grid = h('div', { class: 'aqdl-grid', role: 'list' });
@@ -23191,11 +23292,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     var x = info(), st = x.st, td = x.td, g = ST.guide, G = guide(), total = G ? G.total() : 8;
     var dl = h('div', { class: 'aqh-tile aqh-daily', id: prefix + 'Daily' },
       h('div', { class: 'aqh-top' }, h('span', { class: 'aqh-eyebrow', text: 'Daily 2-Minute Lesson' }), h('span', { class: 'sp' }),
-        h('span', { class: 'aqdl-chip t-' + (st.lessonToday ? 'ok' : st.current ? 'warn' : 'mute'), title: 'Streak: days in a row with a finished lesson' }, flame(st.current, st.lessonToday), h('span', { text: 'day streak' }))),
+        h('span', { class: 'aqdl-chip t-' + (st.doneToday ? 'ok' : st.current ? 'warn' : 'mute'), title: 'Streak: days in a row with a finished Daily Lesson, Learn card or Daily Challenge' }, flame(st.current, st.doneToday), h('span', { text: 'day streak' }))),
       h('h3', { class: 'aqh-title', text: td.done ? 'Today\u2019s lesson is done' : td.lesson.title }),
       h('p', { class: 'aqh-sub', text: td.done ? (K.nextAfter(ST, LESSONS) ? 'Come back tomorrow for \u201C' + K.nextAfter(ST, LESSONS).title + '.\u201D ' : 'Every lesson done. A review lesson comes up each day. ') + 'Best streak: ' + st.best + (st.best === 1 ? ' day.' : ' days.') : 'A bite-size idea, a real example and ' + td.lesson.quiz.length + ' quick questions. ' + K.streakLine(st) + '.' }),
       h('div', { class: 'aqh-meter', role: 'img', 'aria-label': st.total + ' of ' + LESSONS.length + ' lessons done' }, h('i', { style: null })),
-      h('div', { class: 'aqh-btns' }, td.done ? null : btn(st.lessonAtRisk ? 'Keep My Streak' : 'Start Today\u2019s Lesson', function () { openLesson(td.index); }, 'pri', { id: prefix + 'DailyGo' }),
+      h('div', { class: 'aqh-btns' }, td.done ? null : btn(st.atRisk ? 'Keep My Streak' : 'Start Today\u2019s Lesson', function () { openLesson(td.index); }, 'pri', { id: prefix + 'DailyGo' }),
         btn('All lessons (' + st.total + '/' + LESSONS.length + ')', openList, '', { id: prefix + 'DailyAll' })));
     dl.querySelector('.aqh-meter i').style.width = Math.round(st.total / LESSONS.length * 100) + '%';
     var gs = g.status, active = gs === 'active' || gs === 'paused';
@@ -23242,8 +23343,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     if (hidden || (!showGuide && !showDaily) || (window.AQGuide && window.AQGuide.running())) { if (old) old.parentNode.removeChild(old); return; }
     var rows = [];
     if (showDaily) rows.push(h('div', { class: 'aqn-row' }, flame(st.current, false),
-      h('div', { class: 'aqn-txt' }, h('b', { text: st.lessonAtRisk ? 'Keep your ' + st.current + '-day streak' : 'Daily 2-min lesson' }), h('small', { text: td.lesson.title + ' \u00B7 2 min' })),
-      btn(st.lessonAtRisk ? 'Keep It' : 'Start', function () { openLesson(td.index); }, 'sm pri', { id: 'aqNudgeDaily', 'aria-label': 'Start today\u2019s 2-minute lesson: ' + td.lesson.title })));
+      h('div', { class: 'aqn-txt' }, h('b', { text: st.atRisk ? 'Keep your ' + st.current + '-day streak' : 'Daily 2-min lesson' }), h('small', { text: td.lesson.title + ' \u00B7 2 min' })),
+      btn(st.atRisk ? 'Keep It' : 'Start', function () { openLesson(td.index); }, 'sm pri', { id: 'aqNudgeDaily', 'aria-label': 'Start today\u2019s 2-minute lesson: ' + td.lesson.title })));
     if (showGuide) { var act = g.status === 'active' || g.status === 'paused';
       rows.push(h('div', { class: 'aqn-row' }, h('span', { class: 'aqn-ic', 'aria-hidden': 'true', text: '\uD83E\uDDED' }),
         h('div', { class: 'aqn-txt' }, h('b', { text: act ? 'Finish your guided trade' : 'Guided First Trade' }), h('small', { text: act ? 'Step ' + (g.step + 1) + ' of ' + (window.AQGuide ? window.AQGuide.total() : 8) + ' \u00B7 fake money' : 'New here? 5 min, fake money' })),
@@ -23264,15 +23365,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       b = h('button', { class: 'aqdl-hb', id: 'aqStreakBadge', type: 'button', onclick: function () { openToday(); } });
       right.insertBefore(b, right.firstChild);
     }
-    clear(b); b.appendChild(flame(st.current, st.lessonToday)); if (!st.lessonToday) b.appendChild(h('i', { class: 'aqdl-hbdot', 'aria-hidden': 'true' }));
-    b.classList.toggle('lit', st.lessonToday);
-    var lbl = 'Daily lesson streak: ' + st.current + (st.current === 1 ? ' day' : ' days') + '. ' + (st.lessonToday ? 'Today\u2019s lesson is done.' : 'Open today\u2019s 2-minute lesson.');
+    clear(b); b.appendChild(flame(st.current, st.doneToday)); if (!st.doneToday) b.appendChild(h('i', { class: 'aqdl-hbdot', 'aria-hidden': 'true' }));
+    b.classList.toggle('lit', st.doneToday);
+    var lbl = 'Streak: ' + st.current + (st.current === 1 ? ' day' : ' days') + ' in a row. ' + (st.doneToday ? 'Today counts.' : 'Finish today\u2019s Daily Lesson, a Learn card or the Daily Challenge to keep it going.');
     b.setAttribute('aria-label', lbl); b.title = lbl;
   }
 
   try { var _set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { var r = _set.apply(this, arguments); if (k === 'apolloqlabs.sim.v1') setTimeout(paintAll, 0); return r; }; } catch (_) {}
   window.addEventListener('storage', function (e) { if (e.key === 'apolloqlabs.sim.v1' || e.key === null) paintAll(); });
+  /* ONE site-wide streak: a finished Daily Challenge (this tab: 'aq:streak' from challenge.js; another tab: storage) repaints every streak surface */
+  window.addEventListener('aq:streak', function () { paintAll(); });
+  window.addEventListener('storage', function (e) { if (window.AQChallengeCore && e.key === window.AQChallengeCore.KEY) paintAll(); });
   function paintAll() {
+    if (window.AQProfile && window.AQProfile.refresh) { try { window.AQProfile.refresh(); } catch (_) {} } // Profile hub Streak tile follows the one streak
     mountBadge(); mountNudge();
     var tab = document.body.getAttribute('data-tab');
     if (tab === 'learn' || $('aqLearnHub')) mountLearn();
@@ -24976,7 +25081,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
       out.push({ ic: { start: '\uD83E\uDDED', strat: '\u265F\uFE0F', tools: '\uD83E\uDDF0', money: '\uD83C\uDFE6' }[g[0]], t: g[1], d: 'Finish every ' + g[1] + ' lesson', on: ls.length > 0 && ls.every(function (o) { return done(o.id); }) });
     });
     out.push({ ic: '\uD83C\uDFAF', t: 'Sharp eye', d: 'Get every quick check right in 3 lessons', on: aces >= 3 });
-    out.push({ ic: '\uD83D\uDD25', t: '7-day streak', d: 'Keep a 7-day streak: a finished daily lesson or a Learn lesson card read each day', on: streak() >= 7 });
+    out.push({ ic: '\uD83D\uDD25', t: '7-day streak', d: 'Keep a 7-day streak: a finished Daily Lesson, Learn lesson card or Daily Challenge each day', on: streak() >= 7 });
     return out;
   }
   function renderHero() {
@@ -25018,7 +25123,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     }
     side.appendChild(cont);
     var stats = mk('div', 'lnb-stats');
-    [[nDone + '/' + lessons.length, 'lessons finished'], [nCards + '/' + tot, 'cards read'], [String(streak()), 'day streak', 'Streak: days in a row with a finished daily lesson or a Learn lesson card read. The same streak the daily lessons show.']].forEach(function (s) {
+    [[nDone + '/' + lessons.length, 'lessons finished'], [nCards + '/' + tot, 'cards read'], [String(streak()), 'day streak', 'Streak: days in a row with a finished Daily Lesson, Learn lesson card or Daily Challenge. The same streak the whole site shows.']].forEach(function (s) {
       var t = mk('div', 'lnb-stat'); t.appendChild(mk('strong', null, s[0])); var lb = mk('span', null, s[1]); if (s[2]) lb.title = s[2]; t.appendChild(lb); stats.appendChild(t);
     });
     side.appendChild(stats);
@@ -25379,6 +25484,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     /* a finished daily lesson (or sign-in merging the account's copy) changes the one streak: repaint the path */
     try { if (window.AQLearnStore && window.AQLearnStore.on) window.AQLearnStore.on(function () { refreshSoon(); }); } catch (_) {}
     window.addEventListener('storage', function (e) { var K = core(); if (K && e.key === K.KEY) refreshSoon(); });
+    /* ONE site-wide streak: a finished Daily Challenge counts too */
+    window.addEventListener('aq:streak', function () { refreshSoon(); });
+    window.addEventListener('storage', function (e) { if (window.AQChallengeCore && e.key === window.AQChallengeCore.KEY) refreshSoon(); });
     document.addEventListener('aq:tabshow', function (e) { if (e && e.detail === 'learn') setTimeout(function () { if (!built || !hero || !hero.isConnected) mount(); else { renderHero(); decorate(); } }, 200); else { closeReader(); closeDrawer(); } });
     var lb = $('learnBody');
     if (lb && window.MutationObserver) { var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { if (buildModel()) { decorate(); watchCards(); usesCache = null; renderHero(); } }, 120); }).observe(lb, { childList: true }); }
@@ -28785,7 +28893,7 @@ var AQCommunityCore = (function () {
     bestTrade: 'The single finished trade with the best percentage return in this period.',
     consistent: 'How tightly a member\'s results cluster together. A smaller spread means more repeatable results. You need at least three finished trades and a net profit to appear here.',
     hotStreak: 'Three or more finished winning trades in a row, counting back from the most recent one.',
-    dailyStreak: 'Daily lesson streak: days in a row with a finished daily lesson or a Learn lesson card read.',
+    dailyStreak: 'Streak: days in a row with a finished Daily Lesson, Learn lesson card or Daily Challenge.',
     steadyHand: 'A solid win rate with results that do not swing wildly from trade to trade.',
     riskManager: 'No single finished trade lost more than 20% of the money put in, across at least three finished trades.',
     thisWeek: 'Finished trades closed since Monday, using America/Chicago time.',
@@ -29150,7 +29258,7 @@ var AQCommunityCore = (function () {
   function statusText(s) { return s === 'open' ? 'Open' : s === 'expired' ? 'Expired' : 'Closed'; }
   // Profile photo for publicProfiles/{uid}.photoURL: only the member's own cropped upload (a small WebP/JPEG data URL, same limits as avatars/{uid}). Anything else is ''.
   var MAX_PHOTO = 180000, RE_PHOTO = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+\/]+=*$/;
-  /* Daily lesson streak a member shares on publicProfiles/{uid}: streak (whole days, 0..3650) and streakDay (the Central-time date it was
+  /* Site-wide streak (Daily Lesson, Learn card or Daily Challenge days) a member shares on publicProfiles/{uid}: streak (whole days, 0..3650) and streakDay (the Central-time date it was
      written). Shown only while streakDay is today or yesterday (older means the member has been away, so nothing is shown). Returns days or 0. */
   var MAX_STREAK = 3650, RE_DAY = /^\d{4}-\d{2}-\d{2}$/;
   function dayNum(s) { var p = String(s).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
@@ -29161,7 +29269,7 @@ var AQCommunityCore = (function () {
     var age = dayNum(today) - dayNum(day);
     return age >= 0 && age <= 1 ? n : 0;
   }
-  function streakTip(n) { return '\uD83D\uDD25 ' + n + ': daily lesson streak, days in a row with a finished daily lesson or a Learn card read'; }
+  function streakTip(n) { return '\uD83D\uDD25 ' + n + ': streak, days in a row with a finished Daily Lesson, Learn card or Daily Challenge'; }
   function cleanPhoto(v) { return typeof v === 'string' && v.length <= MAX_PHOTO && RE_PHOTO.test(v) ? v : ''; }
   return { LABELS: LABELS, TERMS: TERMS, MAX_NAME: MAX_NAME, MAX_NOTE: MAX_NOTE, MAX_FIRST: MAX_FIRST, MIN_RANK: MIN_RANK, PRIVATE_KEYS: PRIVATE_KEYS, labelOf: labelOf, defaultName: defaultName, localPart: localPart, publicName: publicName, cleanName: cleanName, nameProblem: nameProblem,
     cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
@@ -29393,9 +29501,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var jd = noJoinRule ? '' : joinedAt(); if (jd) doc.joinedAt = jd; // only the member's own upload; no photo = field left out (the write replaces the doc)
     return putProfile(u, doc, keepName).then(function () { ST.me = Object.assign(me, doc, { uid: u, saved: true }); ST.me.photoURL = doc.photoURL || ''; profPut(u, { name: doc.name, icon: doc.icon, photoURL: doc.photoURL, share: doc.share, joinedAt: doc.joinedAt, streak: doc.streak, streakDay: doc.streakDay }); var c = cache(); c.active = Date.now(); writeJ(CKEY, c); return ST.me; });
   }
-  /* ---------- daily-lesson streak on the member chips (the same number as the header flame) ---------- */
+  /* ---------- site-wide streak on the member chips (the same number as the header flame) ---------- */
   function ctToday() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); } catch (_) { return ''; } }
-  // My current daily-lesson streak, read from the Learn progress kept in this browser (no network). null when it is not available.
+  // My current site-wide streak (Daily Lesson, Learn card or Daily Challenge days), read from the Learn progress kept in this browser (no network). null when it is not available.
   function myStreak() {
     var K = window.AQLearnCore, LS = window.AQLearnStore; if (!K || !LS || typeof K.streak !== 'function') return null;
     try { var day = K.ctDate ? K.ctDate() : ctToday(), s = K.streak(LS.get(), day), n = Math.max(0, Math.min(C.MAX_STREAK, Math.floor(s.current || 0))); return /^\d{4}-\d{2}-\d{2}$/.test(day) ? { n: n, day: day } : null; } catch (_) { return null; }
@@ -29409,7 +29517,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function fire(u, big) {
     var n = streakOf(u); if (!n) return null;
-    return h('span', { class: 'cm-fire' + (big ? ' cm-fire-lg' : ''), title: C.streakTip(n), role: 'img', 'aria-label': n + ' day daily lesson streak' }, h('i', { class: 'cm-fire-i', 'aria-hidden': 'true', text: '\uD83D\uDD25' }), h('b', { text: String(n) }));
+    return h('span', { class: 'cm-fire' + (big ? ' cm-fire-lg' : ''), title: C.streakTip(n), role: 'img', 'aria-label': n + ' day streak' }, h('i', { class: 'cm-fire-i', 'aria-hidden': 'true', text: '\uD83D\uDD25' }), h('b', { text: String(n) }));
   }
   // When my streak changes, save it to my public profile (one small write; nothing is written while it is the same number).
   var streakT = 0;
@@ -29425,6 +29533,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   var streakHooked = false;
   function hookStreak() { var LS = window.AQLearnStore; if (streakHooked || !LS || !LS.on) return; streakHooked = true; LS.on(function () { streakChanged(); }); }
+  // ONE site-wide streak: a finished Daily Challenge changes it too (challenge.js fires 'aq:streak'; other tabs change its storage key).
+  window.addEventListener('aq:streak', function () { streakChanged(); softRefreshSoon(); });
+  window.addEventListener('storage', function (e) { if (window.AQChallengeCore && e.key === window.AQChallengeCore.KEY) { streakChanged(); softRefreshSoon(); } });
+  var softT = 0;
+  function softRefreshSoon() { if (softT) clearTimeout(softT); softT = setTimeout(function () { softT = 0; try { softRefresh(); } catch (_) {} }, 50); }
   // Keep publicProfiles/{uid}.photoURL in step with my profile picture (sign-in, new photo, photo removed).
   function photoChanged() {
     if (!signedIn() || !F() || !ST.me || !ST.me.saved || ST.me.uid !== uid() || !ST.rules || noPhotoRule) return;
@@ -29964,7 +30077,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function membersStrip(stats, spot) {
     var list = Object.keys(stats).map(function (k) { return stats[k]; }).sort(function (a, b) { return b.total - a.total || b.pnl - a.pnl; });
-    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' + (list.some(function (m) { return streakOf(m.uid); }) ? ' \u00B7 \uD83D\uDD25 = daily lesson streak (days in a row)' : '') }), h('span', { class: 'sp' }));
+    var wrap = h('div', { class: 'cm-sec cm-members' }), hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Members' }), h('span', { class: 'cm-sechint', text: list.length + ' sharing \u00B7 tap one to see their record' + (list.some(function (m) { return streakOf(m.uid); }) ? ' \u00B7 \uD83D\uDD25 = streak (days in a row)' : '') }), h('span', { class: 'sp' }));
     var tog = window.AQCollapse ? window.AQCollapse.button(h) : null; if (tog) hd.appendChild(tog);
     var bd = h('div', { class: 'cm-chips', id: 'cmMembers-' + spot });
     list.slice(0, 30).forEach(function (m) {
@@ -29985,7 +30098,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       stat('Total trades', String(m.total), ''), stat('Still open', String(m.open), ''),
       stat('Win rate', m.winRate == null ? '\u2014' : m.winRate + '%', m.winRate == null ? '' : m.winRate >= 50 ? 'pos' : 'neg', C.TERMS.winRate),
       stat('Practice P/L', C.money(m.pnl, true), tone(m.pnl), C.TERMS.pnl),
-      streakOf(m.uid) ? h('div', { class: 'cm-stat', title: C.streakTip(streakOf(m.uid)) }, h('span', { class: 'cm-stat-k', text: 'Lesson Streak' }), fire(m.uid, true), h('span', { class: 'cm-stat-x', text: 'days in a row learning' })) : null,
+      streakOf(m.uid) ? h('div', { class: 'cm-stat', title: C.streakTip(streakOf(m.uid)) }, h('span', { class: 'cm-stat-k', text: 'Streak' }), fire(m.uid, true), h('span', { class: 'cm-stat-x', text: 'days in a row learning' })) : null,
       window.AQSocial ? btn('Full profile', function () { window.AQSocial.openMember(m.uid); }, 'pri', { 'aria-label': 'Open ' + m.name + '\u2019s full profile and dashboard' }) : null,
       btn('Show everyone', function () { ST.picked = ''; ST.filt.member = 'all'; refreshIfOpen(); }, '', { 'aria-label': 'Close this member record and show everyone' }));
   }
@@ -35419,7 +35532,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var b = U.btn('pri hl-tile-btn', cta, fn); b.id = id;
     return add(t, top, el('p', 'hl-tile-p', text), b);
   }
-  function quizTerms() { var s = window.AQDQuiz ? window.AQDQuiz.stats() : null; return s && s.played ? (s.today ? 'Done today \u00B7 ' : '') + s.streak + '-day streak \u00B7 best answer ' + s.right + ' of ' + s.played : 'One real past chart a day \u00B7 same quiz for everyone'; }
+  function quizTerms() { var s = window.AQDQuiz ? window.AQDQuiz.stats() : null; var k = siteStreak(); return s && s.played ? (s.today ? 'Done today \u00B7 ' : '') + (k != null ? k + '-day streak \u00B7 ' : '') + 'best answer ' + s.right + ' of ' + s.played : 'One real past chart a day \u00B7 same quiz for everyone'; }
+  /* ONE site-wide streak (Daily Lesson, Learn card or Daily Challenge days): the Learn card shows that number, not a separate quiz streak */
+  function siteStreak() { try { var K = window.AQLearnCore, LS = window.AQLearnStore; if (!K || !LS) return null; return K.streak(LS.get(), K.ctDate()).current; } catch (_) { return null; } }
   function mount() {
     var v = document.getElementById('view-learn'), body = document.getElementById('learnBody'); if (!v || !body) return;
     var have = document.getElementById('i5LearnCard'); if (have) { var qt = have.querySelector('#i5QuizTerms'); if (qt) qt.textContent = quizTerms(); return; }
