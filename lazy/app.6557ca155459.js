@@ -11991,9 +11991,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
 
   /* ---- Dashboard hook ---- */
   function ivRankOf(sym, iv) { try { var k = window.AQIVUI && window.AQIVUI.rankNow(sym, iv); return k && k.rank != null ? k.rank : null; } catch (e) { return null; } }
-  function fromDashboard() {
+  function fromDashboard(opts) {
     var s = A.snapshot(); if (!s) { A.toast('Fix the highlighted inputs on the Trading Dashboard first.'); return; }
-    ticket = { o: { ticker: s.ticker, S: s.S, iv: s.iv, r: s.r, dte: s.dte, preset: s.preset, name: s.name, legs: s.legs, priceSource: 'Dashboard input', ivRank: ivRankOf(s.ticker, s.iv) }, presetName: s.presetName, thesis: s.notes || '', emotion: '', confidence: 0, tags: '' };
+    var pn = opts && typeof opts.presetName === 'string' && opts.presetName ? opts.presetName : s.presetName; // NB-72: Edge Scanner passes its strategy name
+    ticket = { o: { ticker: s.ticker, S: s.S, iv: s.iv, r: s.r, dte: s.dte, preset: s.preset, name: s.name, legs: s.legs, priceSource: opts && opts.source ? opts.source + ' prices' : 'Dashboard input', ivRank: ivRankOf(s.ticker, s.iv) }, presetName: pn, thesis: s.notes || '', emotion: '', confidence: 0, tags: '' };
+    if (opts && opts.source) ticket.source = opts.source;
     A.showTab('sim'); window.scrollTo(0, 0);
   }
 
@@ -12154,7 +12156,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function ticketCard() {
     ensure();
     var o = ticket.o, pv = C.preview(acct, o);
-    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper Trade Ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'From the Trading Dashboard' })));
+    var card = h('div', { class: 'card sim-ticket', id: 'simTicket' }, h('h2', null, 'Paper Trade Ticket ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: ticket.source ? 'From the ' + ticket.source : 'From the Trading Dashboard' })));
     var tMain = h('div', { class: 'sim-tmain' }), tSide = h('div', { class: 'sim-tside' });
     var cardTop = card; card = tMain;
     card.appendChild(h('div', { class: 'sim-tsum' }, h('b', { text: o.ticker + ' \u00B7 ' + ticket.presetName }), h('span', { class: 'note', text: ' stock ' + A.px(o.S) + ' \u00B7 ' + o.dte + ' days to expiration' })));
@@ -17081,6 +17083,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     card.appendChild(chips);
   }
 
+  /* ---- NB-72: Place Practice Trade ---- */
+  var KNOWN = { csp: 1, bull_call: 1, bull_put: 1, iron_condor: 1, straddle: 1, covered_call: 1, bear_call: 1, bear_put: 1, strangle: 1 };
+  function ymdToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function daysTo(exp) {
+    if (!exp) return null;
+    var a = ymdToday().split('-').map(Number), b = String(exp).split('-').map(Number);
+    return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+  }
+  function frontExp(t, r) {
+    var exps = r.legs.map(function (l) { return l.exp; }).filter(Boolean).sort();
+    return exps[0] || t.expiry;
+  }
+  function practiceLegs(r) {
+    return r.legs.map(function (l) {
+      if (l.type === 'Shares') return { side: 'buy', type: 'stock', strike: 0, premium: l.price, qty: Math.max(1, Math.round((l.qty || 100) / 100)) };
+      return { side: l.act === 'Sell' ? 'sell' : 'buy', type: String(l.type).toLowerCase() === 'put' ? 'put' : 'call', strike: l.strike, premium: l.price, qty: l.qty || 1 };
+    });
+  }
+  function placePractice(sym, t, r) {
+    if (!A.prefill || !window.AQSim || typeof window.AQSim.fromDashboard !== 'function') { A.toast('The Practice simulator is not available right now.'); return; }
+    var exp = frontExp(t, r), dte = daysTo(exp);
+    if (!(dte >= 1)) { A.toast('This setup expires ' + fdate(exp) + ', so it can no longer be opened as a practice trade. Pick a newer setup.'); return; }
+    var exps = r.legs.map(function (l) { return l.exp; }).filter(Boolean);
+    var later = exps.filter(function (e) { return e !== exp; }).sort()[0];
+    var jn = document.getElementById('jName'), oldName = jn ? jn.value : null;
+    if (jn && !KNOWN[r.key]) jn.value = sym + ' ' + r.name + ' (Edge Scanner)';
+    var ok = A.prefill({ t: sym, S: t.spot, iv: t.atmIV > 0 ? Math.round(t.atmIV * 10000) / 100 : null, dte: dte, p: KNOWN[r.key] ? r.key : 'custom', L: practiceLegs(r) }, { show: false });
+    if (jn && oldName != null) jn.value = oldName;
+    if (!ok) { A.toast('Could not load this setup into Practice. Try again from the Trading Dashboard.'); return; }
+    window.AQSim.fromDashboard({ presetName: r.name, source: 'Edge Scanner' });
+    A.toast('Practice ticket filled in: ' + sym + ' ' + r.name + ', expires ' + fdate(exp) + (later ? ' (the ' + fdate(later) + ' leg uses the same expiration in Practice)' : '') + '. Review it, then press “Open with fake money”.');
+  }
+  function practiceCta(sym, t, r) {
+    var exp = frontExp(t, r);
+    return h('div', { class: 'edg-practice' },
+      h('button', { type: 'button', class: 'btn edg-practice-btn', id: 'edgPlacePractice', 'data-sym': sym, 'data-key': r.key,
+        'aria-label': 'Place Practice Trade: ' + sym + ' ' + r.name + ', paper trade with fake money',
+        onclick: function () { placePractice(sym, t, r); } },
+        h('span', { class: 'edg-practice-lbl' }, 'Place Practice Trade')),
+      h('span', { class: 'edg-practice-hint' }, 'Paper · fake money. Opens this exact ' + sym + ' setup in your Practice ticket (' + r.entry.toLowerCase() + ' ' + usd(r.entryDollars) + ', expires ' + fdate(exp) + '). Nothing is placed until you confirm.'));
+  }
+
   function renderDetail(card) {
     clear(card);
     var t = TK[ST.sym], r = rowFor(ST.sym, ST.key); if (!t || !r) return;
@@ -17095,6 +17139,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       body.appendChild(h('tr', null, h('td', { class: l.act === 'Sell' ? 'sell' : 'buy' }, legText(l)), h('td', null, l.bid != null ? usd(l.bid) : '\u2014'), h('td', null, l.ask != null ? usd(l.ask) : '\u2014'), h('td', null, l.price != null ? usd(l.price) : '\u2014')));
     });
     tb.appendChild(body); card.appendChild(h('div', { class: 'edg-tw' }, tb));
+    // NB-72 (Joe, Dec 17 2026: "There should be place trade button there"): one tap opens the Practice ticket pre-filled with this setup.
+    card.appendChild(practiceCta(ST.sym, t, r));
     var k = h('div', { class: 'edg-kpis' });
     k.appendChild(kpi(r.entry === 'Debit' ? 'You pay' : 'You collect', usd(r.entryDollars), 'debitCredit', r.entry === 'Debit' ? '' : 'pos', 'per contract'));
     k.appendChild(kpi('Chance of profit (data)', pct(r.popData), 'popData', 'acc', pct(r.popDataLo) + ' to ' + pct(r.popDataHi)));
@@ -26724,7 +26770,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       for (i = 0; i < n; i++) {
         var back = 24 * (1 - i / (n - 1)), q = ctParts(ms - back * 3600000), h12 = q.hour % 12 || 12, ap = q.hour < 12 ? 'AM' : 'PM';
         var hm = h12 + ':' + (q.minute < 10 ? '0' : '') + q.minute;
-        out.push({ s: i === n - 1 ? 'Now' : '\u2212' + Math.round(back) + 'h', l: hm + ' ' + ap, day: MON[q.month - 1] + ' ' + q.day });
+        out.push({ s: i === n - 1 ? 'Now' : '\u2212' + Math.round(back) + 'h', l: i === n - 1 ? 'Now' : hm + ' ' + ap, day: MON[q.month - 1] + ' ' + q.day });
       }
       return out;
     }
