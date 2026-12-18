@@ -2,11 +2,9 @@
 # Updates flow.json every 15 minutes during U.S. regular market hours (Mon-Fri).
 name: Refresh delayed options flow
 on:
-  # schedule: disabled Dec 17, 2026: Nasdaq refuses GitHub Actions runners; the refresh now runs
-  # from the box via cron (/workspace/options-flow-cron/refresh-flow.sh). Kept for re-enabling later.
-  # schedule:
-  #   # 14:00-21:45 UTC = 9:00 AM-4:45 PM ET / 8:00 AM-3:45 PM CT (covers DST + standard time)
-  #   - cron: '*/15 14-21 * * 1-5'
+  schedule:
+    # 14:00-21:45 UTC = 9:00 AM-4:45 PM ET / 8:00 AM-3:45 PM CT (covers DST + standard time)
+    - cron: '*/15 14-21 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write
