@@ -20422,6 +20422,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
     return el;
   }
 
+  // Round Y-axis step (1, 2, 2.5 or 5 x 10^k) giving about n ticks across the range.
+  function niceY(range, n) { var raw = Math.max(1e-9, range) / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag; }
   /* ---- 3. what-if lab ---- o = { title, compact } */
   function wiEl(t, o) {
     o = o || {};
@@ -20471,15 +20473,47 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       draw(r);
       if (o.onChange) o.onChange(r);
     }
-    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) { x[0]._i.addEventListener('input', function () { W[x[1]] = Number(x[0]._i.value); sync(); }); });
+    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) { x[0]._i.addEventListener('input', function () { if (x[0]._i._scrolling) return; W[x[1]] = Number(x[0]._i.value); sync(); }); });
+    // Phones: a mostly vertical swipe that starts on a slider scrolls the panel instead of dragging the slider.
+    // (touch-action: pan-y asks the browser for the same thing; this keeps the value if the browser still moves it.)
+    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) {
+      var row = x[0], key = x[1];
+      var inp = row._i, g0 = null;
+      function putBack() { if (inp.value !== g0.v) inp.value = g0.v; if (W[key] !== g0.w) { W[key] = g0.w; sync(); } }
+      inp.addEventListener('touchstart', function (e) { var t = e.touches && e.touches[0]; g0 = t ? { x: t.clientX, y: t.clientY, v: inp.value, w: W[key], dir: '' } : null; inp._scrolling = false; }, { passive: true });
+      inp.addEventListener('touchmove', function (e) {
+        var t = e.touches && e.touches[0]; if (!g0 || !t) return;
+        if (!g0.dir) { var dx = Math.abs(t.clientX - g0.x), dy = Math.abs(t.clientY - g0.y); if (dx > 6 || dy > 6) g0.dir = dy > dx ? 'v' : 'h'; }
+        if (g0.dir === 'v') { inp._scrolling = true; putBack(); }
+      }, { passive: true });
+      function endTouch() { if (g0 && g0.dir === 'v') putBack(); g0 = null; setTimeout(function () { inp._scrolling = false; }, 0); }
+      inp.addEventListener('touchend', endTouch, { passive: true }); inp.addEventListener('touchcancel', endTouch, { passive: true });
+    });
     // drag on the chart to move the what-if price
     var drag = false;
     function fromPointer(e) { var b = cv.getBoundingClientRect(), g = cv._g; if (!g || !b.width) return; var x = (e.clientX - b.left - g.l) / g.w; W.S = Math.max(lo, Math.min(hi, g.lo + x * (g.hi - g.lo))); sync(); }
-    cv.addEventListener('pointerdown', function (e) { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} fromPointer(e); });
-    cv.addEventListener('pointermove', function (e) { if (drag) fromPointer(e); });
-    cv.addEventListener('pointerup', function () { drag = false; }); cv.addEventListener('pointercancel', function () { drag = false; });
+    // Phones: a touch that starts on the chart only moves the what-if price once it is clearly horizontal; a vertical swipe scrolls.
+    var pend = null, dS0 = 0;
+    cv.addEventListener('pointerdown', function (e) {
+      dS0 = W.S;
+      if (e.pointerType === 'touch') { pend = { x: e.clientX, y: e.clientY }; drag = false; return; }
+      drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} fromPointer(e);
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (pend) {
+        var dx = Math.abs(e.clientX - pend.x), dy = Math.abs(e.clientY - pend.y); if (dx < 6 && dy < 6) return;
+        if (dy >= dx) { pend = null; return; }
+        pend = null; drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (drag) fromPointer(e);
+    });
+    cv.addEventListener('pointercancel', function () { if (pend || drag) { pend = null; if (W.S !== dS0) { W.S = dS0; sync(); } } });
+    cv.addEventListener('pointerup', function (e) { if (pend) { pend = null; fromPointer(e); } drag = false; }); cv.addEventListener('pointercancel', function () { drag = false; });
     function draw(r) {
-      var box = cv.getBoundingClientRect(), Wd = Math.max(240, Math.round(box.width || cv.parentNode.clientWidth || 600)), Ht = Math.max(180, Math.round(box.height || 240));
+      // Size the bitmap from the canvas content box (clientWidth/clientHeight, no border). On phones the chart's height comes from
+      // its bitmap aspect ratio, so sizing from the border box (2px of border taller) made the chart grow ~1px per redraw
+      // ("it moves while it's open") until it settled about 65px taller.
+      var box = cv.getBoundingClientRect(), Wd = Math.max(240, Math.round(cv.clientWidth || box.width || cv.parentNode.clientWidth || 600)), Ht = Math.max(180, Math.round(cv.clientHeight || box.height || 240));
       var dpr = window.devicePixelRatio || 1; if (cv.width !== Wd * dpr || cv.height !== Ht * dpr) { cv.width = Wd * dpr; cv.height = Ht * dpr; }
       var g = cv.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Ht);
       var sr = K.series(t, { S: W.S, daysLeft: W.daysLeft, iv: W.iv }, 160); if (!sr) return;
@@ -20490,7 +20524,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       cv._g = { l: L, w: w, lo: x0, hi: x1 };
       function X(v) { return L + (v - x0) / (x1 - x0) * w; } function Y(v) { return T + (yMax - v) / (yMax - yMin) * hh; }
       g.font = '11px ui-monospace, Menlo, monospace'; g.fillStyle = '#8a97ab'; g.strokeStyle = 'rgba(138,151,171,.15)'; g.lineWidth = 1;
-      for (var i = 0; i <= 4; i++) { var yv = yMin + (yMax - yMin) * i / 4, yy = Y(yv); g.beginPath(); g.moveTo(L, yy); g.lineTo(L + w, yy); g.stroke(); g.textAlign = 'right'; g.fillText(K.susd(yv).replace('+', ''), L - 6, yy + 4); }
+      // Y ticks on round steps, always including $0 on the zero line; ticks whose labels would crowd $0 are left out.
+      var yStep = niceY(yMax - yMin, hh > 420 ? 7 : hh > 260 ? 5 : 4), ticks = [0], tk;
+      for (tk = yStep; tk <= yMax; tk += yStep) ticks.push(tk);
+      for (tk = -yStep; tk >= yMin; tk -= yStep) ticks.push(tk);
+      var z0 = Y(0), labs = [];
+      ticks.sort(function (a, b) { return a - b; }).forEach(function (yv) {
+        var yy = Y(yv); if (yv !== 0 && Math.abs(yy - z0) < 15) return;
+        g.beginPath(); g.moveTo(L, yy); g.lineTo(L + w, yy); g.stroke();
+        g.textAlign = 'right'; if (yv === 0) { g.save(); g.fillStyle = '#e6edf6'; g.font = 'bold 11px ui-monospace, Menlo, monospace'; }
+        var lt = yv === 0 ? '$0' : K.susd(yv).replace('+', ''); g.fillText(lt, L - 6, yy + 4); if (yv === 0) g.restore();
+        labs.push({ t: lt, y: yy, zero: yv === 0 });
+      });
+      cv._y = { labs: labs, zeroY: z0, top: T, bottom: T + hh, left: L };
       g.textAlign = 'center'; for (var j = 0; j <= 4; j++) { var xv = x0 + (x1 - x0) * j / 4; g.fillText('$' + (xv >= 100 ? Math.round(xv) : xv.toFixed(1)), X(xv), Ht - 8); }
       // profit / loss fill under the expiration line
       var z = Y(0);
@@ -30820,7 +30866,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     o.body.appendChild(h('div', { class: 'cm-empty' }, h('p', { class: 'cm-empty-t', text: 'Sign in to see ' + what }), h('p', { class: 'cm-empty-x', text: 'Shared practice trades, reactions and member records are for signed-in members. A free account needs only an email and a password.' }),
       a && a.open ? h('div', { class: 'row cm-acts' }, h('button', { type: 'button', class: 'btn sm pri', text: 'Sign in', onclick: function () { a.open('signin'); } }), h('button', { type: 'button', class: 'btn sm ghost', text: 'Create Free Account', onclick: function () { a.open('signup'); } })) : null));
   }
-  function row(k, v, cls, x) { return h('div', { class: 'sx-kv' }, h('span', { class: 'sx-k', text: k }), h('b', { class: 'sx-v ' + (cls || ''), text: v }), x ? h('span', { class: 'sx-x2', text: x }) : null); }
+  function row(k, v, cls, x) { return h('div', { class: 'sx-kv', title: x || null }, h('span', { class: 'sx-k', text: k }), h('b', { class: 'sx-v ' + (cls || ''), text: v }), x ? h('span', { class: 'sx-x2', text: x }) : null); }
   var PLAIN = {
     cost: 'Total money paid to open (a minus sign means the trader was paid to open it, called a credit).',
     exit: 'What the trade was worth when it was closed.',
