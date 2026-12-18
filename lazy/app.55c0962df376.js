@@ -12608,12 +12608,26 @@ var AQAuthCore = (function () {
   }
 
   /* ---- cloud sync decision for the practice account ----
-     local/cloud: account objects or null. marker: { uid, accountId, at } from the last successful sync. */
+     local/cloud: account objects or null. marker: { uid, accountId, at, cloudAt, dirty } from the last successful sync.
+     cloudAt (optional): ISO timestamp (updatedAt) of the cloud doc just read from Firestore. */
   function hasTrades(a) { return !!(a && ((a.positions && a.positions.length) || (a.history && a.history.length))); }
-  function syncPlan(local, cloud, marker, uid) {
+  function isCloudNewer(cloudAt, markerAt) {
+    if (!cloudAt || typeof cloudAt !== 'string') return false;
+    if (!markerAt || typeof markerAt !== 'string') return true;
+    var cMs = Date.parse(cloudAt), mMs = Date.parse(markerAt);
+    if (isFinite(cMs) && isFinite(mMs)) return cMs > mMs + 1000;
+    return cloudAt > markerAt;
+  }
+  function syncPlan(local, cloud, marker, uid, cloudAt) {
     if (!cloud) return hasTrades(local) ? 'ask-upload' : 'none';
     if (!local || !hasTrades(local)) return 'pull';
-    if (local.id === cloud.id) return marker && marker.uid === uid && marker.dirty ? 'push' : 'pull';
+    if (local.id === cloud.id) {
+      if (marker && marker.uid === uid && marker.dirty) {
+        if (cloudAt && isCloudNewer(cloudAt, marker.cloudAt || marker.at)) return 'pull';
+        return 'push';
+      }
+      return 'pull';
+    }
     return 'ask-choose';
   }
 
@@ -12628,6 +12642,7 @@ var AQAuthCore = (function () {
     var notes = j && j.notes && typeof j.notes === 'object' ? Object.keys(j.notes).length : 0;
     var doc = { app: 'ApolloQLabs', version: 2, trades: snap && Array.isArray(snap.trades) ? snap.trades : [], journal: j };
     if (snap && snap.learn && typeof snap.learn === 'object') doc.learn = snap.learn; // daily lessons + guided first trade progress (learning-core.js)
+    if (snap && snap.challenge && typeof snap.challenge === 'object') doc.challenge = snap.challenge; // Daily Challenge days + streak (challenge-core.js)
     var json = JSON.stringify(doc);
     return { trades: trades, entries: entries, notes: notes, empty: !trades && !entries && !notes, json: json, tooBig: json.length >= JOURNAL_MAX };
   }
@@ -12643,7 +12658,7 @@ var AQAuthCore = (function () {
     var d = doc && typeof doc.json === 'string' ? parse(doc.json) : null;
     if (!doc) return { v1: null, v2: null, ok: true };
     if (!d || typeof d !== 'object') return { v1: null, v2: null, ok: false };
-    return { v1: Array.isArray(d.trades) ? JSON.stringify(d.trades) : null, v2: d.journal && typeof d.journal === 'object' ? JSON.stringify(d.journal) : null, learn: d.learn && typeof d.learn === 'object' && !Array.isArray(d.learn) ? d.learn : null, ok: true };
+    return { v1: Array.isArray(d.trades) ? JSON.stringify(d.trades) : null, v2: d.journal && typeof d.journal === 'object' ? JSON.stringify(d.journal) : null, learn: d.learn && typeof d.learn === 'object' && !Array.isArray(d.learn) ? d.learn : null, challenge: d.challenge && typeof d.challenge === 'object' && !Array.isArray(d.challenge) ? d.challenge : null, ok: true };
   }
 
   /* ---- sponsor overrides from the admin panel ---- */
@@ -12705,7 +12720,7 @@ var AQAuthCore = (function () {
   }
 
   return { config: config, enc: enc, dec: dec, fields: fields, unfields: unfields, docId: docId, claims: claims, validEmail: validEmail, passwordProblem: passwordProblem,
-    errText: errText, CHALLENGE_IDS: CHALLENGE_IDS, challengeMap: challengeMap, allDone: allDone, gate: gate, hasTrades: hasTrades, syncPlan: syncPlan,
+    errText: errText, CHALLENGE_IDS: CHALLENGE_IDS, challengeMap: challengeMap, allDone: allDone, gate: gate, hasTrades: hasTrades, isCloudNewer: isCloudNewer, syncPlan: syncPlan,
     cleanCreative: cleanCreative, cleanAnnouncement: cleanAnnouncement, RE_URL: RE_URL, JOURNAL_MAX: JOURNAL_MAX, journalSummary: journalSummary, legacyJournal: legacyJournal, journalFromDoc: journalFromDoc,
     MAX_DISPLAY_NAME: MAX_DISPLAY_NAME, MIN_DISPLAY_NAME: MIN_DISPLAY_NAME, DISPLAY_NAME_NOTE: DISPLAY_NAME_NOTE,
     trimDisplayName: trimDisplayName, cleanDisplayName: cleanDisplayName, displayNameProblem: displayNameProblem,
@@ -12986,32 +13001,117 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
      price-only re-marks at most every 5 minutes, and flush a pending write when the page is hidden.
      The "Saved to your account" time is only updated when a write actually happened. */
   var lastPushed = {}, lastPushAt = 0, pendingKind = '';
-  var PRICE_MS = 5 * 60 * 1000, THROTTLE_MS = 30000, DEBOUNCE_MS = 1500;
+  var simUt = '', simExists = false, simSynced = false, lastVisCheckAt = 0;
+  var PRICE_MS = 5 * 60 * 1000, THROTTLE_MS = 30000, DEBOUNCE_MS = 1500, VIS_CHECK_MS = 60000;
   function rememberPush(uid, a) { try { lastPushed[uid] = JSON.stringify(a); lastPushAt = Date.now(); } catch (_) {} }
   function sameAsLast(a) { if (!sess || !a) return false; try { return lastPushed[sess.uid] === JSON.stringify(a); } catch (_) { return false; } }
-  function pushSim(a) {
+  function parseCloudSim(doc) {
+    var cloud = null;
+    if (doc && doc.json) { try { cloud = JSON.parse(doc.json); } catch (_) { cloud = null; } }
+    if (cloud && window.AQSimCore) cloud = window.AQSimCore.validAccount(cloud);
+    return cloud;
+  }
+  function applyCloudSim(uid, cloud, doc, ut, notifyCommunity) {
+    simUt = ut || ''; simExists = !!ut; simSynced = true; lastVisCheckAt = Date.now();
+    var cAt = (doc && doc.updatedAt) || nowIso();
+    writeLocalSim(cloud); rememberPush(uid, cloud);
+    setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), cloudAt: cAt, dirty: false });
+    sync = { status: 'saved', at: cAt }; refreshSim();
+    if (notifyCommunity && window.AQCommunity && window.AQCommunity.simSaved) { try { window.AQCommunity.simSaved(cloud); } catch (_) {} }
+  }
+  function pushSim(a, opts) {
     if (!sess || !a || disabled()) return Promise.resolve(false);
-    var js, uid = sess.uid;
+    var js, uid = sess.uid, force = !!(opts && opts.force);
     try { js = JSON.stringify(a); } catch (_) { return Promise.resolve(false); }
-    if (lastPushed[uid] === js) {
-      var mk = marker() || {}; if (mk.uid === uid) { mk.dirty = false; setMarker(mk); }
+    if (!force && lastPushed[uid] === js) {
+      var mk0 = marker() || {}; if (mk0.uid === uid) { mk0.dirty = false; setMarker(mk0); }
       return Promise.resolve(true);
     }
     sync.status = 'saving'; refreshSim();
-    return setDoc('simAccounts/' + uid, { json: js, accountId: String(a.id || ''), updatedAt: nowIso() }).then(function () {
+    var writeAt = nowIso(), payload = { json: js, accountId: String(a.id || ''), updatedAt: writeAt };
+    var onSaved = function (ut) {
+      if (ut) { simUt = ut; simExists = true; }
+      simSynced = true; lastVisCheckAt = Date.now();
       lastPushed[uid] = js; lastPushAt = Date.now();
-      sync = { status: 'saved', at: nowIso() }; setMarker({ uid: uid, accountId: a.id, at: sync.at, dirty: false }); refreshSim();
+      sync = { status: 'saved', at: writeAt };
+      setMarker({ uid: uid, accountId: a.id, at: writeAt, cloudAt: writeAt, dirty: false });
+      refreshSim();
       if (window.AQCommunity && window.AQCommunity.simSaved) { try { window.AQCommunity.simSaved(a); } catch (_) {} } // shared practice trades (community.js)
       return true;
-    }, function (e) {
-      sync = { status: 'error', at: '', msg: K.errText(e.code) }; var m = marker() || {}; m.uid = sess.uid; m.dirty = true; setMarker(m); refreshSim(); return false;
-    });
+    };
+    var onFail = function (e) {
+      sync = { status: 'error', at: '', msg: K.errText(e.code) };
+      var m = marker() || {}; m.uid = uid; m.dirty = true; setMarker(m); refreshSim();
+      return false;
+    };
+    if (force) {
+      return setDoc('simAccounts/' + uid, payload).then(function (res) {
+        return onSaved((res && res.updateTime) || '');
+      }, onFail);
+    }
+    var pullNewerFromCloud = function () {
+      return getDocFull('simAccounts/' + uid).then(function (full) {
+        if (!sess || sess.uid !== uid) return false;
+        var cloud = full ? parseCloudSim(full.data) : null;
+        if (cloud) {
+          applyCloudSim(uid, cloud, full.data, full.ut, true);
+          A.toast('Loaded newer Practice Account from your other device.');
+          return false;
+        }
+        simUt = full ? full.ut : ''; simExists = !!full;
+        return commitDoc('simAccounts/' + uid, payload, full ? { updateTime: full.ut } : { exists: false })
+          .then(function (r) { return onSaved(r.updateTime); }, onFail);
+      }, onFail);
+    };
+    var attempt = function (pre) {
+      return commitDoc('simAccounts/' + uid, payload, pre).then(function (r) {
+        return onSaved(r.updateTime);
+      }, function (e) {
+        if (isConflict(e)) return pullNewerFromCloud();
+        return onFail(e);
+      });
+    };
+    if (simUt) return attempt({ updateTime: simUt });
+    // No known cloud updateTime yet: check cloud freshness before pushing so a stale device never clobbers a newer cloud account.
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      if (!sess || sess.uid !== uid) return false;
+      var mk = marker();
+      if (full && full.data) {
+        var cloud = parseCloudSim(full.data);
+        if (cloud && K.isCloudNewer(full.data.updatedAt, mk && mk.uid === uid ? (mk.cloudAt || mk.at) : '')) {
+          applyCloudSim(uid, cloud, full.data, full.ut, true);
+          A.toast('Loaded newer Practice Account from your other device.');
+          return false;
+        }
+      }
+      simUt = full ? full.ut : ''; simExists = !!full;
+      return attempt(full ? { updateTime: full.ut } : { exists: false });
+    }, onFail);
   }
   function flushSimPush() {
     clearTimeout(pushTimer); pushTimer = null; pendingKind = '';
     if (!sess || disabled()) return Promise.resolve(false);
     var m = marker(); if (m && m.uid === sess.uid && m.paused) return Promise.resolve(false);
     var a = readLocalSim(); return a ? pushSim(a) : Promise.resolve(false);
+  }
+  function checkSimFresh() {
+    if (!sess || booting || disabled() || pushTimer) return Promise.resolve();
+    if (Date.now() - lastVisCheckAt < VIS_CHECK_MS) return Promise.resolve();
+    var m = marker(), uid = sess.uid;
+    if (m && m.uid === uid && m.paused) return Promise.resolve();
+    lastVisCheckAt = Date.now();
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      if (!sess || sess.uid !== uid || !full || !full.data) return;
+      var mk = marker(), knownAt = mk && mk.uid === uid ? (mk.cloudAt || mk.at) : '';
+      var utChanged = !!(full.ut && simUt && full.ut !== simUt);
+      if (!utChanged && !K.isCloudNewer(full.data.updatedAt, knownAt)) {
+        if (full.ut && !simUt) { simUt = full.ut; simExists = true; }
+        return;
+      }
+      var cloud = parseCloudSim(full.data);
+      if (!cloud) return;
+      applyCloudSim(uid, cloud, full.data, full.ut, true);
+    }).catch(function () {});
   }
   function pullSim() {
     if (!sess || !profile) return Promise.resolve();
@@ -13022,25 +13122,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       A.toast('Your Simulator progress was reset by an ApolloQLabs administrator.');
     }
     if (disabled()) { sync = { status: 'disabled', at: '' }; return Promise.resolve(); }
-    return getDoc('simAccounts/' + uid).then(function (doc) {
-      var cloud = null; if (doc && doc.json) { try { cloud = JSON.parse(doc.json); } catch (_) { cloud = null; } }
-      if (cloud && window.AQSimCore) cloud = window.AQSimCore.validAccount(cloud);
-      var local = readLocalSim(), plan = K.syncPlan(local, cloud, mk, uid);
-      if (plan === 'none') { setMarker({ uid: uid, accountId: null, at: nowIso(), dirty: false }); sync = { status: 'empty', at: '' }; return; }
-      if (plan === 'pull') { writeLocalSim(cloud); rememberPush(uid, cloud); setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), dirty: false }); sync = { status: 'saved', at: doc.updatedAt || nowIso() }; return; }
+    return getDocFull('simAccounts/' + uid).then(function (full) {
+      var doc = full ? full.data : null;
+      simUt = full ? full.ut : ''; simExists = !!full; lastVisCheckAt = Date.now();
+      var cloud = parseCloudSim(doc);
+      var local = readLocalSim(), plan = K.syncPlan(local, cloud, mk, uid, doc && doc.updatedAt);
+      if (plan === 'none') { simSynced = true; setMarker({ uid: uid, accountId: null, at: nowIso(), dirty: false }); sync = { status: 'empty', at: '' }; return; }
+      if (plan === 'pull') { applyCloudSim(uid, cloud, doc, simUt, false); return; }
       if (plan === 'push') return pushSim(local);
       if (plan === 'ask-upload') {
         return window.AQConfirm.ask({ title: 'Save Your Practice Account?', danger: false, confirmLabel: 'Save to my account', cancelLabel: 'Not Now',
           message: 'Save the practice account on this device to your ApolloQLabs account? It is fake money. Your API keys stay on this device.' }).then(function (yes) {
-          if (yes) return pushSim(local);
+          if (yes) return pushSim(local, { force: true });
           setMarker({ uid: uid, accountId: null, at: nowIso(), paused: true }); sync = { status: 'paused', at: '' };
         });
       }
       return window.AQConfirm.choose({ title: 'Two Practice Accounts Found', cancelValue: 'later',
         message: ['Your account already has a different practice account saved (started ' + fmtDay(cloud.createdAt) + '). It is fake money.', 'Use the saved one: it is loaded on this device and this device\u2019s practice account is replaced.', 'Keep this one: this device\u2019s practice account is saved to your account instead.'],
         choices: [{ label: 'Decide Later', value: 'later' }, { label: 'Keep This Device\u2019s', value: 'local' }, { label: 'Use the Saved One', value: 'cloud', kind: 'pri' }] }).then(function (pick) {
-        if (pick === 'cloud') { writeLocalSim(cloud); rememberPush(uid, cloud); setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), dirty: false }); sync = { status: 'saved', at: doc.updatedAt || nowIso() }; return; }
-        if (pick === 'local') return pushSim(local);
+        if (pick === 'cloud') { applyCloudSim(uid, cloud, doc, simUt, false); return; }
+        if (pick === 'local') return pushSim(local, { force: true });
         setMarker({ uid: uid, accountId: null, at: nowIso(), paused: true }); sync = { status: 'paused', at: '' };
       });
     }).catch(function (e) { sync = { status: 'error', at: '', msg: K.errText(e.code) }; });
@@ -13067,9 +13168,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     cloud: true
   };
   if (JON) A.setJournalStore(jstoreCloud);
-  function jSnap() { var v2 = null; try { v2 = JSON.parse(cj.mem.v2 || 'null'); } catch (_) {} return { trades: A.loadJournal(), journal: v2, learn: learnSnap() }; }
+  function jSnap() { var v2 = null; try { v2 = JSON.parse(cj.mem.v2 || 'null'); } catch (_) {} return { trades: A.loadJournal(), journal: v2, learn: learnSnap(), challenge: challengeSnap() }; }
   /* Daily lessons + guided first trade progress ride along in the same private Journal doc, so they add no Firestore reads. */
   function learnSnap() { var L = window.AQLearnStore; var v = null; try { v = L && L.forCloud ? L.forCloud() : null; } catch (_) { v = null; } return v || (cj.mem && cj.mem.learn) || null; }
+  /* Daily Challenge days ride along in the same private Journal doc (json.challenge), so they add no Firestore reads. */
+  function challengeSnap() {
+    var S = window.AQChallengeStore, v = null;
+    try { v = S && S.forCloud ? S.forCloud() : null; } catch (_) { v = null; }
+    if (v) return v;
+    var keep = cj.mem && cj.mem.challenge;
+    return keep && typeof keep === 'object' ? keep : null;
+  }
   function learnChanged() { if (!jReady() || cj.status === 'conflict' || cj.status === 'corrupt') return; cj.dirty = true; schedJ(); }
   function loadCloudJournal() {
     if (!JON || !sess) return Promise.resolve();
@@ -13078,8 +13187,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       var doc = full && full.data; cj.ut = full ? full.ut : ''; cj.exists = !!full;
       var r = K.journalFromDoc(doc);
       if (!r.ok) { cj.status = 'corrupt'; return; }
-      cj.mem = { v1: r.v1, v2: r.v2, learn: r.learn || null }; cj.loaded = true; cj.dirty = false; cj.status = doc ? 'saved' : 'empty'; cj.at = doc && doc.updatedAt || '';
+      cj.mem = { v1: r.v1, v2: r.v2, learn: r.learn || null, challenge: r.challenge || null }; cj.loaded = true; cj.dirty = false; cj.status = doc ? 'saved' : 'empty'; cj.at = doc && doc.updatedAt || '';
       if (window.AQLearnStore && window.AQLearnStore.adopt) { try { window.AQLearnStore.adopt(r.learn || null, sess.uid); } catch (_) {} }
+      if (window.AQChallengeStore && window.AQChallengeStore.adopt) { try { window.AQChallengeStore.adopt(r.challenge || null, sess.uid); } catch (_) {} }
+      else window.AQChallengePending = { cloud: r.challenge || null, uid: sess.uid };
     }, function (e) { cj.status = 'error'; cj.err = K.errText(e.code); });
   }
   function schedJ() { if (cj.status === 'conflict') return; clearTimeout(cj.timer); cj.status = 'pending'; updJournalSync(); cj.timer = setTimeout(pushJ, 1200); }
@@ -13105,7 +13216,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     });
     return cj.saving;
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } else if (document.visibilityState === 'visible') { checkSimFresh(); } });
   window.addEventListener('pagehide', function () { if (cj.dirty) pushJ(); flushSimPush(); });
   window.addEventListener('beforeunload', function (e) { if (JON && (cj.dirty || cj.saving)) { pushJ(); e.preventDefault(); e.returnValue = ''; } });
   function readLegacy() { var g = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } }; return K.legacyJournal(g(JV1), g(JOLD), g(JV2)); }
@@ -13212,7 +13323,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
         signOut(true); return true; }); }); }); }
   function signOut(silent) {
     clearTimeout(cj.timer); cj.mem = null; cj.loaded = false; cj.dirty = false; cj.status = 'idle'; cj.migDismissed = false;
-    listCachedClear(); sess = null; profile = null; completion = null; justSignedIn = false; sync = { status: 'idle', at: '' };
+    listCachedClear(); sess = null; profile = null; completion = null; justSignedIn = false; sync = { status: 'idle', at: '' }; simUt = ''; simExists = false; simSynced = false; lastVisCheckAt = 0;
     try { localStorage.removeItem(SKEY); localStorage.removeItem(MKEY); } catch (_) {}
     renderAll();
   }
@@ -13699,7 +13810,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
   window.AQAuth = { configured: cfg.configured, open: open, hubInfo: hubInfo, avatarCloud: avatarCloud, uid: function () { return sess && !booting ? sess.uid : ''; }, accountPanel: accountPanel, displayNamePanel: displayNamePanel, saveDisplayName: saveDisplayName, setAuthName: setAuthName, adoptPublicName: adoptPublicName, shownName: function () { return shownName(); }, accountHelp: function () { return accountHelp(); }, openAdmin: function () { if (isAdmin()) { lastFocus = document.activeElement; renderAdmin(); } }, simChanged: simChanged, learnChanged: learnChanged, syncNote: syncNote, completionBlock: completionBlock, isSignedIn: function () { return !!sess; }, isAdmin: isAdmin,
     isBooting: function () { return booting; }, idToken: function () { return token(); },
     // Firestore helpers for community.js. Every call is still checked by firestore.rules on the server.
-    fs: { get: getDoc, set: setDoc, del: delDoc, list: listDocs, listCached: listCached, query: runQuery, add: addDoc, queryAt: queryAt }, disabled: disabled, closeModal: closeModal,
+    fs: { get: getDoc, set: setDoc, del: delDoc, list: listDocs, listCached: listCached, query: runQuery, add: addDoc, queryAt: queryAt }, disabled: disabled, closeModal: closeModal, simSynced: function () { return simSynced; },
     profileDates: function () { return profile ? { createdAt: profile.createdAt || '', lastSignIn: profile.lastSignIn || '' } : null } };
   renderHeader(); updJournal();
   if (cfg.configured) {
@@ -17485,7 +17596,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   }
 
   /* ---------- local state (own key; never touches the Journal or Simulator keys) ---------- */
-  function emptyState() { return { v: 1, days: {} }; }
+  function emptyState() { return { v: 1, days: {}, owner: '' }; }
   function validateState(raw) {
     var out = emptyState();
     if (!raw || typeof raw !== 'object' || raw.v !== 1 || !raw.days || typeof raw.days !== 'object') return out;
@@ -17495,6 +17606,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       var c = e.c.map(function (x, i) { return a[i] >= 0 && x === true; });
       var done = a.every(function (x) { return x >= 0; });
       out.days[d] = { a: a, c: c, done: done, at: typeof e.at === 'number' && isFinite(e.at) ? e.at : 0 };
+    });
+    var keys = Object.keys(out.days).sort();
+    while (keys.length > MAX_DAYS) delete out.days[keys.shift()];
+    out.owner = /^[A-Za-z0-9_-]{0,128}$/.test(String(raw.owner || '')) ? String(raw.owner || '') : '';
+    return out;
+  }
+  /* Account copy (journals/{uid} json.challenge): the days only, never the owner. */
+  function cloudView(state) { var s = validateState(state); return { v: 1, days: s.days }; }
+  function same(a, b) { return JSON.stringify(cloudView(a)) === JSON.stringify(cloudView(b)); }
+  function answeredCount(e) { return e.a.filter(function (x) { return x >= 0; }).length; }
+  /* Combine this browser's copy with the account's copy. Union of days: a finished day is never lost.
+     When both copies have the same day, the copy with more answers wins (answers lock once given). */
+  function mergeState(a, b) {
+    a = validateState(a); b = validateState(b);
+    var out = emptyState(); out.owner = a.owner || b.owner;
+    Object.keys(a.days).concat(Object.keys(b.days)).forEach(function (d) {
+      var x = a.days[d], y = b.days[d], pick;
+      if (!x) pick = y; else if (!y) pick = x;
+      else pick = answeredCount(y) > answeredCount(x) ? y : x;
+      out.days[d] = { a: pick.a.slice(), c: pick.c.slice(), done: pick.done, at: pick.at };
     });
     var keys = Object.keys(out.days).sort();
     while (keys.length > MAX_DAYS) delete out.days[keys.shift()];
@@ -17577,14 +17708,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   return {
     KEY: KEY, N: N, EVERGREEN: EVERGREEN, ZONES: ZONES,
     ctDate: ctDate, validDate: validDate, dayNumber: dayNumber, addDays: addDays, fmtDate: fmtDate, hash: hash, rng: rng,
-    buildSet: buildSet, emptyState: emptyState, validateState: validateState, record: record, stats: stats, lastDays: lastDays, entry: entry, score: score,
+    buildSet: buildSet, emptyState: emptyState, validateState: validateState, cloudView: cloudView, mergeState: mergeState, same: same, record: record, stats: stats, lastDays: lastDays, entry: entry, score: score,
     squares: squares, scoreText: scoreText, encodeShare: encodeShare, decodeShare: decodeShare, cardSpec: cardSpec
   };
 }));
 
 /* ---------- Daily 3-Minute Options Challenge + shareable streak card (layer 3d). ----------
    Lives on the Profile hub (#view-profile). Renders into #challengeBody. Uses AQChallengeCore + bundled free data (#vixData, #tbillSnap, #flowData, #calData).
-   Streak lives only in this browser under its own localStorage key ('apolloqlabs.challenge.v1').
+   Streak lives in this browser under its own localStorage key ('apolloqlabs.challenge.v1') and, for signed-in members, inside the
+   member's own private Journal document (journals/{uid}, field json.challenge), so it adds no Firestore reads and follows the member across devices.
    DOM via createElement/textContent only. The PNG card is drawn on <canvas>; the #daily= link is schema-validated. */
 (function () {
   'use strict';
@@ -17601,6 +17733,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function save(s) { try { localStorage.setItem(C.KEY, JSON.stringify(s)); return true; } catch (_) { return false; } }
 
   var ST = { today: '', set: null, state: null, friend: null, saved: true };
+  /* ---------- account sync (rides along in the member's private Journal document; no extra Firestore reads or writes) ---------- */
+  function cloudPing() { try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {} }
+  function hasDays(s) { return !!s && Object.keys(s.days || {}).length > 0; }
+  var LAST_CLOUD = null, CLOUD_UID = '';
+  var Store = {
+    /* what goes into the member's Journal document; null when there is nothing to keep */
+    forCloud: function () { var s = load(); return hasDays(s) || (LAST_CLOUD && hasDays(C.validateState(LAST_CLOUD))) ? C.cloudView(hasDays(s) ? s : LAST_CLOUD) : null; },
+    /* the member's saved copy, read with the Journal on sign-in (no extra read) */
+    adopt: function (cloud, uid) {
+      uid = String(uid || '');
+      var local = load(), base = local.owner && uid && local.owner !== uid ? C.emptyState() : local; // another member's days on a shared browser are not merged in
+      var merged = C.mergeState(base, cloud || null); merged.owner = uid || merged.owner;
+      LAST_CLOUD = cloud || null; CLOUD_UID = uid;
+      save(merged); refresh();
+      try { render(); } catch (_) {}
+      if (window.AQProfile && window.AQProfile.refresh) { try { window.AQProfile.refresh(); } catch (_) {} }
+      if (hasDays(merged) && (!cloud || !C.same(merged, cloud))) cloudPing();
+    }
+  };
+  window.AQChallengeStore = Store;
+  if (window.AQChallengePending) { var pend = window.AQChallengePending; window.AQChallengePending = null; try { Store.adopt(pend.cloud, pend.uid); } catch (_) {} }
+  window.addEventListener('storage', function (e) { if (e.key === C.KEY && $('challengeBody')) { refresh(); render(); } });
   function refresh() {
     var t = C.ctDate();
     if (ST.today !== t || !ST.set) { ST.today = t; DATA.cal = block('calData') || DATA.cal; ST.set = C.buildSet(t, DATA); }
@@ -17682,8 +17836,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   }
   function answer(i, ci) {
     var q = ST.set.questions[i], was = C.stats(ST.state, ST.today);
+    var owner = (load().owner || '');
     ST.state = C.record(ST.state, ST.today, i, ci, ci === q.answer, Date.now());
+    if (owner && !ST.state.owner) ST.state.owner = owner;
     ST.saved = save(ST.state);
+    cloudPing();
     render();
     var now = C.stats(ST.state, ST.today);
     if (window.AQProfile && window.AQProfile.refresh) window.AQProfile.refresh();
@@ -22284,8 +22441,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     return out;
   }
   function same(a, b) { return JSON.stringify(cloudView(a)) === JSON.stringify(cloudView(b)); }
-  function cloudView(s) { s = validate(s); return { v: 1, lessons: s.lessons, guide: s.guide, updatedAt: s.updatedAt }; }
-  /* ---------- Learn lesson cards read on a day (Learn path; this browser only, never uploaded) ---------- */
+  /* The account copy: includes readDays (Learn lesson-card streak days) so the streak follows a signed-in member across devices and domains. */
+  function cloudView(s) { s = validate(s); return { v: 1, lessons: s.lessons, guide: s.guide, updatedAt: s.updatedAt, readDays: s.readDays }; }
+  /* ---------- Learn lesson cards read on a day (Learn path; synced to the member's account with the rest of the learning state) ---------- */
   function readDay(s, day) {
     var o = validate(s);
     if (!validDate(day)) return o;
@@ -22733,7 +22891,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function save() { try { localStorage.setItem(K.KEY, JSON.stringify(ST)); return true; } catch (_) { return false; } }
   function emit() { subs.forEach(function (f) { try { f(ST); } catch (_) {} }); }
   function cloudPing() { try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {} }
-  function hasProgress(s) { return Object.keys(s.lessons.done).length > 0 || s.guide.status !== 'new' || s.guide.step > 0 || !!s.guide.hidden; }
+  function hasProgress(s) { return Object.keys(s.lessons.done).length > 0 || Object.keys(s.readDays || {}).length > 0 || s.guide.status !== 'new' || s.guide.step > 0 || !!s.guide.hidden; }
   var Store = {
     get: function () { return ST; },
     set: function (next, opts) { ST = K.validate(next, IDS); save(); emit(); if (!opts || opts.cloud !== false) cloudPing(); },
@@ -24492,7 +24650,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
   function coreToday() { var K = core(); return K && K.ctDate ? K.ctDate() : today(); }
   function coreWrite(next) {
     var S = window.AQLearnStore;
-    if (S && S.set) { S.set(next, { cloud: false }); return; } /* local only: card-read days are not uploaded */
+    if (S && S.set) { S.set(next); return; } /* card-read days ride along to the member's account (readDays sync) */
     var K = core(); try { localStorage.setItem(K.KEY, JSON.stringify(next)); } catch (_) {}
   }
   function markStreakDay(day) {
@@ -28559,6 +28717,23 @@ var AQCommunityCore = (function () {
   function fullSig(t) { return shapeSig(t) + '|' + Math.round(t.pnl) + '|' + (t.exit == null ? '' : Math.round(t.exit)) + '|' + Math.round(t.entry); }
   // What to write for one trade given the last thing this device wrote:
   // 'create' | 'shape' (logged) | 'meta' (name/icon only) | 'mark' (numbers only, at most every markEveryMs) | ''.
+  // Identify orphaned source:'sim' publicTrades docs for a member that are no longer in their Practice Account.
+  // Safety: returns [] whenever the account is not loaded or the first sync was capped, so a blank device can never wipe a feed.
+  function orphanedSimTradeIds(remoteRows, keepMap, opts) {
+    opts = opts || {};
+    if (!opts.accountLoaded || opts.capped || !opts.uid) return [];
+    keepMap = keepMap || {};
+    var rem = opts.removedMap || {}, out = [];
+    (Array.isArray(remoteRows) ? remoteRows : []).forEach(function (r) {
+      if (!r || !r.id || r.uid !== opts.uid) return;
+      if (keepMap[r.id]) return;
+      if (rem[r.id] && rem[r.id].removed) return;
+      var src = r.source === 'sim' ? 'sim' : (r.source == null || r.source === '' ? (/^p\d+(-|$)/.test(String(r.posId || '')) ? 'sim' : 'journal') : r.source);
+      if (src !== 'sim') return;
+      out.push(r.id);
+    });
+    return out;
+  }
   function writeKind(t, prev, nowMs, markEveryMs) {
     if (!prev) return 'create';
     if (prev.removed) return '';
@@ -28799,7 +28974,7 @@ var AQCommunityCore = (function () {
   function cleanPhoto(v) { return typeof v === 'string' && v.length <= MAX_PHOTO && RE_PHOTO.test(v) ? v : ''; }
   return { LABELS: LABELS, TERMS: TERMS, MAX_NAME: MAX_NAME, MAX_NOTE: MAX_NOTE, MAX_FIRST: MAX_FIRST, MIN_RANK: MIN_RANK, PRIVATE_KEYS: PRIVATE_KEYS, labelOf: labelOf, defaultName: defaultName, localPart: localPart, publicName: publicName, cleanName: cleanName, nameProblem: nameProblem,
     cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
-    cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, cleanDoc: cleanDoc, isDone: isDone,
+    cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, orphanedSimTradeIds: orphanedSimTradeIds, cleanDoc: cleanDoc, isDone: isDone,
     filterSort: filterSort, memberStats: memberStats, aggregate: aggregate, periodStart: periodStart, inPeriod: inPeriod, ymdOf: ymdOf, leaderboard: leaderboard, money: money, pctText: pctText, shortDay: shortDay, legText: legText, statusText: statusText, hash: hash,
     applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice };
 })();
@@ -29092,31 +29267,65 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var snap = JSON.stringify({ ticker: t.ticker, strategy: t.strategy, legs: t.legs, openedAt: t.openedAt, closedAt: t.closedAt, entry: t.entry, exit: t.exit, pnl: t.pnl, pnlPct: t.pnlPct, status: t.status, note: t.note || '' }).slice(0, 6000);
     return F().add('tradeLog', { uid: t.uid, by: uid(), tradeId: tid, action: action, at: nowIso(), snap: snap }).catch(function () {});
   }
-  function sync(acct) {
+  var RECONCILE_MS = 10 * 60 * 1000;
+  function sync(acct, opts) {
     if (!signedIn() || !F()) return Promise.resolve();
     var a = Au(); if (a.disabled && a.disabled()) return Promise.resolve();
     if (ST.syncing) { ST.again = acct || ST.again || true; return Promise.resolve(); }
-    ST.syncing = true; var wrote = false;
+    ST.syncing = true; var wrote = false, explicitAcct = !!(acct && acct !== true), forceReconcile = !!(opts && opts.forceReconcile);
     return loadMe().then(function (me) {
       if (!me || me.share === false || !ST.rules) return;
-      acct = acct && acct !== true ? acct : readAcct();
+      acct = explicitAcct ? acct : readAcct();
+      var validAcct = !!(acct && typeof acct === 'object' && Array.isArray(acct.positions) && Array.isArray(acct.history));
+      var accountLoaded = validAcct && (explicitAcct || (a.simSynced ? a.simSynced() : (acct.positions.length > 0 || acct.history.length > 0)));
       var c = cache(), u = uid(), first = !Object.keys(c.items).length, un = unsharedMap();
-      if (acct) (acct.positions || []).forEach(function (p) { if (p && p.id && p.expiry) c.exp[p.id] = p.expiry; });
-      var list = (acct ? C.fromAccount(acct, { uid: u, name: me.name, icon: me.icon, expiries: c.exp, unshared: un }) : [])
+      if (validAcct) acct.positions.forEach(function (p) { if (p && p.id && p.expiry) c.exp[p.id] = p.expiry; });
+      var rawList = (validAcct ? C.fromAccount(acct, { uid: u, name: me.name, icon: me.icon, expiries: c.exp, unshared: un }) : [])
         .concat(C.fromJournal(manualTrades(), { uid: u, name: me.name, icon: me.icon, unshared: un }));
-      if (first) list = list.slice(0, C.MAX_FIRST);
+      var capped = first && rawList.length > C.MAX_FIRST;
+      var list = first ? rawList.slice(0, C.MAX_FIRST) : rawList;
       var keep = {}; list.forEach(function (t) { keep[C.tradeId(u, t.posId)] = 1; });
+      var keepSig = Object.keys(keep).sort().join(',');
       var chain = me.saved && Date.now() - (c.active || 0) < ACTIVE_MS ? Promise.resolve() : saveMe({}).catch(function (e) { if (denied(e)) ST.rules = false; });
-      // Drop trades the member opted out of, or Journal plans that were deleted (never on a first capped sync).
+      // Drop trades the member opted out of, or deleted Practice/Journal trades (never on a capped first sync or unloaded account).
       Object.keys(c.items).forEach(function (tid) {
         if (c.items[tid].removed || keep[tid]) return;
         var pos = tid.indexOf('_') >= 0 ? tid.slice(tid.indexOf('_') + 1) : '';
-        if (!(un[pos] || (!first && c.items[tid].source === 'journal'))) return;
+        var dropSim = accountLoaded && !capped && c.items[tid].source === 'sim';
+        if (!(un[pos] || dropSim || (!first && c.items[tid].source === 'journal'))) return;
         chain = chain.then(function () {
           if (!ST.rules) return;
-          return F().del('publicTrades/' + tid).then(function () { c.items[tid] = { removed: true }; writeJ(CKEY, c); wrote = true; }, function (e) { if (denied(e)) ST.rules = false; });
+          return F().del('publicTrades/' + tid).then(function () {
+            if (un[pos]) c.items[tid] = { removed: true }; else delete c.items[tid];
+            writeJ(CKEY, c); ST.list = ST.list.filter(function (x) { return x.id !== tid; }); wrote = true;
+          }, function (e) { if (denied(e)) ST.rules = false; });
         });
       });
+      var myRemoteRows = null;
+      var needReconcile = accountLoaded && !capped && ST.rules && (forceReconcile || c.reconciledSig !== keepSig || !c.reconciledAt || (Date.now() - c.reconciledAt >= RECONCILE_MS));
+      if (needReconcile) {
+        chain = chain.then(function () {
+          if (!ST.rules) return;
+          return F().query('publicTrades', ['uid', 'EQUAL', u], 500).then(function (rows) {
+            myRemoteRows = rows || [];
+            var orphans = C.orphanedSimTradeIds(myRemoteRows, keep, { uid: u, accountLoaded: accountLoaded, capped: capped, removedMap: c.items });
+            var delChain = Promise.resolve();
+            orphans.forEach(function (tid) {
+              delChain = delChain.then(function () {
+                if (!ST.rules) return;
+                return F().del('publicTrades/' + tid).then(function () {
+                  delete c.items[tid]; writeJ(CKEY, c);
+                  ST.list = ST.list.filter(function (x) { return x.id !== tid; });
+                  wrote = true;
+                }, function (e) { if (denied(e)) ST.rules = false; });
+              });
+            });
+            return delChain.then(function () {
+              c.reconciledAt = Date.now(); c.reconciledSig = keepSig; writeJ(CKEY, c);
+            });
+          }, function (e) { if (denied(e)) ST.rules = false; });
+        });
+      }
       list.forEach(function (t) {
         chain = chain.then(function () {
           if (!ST.rules) return;
@@ -29135,7 +29344,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
             function (e) { if (denied(e)) { c.items[tid] = { removed: true }; writeJ(CKEY, c); return; } throw e; }); // removed by the admin: never re-publish it
         }).catch(function (e) { if (denied(e)) ST.rules = false; });
       });
-      return chain.then(function () { if (wrote) ST.dirty = true; backfillHidden(); if (acct && window.AQSocial) return window.AQSocial.pushStats(acct, c.exp).catch(function () {}); });
+      return chain.then(function () { if (wrote) ST.dirty = true; backfillHidden(myRemoteRows); if (validAcct && window.AQSocial) return window.AQSocial.pushStats(acct, c.exp).catch(function () {}); });
     }).then(fin, fin);
     function fin() { ST.syncing = false; var nx = ST.again; ST.again = null; if (nx) return sync(nx); refreshIfOpen(); }
   }
@@ -29161,7 +29370,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     return p;
   }
   var backfilled = false, BFKEY = 'apolloqlabs.community.backfill.v1';
-  function backfillHidden() {
+  function backfillHidden(prefetchedRows) {
     if (backfilled || !signedIn() || !F()) return;
     var me = uid(), role = admin() ? 'admin' : 'member', flag = readJ(BFKEY);
     if (flag && flag.uid === me && (flag.role === 'admin' || role === 'member')) return;
@@ -29173,7 +29382,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
         if (!bad && todo.length < 200) writeJ(BFKEY, { uid: me, role: role, at: Date.now() });
       });
     };
-    (admin() ? allTrades() : F().query('publicTrades', ['uid', 'EQUAL', me], 500)).then(fix, function () { backfilled = false; });
+    var src = admin() ? allTrades() : (Array.isArray(prefetchedRows) ? Promise.resolve(prefetchedRows) : F().query('publicTrades', ['uid', 'EQUAL', me], 500));
+    src.then(fix, function () { backfilled = false; });
   }
   function load(force) {
     if (!signedIn() || !F()) return Promise.resolve(ST.list || []);
