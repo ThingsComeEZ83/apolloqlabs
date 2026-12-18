@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.132df3d25b6d.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-i+qhZbpSII0q6Y/K9rWdl07cOwu0xXAWWZE0XIp1WWOONifyBsc+5lbaTlg/knfX"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.bccbeabbacfa.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.04cde3f0647f.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-6KXAvDTvVzsg02A0Yuhy7OdiSksPTJLR2ipDHN8iZbpaO3okd/yMU5DwfFnGaPXZ","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-38bZMaj3iPSMlxRBvQ4RoycgAP/+/rRVc5NlDe8RTj6YxvOtxjii73COkM9grY+O"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -12083,7 +12083,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     return wrap;
   }
   function kpi(k, v, c, sub) { return h('div', { class: 'sim-kpi' }, h('div', { class: 'sim-k', text: k }), h('div', { class: 'sim-v ' + (c || 'neu'), text: v }), sub ? h('div', { class: 'sim-s', text: sub }) : null); }
-  function accountCard(sm) {
+  function accountCard(sm, stats) {
     var a = acct, fresh = !a || (!a.positions.length && !a.history.length);
     var st = a ? a.settings : { commission: 0.65, slippagePct: 0, beginner: true };
     var startSel = h('select', { class: 'inp', id: 'simStart', 'aria-label': 'Starting Balance' });
@@ -12140,7 +12140,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     k.children[1].appendChild(h('div', { class: 'sim-s sim-ph', text: 'money not in trades' }));
     k.appendChild(h('button', { class: 'sim-kpi sim-ph sim-rvtile', type: 'button', id: 'simRvTile', 'aria-haspopup': 'dialog', onclick: function () { openQuick('review'); } },
       h('div', { class: 'sim-k', text: 'To Review' }), h('div', { class: 'sim-v neu', id: 'simRvN', text: '\u2014' }), h('div', { class: 'sim-s', text: 'tap to look back' })));
-    return h('div', { class: 'card sim-acct', id: 'simAcct' }, head, ph, k, setD, window.AQAuth ? window.AQAuth.syncNote() : null);
+    return h('div', { class: 'card sim-acct', id: 'simAcct' }, head, ph, k, setD, window.AQAuth ? window.AQAuth.syncNote() : null, stats ? perfSection(stats) : null);
   }
   function legRows(legs, priceKey, extra) {
     var t = h('div', { class: 'sim-legs' });
@@ -12195,80 +12195,140 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     cardTop.appendChild(h('div', { class: 'sim-tbody' }, tMain, tSide));
     return cardTop;
   }
-  function posCard(p, mk) {
-    var m = mk[p.id], U = C.units(p.legs), pr = acct.prices[p.ticker] || {};
-    var pct = fin(p.maxProfit) && p.maxProfit > 0 ? m.unreal / p.maxProfit * 100 : null;
-    var d = h('article', { class: 'sim-pos', id: 'simpos-' + p.id });
-    d.appendChild(h('div', { class: 'sim-phead' }, h('h3', { text: p.ticker + ' ' + C.labelOf(p.preset) }), h('span', { class: 'pill', text: p.kind }), h('span', { class: 'sp' }), h('b', { class: 'sim-big ' + cls(m.unreal), text: smoney(m.unreal) })));
-    d.appendChild(h('div', { class: 'note sim-meta', text: 'Opened ' + dshort(p.openedAt) + (p.expiry ? ' \u00B7 expires ' + dymd(p.expiry) + ' (' + m.dl + ' day' + (m.dl === 1 ? '' : 's') + ' left)' : ' \u00B7 no expiration') + (p.rolledFrom ? ' \u00B7 rolled' : '') }));
-    var pxList = (m.prices && m.prices.length === p.legs.length) ? m.prices : C.legMarks(p, m.S, today());
-    d.appendChild(legRows(p.legs, 'entry', function (L, i) { return ' \u2192 ' + A.px(pxList[i]); }));
-    var more = h('div', { class: 'sim-pmore-b' });
-    if (window.AQIVUI && p.legs.some(function (L) { return L.type !== 'stock'; })) {
-      var eLegs = p.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, premium: L.entry }; });
-      more.appendChild(window.AQIVUI.block({ ticker: p.ticker, S: m.S, iv: p.iv0, ivNow: window.AQIV ? window.AQIV.chainIV(eLegs, CH[p.ticker], p.expiry) : null, r: p.r, dte: Math.max(0, m.dl), legs: eLegs, expiry: p.expiry }, { where: 'pos', asOf: p.openDay, rank0: p.ivRank0, vitals: true, greeks: true, greeksOpen: false, exit: true, chain: CH[p.ticker] || null, ivSub: 'at entry' }));
+  function posLegText(L, expiry) {
+    if (window.AQCommunityCore && window.AQCommunityCore.legText) {
+      return window.AQCommunityCore.legText({ side: L.side, type: L.type, strike: L.strike, qty: L.qty, expiry: L.type === 'stock' ? '' : (expiry || '') }).replace(/^(Buy|Sell) /, '');
     }
-    var over = C.isOverride(pr), mkMeta = m.mk || p.mk, staleMark = mkMeta && (mkMeta.state === 'unpriced' || mkMeta.state === 'old' || mkMeta.state === 'override');
-    var underSub = over ? ('Manual override \u00B7 ' + (pr.source || 'price you entered') + (pr.at ? ' \u00B7 ' + dshort(pr.at) : '') + ' \u2014 not a market price')
-      : ((pr.source || 'entry price') + (pr.at ? ' \u00B7 ' + (mkMeta && mkMeta.asof ? dymd(mkMeta.asof) + ' close' : dshort(pr.at)) : ''));
-    var valSub = over ? 'model estimate at the price you entered'
-      : (mkMeta && mkMeta.state === 'close' ? 'closing midpoint' + (mkMeta.asof ? ', ' + dymd(mkMeta.asof) + ' close' : '')
-        : mkMeta && mkMeta.state === 'old' ? 'stale closing midpoint' + (mkMeta.asof ? ', ' + dymd(mkMeta.asof) : '')
-        : mkMeta && mkMeta.state === 'unpriced' ? 'not a current market price'
-        : 'model estimate');
-    d.appendChild(h('div', { class: 'sim-pnums' },
-      kpi('Underlying (stock price)', A.px(m.S), over ? 'sim-ov' : 'neu', underSub),
-      kpi('Mark value (value now)', money(m.value), staleMark && !over ? 'sim-stale' : 'neu', valSub),
-      kpi('Cost basis (what you paid)', money(C.costBasis(p)), 'neu', 'fees ' + money(p.commissionPaid)),
-      kpi('Of max profit', pct == null ? '\u2014' : Math.round(pct) + '%', pct == null ? 'neu' : cls(pct), 'max loss ' + lim(p.maxLoss))));
+    var q = L.qty || 0;
+    if (L.type === 'stock') return Math.round(q * 100) + ' shares';
+    return q + ' ' + L.type + (q === 1 ? '' : 's') + ' at $' + (Number(L.strike) || 0).toFixed(2) + (expiry ? ' \u00B7 expires ' + dymd(expiry) : '');
+  }
+  function posBasis(p) {
+    var b = 0;
+    (p.legs || []).forEach(function (L) { b += (L.side === 'sell' ? -1 : 1) * (Number(L.entry) || 0) * 100 * (Number(L.qty) || 0); });
+    return Math.round(b * 100) / 100;
+  }
+  function openPosDetails(p, m) {
+    var SX = window.AQSocial;
+    if (!SX || !SX.openPracticeTrade) return;
+    var basis = posBasis(p);
+    var absB = Math.abs(basis);
+    var pnlPct = absB > 0.005 ? Math.round(m.unreal / absB * 1000) / 10 : 0;
+    var nt = notesFor(p.id) || {};
+    var noteStr = [nt.thesis, nt.lesson].filter(Boolean).join(' \u2014 ');
+    var pr = acct.prices[p.ticker] || {}, over = C.isOverride(pr), mkMeta = m.mk || p.mk;
+    var tradeObj = {
+      id: 'sim_' + p.id,
+      posId: p.id,
+      uid: '',
+      name: 'You',
+      icon: '',
+      ticker: p.ticker,
+      strategy: p.preset || 'custom',
+      status: 'open',
+      source: 'sim',
+      legs: (p.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, expiry: L.type === 'stock' ? '' : (p.expiry || '') }; }),
+      openedAt: p.openedAt,
+      closedAt: '',
+      entry: basis,
+      exit: m.value,
+      pnl: m.unreal,
+      pnlPct: pnlPct,
+      maxProfit: fin(p.maxProfit) ? p.maxProfit : null,
+      mk: mkMeta,
+      note: noteStr,
+      _practice: true,
+      _S0: p.S0,
+      _SNow: m.S,
+      _iv0: p.iv0,
+      _r: p.r,
+      _dte0: p.dteAtOpen
+    };
+    var extra = h('div', { class: 'sx-sec sim-modal-extra' });
     var cap = (window.AQCommunityCore && window.AQCommunityCore.markCaption) ? window.AQCommunityCore.markCaption({ status: 'open', mk: mkMeta }) : null;
-    if (cap) d.appendChild(h('div', { class: 'sim-asof t-' + cap.tone },
+    if (cap) extra.appendChild(h('div', { class: 'sim-asof t-' + cap.tone },
       h('p', { class: 'sim-asof-h' }, h('span', { class: 'sim-asof-dot', 'aria-hidden': 'true' }), h('span', { text: cap.head })),
-      h('p', { class: 'sim-asof-s', text: cap.short }),
-      h('details', { class: 'sim-asof-d' }, h('summary', { text: 'What does this mean?' }), h('p', { class: 'sim-asof-t', text: cap.text }))));
-    if (p.greeks0) more.appendChild(h('div', { class: 'note', text: 'Greeks at entry (risk numbers when opened): delta ' + p.greeks0.delta + ', theta ' + p.greeks0.theta + '/day (position, $)' }));
-    if (m.dl <= 7 && p.expiry) d.appendChild(h('div', { class: 'warn sim-amber', text: 'Expires in ' + m.dl + ' day' + (m.dl === 1 ? '' : 's') + '. The day after expiration the simulator settles every leg at intrinsic value (what it is worth if used right then): in-the-money long options are exercised (used), in-the-money short options are assigned (you must buy or sell the shares), and out-of-the-money options expire worthless.' }));
-    // price + IV controls. Typing a price is a labeled what-if (manual override), not a market quote.
+      h('p', { class: 'sim-asof-s', text: cap.short })));
+    if (p.greeks0) extra.appendChild(h('p', { class: 'note', text: 'Greeks at entry: delta ' + p.greeks0.delta + ', theta ' + p.greeks0.theta + '/day (position, $)' }));
+    var ovFold = h('details', { class: 'sim-ovfold' }, h('summary', { text: over ? 'What-if price override (active)' : 'Practice what-if price & IV override' }));
     var pxIn = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '0.01', min: '0.01', value: String(m.S), 'aria-label': 'Manual what-if stock price for ' + p.ticker + ', not a market price' });
     var ivIn = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '0.5', min: '1', max: '500', value: String(p.ivMark), 'aria-label': 'Mark IV for a what-if on this position' });
     var ctl = h('div', { class: 'sim-ctl' },
       h('div', { class: 'f' }, h('label', { text: 'Manual price override ($)' }), pxIn),
-      h('button', { class: 'btn', type: 'button', text: 'Apply what-if price', title: 'Re-value this trade with a model at the stock price you typed. This is not a market price.', onclick: function () { setPx(p.ticker, Number(pxIn.value), 'price you entered'); } }),
-      h('div', { class: 'f aq-auto' }, h('label', { text: 'What-if IV (implied volatility, %)' }), ivIn),
-      h('button', { class: 'btn aq-auto', type: 'button', text: 'Set IV', title: 'Used only with a manual price override, when the value is estimated from a model. Implied volatility is the market\'s guess at how much the stock will swing.', onclick: function () { var v = Number(ivIn.value); if (!(v >= 1 && v <= 500)) { A.toast('IV must be 1 to 500%.'); return; } p.ivMark = Math.round(v * 10) / 10; save(); render(); } }));
-    var snap = dashSnap;
-    if (snap && snap.ticker === p.ticker && Math.abs(snap.S - m.S) > 0.004) ctl.appendChild(h('button', { class: 'btn ghost', type: 'button', text: 'What-if: Dashboard ' + A.px(snap.S), title: 'Use the Trading Dashboard stock price as a what-if, not a closing market price.', onclick: function () { setPx(p.ticker, snap.S, 'Dashboard input'); } }));
-    var F = window.AQFree; if (F && typeof F.byok === 'function' && F.byok()) ctl.appendChild(h('button', { class: 'btn ghost', type: 'button', text: 'What-if: delayed quote (your key)', title: 'Use a delayed stock quote from your own data key as a what-if, not the closing option prices.', onclick: function () { F.byokQuote(p.ticker, { skipIv: true }).then(function (q) { setPx(p.ticker, q.price, 'delayed quote, ' + (q.source || 'your key')); }, function (e) { A.toast(e && e.message ? e.message : 'No quote available.'); }); } }));
-    if (over) ctl.appendChild(h('button', { class: 'btn pri', type: 'button', text: 'Use Closing Prices', title: 'Drop the what-if and go back to delayed closing option prices, the same source as the community feed.', onclick: function () { useClose(p.ticker); } }));
-
-    more.appendChild(ctl);
-    more.appendChild(h('p', { class: 'note sim-ovhint', text: over ? 'A manual price override is on: the value above is a model estimate at the price you typed, not the closing market price. Press Use closing prices to go back.' : 'To ask what if the stock were at a different price, type it above and press Apply what-if price. That is a model estimate, clearly labeled, and it is not used on the community feed.' }));
-    // close / partial / roll
+      h('button', { class: 'btn sm', type: 'button', text: 'Apply what-if price', onclick: function () { setPx(p.ticker, Number(pxIn.value), 'price you entered'); SX.close(); } }),
+      h('div', { class: 'f aq-auto' }, h('label', { text: 'What-if IV (%)' }), ivIn),
+      h('button', { class: 'btn sm aq-auto', type: 'button', text: 'Set IV', onclick: function () { var v = Number(ivIn.value); if (!(v >= 1 && v <= 500)) { A.toast('IV must be 1 to 500%.'); return; } p.ivMark = Math.round(v * 10) / 10; save(); render(); SX.close(); } }));
+    if (over) ctl.appendChild(h('button', { class: 'btn sm pri', type: 'button', text: 'Use Closing Prices', onclick: function () { useClose(p.ticker); SX.close(); } }));
+    ovFold.appendChild(ctl);
+    extra.appendChild(ovFold);
+    SX.openPracticeTrade(tradeObj, { extra: extra });
+  }
+  function posCard(p, mk) {
+    var m = mk[p.id], U = C.units(p.legs), pr = acct.prices[p.ticker] || {};
+    var basis = posBasis(p), absB = Math.abs(basis);
+    var pnlPct = absB > 0.005 ? Math.round(m.unreal / absB * 1000) / 10 : 0;
+    var pnlPctStr = (pnlPct > 0 ? '+' : pnlPct < 0 ? '\u2212' : '') + Math.abs(pnlPct).toFixed(1) + '%';
+    var pct = fin(p.maxProfit) && p.maxProfit > 0 ? Math.round(m.unreal / p.maxProfit * 100) : null;
+    var over = C.isOverride(pr), mkMeta = m.mk || p.mk, staleMark = mkMeta && (mkMeta.state === 'unpriced' || mkMeta.state === 'old');
+    var toneCls = m.unreal > 0.004 ? 'win' : m.unreal < -0.004 ? 'loss' : 'flat';
+    var d = h('article', { class: 'sim-pos cm-card ' + toneCls + ' cm-tap', id: 'simpos-' + p.id, tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': p.ticker + ' ' + C.labelOf(p.preset) + '. Open trade details' });
+    d.appendChild(h('header', { class: 'cm-ch sim-phead' },
+      h('div', { class: 'cm-who' },
+        h('span', { class: 'cm-when', text: 'Opened ' + dshort(p.openedAt) + (p.expiry ? ' \u00B7 expires ' + dymd(p.expiry) + ' (' + m.dl + 'd left)' : ' \u00B7 no expiration') + (p.rolledFrom ? ' \u00B7 rolled' : '') })),
+      h('span', { class: 'cm-status st-open', text: 'Open' }),
+      over ? h('span', { class: 'cm-src', text: 'What-if price' }) : null));
+    d.appendChild(h('div', { class: 'cm-tk-row' },
+      h('span', { class: 'cm-ticker', text: p.ticker }),
+      h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
+      h('span', { class: 'cm-hero ' + cls(m.unreal) }, h('b', { text: smoney(m.unreal) }), h('small', { text: pnlPctStr }))));
+    var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
+    p.legs.forEach(function (L) {
+      legsUl.appendChild(h('li', { class: 'cm-leg ' + L.side },
+        h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }),
+        h('span', { text: posLegText(L, p.expiry) })));
+    });
+    d.appendChild(legsUl);
+    var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
+    d.appendChild(h('div', { class: 'cm-nums' },
+      numCell('Entry', money(basis), '', 'Money paid to open (negative = credit received)'),
+      numCell('Now', money(m.value), staleMark && !over ? 'stale' : '', 'Current marked value'),
+      numCell('P/L', smoney(m.unreal), cls(m.unreal), 'Unrealized profit or loss'),
+      numCell('P/L %', pnlPctStr, cls(m.unreal), 'Return vs entry cost/credit'),
+      numCell('% of Max Profit', pct == null ? '\u2014' : pct + '%', pct == null ? '' : cls(pct), 'Share of maximum possible profit achieved so far')));
+    if (m.dl <= 7 && p.expiry) d.appendChild(h('div', { class: 'warn sim-amber sim-expwarn', text: 'Expires in ' + m.dl + ' day' + (m.dl === 1 ? '' : 's') + '. Settles at intrinsic value after expiration.' }));
+    // close / partial / roll inline sub-forms (hidden until toggled)
     var part = h('div', { class: 'sim-sub hidden' }), rollF = h('div', { class: 'sim-sub hidden' });
     if (U > 1) {
       var ns = h('select', { class: 'inp', 'aria-label': 'Units to close' }); for (var i = 1; i < U; i++) ns.appendChild(h('option', { value: String(i), text: i + ' of ' + U + ' units' }));
       part.appendChild(h('div', { class: 'f' }, h('label', { text: 'Close Part of the Position' }), ns));
-      part.appendChild(h('button', { class: 'btn', type: 'button', text: 'Close Part', onclick: function () { doClose(p, Number(ns.value), 'partial'); } }));
+      part.appendChild(h('button', { class: 'btn sm', type: 'button', text: 'Close Part', onclick: function () { doClose(p, Number(ns.value), 'partial'); } }));
     }
     var nd = h('input', { class: 'inp', type: 'number', inputmode: 'numeric', min: '1', max: '1095', step: '1', value: String(Math.max(p.dteAtOpen || 30, 7)), 'aria-label': 'New Days to Expiration' });
     var sh = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '0.5', value: '0', 'aria-label': 'Shift strikes by' });
     rollF.appendChild(h('div', { class: 'f' }, h('label', { text: 'New Days to Expiration' }), nd));
     rollF.appendChild(h('div', { class: 'f' }, h('label', { text: 'Shift all strikes by ($)' }), sh));
-    rollF.appendChild(h('button', { class: 'btn', type: 'button', text: 'Roll', onclick: function () { doRoll(p, Number(nd.value), Number(sh.value)); } }));
+    rollF.appendChild(h('button', { class: 'btn sm', type: 'button', text: 'Roll', onclick: function () { doRoll(p, Number(nd.value), Number(sh.value)); } }));
     var hasOpt = p.legs.some(function (L) { return L.type !== 'stock'; });
-    d.appendChild(h('div', { class: 'row sim-acts' },
-      h('button', { class: 'btn pri', type: 'button', text: 'Close', onclick: function () { doClose(p, U); } }),
-      U > 1 ? h('button', { class: 'btn', type: 'button', text: 'Partial Close', onclick: function () { part.classList.toggle('hidden'); } }) : null,
-      hasOpt ? h('button', { class: 'btn', type: 'button', text: 'Roll', onclick: function () { rollF.classList.toggle('hidden'); } }) : null,
-      window.AQDecide && hasOpt ? h('button', { class: 'btn ghost', type: 'button', text: 'What if\u2026', title: 'Drag the stock price, days left and IV to see this trade\u2019s profit or loss', onclick: function () { window.AQDecide.whatIf({ ticker: p.ticker, S: m.S, iv: p.ivMark || p.iv0, r: p.r, dte: Math.max(0, m.dl), legs: p.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, premium: L.entry }; }) }, C.labelOf(p.preset)); } }) : null,
-      window.AQSimCompare ? h('button', { class: 'btn ghost', type: 'button', text: 'Compare ' + p.ticker, title: 'See ' + p.ticker + ' against SPY, QQQ and its sector, with your entry marked', onclick: function () { window.AQSimCompare.open(p.ticker); } }) : null,
-      lbtn(p.preset && p.preset !== 'custom' ? 'strategies' : 'basics', 'Learn: ' + C.labelOf(p.preset) + ' \u2192')));
-    var ped = notesEditor(p.id, false); d.querySelector('.sim-acts').insertBefore(notesBtn(ped, p.id), d.querySelector('.sim-acts').lastChild);
+    var ped = notesEditor(p.id, false);
+    var acts = h('div', { class: 'row sim-acts' },
+      h('button', { class: 'btn sm sim-detbtn', type: 'button', text: 'Details', onclick: function () { openPosDetails(p, m); } }),
+      h('button', { class: 'btn sm pri', type: 'button', text: 'Close', onclick: function () { doClose(p, U); } }),
+      U > 1 ? h('button', { class: 'btn sm', type: 'button', text: 'Partial Close', onclick: function () { part.classList.toggle('hidden'); } }) : null,
+      hasOpt ? h('button', { class: 'btn sm', type: 'button', text: 'Roll', onclick: function () { rollF.classList.toggle('hidden'); } }) : null,
+      window.AQDecide && hasOpt ? h('button', { class: 'btn sm ghost', type: 'button', text: 'What if\u2026', title: 'Drag the stock price, days left and IV to see this trade\u2019s profit or loss', onclick: function () { window.AQDecide.whatIf({ ticker: p.ticker, S: m.S, iv: p.ivMark || p.iv0, r: p.r, dte: Math.max(0, m.dl), legs: p.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, premium: L.entry }; }) }, C.labelOf(p.preset)); } }) : null,
+      notesBtn(ped, p.id),
+      window.AQSimCompare ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Compare ' + p.ticker, title: 'See ' + p.ticker + ' against SPY, QQQ and its sector, with your entry marked', onclick: function () { window.AQSimCompare.open(p.ticker); } }) : null);
+    d.appendChild(acts);
     d.appendChild(part); d.appendChild(rollF); d.appendChild(ped);
-    var fold = h('details', { class: 'sim-pmore' }, h('summary', null, h('span', { text: over ? 'Details and what-if price (what-if price is on)' : 'Details: IV, risk numbers and what-if price' })), more);
-    if (over || moreOpen[p.id]) fold.open = true;
-    fold.addEventListener('toggle', function () { moreOpen[p.id] = fold.open; });
-    d.appendChild(fold);
+    d.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('button,a,input,textarea,select,summary,details,label,.sim-sub,.sim-notes')) return;
+      var sel = window.getSelection && String(window.getSelection() || ''); if (sel) return;
+      openPosDetails(p, m);
+    });
+    d.addEventListener('keydown', function (e) {
+      if (e.target !== d) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); openPosDetails(p, m); }
+    });
     return d;
   }
   function positionsCard(mk) {
@@ -12304,8 +12364,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     c.appendChild(box);
     return c;
   }
-  function perfCard(st) {
-    var c = h('div', { class: 'card sim-perf', id: 'simPerf' }, h('h2', null, 'Performance ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'equity curve, closed trades only for stats' })));
+  function perfSection(st) {
+    var c = h('div', { class: 'sim-perf-in', id: 'simPerf' }, h('div', { class: 'sim-perf-hd' }, h('h3', { class: 'sim-perf-h', text: 'Performance' }), h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'equity curve, closed trades only for stats' })));
     var cv = h('canvas', { class: 'sim-curve', id: 'simCurve', role: 'img', 'aria-label': 'Practice account equity curve' });
     c.appendChild(h('div', { class: 'sim-cwrap' }, cv, h('div', { class: 'sim-ctip hidden', id: 'simCurveTip', role: 'status', 'aria-live': 'polite' })));
     c.appendChild(h('div', { class: 'sim-stats' },
@@ -12550,20 +12610,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     bannerPhone(ban);
     root.appendChild(ban);
     var grid = h('div', { class: 'sim-grid' + (ticket ? ' has-ticket' : '') });
-    grid.appendChild(accountCard(sm));
+    grid.appendChild(accountCard(sm, st));
     if (ticket) grid.appendChild(ticketCard());
-    // Main column: what you hold and what you closed. Side column: how you are doing and what to work on.
-    var main = h('div', { class: 'sim-main' }), side = h('div', { class: 'sim-aside' });
+    var main = h('div', { class: 'sim-main' });
     main.appendChild(positionsCard(mk));
     main.appendChild(historyCard());
-    side.appendChild(perfCard(st));
     // Dec 10, 2026 (Joseph): Core principles, Challenges and What to review open from buttons in the Practice sub-tab bar
     // (a slide-out panel), instead of always taking space on the page. Same cards, same logic.
     quick.review = reviewCard(st); quick.chal = challengesCard(st); quick.core = coreCard();
     quick.chalDone = (quick.chal.querySelectorAll('.sim-checks li.done') || []).length; quick.chalAll = (quick.chal.querySelectorAll('.sim-checks li') || []).length;
     quick.reviewN = (quick.review.querySelectorAll('.sim-list li') || []).length;
     paintQuick();
-    grid.appendChild(main); grid.appendChild(side);
+    grid.appendChild(main);
     root.appendChild(grid);
     paintRv();
     var pts = acct ? acct.curve.map(function (c) { return { t: Date.parse(c.t), eq: c.eq }; }).filter(function (p) { return isFinite(p.t); }) : [];
@@ -17916,7 +17974,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     var K = window.AQLearnCore, LS = window.AQLearnStore;
     if (!K || typeof K.streak !== 'function') return base;
     try {
-      var ls = LS && LS.get ? LS.get() : K.validate(JSON.parse(localStorage.getItem(K.KEY) || 'null'));
+      var ls = LS && LS.get ? LS.get() : K.emptyState();
       var u = K.streak(ls, today, withMine(K.challengeDays ? K.challengeDays() : []));
       var any = u.current > 0 || u.best > 0 || base.played > 0;
       return Object.assign({}, base, { current: u.current, best: Math.max(u.best, base.best), any: any, activeToday: !!u.doneToday });
@@ -28882,6 +28940,7 @@ var AQCommunityCore = (function () {
     override: 'A price you typed (or took from the Dashboard or your own data key) to ask what if. The value is estimated from a model, not from the closing market price.',
     pnl: 'Profit or loss in fake practice dollars. Green = made money, red = lost money.',
     pnlPct: 'Profit or loss compared with the money put in (or the credit received).',
+    ofMaxProfit: 'How much of the trade’s maximum possible profit has been made so far (shown when max profit is capped).',
     open: 'Still running. Its profit or loss changes as the stock moves.',
     closed: 'Finished. The profit or loss is final.',
     expired: 'Reached its last day and settled automatically.',
@@ -28949,6 +29008,35 @@ var AQCommunityCore = (function () {
     return o;
   }
   function pct(pnl, basis) { var b = Math.abs(Number(basis) || 0); return b > 0.005 ? Math.round(pnl / b * 1000) / 10 : 0; }
+  /* Exact expiration max profit for any defined-profit trade from its legs and net entry ($).
+     Returns null when upside is unlimited (e.g., long call or long stock) or max profit <= 0. */
+  function maxProfitOf(t) {
+    if (!t || !Array.isArray(t.legs) || !t.legs.length) return null;
+    var entry = Number(t.entry) || 0, slopeInf = 0, pts = { 0: 1 };
+    for (var i = 0; i < t.legs.length; i++) {
+      var L = t.legs[i], s = L.side === 'sell' ? -1 : 1, q = Number(L.qty) || 0;
+      if (L.type === 'call' || L.type === 'stock') slopeInf += s * q;
+      if (L.type !== 'stock' && fin(Number(L.strike)) && Number(L.strike) > 0) pts[Number(L.strike)] = 1;
+    }
+    if (slopeInf > 1e-9) return null;
+    var best = -Infinity, ks = Object.keys(pts);
+    for (var j = 0; j < ks.length; j++) {
+      var S = Number(ks[j]), val = -entry;
+      for (var k = 0; k < t.legs.length; k++) {
+        var lg = t.legs[k], sg = lg.side === 'sell' ? -1 : 1, qt = Number(lg.qty) || 0;
+        var intr = lg.type === 'call' ? Math.max(0, S - (Number(lg.strike) || 0))
+          : lg.type === 'put' ? Math.max(0, (Number(lg.strike) || 0) - S) : S;
+        val += sg * qt * 100 * intr;
+      }
+      if (val > best) best = val;
+    }
+    return best > 0.005 ? r2(best) : null;
+  }
+  function pctOfMaxProfit(t) {
+    var mp = fin(t && t.maxProfit) ? t.maxProfit : maxProfitOf(t);
+    if (!(mp > 0.005)) return null;
+    return Math.round((Number(t && t.pnl) || 0) / mp * 100);
+  }
 
   /* Public copies of one practice account. opts: { uid, name, icon, expiries: {posId: 'YYYY-MM-DD'} }.
      Open positions use the last marked value the Simulator saved; finished positions are grouped from history like the
@@ -29275,7 +29363,7 @@ var AQCommunityCore = (function () {
     cleanPhoto: cleanPhoto, MAX_PHOTO: MAX_PHOTO, cleanStreak: cleanStreak, streakTip: streakTip, MAX_STREAK: MAX_STREAK,
     cleanNote: cleanNote, tradeId: tradeId, safeId: safeId, fromAccount: fromAccount, fromJournal: fromJournal, isPrivateKey: isPrivateKey, hasPrivateLeak: hasPrivateLeak, shapeSig: shapeSig, metaSig: metaSig, fullSig: fullSig, writeKind: writeKind, orphanedSimTradeIds: orphanedSimTradeIds, cleanDoc: cleanDoc, isDone: isDone,
     filterSort: filterSort, memberStats: memberStats, aggregate: aggregate, periodStart: periodStart, inPeriod: inPeriod, ymdOf: ymdOf, leaderboard: leaderboard, money: money, pctText: pctText, shortDay: shortDay, legText: legText, statusText: statusText, hash: hash,
-    applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice };
+    applyMark: applyMark, markCaption: markCaption, sessionsBehind: sessionsBehind, legPrice: legPrice, maxProfitOf: maxProfitOf, pctOfMaxProfit: pctOfMaxProfit };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunityCore;
 
@@ -29297,7 +29385,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   var CKEY = 'apolloqlabs.community.v1', VKEY = 'apolloqlabs.community.view.v1', SKEY = 'apolloqlabs.community.feed.v1';
   var MARK_MS = 10 * 60 * 1000, ACTIVE_MS = 30 * 60 * 1000, PAGE = 24, CACHE_MS = 10 * 60 * 1000, DIRTY_MS = 60 * 1000, REFRESH_MIN = 20 * 1000, PROF_MS = 24 * 3600 * 1000, ME_MS = 30 * 60 * 1000;
   var MASK = ['uid', 'name', 'icon', 'posId', 'ticker', 'strategy', 'legs', 'openedAt', 'closedAt', 'entry', 'exit', 'pnl', 'pnlPct', 'status', 'updatedAt', 'source'];
-  var ST = { emails: null, list: [], at: 0, loading: false, err: '', rules: true, me: null, meLoaded: false, filt: { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }, shown: PAGE, syncing: false, again: null, editing: '', naming: false, picked: '', period: 'all' };
+  var ST = { emails: null, list: [], at: 0, loading: false, err: '', rules: true, me: null, meLoaded: false, filt: { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }, shown: PAGE, syncing: false, again: null, editing: '', naming: false, picked: '', period: 'all', panel: '' };
   var loadP = null, paintT = 0, paintWait = null;
 
   /* ---------- small helpers ---------- */
@@ -29769,10 +29857,49 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function refreshIfOpen() { var s = openSpot(); if (s) return renderInto($('cmSpot-' + s), s); paintCount(); return Promise.resolve(); }
 
   /* ---------- feed UI ---------- */
+  function togglePanel(key) {
+    ST.panel = ST.panel === key ? '' : key;
+    if (ST.panel !== 'share') { ST.naming = false; ST.namingDraft = null; ST.nameErr = ''; }
+    refreshIfOpen();
+  }
+  function headToolbar(stats) {
+    var me = ST.me || { name: C.defaultName(uid()), share: true };
+    var memCount = stats ? Object.keys(stats).length : 0;
+    var mkBtn = function (key, id, label, extraCls, badge) {
+      var on = ST.panel === key;
+      return h('button', {
+        type: 'button',
+        class: 'btn sm cm-tbtn' + (on ? ' on' : '') + (extraCls ? ' ' + extraCls : ''),
+        id: id,
+        'data-panel': key,
+        'aria-expanded': on ? 'true' : 'false',
+        onclick: function () { togglePanel(key); }
+      }, h('span', { class: 'cm-tbtn-l', text: label }), badge ? h('span', { class: 'cm-tbtn-b', text: badge }) : null);
+    };
+    var bar = h('div', { class: 'cm-head-tools', role: 'toolbar', 'aria-label': 'Community tools' },
+      mkBtn('share', 'cmToolShare', 'Sharing', me.share === false ? 'is-off' : 'is-on', me.share === false ? 'Off' : 'On'),
+      admin() ? mkBtn('admin', 'cmToolAdmin', 'Admin', 'is-admin', '') : null,
+      mkBtn('lb', 'cmToolLb', 'Leaderboard', '', ''),
+      mkBtn('members', 'cmToolMembers', 'Members', '', memCount ? String(memCount) : ''));
+    return bar;
+  }
+  function paintHeadTools(box, stats) {
+    if (!box) return;
+    var head = box.querySelector('.cm-head'); if (!head) return;
+    var old = head.querySelector('.cm-head-tools');
+    if (signedIn() && ST.rules) {
+      var next = headToolbar(stats);
+      if (old && old.parentNode) old.parentNode.replaceChild(next, old);
+      else head.appendChild(next);
+    } else if (old && old.parentNode) {
+      old.parentNode.removeChild(old);
+    }
+  }
   function feedHead() {
     return h('div', { class: 'cm-head' },
-      h('div', { class: 'cm-title' }, h('h2', { class: 'cm-h', text: 'Community Trades' }), h('span', { class: 'pill cm-fake', text: 'Practice \u00B7 fake money' }), admin() ? h('span', { class: 'pill cm-adminpill', text: 'Admin View' }) : null),
-      h('p', { class: 'cm-sub', text: 'See what other ApolloQLabs members are practicing in the Simulator: what they bought or sold, when, and how it turned out. It is all fake money, so it is a safe way to learn from other people\u2019s wins and mistakes.' }));
+      h('div', { class: 'cm-head-l' },
+        h('div', { class: 'cm-title' }, h('h2', { class: 'cm-h', text: 'Community Trades' }), h('span', { class: 'pill cm-fake', text: 'Practice \u00B7 fake money' }), admin() ? h('span', { class: 'pill cm-adminpill', text: 'Admin View' }) : null),
+        h('p', { class: 'cm-sub', text: 'See what other ApolloQLabs members are practicing in the Simulator: what they bought or sold, when, and how it turned out. It is all fake money, so it is a safe way to learn from other people\u2019s wins and mistakes.' })));
   }
   function mountFeed(box) {
     var body = box.querySelector('.cm-body'), head = box.querySelector('.cm-head');
@@ -29900,7 +30027,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function paint(body, spot) {
     paintCount();
-    if (ST.rules && !((ST.err && !(ST.list && ST.list.length))) && filterControlsHeld(body)) {
+    var curDrawer = body.querySelector('.cm-drawer'), curPanel = curDrawer ? (curDrawer.getAttribute('data-panel') || '') : '';
+    if (ST.rules && !((ST.err && !(ST.list && ST.list.length))) && filterControlsHeld(body) && curPanel === (ST.panel || '')) {
       var allH = ST.list, statsH = C.memberStats(allH.filter(function (t) { return !t.hidden; }));
       var rowsH = C.filterSort(admin() ? allH : allH.filter(function (t) { return !t.hidden; }), ST.filt);
       if (paintResults(body, spot, allH, rowsH)) {
@@ -29915,18 +30043,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var keep = harvest(body), fromSkel = !!body.querySelector('.cm-skel');
     clear(body);
     settleIn(body, fromSkel);
-    body.appendChild(noticeRow());
     if (!ST.rules) {
+      paintHeadTools(body.parentNode, null);
+      body.appendChild(noticeRow());
       body.appendChild(empty('The community feed is almost ready', 'It switches on as soon as the site\u2019s security settings are updated. Nothing is lost: your own practice trades keep working as usual and will appear here once it is live.'));
       if (admin()) body.appendChild(h('p', { class: 'note cm-adminnote', text: 'Admin: publish the updated Firestore rules (Firebase console \u2192 Firestore Database \u2192 Rules) to turn this on.' }));
       return;
     }
-    if (ST.err && !(ST.list && ST.list.length)) { var e = empty('Couldn\u2019t load the feed', ST.err); e.appendChild(h('div', { class: 'row cm-acts' }, btn('Try again', function () { ST.at = 0; renderInto(body.parentNode, spot); }, 'pri'))); body.appendChild(e); return; }
+    if (ST.err && !(ST.list && ST.list.length)) { paintHeadTools(body.parentNode, null); body.appendChild(noticeRow()); var e = empty('Couldn\u2019t load the feed', ST.err); e.appendChild(h('div', { class: 'row cm-acts' }, btn('Try again', function () { ST.at = 0; renderInto(body.parentNode, spot); }, 'pri'))); body.appendChild(e); return; }
     if (ST.err) body.appendChild(h('p', { class: 'cm-stale', role: 'status', 'aria-live': 'polite', text: ST.err }));
     var all = ST.list, stats = C.memberStats(all.filter(function (t) { return !t.hidden; }));
-    if (admin()) body.appendChild(adminStrip(all));
-    body.appendChild(leaderboard(all, spot));
-    body.appendChild(membersStrip(stats, spot));
+    if (ST.naming) ST.panel = 'share';
+    if (ST.panel === 'admin' && !admin()) ST.panel = '';
+    paintHeadTools(body.parentNode, stats);
+    if (ST.panel) {
+      var drawer = h('div', { class: 'cm-drawer', id: 'cmDrawer-' + spot, 'data-panel': ST.panel });
+      if (ST.panel === 'share') drawer.appendChild(noticeRow());
+      else if (ST.panel === 'admin' && admin()) drawer.appendChild(adminStrip(all));
+      else if (ST.panel === 'lb') drawer.appendChild(leaderboard(all, spot));
+      else if (ST.panel === 'members') drawer.appendChild(membersStrip(stats, spot));
+      body.appendChild(drawer);
+    }
     if (ST.picked && stats[ST.picked]) body.appendChild(miniProfile(stats[ST.picked], spot));
     body.appendChild(filterSec(all, stats, spot));
     var rows = C.filterSort(admin() ? all : all.filter(function (t) { return !t.hidden; }), ST.filt);
@@ -30087,7 +30224,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     });
     if (!list.length) bd.appendChild(h('span', { class: 'note', text: 'Nobody is sharing yet.' }));
     wrap.appendChild(hd); wrap.appendChild(bd);
-    if (tog && window.AQCollapse) window.AQCollapse.attach({ card: wrap, body: bd, btn: tog, key: 'community-members', label: 'members' });
+    if (tog) hd.removeChild(tog);
     return wrap;
   }
   function miniProfile(m, spot) {
@@ -30170,9 +30307,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var legs = h('ul', { class: 'cm-legs', 'aria-label': 'Legs: ' + C.TERMS.legs });
     t.legs.forEach(function (L) { legs.appendChild(h('li', { class: 'cm-leg ' + L.side }, h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }), h('span', { text: C.legText(L).replace(/^(Buy|Sell) /, '') }))); });
     c.appendChild(legs);
+    var mpPct = C.pctOfMaxProfit ? C.pctOfMaxProfit(t) : null;
     c.appendChild(h('div', { class: 'cm-nums' },
       num('Entry', C.money(t.entry), '', C.TERMS.entry), num(done ? 'Exit' : 'Now', t.exit == null || (t.mk && t.mk.state === 'journal') ? '\u2014' : C.money(t.exit), t.mk && (t.mk.state === 'unpriced' || t.mk.state === 'old') ? 'stale' : '', done ? C.TERMS.exit : C.TERMS.now),
-      num('P/L', C.money(t.pnl, true), tone(t.pnl), C.TERMS.pnl), num('P/L %', C.pctText(t.pnlPct), tone(t.pnl), C.TERMS.pnlPct)));
+      num('P/L', C.money(t.pnl, true), tone(t.pnl), C.TERMS.pnl), num('P/L %', C.pctText(t.pnlPct), tone(t.pnl), C.TERMS.pnlPct),
+      num('% of Max Profit', mpPct == null ? '\u2014' : mpPct + '%', mpPct == null ? '' : tone(mpPct), C.TERMS.ofMaxProfit)));
     // Compact card (Joe, Dec 17 2026): only the header, ticker + strategy + P/L pill, legs and the ENTRY / NOW / P/L / P/L % bar.
     // Everything that used to sit below the bar (delayed-price note, IV and Expected Move, odds, dates, note, reactions, actions)
     // now lives in the trade details view, which opens by clicking the card.
@@ -30892,15 +31031,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     });
   }
   function exFor(t) {
-    if (EX[t.id]) return EX[t.id];
-    var stored = on() && F() && statsRule !== false && t.source !== 'journal' ? tsGet(t.id).then(function (d) { statsRule = true; return d; }, function (e) { if (denied(e)) statsRule = false; return null; }) : Promise.resolve(null);
+    if (!t._practice && EX[t.id]) return EX[t.id];
+    var stored = t._practice ? Promise.resolve({ S0: t._S0, S1: t._SNow, iv0: t._iv0, r: t._r, dte0: t._dte0 })
+      : (on() && F() && statsRule !== false && t.source !== 'journal' ? tsGet(t.id).then(function (d) { statsRule = true; return d; }, function (e) { if (denied(e)) statsRule = false; return null; }) : Promise.resolve(null));
     var D = window.ApolloQLabsData;
     var hist = D && D.history ? D.history(t.ticker).then(function (r) { return r || null; }, function () { return null; }) : Promise.resolve(null);
-    EX[t.id] = Promise.all([stored, hist]).then(function (r) {
+    var p = Promise.all([stored, hist]).then(function (r) {
       var d = r[0] || {}, rows = r[1], ex = { rows: rows };
       var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
       ex.S0 = S.spotAtOpen ? S.spotAtOpen(num(d.S0), rows, t.openedAt) : (num(d.S0) || S.closeOn(rows, t.openedAt));
-      ex.S1 = num(d.S1) && S.isDone(t) ? num(d.S1) : rows && rows.length ? (S.isDone(t) ? S.closeOn(rows, t.closedAt) : rows[rows.length - 1][4]) : null;
+      ex.S1 = (t._practice && num(d.S1)) ? num(d.S1) : (num(d.S1) && S.isDone(t) ? num(d.S1) : rows && rows.length ? (S.isDone(t) ? S.closeOn(rows, t.closedAt) : rows[rows.length - 1][4]) : num(d.S1));
       ex.S1day = rows && rows.length && !S.isDone(t) ? rows[rows.length - 1][0] : '';
       if (num(d.iv0)) { ex.iv = d.iv0; ex.ivSource = 'stored'; } else { ex.iv = S.pastVol(rows, t.openedAt); ex.ivSource = ex.iv ? 'past' : ''; }
       ex.r = num(d.r) != null ? d.r : 4;
@@ -30910,7 +31050,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
       if (!ex.ivShow && ex.iv) { ex.ivShow = ex.iv; ex.ivShowSource = 'past'; }
       return ex;
     });
-    return EX[t.id];
+    if (!t._practice) EX[t.id] = p;
+    return p;
   }
   // Owner side: save the stock price and implied volatility at open for my Simulator trades (tradeStats/{tradeId}).
   var SKEY = 'apolloqlabs.community.stats.v1';
@@ -31161,17 +31302,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var b = OV.body, id = S.parseTradeHash(location.hash); if (!b || !id) return;
     findTrade(id).then(function (t) { if (t && OV && !OV.el.classList.contains('hidden')) { clear(b); renderTrade(b, t); } });
   });
-  function renderTrade(body, t) {
-    var c = cm(), done = S.isDone(t), mine = t.uid === me();
-    var who = h('div', { class: 'sx-who' },
-      h('button', { type: 'button', class: 'sx-wbtn', 'aria-label': 'Open ' + t.name + '\u2019s profile', onclick: function () { openMember(t.uid); } }, c ? c.avatar(t.name, t.icon, 'lg', t.uid) : null),
-      h('div', { class: 'sx-wb' }, h('button', { type: 'button', class: 'sx-wname', text: t.name + (mine ? ' (you)' : ''), onclick: function () { openMember(t.uid); } }),
-        h('div', { class: 'note', text: C.labelOf(t.strategy) + ' on ' + t.ticker + ' \u00B7 ' + C.statusText(t.status) + ' \u00B7 ' + (t.source === 'journal' ? 'Journal' : 'Simulator') })),
-      h('span', { class: 'cm-status st-' + t.status, text: C.statusText(t.status) }));
+  function renderTrade(body, t, opts) {
+    opts = opts || {};
+    var c = cm(), done = S.isDone(t), isPractice = !!opts.practice, mine = isPractice || t.uid === me();
+    var who = isPractice
+      ? h('div', { class: 'sx-who' },
+          h('div', { class: 'sx-wb' },
+            h('span', { class: 'sx-wname sx-wname-plain', text: 'Your Practice Account' }),
+            h('div', { class: 'note', text: C.labelOf(t.strategy) + ' on ' + t.ticker + ' \u00B7 ' + C.statusText(t.status) + ' \u00B7 Practice (fake money)' })),
+          h('span', { class: 'cm-status st-' + t.status, text: C.statusText(t.status) }))
+      : h('div', { class: 'sx-who' },
+          h('button', { type: 'button', class: 'sx-wbtn', 'aria-label': 'Open ' + t.name + '\u2019s profile', onclick: function () { openMember(t.uid); } }, c ? c.avatar(t.name, t.icon, 'lg', t.uid) : null),
+          h('div', { class: 'sx-wb' }, h('button', { type: 'button', class: 'sx-wname', text: t.name + (mine ? ' (you)' : ''), onclick: function () { openMember(t.uid); } }),
+            h('div', { class: 'note', text: C.labelOf(t.strategy) + ' on ' + t.ticker + ' \u00B7 ' + C.statusText(t.status) + ' \u00B7 ' + (t.source === 'journal' ? 'Journal' : 'Simulator') })),
+          h('span', { class: 'cm-status st-' + t.status, text: C.statusText(t.status) }));
     var hero = h('div', { class: 'sx-hero ' + (t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'flat') },
       h('div', { class: 'sx-hero-l' }, h('span', { class: 'sx-hero-tk', text: t.ticker }), h('span', { class: 'sx-hero-st', text: C.labelOf(t.strategy) })),
       h('div', { class: 'sx-hero-r', title: 'P/L: ' + C.TERMS.pnl }, h('span', { class: 'sx-hero-k', text: done ? 'Final P/L (profit or loss)' : 'P/L so far (profit or loss)' }), h('b', { class: 'sx-hero-v ' + tone(t.pnl), text: C.money(t.pnl, true) }), h('span', { class: 'sx-hero-p ' + tone(t.pnl), text: C.pctText(t.pnlPct) })));
-    if (mine) hero.appendChild(h('div', { class: 'sx-hero-share' }, shareButton('sxTrade', {
+    if (mine && !isPractice) hero.appendChild(h('div', { class: 'sx-hero-share' }, shareButton('sxTrade', {
       card: function () { return EX[t.id] ? EX[t.id].then(function (ex) { return tradeCardCanvas(t, ex, S.tradeOdds(t, ex)); }) : tradeCardCanvas(t, null, S.tradeOdds(t, {})); },
       fileName: function () { return 'apolloqlabs-' + String(t.ticker).toLowerCase() + '-practice-trade.png'; },
       url: function () { return location.origin + location.pathname + '#trade/' + t.id; },
@@ -31179,7 +31327,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     })));
     hero.insertBefore(who, hero.firstChild);
     body.appendChild(hero);
-    var DP = window.AQCommunity && window.AQCommunity.detailParts ? window.AQCommunity.detailParts(t) : null;
+    var DP = !isPractice && window.AQCommunity && window.AQCommunity.detailParts ? window.AQCommunity.detailParts(t) : null;
     var left = h('div', { class: 'sx-col sx-col-l' }), right = h('div', { class: 'sx-col sx-col-r' });
     var TSm = window.AQTradeSummary, sumEl = h('div', { class: 'sx-sum', id: 'sxSummary' }, h('span', { class: 'sx-k', text: 'Trader Summary' }), h('p', { class: 'sx-sumt' }));
     var paintSum = function (od) { if (!TSm) return; var r = TSm.result(t, { days: S.heldDays(t, nowIso()), odds: od }); sumEl.lastChild.textContent = r.text; sumEl.classList.toggle('hidden', !r.text); };
@@ -31205,13 +31353,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     noteSec.appendChild(h('p', { class: 'sx-dates', text: 'Opened ' + when(t.openedAt) + (done ? ' \u00B7 ' + (t.status === 'expired' ? 'Expired ' : 'Closed ') + when(t.closedAt) : '') }));
     if (DP && DP.asof) left.appendChild(DP.asof);
     left.appendChild(noteSec);
-    var rx = h('div', { class: 'sx-sec' }, h('h3', { text: 'Reactions' }), bar(t, true));     var whoEl = h('div', { id: 'sxWho' }); rx.appendChild(whoEl);
-    var rerender = function () { if (body.isConnected) { clear(body); renderTrade(body, t); } };
-    if (DP && DP.editing()) left.appendChild(DP.noteEditor(rerender));
-    if (DP) { var acts = DP.actions(rerender); if (acts) left.appendChild(acts); }
-    left.appendChild(rx);
-    if (!oddsBelow) body.appendChild(h('div', { class: 'sx-cols' }, left, right));
-    paintWho(whoEl, t); loadReactions([t.id]);
+    var rerender = function () { if (body.isConnected) { clear(body); renderTrade(body, t, opts); } };
+    if (opts.extra) left.appendChild(opts.extra);
+    if (!isPractice) {
+      var rx = h('div', { class: 'sx-sec' }, h('h3', { text: 'Reactions' }), bar(t, true)); var whoEl = h('div', { id: 'sxWho' }); rx.appendChild(whoEl);
+      if (DP && DP.editing()) left.appendChild(DP.noteEditor(rerender));
+      if (DP) { var acts = DP.actions(rerender); if (acts) left.appendChild(acts); }
+      left.appendChild(rx);
+      if (!oddsBelow) body.appendChild(h('div', { class: 'sx-cols' }, left, right));
+      paintWho(whoEl, t); loadReactions([t.id]);
+    } else {
+      if (!oddsBelow) body.appendChild(h('div', { class: 'sx-cols' }, left, right));
+    }
     var paintNums = function (ex, od) {
       clear(nums);
       var held = S.heldDays(t, nowIso());
@@ -31219,6 +31372,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
       nums.appendChild(row(done ? 'Exit value' : 'Now', t.exit == null ? '\u2014' : C.money(t.exit), '', done ? PLAIN.exit : PLAIN.now));
       nums.appendChild(row('P/L', C.money(t.pnl, true), tone(t.pnl), PLAIN.pnl));
       nums.appendChild(row('P/L %', C.pctText(t.pnlPct), tone(t.pnl), PLAIN.pnlPct));
+      var mpPct = C.pctOfMaxProfit ? C.pctOfMaxProfit(t) : null;
+      nums.appendChild(row('% of Max Profit', mpPct == null ? '\u2014' : mpPct + '%', mpPct == null ? '' : tone(mpPct), C.TERMS.ofMaxProfit || ''));
       nums.appendChild(row('Stock at open', ex && ex.S0 ? '$' + ex.S0.toFixed(2) : '\u2014', '', PLAIN.s0));
       nums.appendChild(row(done ? 'Stock at close' : 'Stock now', ex && ex.S1 ? '$' + ex.S1.toFixed(2) + (od && od.movePct != null ? ' (' + C.pctText(od.movePct) + ')' : '') : '\u2014', od ? tone(od.movePct) : '', PLAIN.s1));
       nums.appendChild(row('Days Held', held == null ? '\u2014' : String(held), '', PLAIN.days));
@@ -31347,9 +31502,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     });
   }
   function openTrade(id) { go('#trade/' + id); }
+  function openPracticeTrade(t, opts) {
+    if (!t) return;
+    t._practice = true;
+    var o = showShell(t.ticker + ' \u00B7 ' + C.labelOf(t.strategy), 'trade');
+    renderTrade(o.body, t, Object.assign({ practice: true }, opts || {}));
+  }
   function openMember(u, f) { go(S.memberHash(u, f)); }
 
-  window.AQSocial = { openTrade: openTrade, openMember: openMember, close: closeAll, bar: bar, cardOdds: cardOdds, cardIV: cardIV, loadReactions: loadReactions, react: react, exFor: exFor, pushStats: pushStats, statsFromAccount: statsFromAccount,
+  window.AQSocial = { openTrade: openTrade, openPracticeTrade: openPracticeTrade, openMember: openMember, close: closeAll, bar: bar, cardOdds: cardOdds, cardIV: cardIV, loadReactions: loadReactions, react: react, exFor: exFor, pushStats: pushStats, statsFromAccount: statsFromAccount,
     profileOf: profileOf, replaceHash: replaceHash, shareButton: shareButton, drawCard: drawCard, skel: skel, reactions: function () { return RX; }, plain: PLAIN, renderTrade: renderTrade, isOpen: function () { return !!(OV && !OV.el.classList.contains('hidden')); },
     authChanged: function () { if (RX.uid !== me() || !on()) { rxLoad(); if (!on()) RX.uid = ''; EX = {}; statsRule = null; } route(); } };
   if (ours(location.hash)) setTimeout(route, 0);
