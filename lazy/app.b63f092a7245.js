@@ -12305,7 +12305,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function perfCard(st) {
     var c = h('div', { class: 'card sim-perf', id: 'simPerf' }, h('h2', null, 'Performance ', h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'equity curve, closed trades only for stats' })));
     var cv = h('canvas', { class: 'sim-curve', id: 'simCurve', role: 'img', 'aria-label': 'Practice account equity curve' });
-    c.appendChild(h('div', { class: 'sim-cwrap' }, cv));
+    c.appendChild(h('div', { class: 'sim-cwrap' }, cv, h('div', { class: 'sim-ctip hidden', id: 'simCurveTip', role: 'status', 'aria-live': 'polite' })));
     c.appendChild(h('div', { class: 'sim-stats' },
       kpi('Closed Trades', String(st.n)), kpi('Win rate', st.n ? Math.round(st.winRate * 100) + '%' : '\u2014', 'neu', st.wins + ' wins \u00B7 ' + st.losses + ' losses'),
       kpi('Average win', st.wins ? money(st.avgWin) : '\u2014', 'pos'), kpi('Average loss', st.losses ? money(st.avgLoss) : '\u2014', 'neg'),
@@ -12409,27 +12409,121 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   window.AQSimQuick = { open: openQuick, close: closeQuick };
 
   /* ---- equity curve ---- */
+  /* One point per calendar day (the latest equity of that day) so several same-day / same-timestamp points no longer
+     draw as vertical spikes. The very first point (the start) and the very latest point are always kept. */
+  function collapseCurve(pts) {
+    var s = pts.slice().sort(function (a, b) { return a.t - b.t; });
+    if (s.length < 3) return s;
+    var out = [s[0]], lastDay = C.ymd(new Date(s[0].t));
+    for (var i = 1; i < s.length - 1; i++) {
+      var d = C.ymd(new Date(s[i].t));
+      if (d === lastDay) { if (out.length > 1 && C.ymd(new Date(out[out.length - 1].t)) === d) out[out.length - 1] = s[i]; continue; }
+      out.push(s[i]); lastDay = d;
+    }
+    var last = s[s.length - 1];
+    // Drop a same-day point right before the latest one (keep the start), then keep the latest point.
+    while (out.length > 1 && C.ymd(new Date(out[out.length - 1].t)) === C.ymd(new Date(last.t))) out.pop();
+    if (out.length === 1 && out[0].t === last.t) return out;
+    out.push(last);
+    return out;
+  }
+  function niceStep(range, n) {
+    var raw = range / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  }
+  function axisMoney(v, step) {
+    var a = Math.abs(v), sign = v < 0 ? '-' : '';
+    if (a >= 1e6) return sign + '$' + (a / 1e6).toFixed(step < 1e5 ? 2 : 1).replace(/\.0+$/, '') + 'M';
+    var dec = step < 1 ? 2 : step < 100 && step % 1 ? 1 : 0;
+    return sign + '$' + a.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  var curveGeom = null;
   function drawCurve() {
     var cv = $('simCurve'); if (!cv || !chartPts) return;
     var w = cv.clientWidth, hgt = cv.clientHeight; if (!w || !hgt) return;
     var dpr = window.devicePixelRatio || 1; cv.width = Math.round(w * dpr); cv.height = Math.round(hgt * dpr);
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hgt);
-    var pts = chartPts.pts.slice().sort(function (a, b) { return a.t - b.t; }), base = chartPts.start;
+    var pts = collapseCurve(chartPts.pts.filter(function (p) { return isFinite(p.eq); })), base = chartPts.start;
+    if (!pts.length) return;
+    if (pts.length < 2) pts = [{ t: pts[0].t - 86400000, eq: pts[0].eq }, pts[0]];
     var lo = Math.min.apply(null, pts.map(function (p) { return p.eq; }).concat([base])), hi = Math.max.apply(null, pts.map(function (p) { return p.eq; }).concat([base]));
     if (hi - lo < base * 0.002) { hi += base * 0.002; lo -= base * 0.002; }
-    var pad = { l: 8, r: 8, t: 22, b: 20 }, t0 = pts[0].t, t1 = pts[pts.length - 1].t; if (t1 - t0 < 1) t1 = t0 + 1;
+    var span = hi - lo; lo -= span * 0.08; hi += span * 0.08;
+    var step = niceStep(hi - lo, hgt < 190 ? 3 : 4), ticks = [];
+    for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
+    var ff = getComputedStyle(document.body).fontFamily, fs = w < 420 ? 10 : 11;
+    g.font = fs + 'px ' + ff;
+    var labW = 0; ticks.forEach(function (t) { labW = Math.max(labW, g.measureText(axisMoney(t, step)).width); });
+    var pad = { l: Math.ceil(labW) + 12, r: 12, t: 14, b: 24 }, t0 = pts[0].t, t1 = pts[pts.length - 1].t; if (t1 - t0 < 1) t1 = t0 + 1;
     function X(t) { return pad.l + (t - t0) / (t1 - t0) * (w - pad.l - pad.r); }
-    function Y(v) { return pad.t + (hi - v) / (hi - lo) * (hgt - pad.t - pad.b); }
-    g.strokeStyle = '#273346'; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(pad.l, Y(base)); g.lineTo(w - pad.r, Y(base)); g.stroke(); g.setLineDash([]);
+    function Y(val) { return pad.t + (hi - val) / (hi - lo) * (hgt - pad.t - pad.b); }
+    // Horizontal gridlines + Y dollar labels
+    g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+    ticks.forEach(function (t) {
+      var y = Math.round(Y(t)) + 0.5;
+      g.strokeStyle = 'rgba(148,163,184,.13)'; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke();
+      g.fillStyle = '#8a97ab'; g.fillText(axisMoney(t, step), pad.l - 6, y);
+    });
+    // Starting-balance baseline, clearly labeled
+    var by = Math.round(Y(base)) + 0.5;
+    g.strokeStyle = 'rgba(251,191,36,.75)'; g.setLineDash([5, 4]); g.lineWidth = 1.25; g.beginPath(); g.moveTo(pad.l, by); g.lineTo(w - pad.r, by); g.stroke(); g.setLineDash([]);
+    var blab = 'Start ' + money(base).replace(/\.00$/, '');
+    g.font = '700 ' + fs + 'px ' + ff; var bw = g.measureText(blab).width;
+    var above = by - pad.t > 16, ly = above ? by - 9 : by + 10;
+    g.fillStyle = 'rgba(8,12,20,.8)'; g.fillRect(w - pad.r - bw - 8, ly - 7, bw + 8, 14);
+    g.fillStyle = '#fcd34d'; g.textAlign = 'right'; g.fillText(blab, w - pad.r - 4, ly);
+    g.font = fs + 'px ' + ff;
+    // X-axis date ticks spread across the full time span
+    var nX = w < 420 ? 3 : w < 760 ? 4 : 6; nX = Math.min(nX, Math.max(2, Math.round((t1 - t0) / 86400000) + 1));
+    var xt = [], lastX = -1e9, dFmt = (t1 - t0) > 330 * 86400000 ? { month: 'short', day: 'numeric', year: '2-digit' } : { month: 'short', day: 'numeric' };
+    g.textBaseline = 'alphabetic'; g.fillStyle = '#7c8aa0';
+    for (var k = 0; k < nX; k++) {
+      var tt = t0 + (t1 - t0) * k / (nX - 1), x = X(tt), lab = new Date(tt).toLocaleDateString('en-US', dFmt), lw = g.measureText(lab).width;
+      var lx = k === 0 ? x : k === nX - 1 ? x - lw : x - lw / 2;
+      if (lx < lastX + 10) continue;
+      g.textAlign = 'left'; g.fillText(lab, lx, hgt - 6); lastX = lx + lw; xt.push(lab);
+    }
     var last = pts[pts.length - 1].eq, col = last >= base ? '#22c55e' : '#f43f5e';
-    var grd = g.createLinearGradient(0, pad.t, 0, hgt - pad.b); grd.addColorStop(0, last >= base ? 'rgba(34,197,94,.25)' : 'rgba(244,63,94,.25)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.lineTo(X(t1), hgt - pad.b); g.lineTo(X(t0), hgt - pad.b); g.closePath(); g.fillStyle = grd; g.fill();
-    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#8a97ab'; g.font = '11px ' + getComputedStyle(document.body).fontFamily;
-    g.textAlign = 'left'; g.fillText('Start ' + money(base).replace('.00', ''), pad.l, 13);
-    g.textAlign = 'right'; g.fillStyle = col; g.fillText('Now ' + money(last), w - pad.r, 13);
-    g.fillStyle = '#5d6a7e'; g.textAlign = 'left'; g.fillText(new Date(t0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), pad.l, hgt - 5);
-    g.textAlign = 'right'; g.fillText(new Date(t1).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), w - pad.r, hgt - 5);
+    var grd = g.createLinearGradient(0, pad.t, 0, hgt - pad.b); grd.addColorStop(0, last >= base ? 'rgba(34,197,94,.32)' : 'rgba(244,63,94,.32)'); grd.addColorStop(1, last >= base ? 'rgba(34,197,94,.02)' : 'rgba(244,63,94,.02)');
+    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.lineTo(X(pts[pts.length - 1].t), hgt - pad.b); g.lineTo(X(t0), hgt - pad.b); g.closePath(); g.fillStyle = grd; g.fill();
+    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+    g.strokeStyle = col; g.lineWidth = 2.25; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+    // Current-value dot on the latest point
+    var lp = pts[pts.length - 1], lx2 = X(lp.t), lyy = Y(lp.eq);
+    g.beginPath(); g.arc(lx2, lyy, 8, 0, Math.PI * 2); g.fillStyle = last >= base ? 'rgba(34,197,94,.22)' : 'rgba(244,63,94,.22)'; g.fill();
+    g.beginPath(); g.arc(lx2, lyy, 4.5, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
+    curveGeom = { pts: pts, X: X, Y: Y, base: base, w: w, h: hgt, pad: pad };
+    cv.setAttribute('data-points', String(pts.length)); cv.setAttribute('data-yticks', ticks.map(function (t) { return axisMoney(t, step); }).join('|'));
+    cv.setAttribute('data-xticks', xt.join('|')); cv.setAttribute('data-baseline', blab);
+    bindCurveTip(cv);
+  }
+  function bindCurveTip(cv) {
+    if (cv.__tipBound) return; cv.__tipBound = true;
+    var tip = $('simCurveTip');
+    function hide() { if (tip) tip.classList.add('hidden'); if (curveGeom) { curveGeom.hover = -1; } drawCurve(); }
+    function show(clientX) {
+      if (!curveGeom || !tip) return;
+      var r = cv.getBoundingClientRect(), sx = r.width ? cv.clientWidth / r.width : 1, mx = (clientX - r.left) * sx;
+      var best = 0, bd = Infinity;
+      curveGeom.pts.forEach(function (p, i) { var d = Math.abs(curveGeom.X(p.t) - mx); if (d < bd) { bd = d; best = i; } });
+      var p = curveGeom.pts[best], x = curveGeom.X(p.t), y = curveGeom.Y(p.eq), pl = p.eq - curveGeom.base;
+      tip.textContent = '';
+      tip.appendChild(h('div', { class: 'sim-ctip-d', text: new Date(p.t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }));
+      tip.appendChild(h('div', { class: 'sim-ctip-e', text: 'Equity ' + money(p.eq) }));
+      tip.appendChild(h('div', { class: 'sim-ctip-p ' + cls(pl), text: 'P&L ' + smoney(pl) + ' (' + (pl >= 0 ? '+' : '') + (curveGeom.base ? (pl / curveGeom.base * 100).toFixed(2) : '0.00') + '%)' }));
+      tip.classList.remove('hidden');
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.max(tw / 2, Math.min(curveGeom.w - tw / 2, x)) + 'px';
+      tip.style.top = (y - 12 < th ? y + th + 14 : y - 12) + 'px';
+      tip.setAttribute('data-idx', String(best));
+      // highlight ring on the hovered point
+      var g = cv.getContext('2d'); g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 2; g.strokeStyle = '#e0f2fe'; g.stroke();
+    }
+    cv.addEventListener('mousemove', function (e) { drawCurve(); show(e.clientX); });
+    cv.addEventListener('mouseleave', hide);
+    cv.addEventListener('touchstart', function (e) { if (e.touches[0]) { drawCurve(); show(e.touches[0].clientX); } }, { passive: true });
+    cv.addEventListener('touchmove', function (e) { if (e.touches[0]) { drawCurve(); show(e.touches[0].clientX); } }, { passive: true });
+    cv.addEventListener('touchend', function () { setTimeout(function () { if (tip) tip.classList.add('hidden'); drawCurve(); }, 2500); });
   }
 
   /* ---- main render ---- */
@@ -22098,7 +22192,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
   var VIEWS = ['practice', 'compare'], VBTN = { practice: 'simVPractice', compare: 'simVCompare' };
-  function okView(v) { return VIEWS.indexOf(v) >= 0 ? v : 'practice'; } // a saved view that no longer exists (e.g. the removed $5K challenge) falls back to Practice
+  function okView(v) { return VIEWS.indexOf(v) >= 0 ? v : 'practice'; } // a saved view that no longer exists falls back to Practice
   var view = okView(lsGet(VKEY)), shown = false, focusId = {};
 
   /* ---- plain-English helpers ---- */
