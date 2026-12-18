@@ -3545,7 +3545,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     setSaveMsg('', false); toast('Loaded \u201C' + t.name + '\u201D');
   }
   /* ---------- tabs & learn ---------- */
-  var VIEWS = ['markets', 'chain', 'dash', 'planner', 'sim', 'learn', 'trends', 'investors', 'ta', 'charts', 'tools', 'flow', 'finder', 'profile', 'mystats'];
+  var VIEWS = ['markets', 'chain', 'dash', 'planner', 'sim', 'learn', 'trends', 'investors', 'charts', 'tools', 'flow', 'finder', 'profile', 'mystats'];
   /* Trends is a section of Markets now: old #trends links, ?tab=trends and saved Back entries land on it. */
   var trendsJump = 0;
   function jumpToTrends() {
@@ -3567,6 +3567,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }, 250);
   }
   function showTab(name) {
+    if (name === 'ta') {
+      if (!document.body.getAttribute('data-tab')) showTab('dash');
+      if (window.AQTA && typeof window.AQTA.openModal === 'function') window.AQTA.openModal();
+      else window._aqOpenTaPending = true;
+      return;
+    }
     if (name === 'journal') name = 'sim'; // the Journal was removed; old links and buttons land on the Simulator
     if (name === 'challenge' || name === 'daily') name = 'profile'; // the Daily Challenge tab moved into the Profile hub
     var toTrends = name === 'trends';
@@ -3803,6 +3809,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if ($('wiCrush')) $('wiCrush').addEventListener('click', function () { state.wiS = state.S; state.wiD = Math.max(0, state.dte - 2); state.wiIV = Math.max(1, Math.round(state.iv * 0.6 * 2) / 2); update(); });
     // One button: open this trade in the Simulator with fake money (name and notes go with it). A busy flag plus the Simulator's repeat guard stop double taps from placing it twice.
     var savePaperBusy = false;
+    function syncTaLaunchTk() {
+      var b = $('openTaModalTk'), inp = $('inTicker');
+      if (!b) return;
+      var sym = cleanTicker((inp && inp.value) || (window.AQTickerState && window.AQTickerState.get()) || 'SPY');
+      b.textContent = sym || 'SPY';
+    }
+    if ($('inTicker')) { $('inTicker').addEventListener('input', syncTaLaunchTk); $('inTicker').addEventListener('change', syncTaLaunchTk); }
+    if (window.AQTickerState) window.AQTickerState.on(function () { setTimeout(syncTaLaunchTk, 0); });
+    syncTaLaunchTk();
+    if ($('openTaModalBtn')) $('openTaModalBtn').addEventListener('click', function () {
+      var sym = cleanTicker(($('inTicker') && $('inTicker').value) || '');
+      if (window.AQTA && typeof window.AQTA.openModal === 'function') window.AQTA.openModal({ sym: sym, trigger: $('openTaModalBtn') });
+    });
     if ($('saveTrade')) $('saveTrade').addEventListener('click', function () {
       if (savePaperBusy) return;
       savePaperBusy = true; var b = $('saveTrade'); b.setAttribute('aria-busy', 'true');
@@ -7642,6 +7661,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   }
   var GT = { sym: '', note: '' }; // note shown under the chart picker after the app-wide ticker changes
   var loadReq = 0; // cancels an in-flight "Load With My Key" if the app-wide ticker changes
+  function isTaOpen() { return !!(document.body && (document.body.classList.contains('ta-modal-open') || document.body.getAttribute('data-tab') === 'ta')); }
   function fromGlobal(sym) {
     loadReq++;
     var g = groupFor(sym);
@@ -7655,7 +7675,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       else GT.note = (us === 'error' ? 'Couldn\u2019t load ' + sym + '\u2019s price file just now (check your connection and pick the ticker again). ' : uniMissing(sym) + ' ') + 'You can still chart ' + sym + ' with standard indicators: open \u201CLoad a ticker\u201D and use your own free key or a CSV file. Live TradingView gauges for ' + sym + ' are on the Markets tab.';
     }
     save();
-    if (document.body && document.body.getAttribute('data-tab') === 'ta') render();
+    if (isTaOpen()) render();
   }
   if (typeof window !== 'undefined' && window.AQTickerState) window.AQTickerState.on(function (ev) { if (ev.source !== 'ta') fromGlobal(ev.sym); });
   /* ---------- app-wide time range (time-range.js), linked both ways ----------
@@ -7699,7 +7719,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     else applyMaPreset(tf);
     if (EXT && tfInfo(ST.tf)[2] > EXT.bars.length && ST.src === 'ext') ST.tf = '3M';
     save();
-    if (document.body && document.body.getAttribute('data-tab') === 'ta') render();
+    if (isTaOpen()) render();
   }
   if (typeof window !== 'undefined' && window.AQRange) { window.AQRange.on(function (ev) { if (ev.source !== 'ta' && ev.source !== 'boot') fromRange(ev.range); }); fromRange(window.AQRange.get()); }
   function tfInfo(tf) { return TFS.filter(function (x) { return x[0] === tf; })[0] || TFS[3]; }
@@ -8397,7 +8417,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var sma50Lab = D.weekly ? 'vs 50-day equiv.' : 'vs 50-day avg', sma200Lab = D.weekly ? 'vs 200-day equiv.' : 'vs 200-day avg';
       if (sc || D.tk) sb.appendChild(h('div', { class: 'tafacts' }, fact('RSI 14', fnum(facts.rsi, 1)), fact(sma50Lab, facts.aboveSma50 == null ? '—' : (facts.aboveSma50 ? 'Above' : 'Below'), facts.aboveSma50 ? 'up' : (facts.aboveSma50 == null ? '' : 'dn')), fact(sma200Lab, facts.aboveSma200 == null ? '—' : (facts.aboveSma200 ? 'Above' : 'Below'), facts.aboveSma200 ? 'up' : (facts.aboveSma200 == null ? '' : 'dn')), fact('3 months', pctS(facts.roc3), facts.roc3 >= 0 ? 'up' : 'dn'), fact('6 months', pctS(facts.roc6), facts.roc6 >= 0 ? 'up' : 'dn'), fact('12 months', pctS(facts.roc12), facts.roc12 >= 0 ? 'up' : 'dn')));
       var scoreNote = 'Model score from 0 (strongly bearish) to 100 (strongly bullish), as of ' + fdate(D.se.asof) + (D.weekly ? ', using the weekly-bar reading' : '') + '. RSI and average comparisons below use standard formulas on this chart’s history. A model estimate, not a forecast or advice.';
-      if (!sc) scoreNote = 'The Technical Score is shown for the index portfolios and the four index ETFs (SPY, QQQ, IWM, DIA). For other stocks and ETFs you get the pattern scan, support / resistance, trendlines and the VIX comparison, as of ' + fdate(D.se.asof) + '. RSI and average comparisons use standard formulas. Not a forecast or advice.';
+      if (!sc) scoreNote = 'The Technical Score is shown for the index portfolios and the four index ETFs (SPY, QQQ, IWM, DIA). For other stocks and ETFs you get the pattern scan, support / resistance and trendlines, as of ' + fdate(D.se.asof) + '. RSI and average comparisons use standard formulas. Not a forecast or advice.';
       sb.appendChild(h('p', { class: 'note', title: scoreNote, text: scoreNote }));
       var pexp = h('button', { type: 'button', class: 'btn sm tapats-exp', id: 'taPatsExpand', 'aria-haspopup': 'dialog', 'aria-controls': 'taPatsModal', title: 'Open a larger view with a bigger chart and the full list', onclick: function () { openPatsModal(D, pexp); } }, h('span', { class: 'tapats-exp-ic', 'aria-hidden': 'true', text: '⤢' }), ' Expand');
       var pl = h('div', { class: 'card tapats', id: 'taPats' }, h('h2', null, 'Detected Patterns ', A.info('tapat'), h('span', { class: 'sp' }), pexp, h('span', { class: 'pill', text: D.tf[0] })));
@@ -8421,7 +8441,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       ev.forEach(function (e) { pl.appendChild(h('div', { class: 'patitem ' + e.bias }, h('div', { class: 'pbody' }, h('div', { class: 'ptop' }, h('i', { class: 'dot ' + e.bias }), h('b', { text: e.kind }), h('span', { class: 'sp' }), h('span', { class: 'conf', text: fnum(e.p, e.p >= 1000 ? 0 : 2) }))))); });
       pl.appendChild(h('p', { class: 'note', text: 'Green = bullish, red = bearish, amber = neutral or still forming. Confidence is the model\u2019s estimate for that pattern, not a probability of profit. Patterns fail often.' }));
       side.appendChild(pl);
-      if (D.tk) { var vcT = vixCard(D, 'taVix'); if (vcT) side.appendChild(vcT); }
     } else {
       sb = h('div', { class: 'card tascore', id: 'taScore' }, h('h2', null, 'Technical Score'),
         h('p', { class: 'note', id: 'taScoreNA', text: 'Not available for this chart. The pattern scan covers the ApolloQLabs index portfolios and every U.S.-listed stock and ETF; pick one in the ticker slicer to load its own prices. The Technical Score is shown for the four index ETFs (SPY, QQQ, IWM, DIA) and the index portfolios. The number you may have seen on those portfolios is their score, not this ticker\u2019s.' }));
@@ -8445,7 +8464,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         render._ro.observe(host);
       }
     }
-    chartCol.appendChild(readingsCard(D));
+    var offBar = quickToggleBar();
+    if (offBar) chartCol.appendChild(offBar);
+    side.appendChild(readingsCard(D));
+    var mtk = $('taModalTk');
+    if (mtk) mtk.textContent = (D && D.se && D.se.sym) ? D.se.sym : (D && D.label ? D.label : (GT.sym || 'SPY'));
     root.appendChild(scorecard());
     root.appendChild(calcCard(D && !D.pending ? D : null));
     root.appendChild(h('p', { class: 'credit', id: 'taCredit' }, h('b', { text: 'Source: ' }), h('a', { href: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html', target: '_blank', rel: 'noopener noreferrer', text: 'Kenneth R. French Data Library \u2197' }), ', based on CRSP data; Copyright Eugene F. Fama and Kenneth R. French. Index portfolio levels are built from daily total returns (dividends included) and rebased to 1,000 at the latest close; they are not ETF prices.' + bridgeNote() + ' Technical analysis describes past prices and does not predict the future.'));
@@ -8653,8 +8676,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   }
   function clearPin() {
     clearHighlight();
-    Array.prototype.forEach.call(document.querySelectorAll('.rditem.on'), function (e) { e.classList.remove('on'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.rditem.on, .rditem.open'), function (e) { e.classList.remove('on', 'open'); e.setAttribute('aria-expanded', 'false'); });
     PIN = null;
+    var cb = $('rdClear'); if (cb) cb.classList.add('hidden');
   }
   function restorePin() {
     clearHighlight();
@@ -8664,7 +8688,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   function showOnChart(t, item) {
     var same = PIN && PIN.item === item; clearPin(); if (same) return;
     highlightOnChart(t);
-    if (item) item.classList.add('on');
+    if (item) { item.classList.add('on', 'open'); item.setAttribute('aria-expanded', 'true'); }
+    var cb = $('rdClear'); if (cb) cb.classList.remove('hidden');
     PIN = { item: item, t: t };
     if (t.type === 'score') { var sc = $('taScore'); if (sc && !inView(sc)) sc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
     else { var host = $('taChart'); if (host && !inView(host)) { var card = host.closest ? host.closest('.tachartcard') : host; (card || host).scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }
@@ -8673,7 +8698,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var box = h('div', { class: 'card readings', id: 'taReadings' });
     var lab = D && D.n ? D.label : 'this chart';
     box.appendChild(h('div', { class: 'qhead' }, h('h2', null, 'What This Chart Is Telling You'), h('span', { class: 'sp' }),
-      h('button', { type: 'button', class: 'btn sm ghost', id: 'rdClear', text: 'Clear Highlight', onclick: clearPin }), h('span', { class: 'pill', text: 'PLAIN ENGLISH' })));
+      h('button', { type: 'button', class: 'btn sm ghost hidden', id: 'rdClear', text: 'Clear', onclick: clearPin })));
     // ticker banner
     var F = FOLLOW, ban = null, picked = !!(F && window.AQTickerState && window.AQTickerState.get() === F.sym);
     if (F && F.state === 'loading') ban = h('div', { class: 'rdban load', id: 'rdLoading', role: 'status' }, h('i', { class: 'rdspin' }), 'Loading ' + F.sym + ' daily bars with your key\u2026');
@@ -8687,7 +8712,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       box.appendChild(h('p', { class: 'note rdnote', text: 'Education, not advice. Readings describe past prices and do not predict the future.' }));
       return box;
     }
-    box.appendChild(h('p', { class: 'note lead', text: 'Each card below explains one part of the ' + lab + ' chart above (' + rangeCaption(D) + '): what it shows now, what it usually means, and a simple status. Hover a card, or tap \u201cShow on chart,\u201d to highlight that part.' }));
     var all = D.all, L = all.length - 1, st = D.start, c = all.map(function (b) { return b.c; }), px = c[L], dp = px >= 1000 ? 0 : 2;
     var fp = function (v) { return fnum(v, v >= 1000 ? 0 : 2); }, pc = function (a, b) { return (a / b - 1) * 100; }, sg = function (v, d) { return (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(d == null ? 1 : d) + '%'; };
     var unit = D.weekly ? 'week' : 'day', items = [];
@@ -8754,43 +8778,46 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     } else {
       R({ grp: 'ApolloQLabs Scan', title: 'Pattern scan and Technical Score', st: 'y', tag: 'Not covered', now: 'Not available for ' + D.label + '.', means: 'The pattern scan covers the ApolloQLabs index portfolios and every U.S.-listed stock and ETF; pick one in the ticker slicer. Standard studies above work for any ticker.', t: { type: 'price' } });
     }
-    // render grouped
+    // render unified compact interactive signal rows (all 8 fit on 1 screen at 1080p & 4K, click to expand detail)
     var tally = { g: 0, y: 0, r: 0 }; items.forEach(function (o) { tally[o.st]++; });
-    box.appendChild(h('div', { class: 'rdsum', id: 'rdSum' }, h('span', { class: 'rdpill g', text: tally.g + ' green' }), h('span', { class: 'rdpill y', text: tally.y + ' yellow' }), h('span', { class: 'rdpill r', text: tally.r + ' red' }), h('span', { class: 'note', text: 'Green = supportive, yellow = mixed or stretched, red = weak. A quick read, not a signal.' })));
-    var grid = h('div', { class: 'rdgrid', id: 'rdGrid' });
+    box.appendChild(h('div', { class: 'rdsum', id: 'rdSum' },
+      h('span', { class: 'rdpill g', text: tally.g + ' green' }),
+      h('span', { class: 'rdpill y', text: tally.y + ' yellow' }),
+      h('span', { class: 'rdpill r', text: tally.r + ' red' }),
+      h('span', { class: 'note rdsum-hint', text: 'Hover to highlight · tap for detail' })));
+    var grid = h('div', { class: 'rdlist', id: 'rdGrid', role: 'list' });
     items.forEach(function (o) {
-      var it = h('div', { class: 'rditem ' + o.st, 'data-grp': o.grp });
-      var head = h('div', { class: 'rdhead' });
-      if (o.pat && window.AQPatterns && AQPatterns.mode() !== 'off') head.appendChild(AQPatterns.thumb(o.pat));
-      head.appendChild(h('div', { class: 'rdtt' }, h('span', { class: 'rdgrp', text: o.grp }), h('b', { text: o.title })));
-      head.appendChild(h('span', { class: 'rdst ' + o.st, text: stTxt[o.st] + ' \u00B7 ' + o.tag }));
+      var it = h('div', { class: 'rditem rdrow ' + o.st, role: 'listitem', tabindex: '0', 'aria-expanded': 'false', 'data-grp': o.grp });
+      var head = h('div', { class: 'rdrow-top' });
+      head.appendChild(h('span', { class: 'rdrow-dot ' + o.st, 'aria-hidden': 'true' }));
+      head.appendChild(h('b', { class: 'rdrow-t', text: o.title }));
+      head.appendChild(h('span', { class: 'rdst ' + o.st, text: stTxt[o.st] + ' · ' + o.tag }));
+      head.appendChild(h('span', { class: 'rdrow-chev', 'aria-hidden': 'true', text: '▾' }));
       it.appendChild(head);
-      it.appendChild(h('p', { class: 'rdnow' }, h('span', { class: 'rdk', text: 'Now' }), o.now));
-      it.appendChild(h('p', { class: 'rdmean' }, h('span', { class: 'rdk', text: 'What it usually means' }), o.means));
-      it.appendChild(h('button', { type: 'button', class: 'btn sm rdshow', text: o.t.type === 'score' ? 'Show the Score' : 'Show on Chart', onclick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); showOnChart(o.t, it); } }));
+      it.appendChild(h('p', { class: 'rdnow rdrow-now', text: o.now }));
+      var exp = h('div', { class: 'rdexp' },
+        h('p', { class: 'rdexp-now' }, h('span', { class: 'rdk', text: 'Now' }), o.now),
+        h('p', { class: 'rdmean' }, h('span', { class: 'rdk', text: 'What it usually means' }), o.means));
+      it.appendChild(exp);
       it.addEventListener('mouseenter', function () { highlightOnChart(o.t); });
       it.addEventListener('mouseleave', function () { restorePin(); });
-      it.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('button')) return; showOnChart(o.t, it); });
+      it.addEventListener('click', function () { showOnChart(o.t, it); });
+      it.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); showOnChart(o.t, it); } });
       grid.appendChild(it);
     });
     box.appendChild(grid);
-    // one-screen layout scrolls the cards sideways: give it visible Previous / Next buttons and a fade on the cut edge
-    var navP = h('button', { type: 'button', class: 'btn sm ghost', id: 'rdPrev', 'aria-controls': 'rdGrid', text: '\u2039 Previous' });
-    var navN = h('button', { type: 'button', class: 'btn sm ghost', id: 'rdNext', 'aria-controls': 'rdGrid', text: 'Next \u203A' });
-    function rdStep(dir) { var c = grid.firstElementChild; grid.scrollBy({ left: dir * ((c ? c.getBoundingClientRect().width : 360) + 8), behavior: 'smooth' }); }
-    function rdEdges() { var sc = grid.scrollWidth - grid.clientWidth > 4, l = grid.scrollLeft; navP.disabled = !sc || l < 4; navN.disabled = !sc || l >= grid.scrollWidth - grid.clientWidth - 4; grid.classList.toggle('more-right', sc && !navN.disabled); grid.classList.toggle('more-left', sc && !navP.disabled); nav.classList.toggle('none', !sc); }
-    navP.onclick = function () { rdStep(-1); }; navN.onclick = function () { rdStep(1); };
-    var nav = h('div', { class: 'rdnav', id: 'rdNav' }, h('span', { class: 'note', text: items.length + ' cards' }), navP, navN);
-    box.appendChild(nav);
-    grid.addEventListener('scroll', rdEdges, { passive: true });
-    requestAnimationFrame(rdEdges);
+    box.appendChild(h('p', { class: 'note rdnote', text: 'Education, not advice. Standard studies use textbook formulas; past prices do not predict the future.' }));
+    return box;
+  }
+  function quickToggleBar() {
     var off = []; [['rsi', 'RSI'], ['macd', 'MACD'], ['stoch', 'Stochastic'], ['atr', 'ATR']].forEach(function (q) { if (!ST.pane[q[0]]) off.push(q); });
     if (!ST.ind.bb) off.push(['bb', 'Bollinger Bands', 'ind']);
-    if (off.length) { var row = h('div', { class: 'rdoff' }, h('span', { class: 'note', text: 'Also available on this chart (turned off): ' }));
-      off.forEach(function (q) { row.appendChild(h('button', { type: 'button', class: 'btn sm ghost', text: 'Turn on ' + q[1], onclick: function () { if (q[2] === 'ind') ST.ind[q[0]] = true; else ST.pane[q[0]] = true; save(); render(); } })); });
-      box.appendChild(row); }
-    box.appendChild(h('p', { class: 'note rdnote', text: 'Education, not advice. Standard studies use textbook formulas on this chart\u2019s history; ApolloQLabs scan items show model results only. Past prices do not predict the future.' }));
-    return box;
+    if (!off.length) return null;
+    var row = h('div', { class: 'card rdoff-bar', id: 'taQuickOff' }, h('span', { class: 'note', text: 'Also available on this chart: ' }));
+    off.forEach(function (q) {
+      row.appendChild(h('button', { type: 'button', class: 'btn sm ghost', text: 'Turn on ' + q[1], onclick: function () { if (q[2] === 'ind') ST.ind[q[0]] = true; else ST.pane[q[0]] = true; save(); render(); } }));
+    });
+    return row;
   }
   var SCK = 'apolloqlabs.ta.scsector';
   function scorecard(selKey) {
@@ -9070,9 +9097,64 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     initSrc();
     if (GT.sym) fromGlobal(GT.sym);
     var w = gWait; gWait = []; w.forEach(function (el) { if (el.isConnected) { clear(el); trendGauge(el); } });
-    if (document.body && document.body.getAttribute('data-tab') === 'ta') render();
+    if (isTaOpen()) render();
   });
-  window.AQTA = { freshnessNote: freshnessNote, rangeGap: rangeGap, rangeStateNote: rangeStateNote, groupFor: groupFor, render: render, trendGauge: trendGauge, windowReading: windowReading, windowNote: windowNote, gaugeRead: gaugeRead, I: I, parseCsv: parseCsv, gauge: gauge, data: function () { return TA; }, tfInfo: tfInfo, maPreset: maPreset, maSpecs: maSpecs, viewWindow: viewWindow, toWeekly: toWeekly, chartFacts: chartFacts, rangeCaption: rangeCaption, TFS: TFS, current: current };
+  /* ---------- Full-screen Charts & Technicals pop-up modal (NB-80) ---------- */
+  var _modalTrigger = null;
+  function onModalKey(ev) {
+    if (ev.key === 'Escape' && isTaOpen()) {
+      if (document.getElementById('taPatsModal')) return; // let inner Patterns modal close first
+      ev.preventDefault();
+      closeModal();
+    }
+  }
+  function openModal(opts) {
+    opts = opts || {};
+    var ov = $('taModal'); if (!ov) return;
+    _modalTrigger = opts.trigger || document.activeElement || $('openTaModalBtn');
+    var sym = opts.sym || '';
+    if (!sym) {
+      var inp = $('inTicker');
+      if (inp && inp.value && document.body.getAttribute('data-tab') === 'dash') sym = String(inp.value).trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+      else if (window.AQTickerState && window.AQTickerState.get()) sym = window.AQTickerState.get();
+    }
+    if (sym && sym !== 'XYZ') fromGlobal(sym);
+    ov.hidden = false;
+    ov.classList.remove('hidden');
+    ov.classList.add('open');
+    document.documentElement.classList.add('ta-modal-open');
+    document.body.classList.add('ta-modal-open');
+    document.addEventListener('keydown', onModalKey);
+    var closeBtn = $('taModalClose');
+    if (closeBtn && !closeBtn._aqBound) {
+      closeBtn._aqBound = true;
+      closeBtn.addEventListener('click', closeModal);
+    }
+    if (!ov._aqBound) {
+      ov._aqBound = true;
+      ov.addEventListener('click', function (ev) { if (ev.target === ov) closeModal(); });
+    }
+    render();
+    requestAnimationFrame(function () {
+      var host = $('taChart'), D = current();
+      if (host && D && !D.pending && D.all && D.all.length) pg = drawChart(host, D) || {};
+      if (closeBtn && closeBtn.focus) try { closeBtn.focus({ preventScroll: true }); } catch (_) {}
+    });
+  }
+  function closeModal() {
+    var ov = $('taModal'); if (!ov) return;
+    ov.classList.remove('open');
+    ov.classList.add('hidden');
+    ov.hidden = true;
+    document.documentElement.classList.remove('ta-modal-open');
+    document.body.classList.remove('ta-modal-open');
+    document.removeEventListener('keydown', onModalKey);
+    clearPin();
+    if (_modalTrigger && _modalTrigger.focus) { try { _modalTrigger.focus({ preventScroll: true }); } catch (_) {} }
+    _modalTrigger = null;
+  }
+  if (window._aqOpenTaPending) { window._aqOpenTaPending = false; setTimeout(function () { openModal(); }, 0); }
+  window.AQTA = { openModal: openModal, closeModal: closeModal, isOpen: isTaOpen, freshnessNote: freshnessNote, rangeGap: rangeGap, rangeStateNote: rangeStateNote, groupFor: groupFor, render: render, trendGauge: trendGauge, windowReading: windowReading, windowNote: windowNote, gaugeRead: gaugeRead, I: I, parseCsv: parseCsv, gauge: gauge, data: function () { return TA; }, tfInfo: tfInfo, maPreset: maPreset, maSpecs: maSpecs, viewWindow: viewWindow, toWeekly: toWeekly, chartFacts: chartFacts, rangeCaption: rangeCaption, TFS: TFS, current: current };
 })();
 
 /* ApolloQLabs Valuation table (Tools tab).
@@ -17268,39 +17350,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     if (document.getElementById('liveTrackData')) card.appendChild(h('button', { type: 'button', class: 'btn edg-ltlink', onclick: function () { var t = document.getElementById('liveTrack'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'See the live, forward-tested track record \u2193'));
   }
 
-  function renderExamples(card) {
-    clear(card);
-    var X = D.examples || []; if (!X.length) { card.classList.add('hidden'); return; }
-    var e = X[Math.max(0, Math.min(X.length - 1, ST.ex))];
-    card.appendChild(h('div', { class: 'edg-exhead' },
-      h('div', null, h('h2', null, 'Real example trades: what the scanner said, and what happened'), h('p', { class: 'edg-sub' }, 'Real S&P 500 prices on real dates, every strategy scored the same day with no hindsight. Option prices are model prices (marked), sized like Mini-SPX (XSP) options: 1/10 of the S&P 500 index, so one contract controls about $' + Math.round(e.price * 100).toLocaleString('en-US') + '.')),
-      hk('div', { class: 'edg-chips' }, X.map(function (x, i) {
-        return h('button', { type: 'button', class: 'fdr-chip' + (i === ST.ex ? ' on' : ''), 'aria-pressed': i === ST.ex ? 'true' : 'false', onclick: function () { ST.ex = i; renderExamples(card); } }, fdate(x.date));
-      }))));
-    var sm = e.summary || { strategies: e.trades.length, scored: e.trades.filter(function (t) { return t.score >= 58; }).length, won: e.trades.filter(function (t) { return t.score >= 58 && t.result.won; }).length };
-    card.appendChild(h('p', { class: 'edg-exsum' }, h('b', null, fdate(e.date) + ': '), e.mood + '. Index ' + usd(e.price) + ' (XSP size), VIX ' + e.vix + '. By expiration on ' + fdate(e.exp) + ' it was ' + usd(e.priceAtExp) + ' (' + spct(e.priceAtExp / e.price - 1) + '). ' +
-      sm.scored + ' of ' + sm.strategies + ' strategies scored 58+; ' + sm.won + ' of those made money. The table shows those ' + sm.scored + '.'));
-    var tb = h('table', { class: 'edg-ex' });
-    tb.appendChild(h('thead', null, hk('tr', null, ['Score', 'Strategy', 'Legs (Model Prices)', 'Debit / Credit', 'Max Profit', 'Max loss', 'Breakeven', 'Chance (Data / Market)', 'Result At Expiration'].map(function (c) { return h('th', null, c); }))));
-    var body = h('tbody');
-    e.trades.forEach(function (t) {
-      body.appendChild(h('tr', null,
-        h('td', null, scoreBadge(t.score)),
-        h('td', null, h('b', null, t.name), h('div', { class: 'edg-g' }, t.grade)),
-        hk('td', { class: 'lg' }, t.legs.map(function (l) { return h('div', { class: l.act === 'Sell' ? 'sell' : 'buy' }, legText(l) + (l.price != null && l.type !== 'Shares' ? ' @ ' + usd(l.price) : l.type === 'Shares' ? ' @ ' + usd(l.price) : '')); })),
-        h('td', null, t.entry + ' ' + usd(t.entryDollars)),
-        h('td', null, t.unlimitedProfit ? 'Unlimited' : usd(t.maxProfit)),
-        h('td', null, usd(t.maxLoss)),
-        h('td', null, t.breakevens.map(function (b) { return usd(b); }).join(' / ')),
-        h('td', null, pct(t.popData) + ' / ' + pct(t.popMarket)),
-        h('td', { class: t.result.won ? 'pos' : 'neg' }, h('b', null, sgnUsd(t.result.pl)), h('div', { class: 'edg-g' }, (t.result.won ? 'Profit' : 'Loss') + ' \u00b7 closed at ' + usd(t.result.close)))));
-    });
-    tb.appendChild(body);
-    card.appendChild(h('div', { class: 'edg-tw' }, tb));
-    card.appendChild(h('p', { class: 'edg-cap' }, 'Results are per contract after modeled trading costs, held to expiration. A high score raises the odds; it does not remove the risk, as the losing high-score trades above show.'));
-  }
-
-  var cTop = h('div', { class: 'card edg-col' }), cDet = h('div', { class: 'card edg-col edg-detail' }), cTr = h('div', { class: 'card edg-col' }), cEx = h('div', { class: 'card edg-excard' });
+  var cTop = h('div', { class: 'card edg-col' }), cDet = h('div', { class: 'card edg-col edg-detail' }), cTr = h('div', { class: 'card edg-col' });
   function render() { renderTop(cTop); renderDetail(cDet); followNote(); }
   /* App-wide ticker (the big ticker box at the top): open its setups when it is one of the scanned tickers; otherwise say so plainly. */
   var GS = window.AQTickerState;
@@ -17317,8 +17367,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       h('p', { class: 'edg-lead' }, 'Every trading day ApolloQLabs scores 12 strategies on ' + SYMS.length + ' popular tickers at real market prices, using decades of real market data and statistics. Each setup gets an Edge Score, a data-based chance of profit next to the chance the market is pricing in, and an expected value in dollars. Education only, not investment advice.')),
     h('div', { class: 'edg-asof' }, h('b', null, 'Quotes: ' + fdate(D.live.asOf) + ' close'), h('span', null, D.live.source), h('span', null, D.live.fillNote))));
   var grid = h('div', { class: 'edg-grid' }, cTop, cDet, cTr);
-  root.appendChild(grid); root.appendChild(cEx);
-  render(); renderTrack(cTr); renderExamples(cEx);
+  root.appendChild(grid);
+  render(); renderTrack(cTr);
 })();
 
 /* ---------- Live Track Record (Strategy Finder tab, inside #edgeBody, after the scanner grid). ----------
@@ -26928,7 +26978,10 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (F && F.deferTv && F.tv) F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
     else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
     el.appendChild(axisStrip(range));
-    el.appendChild(h('div', { class: 'ms-foot', text: it.foot }));
+    var foot = h('div', { class: 'ms-foot' },
+      h('span', { class: 'ms-foot-txt', text: it.foot }),
+      h('span', { class: 'ms-rbadge' + (range !== '1D' ? ' is-split' : ''), title: range !== '1D' ? 'TradingView’s quote shows today’s 1D change; the sparkline & axis show ' + range : 'Quote and sparkline both show 1D', text: range !== '1D' ? 'Today % · ' + range + ' curve' : '1D curve' }));
+    el.appendChild(foot);
     return el;
   }
 
@@ -26948,7 +27001,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   }
 
   function noteText(key, range) {
-    var n = 'Quotes and charts by TradingView; some feeds are delayed. Each chart covers ' + TV_RANGE_TEXT[range] + ' (' + range + '), TradingView\u2019s default here.';
+    var n = 'Quotes and charts by TradingView; some feeds are delayed. Each sparkline covers ' + TV_RANGE_TEXT[range] + ' (' + range + ')' + (range !== '1D' ? ', while TradingView’s quote % always shows today’s 1D move.' : '.');
     if (tvRange(key) !== key && key !== '12M') n += ' TradingView\u2019s tiles offer 1D, 1M, 3M and 12M, so the ' + key + ' range shows ' + range + '.';
     return n;
   }
@@ -26964,7 +27017,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     sel.addEventListener('change', function () { state.group = sel.value; state.open = null; try { localStorage.setItem(GROUP_KEY, state.group); } catch (e) { /* ignore */ } paint(); });
     head.appendChild(sel);
     head.appendChild(h('span', { class: 'sp' }));
-    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + TV_RANGE_TEXT[range].replace('the last ', 'last ')));
+    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + (range !== '1D' ? 'quote % is today (1D) · curves show ' + TV_RANGE_TEXT[range].replace('the last ', 'last ') : '1D quotes & curves')));
     head.appendChild(h('span', { class: 'ms-arrows' },
       h('button', { type: 'button', class: 'ms-arrow', id: 'msPrev', 'aria-label': 'Scroll markets left', text: '\u2039' }),
       h('button', { type: 'button', class: 'ms-arrow', id: 'msNext', 'aria-label': 'Scroll markets right', text: '\u203A' })));
@@ -32088,7 +32141,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { k: 'trade', t: 'Trade', views: [['dash', 'Trading Dashboard'], ['finder', 'Find a Strategy'], ['planner', 'Plan & Checklist']] },
     { k: 'practice', t: 'Practice', views: [['sim', 'Simulator']] },
     { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts']] }, // Charts lives inside Markets (Dec 2026); #charts still opens it
-    { k: 'research', t: 'Research', views: [['ta', 'Technicals'], ['flow', 'Options Flow'], ['tools', 'Valuation & Screener']] }
+    { k: 'research', t: 'Research', views: [['flow', 'Options Flow'], ['tools', 'Valuation & Screener']] }
   ];
   var HINT = {
     learn: 'The free options course, step by step', investors: 'Who owns stocks and options in the U.S.',
@@ -32121,6 +32174,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   });
   function go(t, push) {
     if (!t) return;
+    if (t === 'ta') { if (window.AQTA && typeof window.AQTA.openModal === 'function') { window.AQTA.openModal(); return; } }
     if (push !== false && t !== cur()) {
       try {
         var st = { aqNav: t };
@@ -35287,16 +35341,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       b.appendChild(add(el('section', 'em-box'), add(el('h3'), o.sym + ' next report: about ' + U.day(o.est.iso, { year: true }) + ' (estimated)'),
         el('p', 'em-plain', o.none === 'offline' ? 'Option prices are not available on this connection, so the expected move cannot be measured here.' : o.none === 'nochain' ? 'ApolloQLabs does not have closing option prices for ' + o.sym + ', so the expected move cannot be measured.' : 'The report is more than ' + K.MAX_AHEAD + ' days away. The expected move shows up here once it is closer, when option prices start to include it.')));
     }
+    var box3 = null, box4 = null;
     if (o.past && o.past.length) {
-      var box3 = add(el('section', 'em-box'), add(el('h3'), 'How ' + o.sym + ' moved after its last ' + o.past.length + ' reports'));
+      box3 = add(el('section', 'em-box em-past-box'), add(el('h3'), 'How ' + o.sym + ' moved after its last ' + o.past.length + ' reports'));
       add(box3, el('p', 'em-sub', 'Close before the news to close on the first trading day after it. Real ApolloQLabs Data daily closes.' + (o.exp ? ' The dashed line is today\u2019s expected move.' : '')));
       var pc = pastChart(o); if (pc) box3.appendChild(pc);
       if (o.avg != null) add(box3, U.term('Average move', '\u00B1' + o.avg.toFixed(1) + '%', 'The average size of those moves, up or down.' + (o.exp ? (o.exp.event ? ' Compare it with the report\u2019s own expected move above (\u2248 \u00B1' + o.exp.event.pct.toFixed(1) + '%): ' + (o.exp.event.pct > o.avg * 1.25 ? 'options are charging for a bigger move than usual.' : o.exp.event.pct < o.avg * 0.75 ? 'options are charging for a smaller move than usual.' : 'about the usual size.') : ' The straddle above also includes normal daily swings until it expires, so it is usually a little larger.') : '')));
-      b.appendChild(box3);
     }
     var up = upcoming(o.sym, 10), done = reported(6);
     if (up.length || done.length) {
-      var box4 = add(el('section', 'em-box'), add(el('h3'), 'Other reports'));
+      box4 = add(el('section', 'em-box em-other-box'), add(el('h3'), 'Other reports'));
       if (up.length) {
         var ul = el('div', 'em-list'); up.forEach(function (u) { ul.appendChild(chip(u.sym, add(el('span'), el('b', null, u.sym), ' about ' + U.day(u.report) + ' \u00B7 \u00B1' + u.pct.toFixed(1) + '% expected'))); });
         add(box4, el('p', 'em-sub', 'Coming up (expected moves saved from closing prices; tap one to load it on the Trading Dashboard):'), ul);
@@ -35305,8 +35359,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
         var dl = el('div', 'em-list'); done.forEach(function (d) { dl.appendChild(chip(d.sym, add(el('span'), el('b', null, d.sym), ' ' + U.day(d.e.report) + ': ', el('b', U.cls(d.e.actual.pct), U.pct(d.e.actual.pct)), ' vs \u00B1' + d.e.pct.toFixed(1) + '% \u00B7 ' + (d.v ? d.v.label : '')))); });
         add(box4, el('p', 'em-sub', 'Recent reports, expected vs actual:'), dl);
       }
-      b.appendChild(box4);
     }
+    if (box3 && box4) b.appendChild(add(el('div', 'em-bottom-grid'), box3, box4));
+    else { if (box3) b.appendChild(box3); if (box4) b.appendChild(box4); }
     add(b, el('p', 'em-foot', 'Sources: Cboe delayed quotes (closing option prices) and daily closes through ApolloQLabs Data; report dates from SEC EDGAR filings. The next report date and the expected move are estimates. Education only, not investment advice.'));
     return b;
   }
@@ -36249,7 +36304,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var rowTop = rngRow.getBoundingClientRect().top;
     var want = mvSlot.getBoundingClientRect().top + MOVERS_ROW_TOP;
     var d = Math.round((want - rowTop) * 10) / 10;
-    if (d >= 0.5) root.style.marginTop = d + 'px';
+    if (d >= 0.5 && (window.innerWidth || 0) >= 1600) { /* NB-79: tallen the chart instead of pushing the whole card down, so the ETF tabs stay level with the movers tabs */
+      var ph0 = plot.getBoundingClientRect().height;
+      plot.style.flex = 'none'; plot.style.height = Math.round((ph0 + d) * 10) / 10 + 'px';
+    } else if (d >= 0.5) root.style.marginTop = d + 'px';
     else if (d <= -0.5) { /* row sits too low: shorten the chart by the difference */
       var ph = plot.getBoundingClientRect().height;
       plot.style.flex = 'none'; plot.style.height = Math.max(120, Math.round((ph + d) * 10) / 10) + 'px';
