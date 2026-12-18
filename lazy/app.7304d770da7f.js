@@ -3573,6 +3573,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       else window._aqOpenTaPending = true;
       return;
     }
+    if (window.AQTA && window.AQTA.isOpen && window.AQTA.isOpen()) window.AQTA.closeModal();
     if (name === 'journal') name = 'sim'; // the Journal was removed; old links and buttons land on the Simulator
     if (name === 'challenge' || name === 'daily') name = 'profile'; // the Daily Challenge tab moved into the Profile hub
     var toTrends = name === 'trends';
@@ -5054,7 +5055,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       tog));
     var body = h('div', { class: 'card-body edgar-body', id: bodyId }, h('p', { class: 'note', text: 'Loading filings\u2026' }));
     box.appendChild(body);
-    C.attach({ card: box, body: body, btn: tog, key: 'edgar', label: 'SEC Filings and Insider Trades' });
+    if (box.closest && box.closest('dialog')) {
+      tog.classList.add('hidden');
+      box.classList.remove('is-collapsed');
+      body.hidden = false;
+    } else {
+      C.attach({ card: box, body: body, btn: tog, key: 'edgar', label: 'SEC Filings and Insider Trades' });
+    }
     var cik = (CIK[sym] || CIK[sym.replace('.', '-')] || ''); cik = cik ? String(cik) : '';
     function openOnly(why) {
       clear(body); body.classList.add('sec-open');
@@ -5701,10 +5708,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     function unmount() {
       while (g.firstChild) g.removeChild(g.firstChild);
     }
-    C.attach({
-      card: box, body: body, btn: tog, key: 'fin', label: 'Financials',
-      onChange: function (open) { if (open) mount(); else unmount(); }
-    });
+    if (box.closest && box.closest('dialog')) {
+      tog.classList.add('hidden');
+      box.classList.remove('is-collapsed');
+      body.hidden = false;
+      mount();
+    } else {
+      C.attach({
+        card: box, body: body, btn: tog, key: 'fin', label: 'Financials',
+        onChange: function (open) { if (open) mount(); else unmount(); }
+      });
+    }
   }
   function toDash(sym) {
     var ti = $('inTicker'); ti.value = sym; window.AQMarkets.noteFilled && window.AQMarkets.noteFilled(sym);
@@ -5740,9 +5754,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     card.appendChild(h('div', { class: 'qhead sec-head' },
       h('h2', null, 'Sectors', h('span', { class: 'sp' }), h('span', { class: 'pill', title: 'Data licensed and served by TradingView inside the widget.', text: 'TRADINGVIEW' }))));
     card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'The 11 sectors as SPDR Select Sector funds. Tap a row to chart it; the chart opens on 12 months.' }));
-    deferTv(card, 880, function () {
+    deferTv(card, 580, function () {
       return tv('market-overview', { colorTheme: 'dark', dateRange: '12M', showChart: true, locale: 'en', isTransparent: true, showSymbolLogo: false, showFloatingTooltip: false,
-        tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 880, 'Sector ETFs');
+        tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 580, 'Sector ETFs');
     }, 300, { label: 'sectors' });
     var moreOpen = false;
     try { moreOpen = localStorage.getItem('apolloqlabs.sectors.more.v1') === '1'; } catch (_) {}
@@ -5948,13 +5962,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       } catch (_) {}
     });
     // Options sentiment + own data key live on the Tools tab. T-bill rates are in the Markets header.
-    // Sectors is created as the third column of #fTrends .mt-heat-row in trends.js; keep a fallback here.
-    // Column 1 = movers; the side column stays empty so movers can use the full width.
+    // NB-81: Sectors sits beside Index ETFs and Top Movers in the top 3-column Markets split.
     if (!$('fSectors')) {
-      var sectorsCard = h('div', { class: 'card', id: 'fSectors' });
-      var heatRow = trends.querySelector('.mt-heat-row');
-      if (heatRow) heatRow.appendChild(sectorsCard);
-      else trends.appendChild(sectorsCard);
+      root.appendChild(h('div', { class: 'card', id: 'fSectors' }));
     }
     var side = h('div', { class: 'fside' });
     var lead = h('div', { class: 'fside' }, movers);
@@ -5969,9 +5979,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var tmk = $('tMarket');
     if (tmk && tg && dailyRow) dailyRow.appendChild(tmk);
     root.appendChild(h('div', { class: 'fgrid' }, lead, side));
-    /* Dec 12, 2026 (Joseph): the "Compare Markets" link card is no longer shown on Markets. Simulator > Compare markets is unchanged. */
-    root.appendChild(h('div', { class: 'card', id: 'fFin' }));
-    root.appendChild(h('div', { class: 'card', id: 'fEdgar' }));
+    /* Financials and SEC Filings & Insider Trades open from the Trade Summary 'Financials & SEC' button & modal. */
     root.appendChild(calCard);
     root.appendChild(h('p', { class: 'note mt10', text: 'Quotes, summary tiles, charts, movers and the calendar are TradingView widgets (US stocks delayed per exchange rules). Sectors: SPDR Select Sector ETFs, also a TradingView widget. Market Mood: Cboe put/call ratios and Cboe official daily VIX history. Treasury rates: U.S. Department of the Treasury. Filings: U.S. SEC EDGAR. Option chains are ApolloQLabs model values, not quotes.' }));
     if (window.AQAds && window.AQAds.fill) window.AQAds.fill(nat, 'movers-native', 'banner');
@@ -6027,7 +6035,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       LS.set(ck, { d: today, b: bars }); return bars;
     });
   }
-  window.AQFree = { deferTv: deferTv, byokDaily: byokDaily, byokQuote: byokQuote, tv: tv, tvBadge: tvBadge, tvWatch: tvWatch, tvUrl: tvUrl, whenVisible: whenVisible, tvEnqueue: tvEnqueue, tickerTape: tickerTape, tapeStocks: TAPE_STOCKS, tapeMarkets: TAPE_MARKETS, compare: function () { return { list: cmpList(), primary: cur }; }, setCompare: setCmp, init: init, api: api, showSymbol: showSymbol, onShow: onShowMarkets, paintSectors: paintSectors, parseTreasuryCsv: parseTreasuryCsv, expirations: expirations, byok: byok, suggestIV: suggestIV, hv30FromCloses: hv30FromCloses, indexHV: indexHV, pickSearchHint: pickSearchHint, byokErr: byokErr, normKey: normKey, onCompare: function (fn) { if (typeof fn === 'function') cmpHooks.push(fn); }, remountCompare: remountChart };
+  function renderFinSec(sym) {
+    var t = String(sym || cur || 'SPY').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '') || 'SPY';
+    cur = t;
+    finAll = false;
+    renderFin([t]);
+    renderEdgar(t);
+  }
+  window.AQFree = { renderFinSec: renderFinSec, deferTv: deferTv, byokDaily: byokDaily, byokQuote: byokQuote, tv: tv, tvBadge: tvBadge, tvWatch: tvWatch, tvUrl: tvUrl, whenVisible: whenVisible, tvEnqueue: tvEnqueue, tickerTape: tickerTape, tapeStocks: TAPE_STOCKS, tapeMarkets: TAPE_MARKETS, compare: function () { return { list: cmpList(), primary: cur }; }, setCompare: setCmp, init: init, api: api, showSymbol: showSymbol, onShow: onShowMarkets, paintSectors: paintSectors, parseTreasuryCsv: parseTreasuryCsv, expirations: expirations, byok: byok, suggestIV: suggestIV, hv30FromCloses: hv30FromCloses, indexHV: indexHV, pickSearchHint: pickSearchHint, byokErr: byokErr, normKey: normKey, onCompare: function (fn) { if (typeof fn === 'function') cmpHooks.push(fn); }, remountCompare: remountChart };
 })();
 
 /* ---------- Daily put/call report (Markets tab, now a tab inside Market Mood). ----------
@@ -9869,13 +9884,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('span', { class: 'sp' }),
       window.AQFree.tvBadge(),
       goGaugesBtn(),
-      h('p', { class: 'note lead mt-idea-blurb', text: 'S&P 500 and ETF heatmaps (color grids of gains and losses) side by side, with a compact Sectors list beside them, then live technical gauges (TradingView\u2019s summary of common chart indicators). Index ETF performance and the ApolloQLabs Trend Gauge are at the top of Markets. TradingView data is delayed.' })));
-    var heatSlot = slot(520); heatSlot.id = 'mHeatSlot';
-    var etfSlot = slot(520); etfSlot.id = 'mEtfSlot';
+      h('p', { class: 'note lead mt-idea-blurb', text: 'S&P 500 and ETF heatmaps (color grids of gains and losses) side by side, then live technical gauges (TradingView\u2019s summary of common chart indicators). Index ETF performance, Top Movers and Sectors are at the top of Markets. TradingView data is delayed.' })));
+    var heatSlot = slot(460); heatSlot.id = 'mHeatSlot';
+    var etfSlot = slot(460); etfSlot.id = 'mEtfSlot';
     var heatRow = h('div', { class: 'mt-heat-row' });
     heatRow.appendChild(wcard('mHeat', 'S&P 500 Heatmap By Sector', 'heatmap', 'Every S&P 500 company sized by market value and colored by today\u2019s move. Use the top bar to switch the period or color by another measure. Broad green means a healthy rally; a few giant green boxes in a sea of red means the index is being carried by a handful of stocks.', heatSlot));
     heatRow.appendChild(wcard('mEtf', 'ETF Heatmap', 'heatmap', 'US-listed ETFs grouped by asset class (stocks, bonds, commodities\u2026). It shows where money is moving across whole markets, not just single companies.', etfSlot));
-    heatRow.appendChild(h('div', { class: 'card', id: 'fSectors' }));
     root.appendChild(heatRow);
     var tapeCard = h('div', { class: 'card tape', id: 'fTape' });
     function mountStockTape() {
@@ -11949,7 +11963,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   var h = A.h, clear = A.clear;
   var KEY = 'apolloqlabs.sim.v1';
   var BANNER = 'Simulated trading with fake money. Not real orders. Open positions use delayed closing option prices (updated after each market close). A price you type is a what-if, estimated from a model, not a market price. Results will not match real trading. Education, not investment advice.';
-  var acct = null, ticket = null, pendingFocus = null, chartPts = null, dashSnap = null, setOpen = false, bannerOpen = false, moreOpen = {};
+  var acct = null, ticket = null, pendingFocus = null, chartPts = null, dashSnap = null, setOpen = false, bannerOpen = false, moreOpen = {}, tradeFilter = 'open';
   function $(id) { return document.getElementById(id); }
   function Q() { return window.AQConfirm; }
   function now() { return new Date().toISOString(); }
@@ -12413,37 +12427,158 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     });
     return d;
   }
-  function positionsCard(mk) {
-    var c = h('div', { class: 'card sim-posc', id: 'simPositions' }, h('h2', null, 'Open Positions ', h('span', { class: 'pill', text: (acct ? acct.positions.length : 0) + '' }), h('span', { class: 'sp' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ New Paper Trade on the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }), window.AQDecide ? h('button', { class: 'btn sm ghost', type: 'button', id: 'simPickBtn', text: '\uD83E\uDDED Help me pick a strategy', onclick: function () { window.AQDecide.picker(); } }) : null));
-    if (!acct || !acct.positions.length) {
-      c.appendChild(h('div', { class: 'empty sim-empty' },
+  function closedBasis(r) {
+    if (typeof r.basis === 'number' && isFinite(r.basis)) return r.basis;
+    var b = 0;
+    (r.legs || []).forEach(function (L) { b += (L.side === 'sell' ? -1 : 1) * (Number(L.entry) || 0) * 100 * (Number(L.qty) || 0); });
+    return Math.round(b * 100) / 100;
+  }
+  function openClosedDetails(r) {
+    var SX = window.AQSocial;
+    if (!SX || !SX.openPracticeTrade) return;
+    var basis = closedBasis(r), absB = Math.abs(basis);
+    var pnlPct = absB > 0.005 ? Math.round(r.pnl / absB * 1000) / 10 : 0;
+    var nt = notesFor(r.posId) || {};
+    var noteStr = [nt.thesis, nt.lesson].filter(Boolean).join(' \u2014 ');
+    var tradeObj = {
+      id: 'simh_' + r.posId + '_' + String(r.closedAt || '').replace(/[^0-9]/g, ''),
+      posId: r.posId, uid: '', name: 'You', icon: '',
+      ticker: r.ticker, strategy: r.preset || 'custom', status: 'closed', source: 'sim',
+      legs: (r.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, expiry: L.type === 'stock' ? '' : (r.expiry || '') }; }),
+      openedAt: r.openedAt || '', closedAt: r.closedAt || '',
+      entry: basis, exit: Math.round((basis + r.pnl) * 100) / 100, pnl: r.pnl, pnlPct: pnlPct,
+      maxProfit: null, note: noteStr, _practice: true
+    };
+    var extra = h('div', { class: 'sx-sec sim-modal-extra' },
+      h('p', { class: 'note', text: 'Closed ' + dshort(r.closedAt) + ' (' + r.reason + (r.full ? '' : ' \u00B7 ' + Math.round(r.fraction * 100) + '%') + ') \u00B7 held ' + r.daysHeld + 'd' }));
+    if (window.AQIVUI && r.ivAtOpen > 0 && r.legs && r.legs.some(function (L) { return L.type !== 'stock'; })) {
+      extra.appendChild(window.AQIVUI.review({ ticker: r.ticker, ivOpen: r.ivAtOpen, ivClose: r.ivAtClose, vegaOpen: r.vega0, pnl: r.pnl }, { noClose: !(r.ivCloseSrc || r.ivAtClose !== r.ivAtOpen) }));
+    }
+    SX.openPracticeTrade(tradeObj, { extra: extra });
+  }
+  function closedCard(r) {
+    var basis = closedBasis(r), absB = Math.abs(basis);
+    var pnlPct = absB > 0.005 ? Math.round(r.pnl / absB * 1000) / 10 : null;
+    var pnlPctStr = pnlPct == null ? '' : (pnlPct > 0 ? '+' : pnlPct < 0 ? '\u2212' : '') + Math.abs(pnlPct).toFixed(1) + '%';
+    var toneCls = r.pnl > 0.004 ? 'win' : r.pnl < -0.004 ? 'loss' : 'flat';
+    var reasonUp = String(r.reason || 'closed').toUpperCase();
+    var badgeText = reasonUp === 'EXPIRED' ? 'EXPIRED' : (reasonUp === 'ROLLED' ? 'ROLLED' : (r.full === false ? 'PARTIAL' : 'CLOSED'));
+    var badgeCls = reasonUp === 'EXPIRED' ? 'cm-status st-expired' : 'cm-status st-closed';
+    var rowId = 'simh-' + r.posId + '-' + String(r.closedAt || '').replace(/[^0-9]/g, '');
+    var d = h('article', { class: 'sim-pos sim-hcard sim-hrow cm-card ' + toneCls + ' cm-tap', id: rowId, 'data-pos': r.posId, tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.ticker + ' ' + C.labelOf(r.preset) + ' closed trade. Open details' });
+    d.appendChild(h('header', { class: 'cm-ch sim-phead' },
+      h('div', { class: 'cm-who' },
+        h('span', { class: 'cm-when', text: 'Closed ' + dshort(r.closedAt) + ' \u00B7 held ' + r.daysHeld + 'd' + (r.full === false ? ' \u00B7 ' + Math.round(r.fraction * 100) + '%' : '') })),
+      h('span', { class: badgeCls, text: badgeText })));
+    d.appendChild(h('div', { class: 'cm-tk-row' },
+      h('span', { class: 'cm-ticker', text: r.ticker }),
+      h('span', { class: 'cm-strat', text: C.labelOf(r.preset) }),
+      h('span', { class: 'cm-hero ' + cls(r.pnl) }, h('b', { text: smoney(r.pnl) }), pnlPctStr ? h('small', { text: pnlPctStr }) : null)));
+    if (r.legs && r.legs.length) {
+      var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
+      r.legs.forEach(function (L) {
+        legsUl.appendChild(h('li', { class: 'cm-leg ' + L.side },
+          h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }),
+          h('span', { text: posLegText(L, r.expiry) })));
+      });
+      d.appendChild(legsUl);
+    }
+    var numCell = function (k, v, c) { return h('div', { class: 'cm-num' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
+    d.appendChild(h('div', { class: 'cm-nums' },
+      numCell('Entry', absB > 0.005 ? money(basis) : '\u2014'),
+      numCell('Realized P/L', smoney(r.pnl), cls(r.pnl)),
+      numCell('Return', pnlPctStr || '\u2014', cls(r.pnl)),
+      numCell('Held', r.daysHeld + 'd'),
+      numCell('Exit', r.reason || 'closed')));
+    var hasIV = !!(window.AQIVUI && r.ivAtOpen > 0 && r.legs && r.legs.some(function (L) { return L.type !== 'stock'; }));
+    var ivPanel = null, ivBtn = null;
+    if (hasIV) {
+      ivPanel = h('div', { class: 'sim-ivfold hidden' });
+      ivBtn = h('button', { class: 'btn sm ghost sim-ivbtn', type: 'button', 'aria-expanded': 'false', text: 'IV Review', onclick: function () {
+        var open = ivPanel.classList.toggle('hidden');
+        ivBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        if (!open && !ivPanel.firstChild) {
+          ivPanel.appendChild(window.AQIVUI.review({ ticker: r.ticker, ivOpen: r.ivAtOpen, ivClose: r.ivAtClose, vegaOpen: r.vega0, pnl: r.pnl }, { noClose: !(r.ivCloseSrc || r.ivAtClose !== r.ivAtOpen) }));
+        }
+      } });
+    }
+    var hed = notesEditor(r.posId, true);
+    var acts = h('div', { class: 'row sim-acts' },
+      h('button', { class: 'btn sm sim-detbtn', type: 'button', text: 'Details', onclick: function () { openClosedDetails(r); } }),
+      ivBtn,
+      notesBtn(hed, r.posId),
+      window.AQSimCompare ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Compare ' + r.ticker, title: 'See ' + r.ticker + ' against SPY, QQQ and its sector', onclick: function () { window.AQSimCompare.open(r.ticker); } }) : null);
+    d.appendChild(acts);
+    if (ivPanel) d.appendChild(ivPanel);
+    d.appendChild(hed);
+    d.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, summary, .sim-sub, .sim-ed, .sim-ivfold')) return;
+      openClosedDetails(r);
+    });
+    d.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea')) return;
+      ev.preventDefault(); openClosedDetails(r);
+    });
+    return d;
+  }
+  function tradesCard(mk) {
+    var openList = acct ? acct.positions.slice().reverse() : [];
+    var closedList = acct ? acct.history.filter(function (x) { return !x.account || x.account === acct.id; }).slice().reverse().slice(0, 40) : [];
+    var totalN = openList.length + closedList.length;
+    var c = h('div', { class: 'card sim-trades', id: 'simTrades' });
+    var tabs = h('div', { class: 'sim-tfilter', id: 'simTradeTabs', role: 'tablist', 'aria-label': 'Filter practice trades' });
+    var tabDefs = [
+      ['open', 'Open (' + openList.length + ')'],
+      ['closed', 'Closed (' + closedList.length + ')'],
+      ['all', 'All (' + totalN + ')']
+    ];
+    var openWrap = h('div', { class: 'sim-tsec', id: 'simPositions' });
+    var closedWrap = h('div', { class: 'sim-tsec', id: 'simHistory' });
+    function applyFilter(k) {
+      tradeFilter = k;
+      Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) {
+        var on = b.getAttribute('data-f') === k;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      openWrap.classList.toggle('hidden', k === 'closed');
+      closedWrap.classList.toggle('hidden', k === 'open');
+      c.setAttribute('data-filter', k);
+    }
+    tabDefs.forEach(function (td) {
+      var b = h('button', { type: 'button', role: 'tab', class: 'sim-tfbtn' + (tradeFilter === td[0] ? ' on' : ''), id: 'simTab' + td[0][0].toUpperCase() + td[0].slice(1), 'data-f': td[0], 'aria-selected': tradeFilter === td[0] ? 'true' : 'false', text: td[1], onclick: function () { applyFilter(td[0]); } });
+      tabs.appendChild(b);
+    });
+    var hd = h('div', { class: 'sim-trades-hd' },
+      h('div', { class: 'sim-trades-hl' }, h('h2', null, 'Practice Trades'), tabs),
+      h('div', { class: 'sim-trades-hr' },
+        h('button', { class: 'btn sm pri', type: 'button', text: '+ New Paper Trade', title: 'Open a new paper trade on the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
+        window.AQDecide ? h('button', { class: 'btn sm ghost', type: 'button', id: 'simPickBtn', text: '\uD83E\uDDED Help me pick a strategy', onclick: function () { window.AQDecide.picker(); } }) : null));
+    c.appendChild(hd);
+    if (!openList.length) {
+      openWrap.appendChild(h('div', { class: 'empty sim-empty' },
         h('p', { class: 'sim-empty-t', text: 'No open practice positions.' }),
-        h('p', { class: 'note sim-empty-s', text: (acct && acct.history.length) ? 'Ready for the next one? Here is the loop again.' : 'Here is how a practice trade works, start to finish:' }),
-        h('ol', { class: 'sim-steps' }, h('li', { text: 'Open the Trading Dashboard (pick a strategy preset or edit the legs).' }), h('li', { text: 'Press \u201CPaper trade \u00B7 fake money\u201D next to Save trade.' }), h('li', { text: 'Check the ticket here, write your thesis, and open it.' }), h('li', { text: 'Update the price as the stock moves, then close, roll or let it expire. Every step is journaled.' })),
+        h('p', { class: 'note sim-empty-s', text: closedList.length ? 'Ready for the next one? Here is the loop again.' : 'Here is how a practice trade works, start to finish:' }),
+        h('ol', { class: 'sim-steps' }, h('li', { text: 'Open the Trading Dashboard (pick a strategy preset or edit the legs).' }), h('li', { text: 'Press \u201CPaper trade \u00B7 fake money\u201D in Trade Summary.' }), h('li', { text: 'Check the ticket here, write your thesis, and open it.' }), h('li', { text: 'Update the price as the stock moves, then close, roll or let it expire.' })),
         h('div', { class: 'row sim-empty-acts' },
           h('button', { class: 'btn pri', type: 'button', text: 'Go to the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
           (window.AQGuide && !(function () { try { var L = window.AQLearnStore && window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })()) ? h('button', { class: 'btn', type: 'button', id: 'simGuideBtn', text: 'Walk Me Through My First Trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } }) : null, (window.AQGuide && window.AQLearnStore && window.AQLearnCore && !(function () { try { var L = window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })()) ? h('button', { class: 'aqh-hide sim-gx', type: 'button', id: 'simGuideHide', 'aria-label': 'Hide the guided first trade prompt', title: 'Hide This', text: '\u00D7', onclick: function () { try { var S = window.AQLearnStore; S.set(window.AQLearnCore.guideSet(S.get(), { hidden: true }, Date.now(), today())); } catch (_) {} render(); } }) : null)));
-      return c;
+    } else {
+      var og = h('div', { class: 'sim-posgrid' });
+      openList.forEach(function (p) { og.appendChild(posCard(p, mk)); });
+      openWrap.appendChild(og);
     }
-    var g = h('div', { class: 'sim-posgrid' });
-    acct.positions.slice().reverse().forEach(function (p) { g.appendChild(posCard(p, mk)); });
-    c.appendChild(g);
-    return c;
-  }
-  function historyCard() {
-    var c = h('div', { class: 'card sim-hist', id: 'simHistory' }, h('h2', null, 'Closed Trades '));
-    var list = acct ? acct.history.filter(function (x) { return !x.account || x.account === acct.id; }) : [];
-    c.firstChild.appendChild(h('span', { class: 'pill', text: String(list.length) })); c.firstChild.appendChild(h('span', { class: 'sp' })); c.firstChild.appendChild(h('span', { class: 'note', text: 'newest first' }));
-    if (!list.length) { c.appendChild(h('p', { class: 'note sim-hempty', text: 'Nothing closed yet. Closes, partial closes, rolls and expirations show up here.' })); return c; }
-    var box = h('div', { class: 'sim-hlist' });
-    list.slice().reverse().slice(0, 40).forEach(function (r) {
-      box.appendChild(h('div', { class: 'sim-hrow', id: 'simh-' + r.posId + '-' + r.closedAt.replace(/[^0-9]/g, '') , 'data-pos': r.posId },
-        h('div', { class: 'sim-hmain' }, h('b', { text: r.ticker + ' ' + C.labelOf(r.preset) }), h('span', { class: 'pill sim-r-' + r.reason, text: r.reason + (r.full ? '' : ' \u00B7 ' + Math.round(r.fraction * 100) + '%') }), h('span', { class: 'note', text: dshort(r.closedAt) + ' \u00B7 held ' + r.daysHeld + 'd' })),
-        h('b', { class: 'sim-mono ' + cls(r.pnl), text: smoney(r.pnl) }),
-        window.AQIVUI && r.ivAtOpen > 0 && r.legs && r.legs.some(function (L) { return L.type !== 'stock'; }) ? window.AQIVUI.review({ ticker: r.ticker, ivOpen: r.ivAtOpen, ivClose: r.ivAtClose, vegaOpen: r.vega0, pnl: r.pnl }, { noClose: !(r.ivCloseSrc || r.ivAtClose !== r.ivAtOpen) }) : null));
-      var hed = notesEditor(r.posId, true), hrow = box.lastChild; if (hrow) hrow.appendChild(notesBtn(hed, r.posId)); box.appendChild(hed);
-    });
-    c.appendChild(box);
+    if (!closedList.length) {
+      closedWrap.appendChild(h('p', { class: 'note sim-hempty', text: 'Nothing closed yet. Closes, partial closes, rolls and expirations show up here.' }));
+    } else {
+      var cg = h('div', { class: 'sim-posgrid sim-hgrid' });
+      closedList.forEach(function (r) { cg.appendChild(closedCard(r)); });
+      closedWrap.appendChild(cg);
+    }
+    var scrollBody = h('div', { class: 'sim-trades-body' }, openWrap, closedWrap);
+    c.appendChild(scrollBody);
+    applyFilter(tradeFilter);
     return c;
   }
   function perfSection(st) {
@@ -12695,8 +12830,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     grid.appendChild(accountCard(sm, st));
     if (ticket) grid.appendChild(ticketCard());
     var main = h('div', { class: 'sim-main' });
-    main.appendChild(positionsCard(mk));
-    main.appendChild(historyCard());
+    main.appendChild(tradesCard(mk));
     // Dec 10, 2026 (Joseph): Core principles, Challenges and What to review open from buttons in the Practice sub-tab bar
     // (a slide-out panel), instead of always taking space on the page. Same cards, same logic.
     quick.review = reviewCard(st); quick.chal = challengesCard(st); quick.core = coreCard();
@@ -28761,6 +28895,47 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     });
   }
 
+  /* Standalone 6-gauge Trend Gauge panel for any ticker (used by Trade Summary Trend Gauge modal). */
+  function renderSixGaugeCard(host, symOverride) {
+    if (!host) return;
+    clear(host);
+    var sym = String(symOverride || GS.get() || 'SPY').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '') || 'SPY';
+    var card = h('div', { class: 'tl-gcard tl-gcard-modal', id: 'dashTrendCard', 'aria-live': 'polite' });
+    var gen = (card._tlGen = (card._tlGen || 0) + 1), nm = nameOf(sym);
+    card.appendChild(h('div', { class: 'tl-ghead' },
+      h('b', { class: 'tl-gsym', text: sym }),
+      nm ? h('span', { class: 'note tl-gname', text: nm }) : null,
+      h('span', { class: 'sp' }),
+      h('span', { class: 'pill live tl-pill', text: 'YOUR TICKER' }),
+      A.info('tlens')));
+    var body = h('div', { class: 'tl-gbody tl-sixbody' }), facts = h('div', { class: 'tl-gfacts' });
+    var six = h('div', { class: 'aq6', id: 'dashTlSix', role: 'list', 'aria-label': sym + ' gauges' });
+    body.appendChild(six); body.appendChild(facts); card.appendChild(body);
+    host.appendChild(card);
+    sixRow(six, card, sym, gen);
+    var drawFacts = function (x) {
+      if (card._tlGen !== gen) return;
+      clear(facts);
+      if (!x) { facts.appendChild(noData(sym)); return; }
+      var s = stats(x), w = windowFacts(x), chips = h('div', { class: 'gfacts tl-chips' });
+      chips.appendChild(h('span', { class: 'tl-px', text: money(s.close) + ' close ' + fdate(s.asof) }));
+      if (s.sma200 != null) {
+        chips.appendChild(h('span', { class: s.above ? 'up' : 'dn', title: 'The 200-day average is the average closing price of the last 200 trading days. Being above it is a common sign of an uptrend.', text: (s.above ? 'Above' : 'Below') + ' 200-day' }));
+        chips.appendChild(h('span', { class: cls(s.dist200), title: 'How far the latest close is from the 200-day average.', text: 'vs 200-day ' + pctS(s.dist200) }));
+      }
+      chips.appendChild(h('span', { class: cls(w.change), 'data-stat': w.key, title: 'Change over the selected time range, from daily closes.', text: w.label + ' ' + pctS(w.change) }));
+      var y1 = s.perf[5][2]; if (y1 != null && w.key !== '12M') chips.appendChild(h('span', { class: cls(y1), title: 'Price change over the last 12 months.', text: '12M ' + pctS(y1) }));
+      if (s.fromAth != null) chips.appendChild(h('span', { class: s.fromAth >= -0.05 ? 'up' : 'dn', title: 'How far the latest close is below the highest price ' + sym + ' has traded at since ' + since(s.first) + '.', text: s.fromAth >= -0.05 ? 'At its high since ' + since(s.first) : pctS(s.fromAth) + ' from high since ' + since(s.first) }));
+      if (w.best && w.worst && w.best.ym !== w.worst.ym) chips.appendChild(h('span', { class: 'gspan', title: 'The strongest and weakest calendar months inside the selected range.', text: 'Best ' + ymLabel(w.best.ym) + ' ' + pctS(w.best.r) + ' \u00B7 weakest ' + ymLabel(w.worst.ym) + ' ' + pctS(w.worst.r) }));
+      facts.appendChild(chips);
+      facts.appendChild(h('p', { class: 'note tl-src', text: srcLine(s) }));
+    };
+    if (C[sym]) { drawFacts(C[sym]); } else {
+      facts.appendChild(h('p', { class: 'note tl-load', role: 'status', text: 'Loading ' + sym + '\u2019s daily prices\u2026' }));
+      rowsFor(sym).then(drawFacts);
+    }
+  }
+
   /* ---------- Markets: Seasonality teaser line + Upcoming events earnings line ---------- */
   function nyMonth() { try { return +new Date().toLocaleString('en-US', { timeZone: 'America/New_York', month: 'numeric' }) - 1; } catch (_) { return new Date().getMonth(); } }
   function teaserLine() {
@@ -28896,7 +29071,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { observe(); soon(); }); else { observe(); soon(); }
 
   window.AQTickerLens = {
-    gauge: gauge, rowsFor: rowsFor, stats: stats, windowFacts: windowFacts, scoreFor: scoreFor, refresh: repaintAll, SCOPE: SCOPE,
+    gauge: gauge, renderSixGaugeCard: renderSixGaugeCard, rowsFor: rowsFor, stats: stats, windowFacts: windowFacts, scoreFor: scoreFor, refresh: repaintAll, SCOPE: SCOPE,
     addScoreProvider: function (fn) { if (typeof fn === 'function') { providers.push(fn); repaintAll(); } }
   };
 })();
@@ -36408,11 +36583,71 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (!card) p.body.textContent = p.body.textContent || 'The playbook card is not ready yet.';
     return p;
   }
+  function activeTicker() {
+    var ti = $('inTicker'), v = ti && ti.value ? String(ti.value).trim().toUpperCase() : '';
+    if (!v && window.AQTickerState && window.AQTickerState.get) v = String(window.AQTickerState.get() || '').trim().toUpperCase();
+    return v.replace(/[^A-Z0-9.\-]/g, '') || 'SPY';
+  }
+  function trendGaugePop() {
+    var b = $('dashTrendBtn'), p = popup('dashTrendPop', 'ApolloQLabs Trend Gauge', b);
+    p.d.classList.add('aqdr-trend');
+    var sym = activeTicker();
+    var hd = p.d.querySelector('.aqdr-hd');
+    if (hd) {
+      var pill = $('dashTrendTkPill');
+      if (!pill) { pill = h('span', { class: 'pill live aqdr-tkpill', id: 'dashTrendTkPill' }); hd.insertBefore(pill, hd.lastChild); }
+      pill.textContent = sym;
+    }
+    if (window.AQTickerLens && window.AQTickerLens.renderSixGaugeCard) {
+      window.AQTickerLens.renderSixGaugeCard(p.body, sym);
+    } else {
+      p.body.textContent = 'Trend Gauge is loading\u2026';
+    }
+    return p;
+  }
+  function finSecPop() {
+    var b = $('dashFinSecBtn'), p = popup('dashFinSecPop', 'Financials & SEC Filings', b);
+    p.d.classList.add('aqdr-finsec');
+    var sym = activeTicker();
+    var hd = p.d.querySelector('.aqdr-hd');
+    if (hd) {
+      var pill = $('dashFinSecTkPill');
+      if (!pill) { pill = h('span', { class: 'pill live aqdr-tkpill', id: 'dashFinSecTkPill' }); hd.insertBefore(pill, hd.lastChild); }
+      pill.textContent = sym;
+    }
+    if (!$('dashFinSecTabs')) {
+      var tabs = h('div', { class: 'aqdr-fstabs', id: 'dashFinSecTabs', role: 'tablist', 'aria-label': 'Financials and SEC panels' });
+      var bFin = h('button', { type: 'button', role: 'tab', class: 'aqdr-fstab on', 'data-pane': 'fin', 'aria-selected': 'true', text: 'Financials' });
+      var bSec = h('button', { type: 'button', role: 'tab', class: 'aqdr-fstab', 'data-pane': 'sec', 'aria-selected': 'false', text: 'SEC Filings & Insider Trades' });
+      tabs.appendChild(bFin); tabs.appendChild(bSec);
+      var grid = h('div', { class: 'aqdr-fsgrid', id: 'dashFinSecGrid', 'data-pane': 'fin' });
+      var cFin = h('div', { class: 'card aqdr-fspane', id: 'fFin', 'data-pane': 'fin' });
+      var cSec = h('div', { class: 'card aqdr-fspane', id: 'fEdgar', 'data-pane': 'sec' });
+      grid.appendChild(cFin); grid.appendChild(cSec);
+      p.body.appendChild(tabs); p.body.appendChild(grid);
+      function setPane(k) {
+        grid.setAttribute('data-pane', k);
+        [bFin, bSec].forEach(function (btn) {
+          var on = btn.getAttribute('data-pane') === k;
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+      bFin.addEventListener('click', function () { setPane('fin'); });
+      bSec.addEventListener('click', function () { setPane('sec'); });
+    }
+    if (window.AQFree && window.AQFree.renderFinSec) {
+      window.AQFree.renderFinSec(sym);
+    }
+    return p;
+  }
   function boot() {
-    var nb = $('dashNotesBtn'), pb = $('dashPbBtn');
+    var nb = $('dashNotesBtn'), pb = $('dashPbBtn'), tb = $('dashTrendBtn'), fb = $('dashFinSecBtn');
     notes();
     if (nb) nb.addEventListener('click', function () { show(notes().d); });
     if (pb) pb.addEventListener('click', function () { show(playbook().d); });
+    if (tb) tb.addEventListener('click', function () { show(trendGaugePop().d); });
+    if (fb) fb.addEventListener('click', function () { show(finSecPop().d); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
