@@ -30325,6 +30325,18 @@ var AQSocialCore = (function () {
   }
   // Stock price on (or just before) a date from daily rows [[ymd, o, h, l, c, v], ...].
   function closeOn(rows, day) { var d = ymd(day), best = null; (rows || []).forEach(function (r) { if (r[0] <= d) best = r; }); return best ? best[4] : null; }
+  /* Stock price at open (NB-74). The saved tradeStats S0 can be stale or belong to another ticker (e.g. the price of the
+     ticker looked at just before), so it is trusted only when it sits inside that session's real high-low range
+     (with a 2% margin). Otherwise the matching session's close is used: the last daily bar on or before the open day
+     (for an open after the close, or on a weekend, that is the latest close before it). Never an unrelated price. */
+  function barOn(rows, day) { var d = ymd(day), best = null; if (!d) return null; (rows || []).forEach(function (r) { if (r && r[0] <= d && r[4] > 0) best = r; }); return best; }
+  function spotAtOpen(saved, rows, openedAt) {
+    var b = barOn(rows, openedAt), sv = typeof saved === 'number' && isFinite(saved) && saved > 0 ? saved : null;
+    if (!b) return sv;
+    if (sv == null) return b[4];
+    var hi = b[2] > 0 ? Math.max(b[2], b[4]) : b[4], lo = b[3] > 0 ? Math.min(b[3], b[4]) : b[4];
+    return sv >= lo * 0.98 && sv <= hi * 1.02 ? sv : b[4];
+  }
   // Yearly volatility from the 30 trading days before a date (used only when a trade has no stored implied volatility).
   function pastVol(rows, day, n) {
     var d = ymd(day), c = (rows || []).filter(function (r) { return r[0] <= d; }).map(function (r) { return r[4]; }).slice(-((n || 30) + 1));
@@ -30506,7 +30518,7 @@ var AQSocialCore = (function () {
     return out;
   }
   return { REACTIONS: REACTIONS, RTYPES: RTYPES, MIN_SAMPLE: MIN_SAMPLE, PRACTICE_BASE: PRACTICE_BASE, KELLY_CAP: KELLY_CAP, HOLD: HOLD, FKEYS: FKEYS,
-    plAt: plAt, shape: shape, tradeOdds: tradeOdds, closeOn: closeOn, pastVol: pastVol, expiryOf: expiryOf, daysBetween: daysBetween, ymd: ymd,
+    plAt: plAt, shape: shape, tradeOdds: tradeOdds, closeOn: closeOn, spotAtOpen: spotAtOpen, pastVol: pastVol, expiryOf: expiryOf, daysBetween: daysBetween, ymd: ymd,
     validType: validType, reactionId: reactionId, tally: tally, nextReaction: nextReaction, applyMine: applyMine,
     kindOf: kindOf, dirOf: dirOf, heldDays: heldDays, holdBucket: holdBucket, presetFrom: presetFrom, filterDash: filterDash, encodeFilters: encodeFilters, decodeFilters: decodeFilters,
     parseMemberHash: parseMemberHash, memberHash: memberHash, parseTradeHash: parseTradeHash, memberTotals: memberTotals, curve: curve, bars: bars, breakdown: breakdown, ratios: ratios, isDone: isDone };
@@ -30675,7 +30687,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     EX[t.id] = Promise.all([stored, hist]).then(function (r) {
       var d = r[0] || {}, rows = r[1], ex = { rows: rows };
       var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
-      ex.S0 = num(d.S0) || S.closeOn(rows, t.openedAt);
+      ex.S0 = S.spotAtOpen ? S.spotAtOpen(num(d.S0), rows, t.openedAt) : (num(d.S0) || S.closeOn(rows, t.openedAt));
       ex.S1 = num(d.S1) && S.isDone(t) ? num(d.S1) : rows && rows.length ? (S.isDone(t) ? S.closeOn(rows, t.closedAt) : rows[rows.length - 1][4]) : null;
       ex.S1day = rows && rows.length && !S.isDone(t) ? rows[rows.length - 1][0] : '';
       if (num(d.iv0)) { ex.iv = d.iv0; ex.ivSource = 'stored'; } else { ex.iv = S.pastVol(rows, t.openedAt); ex.ivSource = ex.iv ? 'past' : ''; }
@@ -30808,7 +30820,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     o.body.appendChild(h('div', { class: 'cm-empty' }, h('p', { class: 'cm-empty-t', text: 'Sign in to see ' + what }), h('p', { class: 'cm-empty-x', text: 'Shared practice trades, reactions and member records are for signed-in members. A free account needs only an email and a password.' }),
       a && a.open ? h('div', { class: 'row cm-acts' }, h('button', { type: 'button', class: 'btn sm pri', text: 'Sign in', onclick: function () { a.open('signin'); } }), h('button', { type: 'button', class: 'btn sm ghost', text: 'Create Free Account', onclick: function () { a.open('signup'); } })) : null));
   }
-  function row(k, v, cls, x) { return h('div', { class: 'sx-kv' }, h('span', { class: 'sx-k', text: k }), h('b', { class: 'sx-v ' + (cls || ''), text: v }), x ? h('span', { class: 'sx-x2', text: x }) : null); }
+  function row(k, v, cls, x) { return h('div', { class: 'sx-kv', title: x || null }, h('span', { class: 'sx-k', text: k }), h('b', { class: 'sx-v ' + (cls || ''), text: v }), x ? h('span', { class: 'sx-x2', text: x }) : null); }
   var PLAIN = {
     cost: 'Total money paid to open (a minus sign means the trader was paid to open it, called a credit).',
     exit: 'What the trade was worth when it was closed.',
@@ -30893,11 +30905,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     });
     mk('rect', { x: X(j0).toFixed(1), y: T, width: Math.max(1, X(j1) - X(j0)).toFixed(1), height: H - T - B, class: 'sx-held' });
     mk('polyline', { points: seg.map(function (r, k) { return X(k).toFixed(1) + ',' + Y(r[4]).toFixed(1); }).join(' '), class: 'sx-line', fill: 'none' });
-    [[j0, 'Open', 'sx-mo'], [j1, S.isDone(t) ? 'Close' : 'Now', 'sx-mc']].forEach(function (m) {
-      var cx = X(m[0]), cy = Y(seg[m[0]][4]); mk('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 5, class: m[2] });
-      var label = m[1] + ' $' + Number(seg[m[0]][4]).toFixed(2), above = cy - 12 > T + 8, ly = above ? cy - 11 : cy + 20;
-      var anchor = cx > W - R - 70 ? 'end' : cx < L + 50 ? 'start' : 'middle';
-      mk('text', { x: cx.toFixed(1), y: ly.toFixed(1), 'text-anchor': anchor, class: 'sx-ml' }, label); });
+    // Dot labels. Same-day open and now/close (same point) share one label "Open / Now $x"; dots close together get
+    // labels stacked one above and one below so they never overlap; labels are kept inside the plot (NB-74).
+    var endName = S.isDone(t) ? 'Close' : 'Now', marks = [[j0, 'Open', 'sx-mo']];
+    if (j1 !== j0) marks.push([j1, endName, 'sx-mc']);
+    marks.forEach(function (m) { var cx = X(m[0]), cy = Y(seg[m[0]][4]); mk('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 5, class: m[2] }); });
+    if (j1 === j0) mk('circle', { cx: X(j0).toFixed(1), cy: Y(seg[j0][4]).toFixed(1), r: 2.2, class: 'sx-mc' });
+    var put = function (j, label, above) {
+      var cx = X(j), cy = Y(seg[j][4]), ly = above ? cy - 11 : cy + 20;
+      if (above && ly < T + 9) { above = false; ly = cy + 20; } if (!above && ly > H - B - 3) { above = true; ly = cy - 11; }
+      var half = label.length * 3.6, anchor = 'middle', x = cx;
+      if (cx + half > W - R) { anchor = 'end'; x = Math.min(W - 2, cx + 6); } else if (cx - half < L - 4) { anchor = 'start'; x = Math.max(L - 4, cx - 6); }
+      mk('text', { x: x.toFixed(1), y: ly.toFixed(1), 'text-anchor': anchor, class: 'sx-ml' }, label);
+    };
+    var px = function (v) { return '$' + Number(v).toFixed(2); };
+    if (j1 === j0) { var cy0 = Y(seg[j0][4]); put(j0, 'Open / ' + endName + ' ' + px(seg[j0][4]), cy0 - 12 > T + 8); }
+    else {
+      var c0 = Y(seg[j0][4]), c1 = Y(seg[j1][4]), a0 = c0 - 12 > T + 8, a1 = c1 - 12 > T + 8;
+      if (Math.abs(X(j1) - X(j0)) < 150) { // close horizontally: one label above its dot, the other below
+        if (Math.abs(c0 - c1) < 30) { a0 = true; a1 = false; if (c0 - 11 < T + 9) { a0 = false; a1 = true; } }
+        else if (a0 === a1) { if (c0 < c1) { a0 = true; a1 = false; } else { a0 = false; a1 = true; } }
+      }
+      put(j0, 'Open ' + px(seg[j0][4]), a0); put(j1, endName + ' ' + px(seg[j1][4]), a1);
+    }
     return h('figure', { class: 'sx-fig' }, svg, h('figcaption', { class: 'note', text: 'Daily closing prices (free delayed data). The shaded part is while the trade was open.' }));
   }
   function showTrade(id) {
@@ -30912,6 +30942,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
       renderTrade(o.body, t);
     });
   }
+  // NB-74: short desktop screens (1080p) get the compact one-screen trade details layout.
+  function shortDesk() { return typeof matchMedia === 'function' && matchMedia('(min-width: 761px) and (max-height: 1200px)').matches; }
+  if (typeof matchMedia === 'function' && matchMedia('(min-width: 761px) and (max-height: 1200px)').addEventListener) matchMedia('(min-width: 761px) and (max-height: 1200px)').addEventListener('change', function () {
+    if (!OV || OV.el.classList.contains('hidden') || OV.el.getAttribute('data-kind') !== 'trade') return;
+    var b = OV.body, id = S.parseTradeHash(location.hash); if (!b || !id) return;
+    findTrade(id).then(function (t) { if (t && OV && !OV.el.classList.contains('hidden')) { clear(b); renderTrade(b, t); } });
+  });
   function renderTrade(body, t) {
     var c = cm(), done = S.isDone(t), mine = t.uid === me();
     var who = h('div', { class: 'sx-who' },
@@ -30942,10 +30979,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var tb = h('tbody'); t.legs.forEach(function (L) { tb.appendChild(h('tr', { class: L.side }, h('td', { text: L.side === 'sell' ? 'Sell' : 'Buy' }), h('td', { text: L.type === 'stock' ? String(Math.round(L.qty * 100)) + ' sh' : String(L.qty) }), h('td', { text: L.type }), h('td', { text: L.type === 'stock' ? '\u2014' : '$' + Number(L.strike).toFixed(2) }), h('td', { text: L.expiry ? C.shortDay(L.expiry) : '\u2014' }))); });
     tbl.appendChild(tb); left.appendChild(h('div', { class: 'sx-tw' }, tbl));
     left.appendChild(h('p', { class: 'sx-plain', text: 'Call: ' + C.TERMS.call + ' Put: ' + C.TERMS.put + ' Strike: ' + C.TERMS.strike + ' Expires: ' + C.TERMS.expiry }));
-    var nums = h('div', { class: 'sx-grid' }); left.appendChild(nums);
+    var nums = h('div', { class: 'sx-grid' });
+    if (!shortDesk()) left.appendChild(nums);
     var odds = h('div', { class: 'sx-sec' }, h('h3', { text: 'Odds and Ratios' })); var chartBox = h('div', { class: 'sx-sec' }, h('h3', { text: 'Stock price while the trade was open' }));
     var noteSec = h('div', { class: 'sx-sec' });
-    right.appendChild(chartBox); right.appendChild(odds);
+    right.appendChild(chartBox);
+    var oddsBelow = shortDesk();
+    if (oddsBelow) { odds.classList.add('sx-odds-below'); body.appendChild(h('div', { class: 'sx-cols' }, left, right)); nums.classList.add('sx-nums-below'); body.appendChild(nums); body.appendChild(odds); }
+    else { right.appendChild(odds); }
     noteSec.appendChild(h('h3', { text: 'Note and Dates' }));
     noteSec.appendChild(t.note ? h('blockquote', { class: 'cm-note sx-note' }, h('span', { class: 'cm-note-k', text: 'Note from ' + (mine ? 'you' : t.name) + ': ' }), document.createTextNode(t.note)) : h('p', { class: 'note', text: 'No note on this trade.' }));
     var when = function (s) { var d = new Date(s); return s && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '\u2014'; };
@@ -30957,7 +30998,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     if (DP && DP.editing()) left.appendChild(DP.noteEditor(rerender));
     if (DP) { var acts = DP.actions(rerender); if (acts) left.appendChild(acts); }
     left.appendChild(rx);
-    body.appendChild(h('div', { class: 'sx-cols' }, left, right));
+    if (!oddsBelow) body.appendChild(h('div', { class: 'sx-cols' }, left, right));
     paintWho(whoEl, t); loadReactions([t.id]);
     var paintNums = function (ex, od) {
       clear(nums);
