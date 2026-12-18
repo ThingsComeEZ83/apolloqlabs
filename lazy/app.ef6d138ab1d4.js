@@ -26698,6 +26698,58 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return { symbol: it.tv, dateRange: range, colorTheme: 'dark', isTransparent: true, autosize: false, largeChartUrl: '', chartOnly: false, noTimeScale: true };
   }
 
+  /* ---------- X-axis time-interval strip (NB-71, Joe Dec 17 2026: "These charts need an x-axis with some time interval") ----------
+     TradingView's Mini Chart draws no date axis here (noTimeScale), so each tile gets its own small strip under the widget.
+     The ticks follow the range the widget actually draws (1D, 1M, 3M, 12M), spaced evenly from the start of that range to now,
+     in Chicago time. Each tick carries a short and a long label; CSS shows the long ones only when the tile is wide enough. */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function ctParts(ms) {
+    var o = {};
+    try { new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(ms)).forEach(function (x) { o[x.type] = +x.value; }); }
+    catch (e) { var d = new Date(ms); o = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() }; }
+    if (o.hour === 24) o.hour = 0;
+    return o;
+  }
+  function monthsBefore(p, n) {
+    var idx = p.year * 12 + (p.month - 1) - n, y = Math.floor(idx / 12), m = idx - y * 12 + 1;
+    var dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { year: y, month: m, day: Math.min(p.day, dim) };
+  }
+  function dayNo(p) { return Math.round(Date.UTC(p.year, p.month - 1, p.day) / 86400000); }
+  function fromDayNo(n) { var d = new Date(n * 86400000); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }; }
+  function yy(y) { return '\u2019' + String(y).slice(-2); }
+  function axisTicks(range, now) {
+    var ms = now == null ? Date.now() : +now, end = ctParts(ms), out = [], i, n = 4;
+    if (range === '1D') {
+      for (i = 0; i < n; i++) {
+        var back = 24 * (1 - i / (n - 1)), q = ctParts(ms - back * 3600000), h12 = q.hour % 12 || 12, ap = q.hour < 12 ? 'AM' : 'PM';
+        var hm = h12 + ':' + (q.minute < 10 ? '0' : '') + q.minute;
+        out.push({ s: i === n - 1 ? 'Now' : '\u2212' + Math.round(back) + 'h', l: i === n - 1 ? 'Now' : hm + ' ' + ap, day: MON[q.month - 1] + ' ' + q.day });
+      }
+      return out;
+    }
+    var mb = { '1M': 1, '3M': 3, '12M': 12, '60M': 60 }[range] || 12;
+    var a = dayNo(monthsBefore(end, mb)), b = dayNo(end);
+    for (i = 0; i < n; i++) {
+      var p = fromDayNo(Math.round(a + (b - a) * i / (n - 1))), edge = i === 0 || i === n - 1, mon = MON[p.month - 1];
+      if (mb <= 1) out.push({ s: mon + ' ' + p.day, l: mon + ' ' + p.day });
+      else if (mb <= 3) out.push({ s: mon + ' ' + p.day, l: mon + ' ' + p.day + (edge ? ', ' + p.year : '') });
+      else if (mb <= 12) out.push({ s: mon + (edge ? ' ' + yy(p.year) : ''), l: mon + ' ' + p.day + (edge ? ', ' + p.year : '') });
+      else out.push({ s: (edge ? mon + ' ' : '') + yy(p.year), l: mon + ' ' + p.year });
+    }
+    return out;
+  }
+  function axisStrip(range) {
+    var h = A.h, ticks = axisTicks(range), n = ticks.length;
+    var el = h('div', { class: 'ms-xax', 'data-range': range, role: 'img', 'aria-label': 'Time axis, ' + (TV_RANGE_TEXT[range] || range) + ': ' + ticks.map(function (t) { return t.l; }).join(', ') });
+    ticks.forEach(function (t, i) {
+      var pos = i === 0 ? ' ms-xt-first' : i === n - 1 ? ' ms-xt-last' : '';
+      el.appendChild(h('span', { class: 'ms-xt ms-xt-' + (i + 1) + pos },   /* position by class: the CSP blocks inline styles */
+        h('span', { class: 'ms-xt-s', text: t.s }), h('span', { class: 'ms-xt-l', text: t.l })));
+    });
+    return el;
+  }
+
   function tile(it, range, vis) {
     var h = A.h, w = whatFor(it);
     var etf = it.ticker && tickerOk(it.ticker) ? it.ticker : null;
@@ -26709,6 +26761,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     var F = window.AQFree;
     if (F && F.deferTv && F.tv) F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
     else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
+    el.appendChild(axisStrip(range));
     el.appendChild(h('div', { class: 'ms-foot', text: it.foot }));
     return el;
   }
@@ -26802,7 +26855,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     mount._t = setInterval(function () { if (!document.hidden && document.body.contains(host)) pull(); }, REFRESH_MS);
   }
 
-  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE };
+  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE, axisTicks: axisTicks };
 })();
 
 /* ---------- Markets: Market-Moving Reports overlay ----------

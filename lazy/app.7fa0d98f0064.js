@@ -20422,6 +20422,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
     return el;
   }
 
+  // Round Y-axis step (1, 2, 2.5 or 5 x 10^k) giving about n ticks across the range.
+  function niceY(range, n) { var raw = Math.max(1e-9, range) / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag; }
   /* ---- 3. what-if lab ---- o = { title, compact } */
   function wiEl(t, o) {
     o = o || {};
@@ -20471,15 +20473,47 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       draw(r);
       if (o.onChange) o.onChange(r);
     }
-    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) { x[0]._i.addEventListener('input', function () { W[x[1]] = Number(x[0]._i.value); sync(); }); });
+    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) { x[0]._i.addEventListener('input', function () { if (x[0]._i._scrolling) return; W[x[1]] = Number(x[0]._i.value); sync(); }); });
+    // Phones: a mostly vertical swipe that starts on a slider scrolls the panel instead of dragging the slider.
+    // (touch-action: pan-y asks the browser for the same thing; this keeps the value if the browser still moves it.)
+    [[sS, 'S'], [sD, 'daysLeft'], [sV, 'iv']].forEach(function (x) {
+      var row = x[0], key = x[1];
+      var inp = row._i, g0 = null;
+      function putBack() { if (inp.value !== g0.v) inp.value = g0.v; if (W[key] !== g0.w) { W[key] = g0.w; sync(); } }
+      inp.addEventListener('touchstart', function (e) { var t = e.touches && e.touches[0]; g0 = t ? { x: t.clientX, y: t.clientY, v: inp.value, w: W[key], dir: '' } : null; inp._scrolling = false; }, { passive: true });
+      inp.addEventListener('touchmove', function (e) {
+        var t = e.touches && e.touches[0]; if (!g0 || !t) return;
+        if (!g0.dir) { var dx = Math.abs(t.clientX - g0.x), dy = Math.abs(t.clientY - g0.y); if (dx > 6 || dy > 6) g0.dir = dy > dx ? 'v' : 'h'; }
+        if (g0.dir === 'v') { inp._scrolling = true; putBack(); }
+      }, { passive: true });
+      function endTouch() { if (g0 && g0.dir === 'v') putBack(); g0 = null; setTimeout(function () { inp._scrolling = false; }, 0); }
+      inp.addEventListener('touchend', endTouch, { passive: true }); inp.addEventListener('touchcancel', endTouch, { passive: true });
+    });
     // drag on the chart to move the what-if price
     var drag = false;
     function fromPointer(e) { var b = cv.getBoundingClientRect(), g = cv._g; if (!g || !b.width) return; var x = (e.clientX - b.left - g.l) / g.w; W.S = Math.max(lo, Math.min(hi, g.lo + x * (g.hi - g.lo))); sync(); }
-    cv.addEventListener('pointerdown', function (e) { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} fromPointer(e); });
-    cv.addEventListener('pointermove', function (e) { if (drag) fromPointer(e); });
-    cv.addEventListener('pointerup', function () { drag = false; }); cv.addEventListener('pointercancel', function () { drag = false; });
+    // Phones: a touch that starts on the chart only moves the what-if price once it is clearly horizontal; a vertical swipe scrolls.
+    var pend = null, dS0 = 0;
+    cv.addEventListener('pointerdown', function (e) {
+      dS0 = W.S;
+      if (e.pointerType === 'touch') { pend = { x: e.clientX, y: e.clientY }; drag = false; return; }
+      drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} fromPointer(e);
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (pend) {
+        var dx = Math.abs(e.clientX - pend.x), dy = Math.abs(e.clientY - pend.y); if (dx < 6 && dy < 6) return;
+        if (dy >= dx) { pend = null; return; }
+        pend = null; drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (drag) fromPointer(e);
+    });
+    cv.addEventListener('pointercancel', function () { if (pend || drag) { pend = null; if (W.S !== dS0) { W.S = dS0; sync(); } } });
+    cv.addEventListener('pointerup', function (e) { if (pend) { pend = null; fromPointer(e); } drag = false; }); cv.addEventListener('pointercancel', function () { drag = false; });
     function draw(r) {
-      var box = cv.getBoundingClientRect(), Wd = Math.max(240, Math.round(box.width || cv.parentNode.clientWidth || 600)), Ht = Math.max(180, Math.round(box.height || 240));
+      // Size the bitmap from the canvas content box (clientWidth/clientHeight, no border). On phones the chart's height comes from
+      // its bitmap aspect ratio, so sizing from the border box (2px of border taller) made the chart grow ~1px per redraw
+      // ("it moves while it's open") until it settled about 65px taller.
+      var box = cv.getBoundingClientRect(), Wd = Math.max(240, Math.round(cv.clientWidth || box.width || cv.parentNode.clientWidth || 600)), Ht = Math.max(180, Math.round(cv.clientHeight || box.height || 240));
       var dpr = window.devicePixelRatio || 1; if (cv.width !== Wd * dpr || cv.height !== Ht * dpr) { cv.width = Wd * dpr; cv.height = Ht * dpr; }
       var g = cv.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Ht);
       var sr = K.series(t, { S: W.S, daysLeft: W.daysLeft, iv: W.iv }, 160); if (!sr) return;
@@ -20490,7 +20524,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
       cv._g = { l: L, w: w, lo: x0, hi: x1 };
       function X(v) { return L + (v - x0) / (x1 - x0) * w; } function Y(v) { return T + (yMax - v) / (yMax - yMin) * hh; }
       g.font = '11px ui-monospace, Menlo, monospace'; g.fillStyle = '#8a97ab'; g.strokeStyle = 'rgba(138,151,171,.15)'; g.lineWidth = 1;
-      for (var i = 0; i <= 4; i++) { var yv = yMin + (yMax - yMin) * i / 4, yy = Y(yv); g.beginPath(); g.moveTo(L, yy); g.lineTo(L + w, yy); g.stroke(); g.textAlign = 'right'; g.fillText(K.susd(yv).replace('+', ''), L - 6, yy + 4); }
+      // Y ticks on round steps, always including $0 on the zero line; ticks whose labels would crowd $0 are left out.
+      var yStep = niceY(yMax - yMin, hh > 420 ? 7 : hh > 260 ? 5 : 4), ticks = [0], tk;
+      for (tk = yStep; tk <= yMax; tk += yStep) ticks.push(tk);
+      for (tk = -yStep; tk >= yMin; tk -= yStep) ticks.push(tk);
+      var z0 = Y(0), labs = [];
+      ticks.sort(function (a, b) { return a - b; }).forEach(function (yv) {
+        var yy = Y(yv); if (yv !== 0 && Math.abs(yy - z0) < 15) return;
+        g.beginPath(); g.moveTo(L, yy); g.lineTo(L + w, yy); g.stroke();
+        g.textAlign = 'right'; if (yv === 0) { g.save(); g.fillStyle = '#e6edf6'; g.font = 'bold 11px ui-monospace, Menlo, monospace'; }
+        var lt = yv === 0 ? '$0' : K.susd(yv).replace('+', ''); g.fillText(lt, L - 6, yy + 4); if (yv === 0) g.restore();
+        labs.push({ t: lt, y: yy, zero: yv === 0 });
+      });
+      cv._y = { labs: labs, zeroY: z0, top: T, bottom: T + hh, left: L };
       g.textAlign = 'center'; for (var j = 0; j <= 4; j++) { var xv = x0 + (x1 - x0) * j / 4; g.fillText('$' + (xv >= 100 ? Math.round(xv) : xv.toFixed(1)), X(xv), Ht - 8); }
       // profit / loss fill under the expiration line
       var z = Y(0);
@@ -26652,6 +26698,58 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return { symbol: it.tv, dateRange: range, colorTheme: 'dark', isTransparent: true, autosize: false, largeChartUrl: '', chartOnly: false, noTimeScale: true };
   }
 
+  /* ---------- X-axis time-interval strip (NB-71, Joe Dec 17 2026: "These charts need an x-axis with some time interval") ----------
+     TradingView's Mini Chart draws no date axis here (noTimeScale), so each tile gets its own small strip under the widget.
+     The ticks follow the range the widget actually draws (1D, 1M, 3M, 12M), spaced evenly from the start of that range to now,
+     in Chicago time. Each tick carries a short and a long label; CSS shows the long ones only when the tile is wide enough. */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function ctParts(ms) {
+    var o = {};
+    try { new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(ms)).forEach(function (x) { o[x.type] = +x.value; }); }
+    catch (e) { var d = new Date(ms); o = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() }; }
+    if (o.hour === 24) o.hour = 0;
+    return o;
+  }
+  function monthsBefore(p, n) {
+    var idx = p.year * 12 + (p.month - 1) - n, y = Math.floor(idx / 12), m = idx - y * 12 + 1;
+    var dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { year: y, month: m, day: Math.min(p.day, dim) };
+  }
+  function dayNo(p) { return Math.round(Date.UTC(p.year, p.month - 1, p.day) / 86400000); }
+  function fromDayNo(n) { var d = new Date(n * 86400000); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }; }
+  function yy(y) { return '\u2019' + String(y).slice(-2); }
+  function axisTicks(range, now) {
+    var ms = now == null ? Date.now() : +now, end = ctParts(ms), out = [], i, n = 4;
+    if (range === '1D') {
+      for (i = 0; i < n; i++) {
+        var back = 24 * (1 - i / (n - 1)), q = ctParts(ms - back * 3600000), h12 = q.hour % 12 || 12, ap = q.hour < 12 ? 'AM' : 'PM';
+        var hm = h12 + ':' + (q.minute < 10 ? '0' : '') + q.minute;
+        out.push({ s: i === n - 1 ? 'Now' : '\u2212' + Math.round(back) + 'h', l: hm + ' ' + ap, day: MON[q.month - 1] + ' ' + q.day });
+      }
+      return out;
+    }
+    var mb = { '1M': 1, '3M': 3, '12M': 12, '60M': 60 }[range] || 12;
+    var a = dayNo(monthsBefore(end, mb)), b = dayNo(end);
+    for (i = 0; i < n; i++) {
+      var p = fromDayNo(Math.round(a + (b - a) * i / (n - 1))), edge = i === 0 || i === n - 1, mon = MON[p.month - 1];
+      if (mb <= 1) out.push({ s: mon + ' ' + p.day, l: mon + ' ' + p.day });
+      else if (mb <= 3) out.push({ s: mon + ' ' + p.day, l: mon + ' ' + p.day + (edge ? ', ' + p.year : '') });
+      else if (mb <= 12) out.push({ s: mon + (edge ? ' ' + yy(p.year) : ''), l: mon + ' ' + p.day + (edge ? ', ' + p.year : '') });
+      else out.push({ s: (edge ? mon + ' ' : '') + yy(p.year), l: mon + ' ' + p.year });
+    }
+    return out;
+  }
+  function axisStrip(range) {
+    var h = A.h, ticks = axisTicks(range), n = ticks.length;
+    var el = h('div', { class: 'ms-xax', 'data-range': range, role: 'img', 'aria-label': 'Time axis, ' + (TV_RANGE_TEXT[range] || range) + ': ' + ticks.map(function (t) { return t.l; }).join(', ') });
+    ticks.forEach(function (t, i) {
+      var pos = i === 0 ? ' ms-xt-first' : i === n - 1 ? ' ms-xt-last' : '';
+      el.appendChild(h('span', { class: 'ms-xt ms-xt-' + (i + 1) + pos },   /* position by class: the CSP blocks inline styles */
+        h('span', { class: 'ms-xt-s', text: t.s }), h('span', { class: 'ms-xt-l', text: t.l })));
+    });
+    return el;
+  }
+
   function tile(it, range, vis) {
     var h = A.h, w = whatFor(it);
     var etf = it.ticker && tickerOk(it.ticker) ? it.ticker : null;
@@ -26663,6 +26761,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     var F = window.AQFree;
     if (F && F.deferTv && F.tv) F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
     else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
+    el.appendChild(axisStrip(range));
     el.appendChild(h('div', { class: 'ms-foot', text: it.foot }));
     return el;
   }
@@ -26756,7 +26855,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     mount._t = setInterval(function () { if (!document.hidden && document.body.contains(host)) pull(); }, REFRESH_MS);
   }
 
-  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE };
+  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE, axisTicks: axisTicks };
 })();
 
 /* ---------- Markets: Market-Moving Reports overlay ----------
