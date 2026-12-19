@@ -410,9 +410,9 @@ AQData.run('chartstab', function () {
   /* ---------- plain-English explanations for every term on this tab (shown by the (i) buttons) ---------- */
   var TIPS = {
     ct_grid: ['Chart grid', 'Show 1, 2, 3 or 4 charts at once. 4 is a 2 by 2 grid, 3 is one big chart with two smaller ones, 2 is side by side, and 1 fills the space. Each chart keeps its own symbol and settings.'],
-    ct_link: ['Link symbols', 'When this is on, changing the symbol on one chart, or tapping a symbol in your watchlist, changes every chart at once. Handy for looking at one stock over several time frames.'],
-    ct_range: ['Time range', 'How far back the chart goes: Today, the last 5 trading days (5D), 1 to 6 months, year to date (YTD, since January 1), 1 year or 5 years. You can still scroll back further.'],
-    ct_bar: ['Bar size', 'How much time each candle (or point on the line) covers. 1m is one minute, 5m five minutes, 1h one hour, 1D one trading day and 1W one week. Smaller bars show more detail over a shorter stretch.'],
+    ct_link: ['Link Symbols', 'When this is on, changing the symbol on one chart, or tapping a symbol in your watchlist, changes every chart at once. Handy for looking at one stock over several time frames.'],
+    ct_range: ['Time Range', 'How far back the chart goes: Today, the last 5 trading days (5D), 1 to 6 months, year to date (YTD, since January 1), 1 year or 5 years. You can still scroll back further.'],
+    ct_bar: ['Bar Size', 'How much time each candle (or point on the line) covers. 1m is one minute, 5m five minutes, 1h one hour, 1D one trading day and 1W one week. Smaller bars show more detail over a shorter stretch.'],
     ct_type: ['Candles or line', 'A candle shows four prices for its time: the open (first trade), high, low and close (last trade). The thick body runs from open to close and is green when the price closed higher than it opened, red when lower. The thin wicks show the high and low. A line chart just connects the closing prices.'],
     ct_cross: ['Reading the chart', 'Move over the chart (or press and hold on a phone) to see the crosshair, two thin lines that show the date and price under your finger. The row above the chart then shows that bar\u2019s open (O), high (H), low (L), close (C) and volume (V). Scroll or pinch to zoom, and drag to move back in time.'],
     ct_ma: ['Moving average', 'The average closing price over the last N bars, drawn as a line. It smooths out day-to-day noise so the trend is easier to see. The 50 and 200 bar averages are the most watched. EMA (exponential moving average) is a version that gives recent prices more weight, so it turns sooner.'],
@@ -758,12 +758,12 @@ AQData.run('chartstab', function () {
       b.appendChild(gridIcon(n)); b.appendChild(h('span', { class: 'ct-segn', text: String(n) })); return b;
     });
     R.link = h('button', { type: 'button', class: 'ct-switch', id: 'ctLink', role: 'switch', 'aria-checked': 'false', onclick: function () { S.layout.link = !S.layout.link; if (S.layout.link) linkAll(panels[S.layout.active] ? S.layout.panels[S.layout.active].sym : ''); touch(); renderBar(); } },
-      icon('link'), h('span', { class: 'ct-bt', text: 'Link symbols' }), h('span', { class: 'ct-knob', 'aria-hidden': 'true' }));
+      icon('link'), h('span', { class: 'ct-bt', text: 'Link Symbols' }), h('span', { class: 'ct-knob', 'aria-hidden': 'true' }));
     R.wlBtn = btn('ct-wlbtn', 'Show or hide the watchlist', toggleWl, 'list', 'Watchlist');
     R.wlBtn.id = 'ctWlBtn'; R.wlBtn.setAttribute('aria-controls', 'ctWl'); R.wlBtn.setAttribute('aria-expanded', 'false');
     R.laySel = h('select', { class: 'ct-sel ct-laysel', id: 'ctLaySel', 'aria-label': 'Saved layouts', onchange: function () { pickLayout(R.laySel.value); } });
-    R.save = btn('ct-save', 'Save layout', saveLayout, 'save', 'Save'); R.save.id = 'ctSave';
-    R.saveAs = btn('', 'Save layout as a new name', function () { saveAs(); }, 'plus', 'Save as'); R.saveAs.id = 'ctSaveAs';
+    R.save = btn('ct-save', 'Save Layout', saveLayout, 'save', 'Save'); R.save.id = 'ctSave';
+    R.saveAs = btn('', 'Save layout as a new name', function () { saveAs(); }, 'plus', 'Save As'); R.saveAs.id = 'ctSaveAs';
     R.rename = btn('', 'Rename this layout', renameLayout, 'edit', 'Rename'); R.rename.id = 'ctRename';
     R.del = btn('ct-danger', 'Delete this layout', deleteLayout, 'trash', 'Delete'); R.del.id = 'ctDelete';
     R.sync = h('span', { class: 'ct-sync', id: 'ctSync', role: 'status', 'aria-live': 'polite' });
@@ -824,7 +824,7 @@ AQData.run('chartstab', function () {
     if (m === 'guest') {
       R.sync.appendChild(icon('device'));
       R.sync.appendChild(h('span', { text: 'Saved on this device' }));
-      if (a && a.open) R.sync.appendChild(h('button', { type: 'button', class: 'ct-linkbtn', text: 'Sign in to save to your account', onclick: function () { try { a.open(); } catch (_) {} } }));
+      if (a && a.open) R.sync.appendChild(h('button', { type: 'button', class: 'ct-linkbtn', text: 'Sign in to Save to Your Account', onclick: function () { try { a.open(); } catch (_) {} } }));
     } else {
       R.sync.appendChild(icon(m === 'local' ? 'device' : 'cloud'));
       R.sync.appendChild(h('span', { text: S.sync.msg || (m === 'cloud' ? 'Saved to your account' : 'Saving\u2026') }));
@@ -925,7 +925,7 @@ AQData.run('chartstab', function () {
         h('div', { class: 'ct-ph-r' }, this.maxBtn)),
       h('div', { class: 'ct-ph2' },
         h('label', { class: 'ct-mini' }, h('span', { class: 'ct-sr', text: 'Range' }), this.rangeSel), info('ct_range'),
-        h('label', { class: 'ct-mini' }, h('span', { class: 'ct-sr', text: 'Bar size' }), this.barSel), info('ct_bar'),
+        h('label', { class: 'ct-mini' }, h('span', { class: 'ct-sr', text: 'Bar Size' }), this.barSel), info('ct_bar'),
         this.typeBtn, info('ct_type'), this.stBtn,
         h('span', { class: 'ct-tools', role: 'group', 'aria-label': 'Drawing tools' }, this.tlBtn, this.hlBtn, this.undoBtn, this.clrBtn), drawInfo, this.fitBtn,
         h('span', { class: 'ct-tvdraw', text: 'Drawing tools: the toolbar on the chart’s left edge' })));
@@ -1351,7 +1351,7 @@ AQData.run('chartstab', function () {
     if (closePops()) { if (this.stPop) return; }
     var self = this, c = this.cfg(), have = this.studies();
     var rows = [
-      ['ma', 'Moving averages', 'ct_ma', [['n1', 'Length 1', 0, 400], ['n2', 'Length 2', 0, 400], ['n3', 'Length 3', 0, 400]], { n1: 50, n2: 200, n3: 0, e: 0 }],
+      ['ma', 'Moving Averages', 'ct_ma', [['n1', 'Length 1', 0, 400], ['n2', 'Length 2', 0, 400], ['n3', 'Length 3', 0, 400]], { n1: 50, n2: 200, n3: 0, e: 0 }],
       ['vol', 'Volume', 'ct_vol', [], null],
       ['vp', 'Volume profile', 'ct_vp', [['b', 'Price rows', 8, 60]], { b: 24 }],
       ['bb', 'Bollinger bands', 'ct_bb', [['n', 'Length', 2, 200], ['m', 'Width (std. devs)', 0.5, 5]], { n: 20, m: 2 }],
@@ -1461,12 +1461,12 @@ AQData.run('chartstab', function () {
   var COLS = [['sym', 'Symbol'], ['last', 'Last'], ['change', 'Change'], ['pct', '% Change'], ['volume', 'Volume']];
   function buildWatchlist() {
     R.wlSel = h('select', { class: 'ct-sel ct-wlsel', id: 'ctWlSel', 'aria-label': 'Watchlist', onchange: function () { S.wl.active = +R.wlSel.value; saveWl(); renderWatchlist(); refreshQuotes(); } });
-    R.wlMore = btn('ct-wlmore', 'Watchlist options', function (e) { e.stopPropagation(); var open = R.wlMenu.hidden; closePops(); R.wlMenu.hidden = !open; R.wlMore.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { var f = R.wlMenu.querySelector('button'); try { f.focus(); } catch (_) {} } }, 'more');
+    R.wlMore = btn('ct-wlmore', 'Watchlist options', function (e) { e.stopPropagation(); var open = R.wlMenu.hidden; closePops(); R.wlMenu.hidden = !open; R.wlMore.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { var f = R.wlMenu.querySelector('button'); try { f.focus(); } catch (_) {} } }, 'More');
     R.wlMore.setAttribute('aria-haspopup', 'true'); R.wlMore.setAttribute('aria-expanded', 'false');
     R.wlMenu = h('div', { class: 'ct-wlmenu', role: 'menu', hidden: true },
-      h('button', { type: 'button', role: 'menuitem', id: 'ctWlNew', text: 'New list', onclick: function () { closePops(); newList(); } }),
-      h('button', { type: 'button', role: 'menuitem', id: 'ctWlRen', text: 'Rename list', onclick: function () { closePops(); renameList(); } }),
-      h('button', { type: 'button', role: 'menuitem', id: 'ctWlDel', class: 'ct-danger', text: 'Delete list', onclick: function () { closePops(); deleteList(); } }));
+      h('button', { type: 'button', role: 'menuitem', id: 'ctWlNew', text: 'New List', onclick: function () { closePops(); newList(); } }),
+      h('button', { type: 'button', role: 'menuitem', id: 'ctWlRen', text: 'Rename List', onclick: function () { closePops(); renameList(); } }),
+      h('button', { type: 'button', role: 'menuitem', id: 'ctWlDel', class: 'ct-danger', text: 'Delete List', onclick: function () { closePops(); deleteList(); } }));
     R.wlAddIn = h('input', { type: 'text', class: 'ct-wladdin', id: 'ctWlAdd', placeholder: 'Add a symbol', 'aria-label': 'Add a symbol to this watchlist', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '10', enterkeyhint: 'done' });
     R.wlAddMsg = h('p', { class: 'ct-wlmsg', role: 'status', 'aria-live': 'polite' });
     R.wlAdd = h('form', { class: 'ct-wladd', onsubmit: function (e) { e.preventDefault(); addSym(R.wlAddIn.value); } }, R.wlAddIn, h('button', { type: 'submit', class: 'ct-btn ct-pri', text: 'Add' }));
@@ -1478,7 +1478,7 @@ AQData.run('chartstab', function () {
     R.wlHead.appendChild(h('th', { scope: 'col', class: 'c-ed' }, h('span', { class: 'ct-sr', text: 'Edit' })));
     R.wlBody = h('tbody');
     R.wlTable = h('table', { class: 'ct-wltbl', id: 'ctWlTable' }, h('caption', { class: 'ct-sr', text: 'Watchlist quotes. Select a symbol to chart it.' }), h('thead', null, R.wlHead), R.wlBody);
-    R.wlEdit = h('button', { type: 'button', class: 'ct-btn ct-wledit', id: 'ctWlEdit', 'aria-pressed': 'false', onclick: function () { S.edit = !S.edit; renderWatchlist(); } }, icon('edit'), h('span', { class: 'ct-bt', text: 'Edit list' }));
+    R.wlEdit = h('button', { type: 'button', class: 'ct-btn ct-wledit', id: 'ctWlEdit', 'aria-pressed': 'false', onclick: function () { S.edit = !S.edit; renderWatchlist(); } }, icon('edit'), h('span', { class: 'ct-bt', text: 'Edit List' }));
     R.wlAsof = h('p', { class: 'ct-wlasof', id: 'ctWlAsof' });
     R.wl.appendChild(h('div', { class: 'ct-wl-h' },
       h('div', { class: 'ct-wl-h1' }, h('h3', { class: 'ct-wl-t' }, 'Watchlist', info('ct_wl')), h('div', { class: 'ct-wlmorewrap' }, R.wlMore, R.wlMenu), btn('ct-wl-x', 'Close the watchlist', function () { toggleWl(false); }, 'close')),
@@ -1595,7 +1595,7 @@ AQData.run('chartstab', function () {
   function renameList() { var L = curList(); ask('Rename watchlist', 'Name', L.name, function (name) { L.name = name; S.wl = C.cleanLists(S.wl); saveWl(); renderWatchlist(); }); }
   function deleteList() {
     var L = curList();
-    confirmBox('Delete the list \u201C' + L.name + '\u201D?', 'Its ' + L.syms.length + ' symbols will be removed. This can\u2019t be undone.', 'Delete list', function () {
+    confirmBox('Delete the list \u201C' + L.name + '\u201D?', 'Its ' + L.syms.length + ' symbols will be removed. This can\u2019t be undone.', 'Delete List', function () {
       S.wl.lists.splice(S.wl.active, 1); if (!S.wl.lists.length) S.wl.lists = [{ name: 'My watchlist', syms: [] }];
       S.wl.active = 0; saveWl(); renderWatchlist(); refreshQuotes();
     });
@@ -1606,7 +1606,7 @@ AQData.run('chartstab', function () {
     if (!R.laySel) return;
     clear(R.laySel);
     var cur = S.layout.id && findLayout(S.layout.id) ? S.layout.id : '';
-    if (!cur) R.laySel.appendChild(h('option', { value: '', text: 'Unsaved layout' }));
+    if (!cur) R.laySel.appendChild(h('option', { value: '', text: 'Unsaved Layout' }));
     S.saved.layouts.forEach(function (l) { R.laySel.appendChild(h('option', { value: l.id, text: l.name + (l.id === cur && S.dirty ? ' \u2022' : '') })); });
     R.laySel.value = cur;
     R.laySel.title = cur ? (S.dirty ? 'Changed since you last saved' : 'Saved') : 'Not saved yet';
@@ -1705,7 +1705,7 @@ AQData.run('chartstab', function () {
      Each chart's own Range and Bar size dropdowns follow the button. Changing one chart's dropdown makes only that chart differ;
      when every chart lands on the same range again, the matching button lights up. */
   var pendRange = '';   // a button pressed before the Charts tab was first opened applies when it opens
-  var G2C = { '1H': ['today', '1m'], '1D': ['today', '5m'], '5D': ['5d', '15m'], '1W': ['5d', '30m'], '1M': ['1m', '1D'], '3M': ['3m', '1D'], '6M': ['6m', '1D'], '12M': ['1y', '1D'], 'YTD': ['ytd', '1D'] };
+  var G2C = { '1H': ['today', '1m'], '1D': ['today', '5m'], '3D': ['5d', '15m'], '5D': ['5d', '15m'], '1W': ['5d', '30m'], '1M': ['1m', '1D'], '3M': ['3m', '1D'], '6M': ['6m', '1D'], '12M': ['1y', '1D'], 'YTD': ['ytd', '1D'], 'ALL-TIME': ['5y', '1W'] };
   function globalToCharts(k) {
     var m = G2C[k]; if (!m || !built) return false;
     var n = 0;
