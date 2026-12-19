@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.efe83efbfbc1.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.8608c4fc9dd1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-Y3/mPWu9YzrKGEbfWcfXS+pwDZfIsp7pP2nFm9FQTv+VenBBE34gTffFTTPBBtoN","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-klHU52T2B6yXHB3t8XhtjcuH7J8GMua8KUoQPE0vicS+dn/pyvOjPb3Y4I1W6kVD"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.efe83efbfbc1.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.2df4d5147e81.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-Y3/mPWu9YzrKGEbfWcfXS+pwDZfIsp7pP2nFm9FQTv+VenBBE34gTffFTTPBBtoN","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-Y2sOWiwhefMUbbChsd2OOxDkNvP3tQWAmNf6w5p97z1CQrq+Q92A8Vj5o6dixIN7"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -3598,7 +3598,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     setSaveMsg('', false); toast('Loaded \u201C' + t.name + '\u201D');
   }
   /* ---------- tabs & learn ---------- */
-  var VIEWS = ['markets', 'chain', 'dash', 'planner', 'sim', 'learn', 'trends', 'investors', 'charts', 'tools', 'flow', 'finder', 'watch', 'profile', 'mystats'];
+  var VIEWS = ['markets', 'chain', 'dash', 'planner', 'sim', 'learn', 'trends', 'investors', 'charts', 'tools', 'flow', 'finder', 'watch', 'store', 'profile', 'mystats'];
   /* Trends is a section of Markets now: old #trends links, ?tab=trends and saved Back entries land on it. */
   var trendsJump = 0;
   function jumpToTrends() {
@@ -3644,6 +3644,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (window.AQFlow && name === 'flow') window.AQFlow.show(name);
     if (window.AQFinder && name === 'finder') window.AQFinder.show(name);
     if (window.AQWatch && name === 'watch') window.AQWatch.show(name);
+    if (window.AQStore && name === 'store') window.AQStore.show();
     if (name === 'profile') { if (window.AQProfile) window.AQProfile.show(); else if (window.AQChallenge) window.AQChallenge.show(name); }
     var ab = $('acctBtn'); if (ab) { if (name === 'profile') ab.setAttribute('aria-current', 'page'); else ab.removeAttribute('aria-current'); }
     if (window.AQMarkets && typeof window.AQMarkets.onShow === 'function') window.AQMarkets.onShow(name);
@@ -5930,7 +5931,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (window.AQAds && window.AQAds.fill) {
       window.AQAds.fill(secNat, 'movers-native', 'banner');
       if (secNat.querySelector('.adplace')) {
-        var sh = secNat.querySelector('.adhead'), sb = secNat.querySelector('.adbody');
+        var sh = secNat.querySelector('.adh'), sb = secNat.querySelector('.adb');
         if (sh) sh.textContent = 'Sector research partner';
         if (sb) sb.textContent = 'Sits below the Sectors table, marked Sponsored.';
       }
@@ -11573,7 +11574,8 @@ var AQSimCore = (function (M) {
       origQty: pv.legs.map(function (L) { return L.qty; }), units: units(pv.legs), reserve: pv.req.reserve, kind: pv.req.kind,
       maxLoss: pv.req.maxLoss, maxProfit: pv.req.maxProfit, entryNet: pv.debit, commissionPaid: pv.commission, realized: 0,
       greeks0: { delta: r2(g.delta), gamma: Math.round(g.gamma * 1e4) / 1e4, theta: r2(g.theta), vega: r2(g.vega) }, lastValue: null, rolledFrom: order.rolledFrom || null,
-      ivRank0: fin(order.ivRank) ? Math.round(order.ivRank) : null
+      ivRank0: fin(order.ivRank) ? Math.round(order.ivRank) : null,
+      pop0: fin(order.pop) ? Math.round(order.pop * 1000) / 1000 : null
     };
     acct.cash = r2(acct.cash - pv.debit - pv.commission);
     acct.positions.push(pos);
@@ -11714,7 +11716,7 @@ var AQSimCore = (function (M) {
     var measured = opts.ivAtClose > 0 && opts.ivAtClose < 500, ivClose = measured ? Math.round(opts.ivAtClose * 10) / 10 : pos.ivMark, ivCloseSrc = measured ? 'chain' : (pos.ivMark !== pos.iv0 ? 'manual' : null);
     var vega0 = pos.greeks0 && fin(pos.greeks0.vega) ? r2(pos.greeks0.vega * n / U) : null;
     var rec = { posId: pos.id, ticker: pos.ticker, preset: pos.preset, openedAt: pos.openedAt, closedAt: nowIso, reason: opts.reason || (settle ? 'expired' : 'closed'),
-      legs: closedLegs, S: S, S0: pos.S0, ivAtOpen: pos.iv0, ivAtClose: ivClose, ivCloseSrc: ivCloseSrc, vega0: vega0, ivRank0: pos.ivRank0 == null ? null : pos.ivRank0, pnl: pnl, commission: r2(fee + openFeeShare), proceeds: proceeds, basis: basis,
+      legs: closedLegs, S: S, S0: pos.S0, ivAtOpen: pos.iv0, ivAtClose: ivClose, ivCloseSrc: ivCloseSrc, vega0: vega0, ivRank0: pos.ivRank0 == null ? null : pos.ivRank0, pop0: pos.pop0 == null ? null : pos.pop0, pnl: pnl, commission: r2(fee + openFeeShare), proceeds: proceeds, basis: basis,
       maxProfit: fin(pos.maxProfit) ? r2(pos.maxProfit * n / U) : null, maxLoss: fin(pos.maxLoss) ? r2(pos.maxLoss * n / U) : null, daysHeld: heldDays, fraction: n / U, full: full, account: acct.id, explain: explain };
     if (full) acct.positions = acct.positions.filter(function (p) { return p.id !== pos.id; });
     else {
@@ -12379,6 +12381,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   /* ---- actions ---- */
   function confirmTicket() {
     ensure();
+    if (ticket && ticket.o && ticket.o.ivRank == null) ticket.o.ivRank = ivRankOf(ticket.o.ticker, ticket.o.iv);
+    if (ticket && ticket.o && ticket.o.pop == null) {
+      try {
+        var oPop = window.AQMath && window.AQMath.pop ? window.AQMath.pop(ticket.o.legs, ticket.o.S, ticket.o.dte, ticket.o.r / 100, ticket.o.iv / 100) : null;
+        if (typeof oPop === 'number' && isFinite(oPop)) ticket.o.pop = oPop;
+      } catch (_) {}
+    }
     var r = C.open(acct, ticket.o, now(), today());
     if (!r.ok) { A.toast(r.errors[0]); render(); return; }
     save(); log(r.event);
@@ -15690,6 +15699,336 @@ window.AQSocialVideos = {
   }
 
   window.AQWatch = { show: onShow, render: render, authChanged: function () { if (document.body.getAttribute('data-tab') === 'watch') render(); } };
+})();
+
+/* ---------- AQStore (#view-store): Memberships, Digital Add-Ons & ApolloQLabs Merch (Preview) ---------- */
+(function () {
+  'use strict';
+  var A = window.AQApp; if (!A) return;
+  var h = A.h, clear = A.clear, NS = 'http://www.w3.org/2000/svg';
+  var ST = { billing: 'annual', cart: [], sizes: { hoodie: 'L' }, drawer: false };
+
+  var PLANS = [
+    {
+      id: 'plan-free', name: 'Free', badge: 'STARTER', tag: 'Learn & practice risk-free',
+      mo: 0, yr: 0, cta: 'Current Plan', ctaCls: 'btn ghost st-cta',
+      features: [
+        'Full Interactive Options Course & Quizzes',
+        '$100,000 Practice Account (fake money)',
+        'Trading Dashboard & Live Payoff Curves',
+        'Markets Overview & 11-Range Slicers',
+        'Core My Stats Performance Summary'
+      ]
+    },
+    {
+      id: 'plan-pro', name: 'Pro', badge: 'MOST POPULAR', popular: true, tag: 'Everything active traders rely on daily',
+      mo: 29, yr: 23, cta: 'Upgrade to Pro', ctaCls: 'btn pri st-cta',
+      features: [
+        'Everything in Free, unlocked with zero ads',
+        'Full My Stats Analytics, Drawdowns & CSV Export',
+        'Live Options Flow & Unusual Activity Alerts',
+        'Multi-Chart Pro Layouts (up to 4 synced charts)',
+        'Strategy Playbook & Automated Exit Plan Rules',
+        'Cross-Device Desktop + Phone Push Alerts'
+      ]
+    },
+    {
+      id: 'plan-ultra', name: 'Ultra', badge: 'POWER TRADER', ultra: true, tag: 'AI co-pilot + institutional-grade research',
+      mo: 69, yr: 55, cta: 'Go Ultra', ctaCls: 'btn st-cta st-cta-ultra',
+      features: [
+        'Everything in Pro, plus priority data refresh',
+        'ApolloQLabs Ultra AI Trade Reviews & Co-Pilot',
+        '5-Year Historical IV Rank & Earnings Move Archive',
+        'Custom Multi-Leg Scanner & Watchlist Triggers',
+        'Quarterly 1-on-1 Workflow & Strategy Review',
+        'Early Access to New Tools + VIP Community Badge'
+      ]
+    }
+  ];
+
+  var ADDONS = [
+    {
+      id: 'addon-playbooks', cat: 'DIGITAL PACK', title: 'Strategy Playbook Pro Pack',
+      price: 39, cadence: 'one-time', icon: '\uD83D\uDCD8',
+      desc: '24 step-by-step options playbooks (credit spreads, iron condors, wheel, earnings setups) with pre-built Trade Planner checklists.',
+      cta: 'Add to Cart'
+    },
+    {
+      id: 'addon-ivdata', cat: 'DATA ADD-ON', title: 'Historical IV & Flow Data Pack',
+      price: 19, cadence: '/ month', icon: '\uD83D\uDCCA',
+      desc: '5-year daily implied volatility rank history, skew snapshots, and downloadable CSV flow archive for deeper strategy review.',
+      cta: 'Add to Cart'
+    },
+    {
+      id: 'addon-onboarding', cat: 'LIVE SESSION', title: '1-on-1 Live Onboarding Session',
+      price: 79, cadence: '45-min call', icon: '\uD83C\uDFAF',
+      desc: 'Guided screen-share walkthrough of ApolloQLabs, custom workspace setup, and a personalized review of your practice account.',
+      cta: 'Reserve Session'
+    }
+  ];
+
+  var MERCH = [
+    {
+      id: 'merch-hoodie', key: 'hoodie', cat: 'APPAREL', title: 'ApolloQLabs Performance Hoodie',
+      price: 58, desc: 'Heavyweight 400gsm brushed fleece in matte obsidian with embroidered cyan orbital crest.',
+      sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'hoodie'
+    },
+    {
+      id: 'merch-deskmat', key: 'deskmat', cat: 'DESK GEAR', title: 'Pro Trader XL Desk Mat',
+      price: 34, desc: '900 \u00D7 400mm stitched-edge neoprene featuring subtle payoff-curve and Greeks quick reference.',
+      art: 'deskmat'
+    },
+    {
+      id: 'merch-tumbler', key: 'tumbler', cat: 'DRINKWARE', title: 'Insulated Matte Tumbler (20 oz)',
+      price: 28, desc: 'Double-wall vacuum stainless steel with laser-etched ApolloQLabs emblem. Keeps coffee hot through market close.',
+      art: 'tumbler'
+    }
+  ];
+
+  function svgEl(tag, attrs, kids) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  function merchSvg(kind) {
+    if (kind === 'hoodie') {
+      return svgEl('svg', { viewBox: '0 0 240 150', class: 'st-art-svg', 'aria-hidden': 'true' }, [
+        svgEl('defs', {}, [svgEl('linearGradient', { id: 'stHG', x1: '0', y1: '0', x2: '1', y2: '1' }, [
+          svgEl('stop', { offset: '0%', 'stop-color': '#1e293b' }), svgEl('stop', { offset: '100%', 'stop-color': '#0b1220' })
+        ])]),
+        svgEl('path', { d: 'M86 24 C95 14 145 14 154 24 L188 46 L202 108 L178 114 L168 68 L168 134 L72 134 L72 68 L62 114 L38 108 L52 46 Z', fill: 'url(#stHG)', stroke: '#38bdf8', 'stroke-opacity': '.42', 'stroke-width': '1.6' }),
+        svgEl('path', { d: 'M98 28 Q120 44 142 28', fill: 'none', stroke: '#475569', 'stroke-width': '2' }),
+        svgEl('line', { x1: '112', y1: '36', x2: '112', y2: '60', stroke: '#94a3b8', 'stroke-width': '1.4', 'stroke-linecap': 'round' }),
+        svgEl('line', { x1: '128', y1: '36', x2: '128', y2: '60', stroke: '#94a3b8', 'stroke-width': '1.4', 'stroke-linecap': 'round' }),
+        svgEl('circle', { cx: '136', cy: '66', r: '10', fill: 'none', stroke: '#38bdf8', 'stroke-width': '1.8' }),
+        svgEl('path', { d: 'M130 70 L135 63 L139 66 L143 60', fill: 'none', stroke: '#22c55e', 'stroke-width': '1.8', 'stroke-linecap': 'round' }),
+        svgEl('path', { d: 'M92 98 L148 98 L152 122 L88 122 Z', fill: 'rgba(255,255,255,.03)', stroke: '#334155', 'stroke-width': '1.2' })
+      ]);
+    }
+    if (kind === 'deskmat') {
+      return svgEl('svg', { viewBox: '0 0 240 150', class: 'st-art-svg', 'aria-hidden': 'true' }, [
+        svgEl('rect', { x: '20', y: '34', width: '200', height: '86', rx: '10', fill: '#0b1220', stroke: '#38bdf8', 'stroke-opacity': '.5', 'stroke-width': '1.8' }),
+        svgEl('rect', { x: '26', y: '40', width: '188', height: '74', rx: '7', fill: 'none', stroke: '#1e293b', 'stroke-dasharray': '4 3', 'stroke-width': '1' }),
+        svgEl('line', { x1: '40', y1: '86', x2: '200', y2: '86', stroke: '#334155', 'stroke-width': '1.2' }),
+        svgEl('path', { d: 'M42 98 L82 98 L118 62 L156 62 L196 98', fill: 'none', stroke: '#22c55e', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+        svgEl('path', { d: 'M42 98 L82 98 L118 62 L156 62 L196 98 L196 86 L42 86 Z', fill: 'rgba(34,197,94,.12)' }),
+        svgEl('circle', { cx: '118', cy: '62', r: '3.5', fill: '#38bdf8' }),
+        svgEl('circle', { cx: '156', cy: '62', r: '3.5', fill: '#38bdf8' }),
+        svgEl('text', { x: '42', y: '56', fill: '#94a3b8', 'font-size': '8.5', 'font-weight': '700', 'letter-spacing': '1.2' }, [document.createTextNode('APOLLOQLABS \u00B7 PAYOFF MATRIX')])
+      ]);
+    }
+    return svgEl('svg', { viewBox: '0 0 240 150', class: 'st-art-svg', 'aria-hidden': 'true' }, [
+      svgEl('rect', { x: '90', y: '22', width: '60', height: '12', rx: '4', fill: '#334155', stroke: '#64748b', 'stroke-width': '1.2' }),
+      svgEl('path', { d: 'M92 34 L148 34 L142 128 C142 133 98 133 98 128 Z', fill: '#0f172a', stroke: '#38bdf8', 'stroke-opacity': '.5', 'stroke-width': '1.8' }),
+      svgEl('rect', { x: '96', y: '44', width: '48', height: '4', rx: '2', fill: 'rgba(56,189,248,.35)' }),
+      svgEl('circle', { cx: '120', cy: '78', r: '14', fill: 'none', stroke: '#38bdf8', 'stroke-width': '1.8' }),
+      svgEl('path', { d: 'M112 83 L118 74 L123 78 L129 70', fill: 'none', stroke: '#22c55e', 'stroke-width': '2', 'stroke-linecap': 'round' }),
+      svgEl('text', { x: '120', y: '108', fill: '#cbd5e1', 'font-size': '8', 'font-weight': '800', 'text-anchor': 'middle', 'letter-spacing': '1.1' }, [document.createTextNode('APOLLOQLABS')])
+    ]);
+  }
+
+  function addItem(item) {
+    var existing = ST.cart.filter(function (c) { return c.key === item.key; })[0];
+    if (existing) existing.qty += 1;
+    else ST.cart.push({ key: item.key, title: item.title, price: item.price, meta: item.meta || '', qty: 1 });
+    ST.drawer = true;
+    render();
+    if (A.toast) A.toast('Added ' + item.title + ' to preview cart');
+  }
+  function removeItem(key) {
+    ST.cart = ST.cart.filter(function (c) { return c.key !== key; });
+    render();
+  }
+  function cartCount() { return ST.cart.reduce(function (s, c) { return s + c.qty; }, 0); }
+  function cartTotal() { return ST.cart.reduce(function (s, c) { return s + c.price * c.qty; }, 0); }
+
+  function jumpTo(id) {
+    var el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function render() {
+    var root = document.getElementById('view-store');
+    if (!root) return;
+    clear(root);
+
+    var wrap = h('div', { class: 'st-wrap', id: 'stRoot' });
+
+    // Top Hero Bar
+    var hero = h('div', { class: 'st-hero' },
+      h('div', { class: 'st-hero-copy' },
+        h('div', { class: 'st-eyebrow-row' },
+          h('span', { class: 'pill st-pill-acc', text: 'APOLLOQLABS STORE' }),
+          h('span', { class: 'pill st-pill-prev', text: 'PREVIEW \u00B7 CHECKOUT COMING SOON' })
+        ),
+        h('h1', { class: 'st-title', text: 'Memberships, Tools & Gear' }),
+        h('p', { class: 'st-sub', text: 'Scale up your options analytics with Pro or Ultra memberships, standalone data packs, and official ApolloQLabs gear.' })
+      ),
+      h('div', { class: 'st-hero-actions' },
+        h('div', { class: 'st-jumps', role: 'navigation', 'aria-label': 'Store sections' },
+          h('button', { type: 'button', class: 'st-jump', text: 'Memberships', onclick: function () { jumpTo('stPlans'); } }),
+          h('button', { type: 'button', class: 'st-jump', text: 'Add-Ons', onclick: function () { jumpTo('stAddons'); } }),
+          h('button', { type: 'button', class: 'st-jump', text: 'Merch', onclick: function () { jumpTo('stMerch'); } })
+        ),
+        h('button', { type: 'button', class: 'btn pri st-cart-btn', id: 'stCartBtn', onclick: function () { ST.drawer = true; render(); } },
+          h('span', { text: 'Cart' }),
+          h('span', { class: 'st-cart-cnt', text: String(cartCount()) })
+        )
+      )
+    );
+    wrap.appendChild(hero);
+
+    // Section 1: Memberships / Plans
+    var billToggle = h('div', { class: 'st-bill', role: 'group', 'aria-label': 'Billing period' },
+      h('button', { type: 'button', class: 'st-bill-b' + (ST.billing === 'monthly' ? ' on' : ''), 'aria-pressed': ST.billing === 'monthly' ? 'true' : 'false', text: 'Monthly', onclick: function () { ST.billing = 'monthly'; render(); } }),
+      h('button', { type: 'button', class: 'st-bill-b' + (ST.billing === 'annual' ? ' on' : ''), 'aria-pressed': ST.billing === 'annual' ? 'true' : 'false', onclick: function () { ST.billing = 'annual'; render(); } },
+        h('span', { text: 'Annual' }), h('span', { class: 'st-save', text: 'Save 20%' })
+      )
+    );
+
+    var plansGrid = h('div', { class: 'st-plans' });
+    PLANS.forEach(function (p) {
+      var price = ST.billing === 'annual' ? p.yr : p.mo;
+      var priceNote = p.mo === 0 ? 'Free forever \u00B7 no card required' : (ST.billing === 'annual' ? ('$' + (p.yr * 12) + ' billed annually') : 'Cancel anytime');
+      var ul = h('ul', { class: 'st-feats' });
+      p.features.forEach(function (ft) {
+        ul.appendChild(h('li', null, h('span', { class: 'st-chk', 'aria-hidden': 'true', text: '\u2713' }), h('span', { text: ft })));
+      });
+      plansGrid.appendChild(h('article', { class: 'st-card st-plan' + (p.popular ? ' popular' : '') + (p.ultra ? ' ultra' : ''), id: p.id },
+        h('div', { class: 'st-plan-top' },
+          h('span', { class: 'st-badge' + (p.popular ? ' pop' : p.ultra ? ' ult' : ''), text: p.badge }),
+          h('h3', { class: 'st-pname', text: p.name }),
+          h('p', { class: 'st-ptag', text: p.tag })
+        ),
+        h('div', { class: 'st-price-row' },
+          h('b', { class: 'st-price', text: '$' + price }),
+          h('span', { class: 'st-per', text: '/ mo' })
+        ),
+        h('div', { class: 'st-pnote', text: priceNote }),
+        ul,
+        h('button', {
+          type: 'button', class: p.ctaCls, text: p.cta,
+          onclick: function () {
+            if (p.mo === 0) { if (A.toast) A.toast('You are on the Free plan — all core tools are active!'); return; }
+            addItem({ key: p.id + '-' + ST.billing, title: 'ApolloQLabs ' + p.name + ' (' + (ST.billing === 'annual' ? 'Annual' : 'Monthly') + ')', price: ST.billing === 'annual' ? p.yr * 12 : p.mo, meta: ST.billing === 'annual' ? 'Billed yearly' : 'Billed monthly' });
+          }
+        })
+      ));
+    });
+
+    wrap.appendChild(h('section', { class: 'st-sec', id: 'stPlans', 'aria-label': 'Memberships and Plans' },
+      h('div', { class: 'st-sec-hd' },
+        h('div', null, h('h2', { class: 'st-h2', text: 'Memberships & Plans' }), h('p', { class: 'st-sec-sub', text: 'Transparent tiers built for options learners and active traders.' })),
+        billToggle
+      ),
+      plansGrid
+    ));
+
+    // Section 2: Add-Ons & Digital Tools
+    var addonsGrid = h('div', { class: 'st-grid3' });
+    ADDONS.forEach(function (ad) {
+      addonsGrid.appendChild(h('article', { class: 'st-card st-addon', id: ad.id },
+        h('div', { class: 'st-ad-hd' },
+          h('span', { class: 'st-ad-ic', 'aria-hidden': 'true', text: ad.icon }),
+          h('span', { class: 'st-cat', text: ad.cat })
+        ),
+        h('h3', { class: 'st-h3', text: ad.title }),
+        h('p', { class: 'st-desc', text: ad.desc }),
+        h('div', { class: 'st-foot' },
+          h('div', { class: 'st-pwrap' }, h('b', { class: 'st-sm-price', text: '$' + ad.price }), h('span', { class: 'st-cad', text: ' ' + ad.cadence })),
+          h('button', { type: 'button', class: 'btn pri st-sm-btn', text: ad.cta, onclick: function () { addItem({ key: ad.id, title: ad.title, price: ad.price, meta: ad.cadence }); } })
+        )
+      ));
+    });
+    wrap.appendChild(h('section', { class: 'st-sec', id: 'stAddons', 'aria-label': 'Add-Ons and Digital Tools' },
+      h('div', { class: 'st-sec-hd' },
+        h('div', null, h('h2', { class: 'st-h2', text: 'Add-Ons & Digital Tools' }), h('p', { class: 'st-sec-sub', text: 'Standalone strategy packs, historical datasets, and live onboarding.' }))
+      ),
+      addonsGrid
+    ));
+
+    // Section 3: ApolloQLabs Merch
+    var merchGrid = h('div', { class: 'st-grid3' });
+    MERCH.forEach(function (m) {
+      var sizeRow = null;
+      if (m.sizes) {
+        sizeRow = h('div', { class: 'st-sizes', role: 'group', 'aria-label': 'Select size' });
+        m.sizes.forEach(function (sz) {
+          var on = ST.sizes[m.key] === sz;
+          sizeRow.appendChild(h('button', {
+            type: 'button', class: 'st-sz' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: sz,
+            onclick: function () { ST.sizes[m.key] = sz; render(); }
+          }));
+        });
+      }
+      merchGrid.appendChild(h('article', { class: 'st-card st-merch', id: m.id },
+        h('div', { class: 'st-art' }, merchSvg(m.art), h('span', { class: 'st-cat st-art-cat', text: m.cat })),
+        h('h3', { class: 'st-h3', text: m.title }),
+        h('p', { class: 'st-desc', text: m.desc }),
+        sizeRow,
+        h('div', { class: 'st-foot' },
+          h('b', { class: 'st-sm-price', text: '$' + m.price }),
+          h('button', {
+            type: 'button', class: 'btn pri st-sm-btn', text: 'Add to Cart',
+            onclick: function () {
+              var sz = m.sizes ? ST.sizes[m.key] : '';
+              addItem({ key: m.id + (sz ? '-' + sz : ''), title: m.title + (sz ? ' (' + sz + ')' : ''), price: m.price, meta: 'Physical merch' });
+            }
+          })
+        )
+      ));
+    });
+    wrap.appendChild(h('section', { class: 'st-sec', id: 'stMerch', 'aria-label': 'ApolloQLabs Merch' },
+      h('div', { class: 'st-sec-hd' },
+        h('div', null, h('h2', { class: 'st-h2', text: 'ApolloQLabs Merch' }), h('p', { class: 'st-sec-sub', text: 'Minimalist trader-grade apparel and desk gear.' }))
+      ),
+      merchGrid
+    ));
+
+    // Preview Checkout Drawer / Modal
+    if (ST.drawer) {
+      var listBox = h('div', { class: 'st-cart-list' });
+      if (!ST.cart.length) {
+        listBox.appendChild(h('p', { class: 'st-cart-empty', text: 'Your preview cart is empty. Pick a membership, add-on, or gear item to preview checkout.' }));
+      } else {
+        ST.cart.forEach(function (c) {
+          listBox.appendChild(h('div', { class: 'st-cart-row' },
+            h('div', { class: 'st-cart-info' }, h('b', { text: c.title }), h('small', { text: (c.meta ? c.meta + ' \u00B7 ' : '') + 'Qty ' + c.qty })),
+            h('div', { class: 'st-cart-r' },
+              h('b', { text: '$' + (c.price * c.qty) }),
+              h('button', { type: 'button', class: 'st-rm', 'aria-label': 'Remove ' + c.title, text: '\u2715', onclick: function () { removeItem(c.key); } })
+            )
+          ));
+        });
+      }
+      wrap.appendChild(h('div', { class: 'st-scrim', onclick: function () { ST.drawer = false; render(); } }));
+      wrap.appendChild(h('aside', { class: 'st-drawer', role: 'dialog', 'aria-label': 'Preview Cart' },
+        h('div', { class: 'st-dr-hd' },
+          h('h2', { class: 'st-h2', text: 'Preview Cart (' + cartCount() + ')' }),
+          h('button', { type: 'button', class: 'btn ghost st-dr-x', 'aria-label': 'Close cart', text: '\u2715', onclick: function () { ST.drawer = false; render(); } })
+        ),
+        listBox,
+        h('div', { class: 'st-dr-foot' },
+          h('div', { class: 'st-tot-row' }, h('span', { text: 'Estimated Subtotal' }), h('b', { text: '$' + cartTotal() })),
+          h('p', { class: 'st-dr-note', text: 'Preview Mode: No payment is charged. Checkout connects to Stripe once enabled.' }),
+          h('button', {
+            type: 'button', class: 'btn pri st-chk-btn', disabled: ST.cart.length ? null : 'disabled',
+            text: 'Reserve / Continue to Checkout (Preview)',
+            onclick: function () {
+              ST.drawer = false; render();
+              if (A.toast) A.toast('Preview order reserved! Live Stripe checkout activates at launch.');
+            }
+          })
+        )
+      ));
+    }
+
+    root.appendChild(wrap);
+  }
+
+  window.AQStore = { show: render, render: render };
 })();
 
 /* Compact helper notes on the Dashboard builder: one line, with a More toggle for the full text. */
@@ -35403,14 +35742,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     charts: 'charts', chart: 'charts',
     tools: 'tools',
     flow: 'flow',
-    finder: 'finder'
+    finder: 'finder',
+    watch: 'watch',
+    store: 'store'
   };
   // Hash written when moving between tab deep links. Simulator uses the
   // marketing URL (#simulator); every other tab uses its data-tab name.
   var CANON = {
     markets: 'markets', dash: 'dash', journal: 'sim', planner: 'planner',
     sim: 'simulator', learn: 'learn', trends: 'trends', investors: 'investors',
-    ta: 'ta', charts: 'charts', tools: 'tools', flow: 'flow', finder: 'finder'
+    ta: 'ta', charts: 'charts', tools: 'tools', flow: 'flow', finder: 'finder', watch: 'watch', store: 'store'
   };
 
   function slug(raw) {
@@ -35492,7 +35833,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { k: 'practice', t: 'Practice', views: [['sim', 'Simulator']] },
     { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts']] }, // Charts lives inside Markets (Dec 2026); #charts still opens it
     { k: 'research', t: 'Research', views: [['flow', 'Options Flow']] },
-    { k: 'watch', t: 'Watch', views: [['watch', 'Watch']] }
+    { k: 'watch', t: 'Watch', views: [['watch', 'Watch']] },
+    { k: 'store', t: 'Store', views: [['store', 'Store']] }
   ];
   var HINT = {
     learn: 'The free options course, step by step', investors: 'Who owns stocks and options in the U.S.',
@@ -35501,7 +35843,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     sim: 'Practice trades with fake money',
     markets: 'Today\u2019s market at a glance', trends: 'Heatmaps (color grids of gains and losses) and trend gauges',
     ta: 'Price charts with technical analysis (reading price patterns)', charts: 'Up to 4 live-style charts side by side, with your watchlist and saved layouts', flow: 'Where options money is going today',
-    watch: 'ApolloQLabs YouTube videos, Shorts, Facebook Reels and social hub (members)'
+    watch: 'ApolloQLabs YouTube videos, Shorts, Facebook Reels and social hub (members)',
+    store: 'Memberships, digital add-ons, and ApolloQLabs gear'
   };
   var CANON = { sim: 'simulator' };
   var groupOf = {}, last = {};
@@ -35679,6 +36022,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       window.AQApp.showTab('sim');
     } else if (h === '#watch') {
       window.AQApp.showTab('watch');
+    } else if (h === '#store') {
+      window.AQApp.showTab('store');
     }
   }
   window.addEventListener('hashchange', guardHashes);
@@ -39642,7 +39987,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       card.appendChild(ovNat);
       function styleOverviewAd(box) {
     if (!box || !box.querySelector('.adplace')) return;
-    var hEl = box.querySelector('.adhead'), bEl = box.querySelector('.adbody');
+    var hEl = box.querySelector('.adh'), bEl = box.querySelector('.adb');
     if (hEl) hEl.textContent = 'Index ETF sponsor slot';
     if (bEl) bEl.textContent = 'Sits below Index ETFs, marked Sponsored.';
   }
