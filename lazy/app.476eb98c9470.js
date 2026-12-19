@@ -12892,7 +12892,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
         h('span', { text: posLegText(L, p.expiry) })));
     });
     d.appendChild(legsUl);
-    var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
+    var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k' + (k === '% of Max Profit' ? ' cm-num-k-max' : ''), text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
     d.appendChild(h('div', { class: 'cm-nums' },
       numCell('Entry', cmoney(basis), '', 'Money paid to open (negative = credit received)'),
       numCell('Now', cmoney(m.value), staleMark && !over ? 'stale' : '', 'Current marked value'),
@@ -19386,17 +19386,87 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     var key = JSON.stringify([sn && [sn.ticker, sn.S, sn.iv, sn.r, sn.dte, sn.preset, sn.legs], RATES && RATES.date]);
     if (!force && key === dashPB.key) return; dashPB.key = key;
     clear(card);
-    card.appendChild(h('h2', null, 'Playbook Card ', A.info('findercard'), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'MODEL ESTIMATE' })));
+    card.appendChild(h('h2', { class: 'pbx-cardh' }, 'Playbook Card ', A.info('findercard'), h('span', { class: 'sp' }), h('span', { class: 'pill', text: 'MODEL ESTIMATE' })));
     if (!rec) { card.appendChild(h('p', { class: 'note', text: 'Fix the highlighted inputs to see this trade\u2019s playbook card.' })); return; }
     var cv = h('canvas', { class: 'fdr-canvas', id: 'dashPbCanvas', role: 'img', 'aria-label': rec.trade.inputs.ticker + ' ' + rec.name + ' playbook card' });
-    // Dec 10, 2026 (Joseph): the Trading Dashboard keeps only the Save card's "Share this trade"; no separate playbook share button.
-    var simBtn = h('button', { class: 'btn sim-paperbtn', type: 'button', id: 'dashPbPractice', text: 'Practice (Fake Money)', onclick: function () { if (window.AQSim && typeof window.AQSim.fromDashboard === 'function') window.AQSim.fromDashboard(); } });
-    card.appendChild(h('div', { class: 'dpb-grid' },
-      h('div', { class: 'dpb-left' }, h('div', { class: 'fdr-cvwrap' }, cv), h('div', { class: 'fdr-share-acts' }, simBtn), h('p', { class: 'note share-sum', id: 'dashPbSummary', text: playbookSummary(rec).text })),
-      h('div', { class: 'dpb-right' }, checklist(), h('div', { class: 'dpb-mkt' }, h('h3', { text: 'Market Check' }), marketCheck(rec.trade.inputs.ticker, rec.trade.inputs.dte, sn.iv)))));
+    // NB-94 (ask-e3eki4): full-screen Playbook Card with the Community Trade Detail analytics for the current Dashboard setup.
+    var inp = rec.trade.inputs, expTxt = ($('expDate') && $('expDate').textContent || '').trim(); if (!expTxt || expTxt === '\u2014') expTxt = '';
+    var legsX = rec.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; });
+    var entry = M.netPremium(legsX);
+    var SC = window.AQSocialCore;
+    var od = SC && SC.tradeOdds ? SC.tradeOdds({ legs: legsX, entry: entry, ticker: inp.ticker, status: 'open', pnl: 0 }, { S0: inp.S, iv: inp.iv, r: inp.r, dte: inp.dte }) : null;
+    var pctT = function (p) { return p == null || !isFinite(p) ? '\u2014' : Math.round(p * 100) + '%'; };
+    var moneyT = function (v, sgn) { if (v == null || !isFinite(v)) return '\u2014'; var a = Math.abs(v), t = '$' + (a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(2)); return v < -0.004 ? '\u2212' + t : (sgn && v > 0.004 ? '+' + t : t); };
+    var toneT = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
+    var simBtn = h('button', { class: 'btn sim-paperbtn', type: 'button', id: 'dashPbPractice', text: 'Practice (Fake Money)', onclick: function () { var d = $('dashPbPop'); if (d && d.open) d.close(); if (window.AQSim && typeof window.AQSim.fromDashboard === 'function') window.AQSim.fromDashboard(); } });
+    var shareEl = null;
+    if (window.AQShareMenu && window.AQShareMenu.build) {
+      shareEl = window.AQShareMenu.build(h, 'dashPbCard', { btnClass: 'pri sm', label: 'Share Card', title: 'ApolloQLabs Trade',
+        copy: function () { var b = $('shareCopy'); if (b) b.click(); },
+        card: function () { return cv; },
+        fileName: function () { return 'ApolloQLabs-playbook-' + inp.ticker + '.png'; },
+        url: function () { var b = $('shareBtn'); return location.href.split('#')[0]; },
+        text: function () { return playbookSummary(rec).text || ''; }, downloaded: 'Downloaded the Playbook card' });
+    }
+    var hd = h('div', { class: 'pbx-hd' },
+      h('div', { class: 'pbx-badges' },
+        h('span', { class: 'pbx-tk', text: inp.ticker }),
+        h('span', { class: 'pill pbx-strat', text: rec.name }),
+        h('span', { class: 'pill pbx-pop', text: 'POP ' + pctT(od ? od.pop : rec.pop) }),
+        h('span', { class: 'pill pbx-pomp', text: 'POMP ' + (od ? (od.unlimitedProfit ? 'No cap' : pctT(od.pMax)) : '\u2014') })),
+      h.apply(null, ['div', { class: 'pbx-legs' }].concat(legsX.map(function (L) {
+        return h('span', { class: 'pbx-leg ' + L.side, text: (L.side === 'sell' ? 'SELL ' : 'BUY ') + (L.type === 'stock' ? Math.round(L.qty * 100) + ' shares' : L.qty + ' ' + L.type + (L.qty === 1 ? '' : 's') + ' at $' + Number(L.strike).toFixed(2)) + (expTxt ? ' \u00B7 expires ' + expTxt : '') });
+      }))),
+      h('div', { class: 'pbx-acts' }, simBtn, shareEl));
+    var tbl = h('table', { class: 'sx-legs pbx-legs-tbl' }, h('caption', { class: 'note', text: 'Legs Recipe' }),
+      h('thead', null, h.apply(null, ['tr', null].concat(['Side', 'Qty', 'Type', 'Strike', 'Expires'].map(function (x) { return h('th', { text: x }); })))));
+    var tb = h('tbody'); legsX.forEach(function (L) { tb.appendChild(h('tr', { class: L.side }, h('td', { text: L.side === 'sell' ? 'Sell' : 'Buy' }), h('td', { text: L.type === 'stock' ? String(Math.round(L.qty * 100)) + ' sh' : String(L.qty) }), h('td', { text: L.type }), h('td', { text: L.type === 'stock' ? '\u2014' : '$' + Number(L.strike).toFixed(2) }), h('td', { text: expTxt || '\u2014' }))); });
+    tbl.appendChild(tb);
+    var left = h('div', { class: 'dpb-left pbx-col' },
+      h('div', { class: 'fdr-cvwrap' }, cv),
+      h('p', { class: 'note share-sum', id: 'dashPbSummary', text: playbookSummary(rec).text }),
+      h('div', { class: 'sx-tw pbx-sec' }, tbl),
+      h('div', { class: 'pbx-two' }, checklist(), h('div', { class: 'dpb-mkt' }, h('h3', { text: 'Market Check' }), marketCheck(inp.ticker, inp.dte, inp.iv))));
+    var ivSec = h('div', { class: 'sx-sec pbx-sec pbx-iv', id: 'dashPbIV' }, h('h3', { text: 'Implied Volatility (IV)' }));
+    var UI = window.AQIVUI;
+    if (UI && UI.block) ivSec.appendChild(UI.block({ ticker: inp.ticker, S: inp.S, iv: inp.iv, r: inp.r, dte: inp.dte, legs: legsX }, { where: 'community', ivSub: 'now', countdown: true }));
+    var oddsSec = h('div', { class: 'sx-sec pbx-sec' }, h('h3', { text: 'Odds & Ratios' }));
+    var grid = h('div', { class: 'pbx-odds' });
+    var item = function (k, v, cls) { grid.appendChild(h('div', { class: 'pbx-o' }, h('span', { class: 'pbx-ok', text: k }), h('b', { class: 'pbx-ov ' + (cls || ''), text: v }))); };
+    if (od) {
+      var be = od.breakevens.length ? od.breakevens.map(function (b) { return '$' + b.toFixed(2); }).join(' and ') : '\u2014';
+      var capped = !od.unlimitedProfit && !od.unlimitedLoss && od.maxLoss < 0 && od.maxProfit > 0;
+      var ror = capped ? Math.round(od.maxProfit / -od.maxLoss * 1000) / 10 : null;
+      var roc = !od.unlimitedProfit && od.maxProfit > 0 && Math.abs(entry) > 0.005 ? Math.round(od.maxProfit / Math.abs(entry) * 1000) / 10 : null;
+      var pc = function (v) { return v == null ? '\u2014' : v.toFixed(1).replace(/\.0$/, '') + '%'; };
+      item('POP at entry', pctT(od.pop));
+      item('Probability of touch' + (od.keyStrike ? ' ($' + od.keyStrike.strike.toFixed(2) + ' ' + od.keyStrike.type + ')' : ''), pctT(od.touch));
+      item('POMP (Probability of Max Profit)', od.unlimitedProfit ? 'No cap' : pctT(od.pMax));
+      item('Break-even' + (od.breakevens.length > 1 ? 's' : ''), be);
+      item('Max Profit', od.unlimitedProfit ? 'Unlimited' : moneyT(od.maxProfit), 'pos');
+      item('Max Loss', od.unlimitedLoss ? 'Unlimited' : moneyT(od.maxLoss), 'neg');
+      item('Risk/reward', od.rr == null ? (od.unlimitedProfit && od.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + od.rr.toFixed(2));
+      item('Return on risk', pc(ror), toneT(ror));
+      item('Return on capital', pc(roc), toneT(roc));
+      item('Expected value', moneyT(od.ev, true), toneT(od.ev));
+      item('Expected Move', od.em == null ? '\u2014' : '\u00B1$' + od.em.toFixed(2) + ' (\u00B1' + od.emPct.toFixed(1) + '%)');
+    }
+    oddsSec.appendChild(grid);
+    oddsSec.appendChild(h('p', { class: 'note pbx-src', text: 'Model estimates from this setup\u2019s stock price, implied volatility, days to expiration and leg prices. Return on risk and return on capital use the trade\u2019s Max Profit.' }));
+    var right = h('div', { class: 'dpb-right pbx-col' }, ivSec, oddsSec);
+    card.appendChild(hd);
+    card.appendChild(h('div', { class: 'dpb-grid pbx-grid' }, left, right));
     drawPlaybookCard(cv, rec);
     if (window.AQBrandLockup && !window.AQBrandLockup.ready()) window.AQBrandLockup.load().then(function () { if (cv.isConnected) drawPlaybookCard(cv, rec); });
   }
+  // NB-94 (ask-e3eki4): the baked-in VIX can be a stale placeholder (value null); use the live vix.json the Pages workflow publishes.
+  (function liveVix() {
+    if (typeof fetch !== 'function') return;
+    if (VIX && VIX.ok && isFinite(Number(VIX.value))) return;
+    fetch('vix.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && isFinite(Number(d.value)) && Number(d.value) > 0) { VIX = Object.assign({}, d, { ok: true }); dashPB.key = ''; if ($('dashPbPop')) renderDashPlaybook(true); }
+    }).catch(function () {});
+  })();
   (function hookDash() {
     var t = null; function soon() { clearTimeout(t); t = setTimeout(function () { try { renderDashPlaybook(false); } catch (e) { /* the playbook card is optional */ } }, 150); }
     var sum = $('summary'); if (sum && window.MutationObserver) new MutationObserver(soon).observe(sum, { childList: true });
@@ -34283,7 +34353,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       h('div', { class: 'cm-who' }, h('button', { type: 'button', class: 'cm-name', text: t.name + (mine ? ' (you)' : ''), title: 'Open ' + t.name + '\u2019s profile', onclick: openProfile }),
         h('span', { class: 'cm-when', title: when(t.closedAt || t.openedAt), text: (done ? (t.status === 'expired' ? 'Expired ' : 'Closed ') : 'Opened ') + ago(t.closedAt || t.openedAt) })),
       h('span', { class: 'cm-status st-' + t.status, title: C.TERMS[t.status] || '', text: C.statusText(t.status) }),
-      h('span', { class: 'cm-src', title: t.source === 'journal' ? C.TERMS.sourceJournal : C.TERMS.sourceSim, text: t.source === 'journal' ? 'Journal' : 'Simulator' })));
+      h('span', { class: 'cm-src' + (t.source === 'journal' ? ' cm-src-j' : ' cm-src-sim'), title: t.source === 'journal' ? C.TERMS.sourceJournal : C.TERMS.sourceSim, text: t.source === 'journal' ? 'Journal' : 'Simulator' })));
     if (t.hidden) c.appendChild(h('p', { class: 'cm-hidnote', text: 'Hidden from the feed by the admin' + (t.hiddenAt ? ' on ' + C.shortDay(t.hiddenAt) : '') + '. Only you (the admin) can see it.' }));
     var popEl = popBadge(t), pmaxEl = pMaxBadge(t), actEl = done ? null : actionBadge(t);
     c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-tk-left' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl, pmaxEl, actEl),
@@ -34309,7 +34379,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     }
     return c;
   }
-  function num(k, v, cls, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (cls || ''), text: v })); }
+  function num(k, v, cls, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k' + (k === '% of Max Profit' ? ' cm-num-k-max' : ''), text: k }), h('b', { class: 'cm-num-v ' + (cls || ''), text: v })); }
   var detailRefresh = null; // set while the trade details view shows this trade's note editor
   function noteEditor(t) {
     var id = 'cmNote-' + C.safeId(t.posId), ta = h('textarea', { class: 'inp cm-notein', id: id, rows: '3', maxlength: String(C.MAX_NOTE), placeholder: 'What were you thinking? What did you learn? (shared with everyone)' }), msg = h('span', { class: 'cm-err', role: 'alert' });
@@ -41302,7 +41372,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     return p;
   }
   function playbook() {
-    var b = $('dashPbBtn'); var p = popup('dashPbPop', 'Playbook Card', b);
+    var b = $('dashPbBtn'); var p = popup('dashPbPop', 'Playbook Card', b); p.d.classList.add('aqdr-pbx');
     if (window.AQDashPlaybook && window.AQDashPlaybook.render) { try { window.AQDashPlaybook.render(); } catch (_) {} }
     var card = $('dashPlaybook'); if (card && card.parentNode !== p.body) p.body.appendChild(card);
     if (!card) p.body.textContent = p.body.textContent || 'The playbook card is not ready yet.';
