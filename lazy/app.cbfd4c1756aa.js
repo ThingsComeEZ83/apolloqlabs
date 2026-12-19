@@ -12309,7 +12309,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (!SX || !SX.openPracticeTrade) return;
     var basis = posBasis(p);
     var absB = Math.abs(basis);
-    var pnlPct = absB > 0.005 ? Math.round(m.unreal / absB * 1000) / 10 : 0;
+    var pl = openPL(p, m);
+    var pnlPct = absB > 0.005 ? Math.round(pl / absB * 1000) / 10 : 0;
     var nt = notesFor(p.id) || {};
     var noteStr = [nt.thesis, nt.lesson].filter(Boolean).join(' \u2014 ');
     var pr = acct.prices[p.ticker] || {}, over = C.isOverride(pr), mkMeta = m.mk || p.mk;
@@ -12328,7 +12329,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       closedAt: '',
       entry: basis,
       exit: m.value,
-      pnl: m.unreal,
+      pnl: pl,
       pnlPct: pnlPct,
       maxProfit: fin(p.maxProfit) ? p.maxProfit : null,
       mk: mkMeta,
@@ -12359,14 +12360,52 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     extra.appendChild(ovFold);
     SX.openPracticeTrade(tradeObj, { extra: extra });
   }
+  /* Practice trade cards: compact dollars like the Community Trade cards (whole dollars from $1,000 up, so large
+     values such as $32,805 never get cut off), the same P/L as the trade's Community Trade card (realized part of a
+     partial close included, fees paid included), and a POP (probability of profit at entry) badge. */
+  function cmoney(v, signed) { var CC = window.AQCommunityCore; return CC && CC.money ? CC.money(v, signed) : (signed ? smoney(v) : money(v)); }
+  function openPL(p, m) { return Math.round(((Number(p.realized) || 0) + m.unreal - (Number(p.commissionPaid) || 0)) * 100) / 100; }
+  function popText(pop) { return typeof pop === 'number' && isFinite(pop) ? 'POP ' + Math.round(pop * 100) + '%' : 'POP \u2014'; }
+  function popBadge(pop) {
+    var b = h('span', { class: 'cm-pop' + (typeof pop === 'number' && isFinite(pop) ? '' : ' na'), title: 'POP: probability of profit at entry (a model estimate, not a promise)', text: popText(pop) });
+    b.setAttribute('aria-label', typeof pop === 'number' && isFinite(pop) ? 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent' : 'Probability of profit at entry not available');
+    return b;
+  }
+  function popFrom(t, ex) { var S = window.AQSocialCore; if (!S || !S.tradeOdds) return null; try { var o = S.tradeOdds(t, ex || {}); return o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null; } catch (e) { return null; } }
+  function setPop(b, pop) { if (typeof pop !== 'number' || !isFinite(pop)) return; b.textContent = popText(pop); b.classList.remove('na'); b.setAttribute('aria-label', 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent'); }
+  // Closed practice trades do not keep their expiration date, so their POP at entry comes from the same inputs the trade details view uses.
+  // Days to expiration when a closed practice trade was opened. Expired trades end on their expiration day, so the
+  // days from open to close give it; otherwise null (the card then shows a dash unless the trade details inputs know it).
+  function closedDte0(r) {
+    var S = window.AQSocialCore;
+    if (!r || String(r.reason || '').toLowerCase() !== 'expired' || !S || !S.daysBetween) return null;
+    var d = S.daysBetween(r.openedAt, r.closedAt);
+    return d > 0 ? d : null;
+  }
+  function fillClosedPop(b, r, basis) {
+    var SX = window.AQSocial; if (!SX || !SX.exFor) return;
+    var t = { id: 'simh_' + r.posId, posId: r.posId, ticker: r.ticker, status: 'closed', source: 'sim', entry: basis, pnl: r.pnl, openedAt: r.openedAt || '', closedAt: r.closedAt || '',
+      legs: (r.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, expiry: L.type === 'stock' ? '' : (r.expiry || '') }; }),
+      _practice: true, _S0: r.S0, _iv0: r.ivAtOpen, _dte0: closedDte0(r) };
+    try {
+      SX.exFor(t).then(function (ex) {
+        var pop = popFrom(t, ex), CC = window.AQCommunityCore, u = window.AQAuth && window.AQAuth.uid ? window.AQAuth.uid() : '';
+        if (pop != null || !u || !CC || !CC.tradeId) { setPop(b, pop); return; }
+        // Fall back to the inputs saved for this trade when it was shared (only readable if it is on Community Trades).
+        var t2 = Object.assign({}, t, { id: CC.tradeId(u, r.posId), _practice: false });
+        return SX.exFor(t2).then(function (ex2) { setPop(b, popFrom(t2, ex2)); }, function () {});
+      }, function () {});
+    } catch (e) {}
+  }
   function posCard(p, mk) {
     var m = mk[p.id], U = C.units(p.legs), pr = acct.prices[p.ticker] || {};
     var basis = posBasis(p), absB = Math.abs(basis);
-    var pnlPct = absB > 0.005 ? Math.round(m.unreal / absB * 1000) / 10 : 0;
+    var pl = openPL(p, m);
+    var pnlPct = absB > 0.005 ? Math.round(pl / absB * 1000) / 10 : 0;
     var pnlPctStr = (pnlPct > 0 ? '+' : pnlPct < 0 ? '\u2212' : '') + Math.abs(pnlPct).toFixed(1) + '%';
-    var pct = fin(p.maxProfit) && p.maxProfit > 0 ? Math.round(m.unreal / p.maxProfit * 100) : null;
+    var pct = fin(p.maxProfit) && p.maxProfit > 0 ? Math.round(pl / p.maxProfit * 100) : null;
     var over = C.isOverride(pr), mkMeta = m.mk || p.mk, staleMark = mkMeta && (mkMeta.state === 'unpriced' || mkMeta.state === 'old');
-    var toneCls = m.unreal > 0.004 ? 'win' : m.unreal < -0.004 ? 'loss' : 'flat';
+    var toneCls = pl > 0.004 ? 'win' : pl < -0.004 ? 'loss' : 'flat';
     var d = h('article', { class: 'sim-pos cm-card ' + toneCls + ' cm-tap', id: 'simpos-' + p.id, tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': p.ticker + ' ' + C.labelOf(p.preset) + '. Open trade details' });
     d.appendChild(h('header', { class: 'cm-ch sim-phead' },
       h('div', { class: 'cm-who' },
@@ -12376,7 +12415,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     d.appendChild(h('div', { class: 'cm-tk-row' },
       h('span', { class: 'cm-ticker', text: p.ticker }),
       h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
-      h('span', { class: 'cm-hero ' + cls(m.unreal) }, h('b', { text: smoney(m.unreal) }), h('small', { text: pnlPctStr }))));
+      popBadge(popFrom({ legs: p.legs, entry: basis }, { S0: p.S0, iv: p.iv0, r: p.r, dte: p.dteAtOpen })),
+      h('span', { class: 'cm-hero ' + cls(pl) }, h('b', { text: cmoney(pl, true) }), h('small', { text: pnlPctStr }))));
     var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
     p.legs.forEach(function (L) {
       legsUl.appendChild(h('li', { class: 'cm-leg ' + L.side },
@@ -12386,10 +12426,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     d.appendChild(legsUl);
     var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
     d.appendChild(h('div', { class: 'cm-nums' },
-      numCell('Entry', money(basis), '', 'Money paid to open (negative = credit received)'),
-      numCell('Now', money(m.value), staleMark && !over ? 'stale' : '', 'Current marked value'),
-      numCell('P/L', smoney(m.unreal), cls(m.unreal), 'Unrealized profit or loss'),
-      numCell('P/L %', pnlPctStr, cls(m.unreal), 'Return vs entry cost/credit'),
+      numCell('Entry', cmoney(basis), '', 'Money paid to open (negative = credit received)'),
+      numCell('Now', cmoney(m.value), staleMark && !over ? 'stale' : '', 'Current marked value'),
+      numCell('P/L', cmoney(pl, true), cls(pl), 'Profit or loss, including fees paid (same as this trade on Community Trades)'),
+      numCell('P/L %', pnlPctStr, cls(pl), 'Return vs entry cost/credit'),
       numCell('% of Max Profit', pct == null ? '\u2014' : pct + '%', pct == null ? '' : cls(pct), 'Share of maximum possible profit achieved so far')));
     if (m.dl <= 7 && p.expiry) d.appendChild(h('div', { class: 'warn sim-amber sim-expwarn', text: 'Expires in ' + m.dl + ' day' + (m.dl === 1 ? '' : 's') + '. Settles at intrinsic value after expiration.' }));
     // close / partial / roll inline sub-forms (hidden until toggled)
@@ -12412,8 +12452,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       U > 1 ? h('button', { class: 'btn sm', type: 'button', text: 'Partial Close', onclick: function () { part.classList.toggle('hidden'); } }) : null,
       hasOpt ? h('button', { class: 'btn sm', type: 'button', text: 'Roll', onclick: function () { rollF.classList.toggle('hidden'); } }) : null,
       window.AQDecide && hasOpt ? h('button', { class: 'btn sm ghost', type: 'button', text: 'What if\u2026', title: 'Drag the stock price, days left and IV to see this trade\u2019s profit or loss', onclick: function () { window.AQDecide.whatIf({ ticker: p.ticker, S: m.S, iv: p.ivMark || p.iv0, r: p.r, dte: Math.max(0, m.dl), legs: p.legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, premium: L.entry }; }) }, C.labelOf(p.preset)); } }) : null,
-      notesBtn(ped, p.id),
-      window.AQSimCompare ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Compare ' + p.ticker, title: 'See ' + p.ticker + ' against SPY, QQQ and its sector, with your entry marked', onclick: function () { window.AQSimCompare.open(p.ticker); } }) : null);
+      notesBtn(ped, p.id));
     d.appendChild(acts);
     d.appendChild(part); d.appendChild(rollF); d.appendChild(ped);
     d.addEventListener('click', function (e) {
@@ -12464,6 +12503,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var reasonUp = String(r.reason || 'closed').toUpperCase();
     var badgeText = reasonUp === 'EXPIRED' ? 'EXPIRED' : (reasonUp === 'ROLLED' ? 'ROLLED' : (r.full === false ? 'PARTIAL' : 'CLOSED'));
     var badgeCls = reasonUp === 'EXPIRED' ? 'cm-status st-expired' : 'cm-status st-closed';
+    var cPop = popBadge(null);
+    fillClosedPop(cPop, r, basis);
     var rowId = 'simh-' + r.posId + '-' + String(r.closedAt || '').replace(/[^0-9]/g, '');
     var d = h('article', { class: 'sim-pos sim-hcard sim-hrow cm-card ' + toneCls + ' cm-tap', id: rowId, 'data-pos': r.posId, tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.ticker + ' ' + C.labelOf(r.preset) + ' closed trade. Open details' });
     d.appendChild(h('header', { class: 'cm-ch sim-phead' },
@@ -12473,7 +12514,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     d.appendChild(h('div', { class: 'cm-tk-row' },
       h('span', { class: 'cm-ticker', text: r.ticker }),
       h('span', { class: 'cm-strat', text: C.labelOf(r.preset) }),
-      h('span', { class: 'cm-hero ' + cls(r.pnl) }, h('b', { text: smoney(r.pnl) }), pnlPctStr ? h('small', { text: pnlPctStr }) : null)));
+      cPop,
+      h('span', { class: 'cm-hero ' + cls(r.pnl) }, h('b', { text: cmoney(r.pnl, true) }), pnlPctStr ? h('small', { text: pnlPctStr }) : null)));
     if (r.legs && r.legs.length) {
       var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
       r.legs.forEach(function (L) {
@@ -12485,8 +12527,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     }
     var numCell = function (k, v, c) { return h('div', { class: 'cm-num' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
     d.appendChild(h('div', { class: 'cm-nums' },
-      numCell('Entry', absB > 0.005 ? money(basis) : '\u2014'),
-      numCell('Realized P/L', smoney(r.pnl), cls(r.pnl)),
+      numCell('Entry', absB > 0.005 ? cmoney(basis) : '\u2014'),
+      numCell('Realized P/L', cmoney(r.pnl, true), cls(r.pnl)),
       numCell('Return', pnlPctStr || '\u2014', cls(r.pnl)),
       numCell('Held', r.daysHeld + 'd'),
       numCell('Exit', r.reason || 'closed')));
@@ -12506,8 +12548,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var acts = h('div', { class: 'row sim-acts' },
       h('button', { class: 'btn sm sim-detbtn', type: 'button', text: 'Details', onclick: function () { openClosedDetails(r); } }),
       ivBtn,
-      notesBtn(hed, r.posId),
-      window.AQSimCompare ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Compare ' + r.ticker, title: 'See ' + r.ticker + ' against SPY, QQQ and its sector', onclick: function () { window.AQSimCompare.open(r.ticker); } }) : null);
+      notesBtn(hed, r.posId));
     d.appendChild(acts);
     if (ivPanel) d.appendChild(ivPanel);
     d.appendChild(hed);
@@ -30648,6 +30689,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     });
     d.appendChild(dl); return d;
   }
+  /* POP (probability of profit at entry) badge right after the strategy pill, matching the Practice Trade cards.
+     Starts as a dash and fills in from the same inputs the trade details view uses for its POP at entry. */
+  function popBadge(t) {
+    var b = h('span', { class: 'cm-pop na', title: 'POP: probability of profit at entry (a model estimate, not a promise)', text: 'POP \u2014', 'aria-label': 'Probability of profit at entry not available' });
+    var S = window.AQSocialCore, SX = window.AQSocial;
+    var set = function (o) {
+      var pop = o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null;
+      if (pop == null) return;
+      b.textContent = 'POP ' + Math.round(pop * 100) + '%'; b.classList.remove('na');
+      b.setAttribute('aria-label', 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent');
+    };
+    if (S && S.tradeOdds && SX && SX.exFor && t.source !== 'journal') {
+      try { SX.exFor(t).then(function (ex) { set(S.tradeOdds(t, ex)); }, function () {}); } catch (e) {}
+    }
+    return b;
+  }
   function card(t, spot) {
     var mine = t.uid === uid(), done = C.isDone(t);
     var c = h('article', { class: 'cm-card ' + (t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'flat') + (t.hidden ? ' is-hidden' : ''), 'data-id': t.id, 'aria-label': t.name + ' ' + t.ticker + ' ' + C.labelOf(t.strategy) });
@@ -30658,7 +30715,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       h('span', { class: 'cm-status st-' + t.status, title: C.TERMS[t.status] || '', text: C.statusText(t.status) }),
       h('span', { class: 'cm-src', title: t.source === 'journal' ? C.TERMS.sourceJournal : C.TERMS.sourceSim, text: t.source === 'journal' ? 'Journal' : 'Simulator' })));
     if (t.hidden) c.appendChild(h('p', { class: 'cm-hidnote', text: 'Hidden from the feed by the admin' + (t.hiddenAt ? ' on ' + C.shortDay(t.hiddenAt) : '') + '. Only you (the admin) can see it.' }));
-    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }),
+    var popEl = popBadge(t);
+    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl,
       h('span', { class: 'cm-hero ' + tone(t.pnl), title: 'P/L: ' + C.TERMS.pnl, 'aria-hidden': 'true' }, h('b', { text: C.money(t.pnl, true) }), h('small', { text: C.pctText(t.pnlPct) }))));
     var legs = h('ul', { class: 'cm-legs', 'aria-label': 'Legs: ' + C.TERMS.legs });
     t.legs.forEach(function (L) { legs.appendChild(h('li', { class: 'cm-leg ' + L.side }, h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }), h('span', { text: C.legText(L).replace(/^(Buy|Sell) /, '') }))); });
