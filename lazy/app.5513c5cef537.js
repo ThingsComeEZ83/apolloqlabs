@@ -4647,7 +4647,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     { proName: 'BITSTAMP:BTCUSD', title: 'Bitcoin' }, { proName: 'BITSTAMP:ETHUSD', title: 'Ethereum' },
     { proName: 'TVC:GOLD', title: 'Gold' }, { proName: 'TVC:SILVER', title: 'Silver' },
     { proName: 'TVC:USOIL', title: 'Crude Oil' }, { proName: 'CAPITALCOM:NATURALGAS', title: 'Nat Gas' },
-    { proName: 'FRED:DGS10', title: '10Y Yield' }, { proName: 'CAPITALCOM:DXY', title: 'US Dollar' },
+    { proName: 'NASDAQ:TLT', title: '20+ Yr Bond (TLT)' }, { proName: 'CAPITALCOM:DXY', title: 'US Dollar' },
     { proName: 'CAPITALCOM:VIX', title: 'VIX' }, { proName: 'FX:EURUSD', title: 'EUR/USD' },
     { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' }, { proName: 'FOREXCOM:NSXUSD', title: 'Nasdaq 100' },
     { proName: 'FOREXCOM:DJI', title: 'Dow 30' }, { proName: 'FOREXCOM:US2000', title: 'Russell 2000' }
@@ -12068,7 +12068,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     return acct;
   }
   function ensure() { if (!load()) acct = C.newAccount(100000, now()); return acct; }
-  function save(kind) { if (!acct) return true; try { localStorage.setItem(KEY, JSON.stringify(acct)); if (window.AQAuth) window.AQAuth.simChanged(acct, kind === 'price' ? { priceOnly: true } : null); practiceHeader(); return true; } catch (e) { A.toast('Could not save the practice account: browser storage is unavailable or full.'); return false; } }
+  var alertTimer = null;
+  function nudgeAlerts() { if (!window.AQAlerts || typeof window.AQAlerts.check !== 'function') return; clearTimeout(alertTimer); alertTimer = setTimeout(function () { window.AQAlerts.check(false); }, 400); }
+  function save(kind) { if (!acct) return true; try { localStorage.setItem(KEY, JSON.stringify(acct)); if (window.AQAuth) window.AQAuth.simChanged(acct, kind === 'price' ? { priceOnly: true } : null); practiceHeader(); nudgeAlerts(); return true; } catch (e) { A.toast('Could not save the practice account: browser storage is unavailable or full.'); return false; } }
   function log(ev) { /* the Journal no longer records Simulator trades */ }
 
   /* ---- header practice-money chip ---- */
@@ -12358,21 +12360,161 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (over) ctl.appendChild(h('button', { class: 'btn sm pri', type: 'button', text: 'Use Closing Prices', onclick: function () { useClose(p.ticker); SX.close(); } }));
     ovFold.appendChild(ctl);
     extra.appendChild(ovFold);
+    // NB-84: Editable Exit Plan Alerts (Target, Stop, Leave By) wired to #alertsBell
+    var ea = exitAlertConfig(p);
+    var eaFold = h('details', { class: 'sim-ovfold sim-eafold', id: 'simExitAlerts-' + p.id }, h('summary', { text: 'Exit Plan alerts (' + (ea.enabled ? 'On' : 'Off') + ')' }));
+    var eaOn = h('input', { type: 'checkbox', checked: ea.enabled ? true : null, 'aria-label': 'Enable Exit Plan alerts for ' + p.ticker });
+    var tpOn = h('input', { type: 'checkbox', checked: ea.targetOn ? true : null, 'aria-label': 'Enable Target profit alert' });
+    var tpIn = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '1', value: ea.target != null ? String(ea.target) : '', placeholder: 'e.g. 250', 'aria-label': 'Target profit ($)' });
+    var stOn = h('input', { type: 'checkbox', checked: ea.stopOn ? true : null, 'aria-label': 'Enable Stop loss alert' });
+    var stIn = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '1', value: ea.stop != null ? String(ea.stop) : '', placeholder: 'e.g. -250', 'aria-label': 'Stop loss ($)' });
+    var lbOn = h('input', { type: 'checkbox', checked: ea.leaveByOn ? true : null, 'aria-label': 'Enable Leave By date alert' });
+    var lbIn = h('input', { class: 'inp', type: 'date', value: ea.leaveBy || '', 'aria-label': 'Leave By date' });
+    var eaBody = h('div', { class: 'sim-ea-grid' },
+      h('label', { class: 'sim-chk sim-ea-master' }, eaOn, h('span', { text: 'Alert me in the top-bar bell when Exit Plan rules trigger' })),
+      h('div', { class: 'sim-ea-row' }, h('label', { class: 'sim-chk' }, tpOn, h('span', { text: 'Target profit ($)' })), tpIn),
+      h('div', { class: 'sim-ea-row' }, h('label', { class: 'sim-chk' }, stOn, h('span', { text: 'Stop loss ($)' })), stIn),
+      h('div', { class: 'sim-ea-row' }, h('label', { class: 'sim-chk' }, lbOn, h('span', { text: 'Leave By date' })), lbIn),
+      h('div', { class: 'sim-ea-acts' }, h('button', { class: 'btn sm pri', type: 'button', text: 'Save Exit Alerts', onclick: function () {
+        var tv = tpIn.value.trim() === '' ? null : Number(tpIn.value);
+        var sv = stIn.value.trim() === '' ? null : Number(stIn.value);
+        p.exitAlerts = {
+          enabled: !!eaOn.checked,
+          targetOn: !!tpOn.checked,
+          target: isFinite(tv) && tv > 0 ? Math.round(tv * 100) / 100 : null,
+          stopOn: !!stOn.checked,
+          stop: isFinite(sv) && sv !== 0 ? -Math.abs(Math.round(sv * 100) / 100) : null,
+          leaveByOn: !!lbOn.checked,
+          leaveBy: /^\d{4}-\d{2}-\d{2}$/.test(lbIn.value.trim()) ? lbIn.value.trim() : ''
+        };
+        save();
+        if (window.AQAlerts && typeof window.AQAlerts.check === 'function') window.AQAlerts.check(false);
+        A.toast('Exit Plan alerts saved for ' + p.ticker + '.');
+        eaFold.firstChild.textContent = 'Exit Plan alerts (' + (p.exitAlerts.enabled ? 'On' : 'Off') + ')';
+      } })));
+    eaFold.appendChild(eaBody);
+    extra.appendChild(eaFold);
     SX.openPracticeTrade(tradeObj, { extra: extra });
+  }
+  function addDaysYmd(ymdStr, delta) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymdStr || '');
+    if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + delta));
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+  function defaultExitAlerts(p) {
+    var out = { enabled: true, targetOn: true, target: null, stopOn: true, stop: null, leaveByOn: true, leaveBy: p.expiry || '' };
+    if (window.AQExitCore && typeof window.AQExitCore.compute === 'function') {
+      try {
+        var legs = (p.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: Number(L.entry) || 0, qty: L.qty }; });
+        var plan = window.AQExitCore.compute({ S: p.S0, iv: p.iv0, r: p.r != null ? p.r : 4.5, dte: p.dteAtOpen || 30, legs: legs });
+        if (plan && plan.status === 'ok') {
+          if (plan.tp && isFinite(plan.tp.pl) && plan.tp.pl > 0) out.target = Math.round(plan.tp.pl * 100) / 100;
+          if (plan.stop && isFinite(plan.stop.pl) && plan.stop.pl < 0) out.stop = Math.round(plan.stop.pl * 100) / 100;
+          if (p.expiry && plan.time && plan.time.exitDte > 0) out.leaveBy = addDaysYmd(p.expiry, -plan.time.exitDte);
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+  function exitAlertConfig(p) {
+    var d = defaultExitAlerts(p);
+    var c = p && p.exitAlerts && typeof p.exitAlerts === 'object' ? p.exitAlerts : null;
+    if (!c) return d;
+    return {
+      enabled: c.enabled !== false,
+      targetOn: c.targetOn !== false,
+      target: typeof c.target === 'number' && isFinite(c.target) ? c.target : (c.target === null ? null : d.target),
+      stopOn: c.stopOn !== false,
+      stop: typeof c.stop === 'number' && isFinite(c.stop) ? c.stop : (c.stop === null ? null : d.stop),
+      leaveByOn: c.leaveByOn !== false,
+      leaveBy: typeof c.leaveBy === 'string' ? c.leaveBy : d.leaveBy
+    };
+  }
+  function exitAlertRows() {
+    var a = acct || load();
+    if (!a || !Array.isArray(a.positions) || !a.positions.length) return [];
+    var mk = C.marks(a, today(), markOpts());
+    return a.positions.map(function (p) {
+      var m = mk[p.id] || { unreal: 0 };
+      var cfg = exitAlertConfig(p);
+      return {
+        id: p.id, ticker: p.ticker, strategy: C.labelOf(p.preset), label: p.ticker + ' ' + C.labelOf(p.preset),
+        pl: openPL(p, m), expiry: p.expiry || '',
+        enabled: cfg.enabled, targetOn: cfg.targetOn, target: cfg.target,
+        stopOn: cfg.stopOn, stop: cfg.stop, leaveByOn: cfg.leaveByOn, leaveBy: cfg.leaveBy
+      };
+    });
   }
   /* Practice trade cards: compact dollars like the Community Trade cards (whole dollars from $1,000 up, so large
      values such as $32,805 never get cut off), the same P/L as the trade's Community Trade card (realized part of a
      partial close included, fees paid included), and a POP (probability of profit at entry) badge. */
   function cmoney(v, signed) { var CC = window.AQCommunityCore; return CC && CC.money ? CC.money(v, signed) : (signed ? smoney(v) : money(v)); }
   function openPL(p, m) { return Math.round(((Number(p.realized) || 0) + m.unreal - (Number(p.commissionPaid) || 0)) * 100) / 100; }
+  var ODDS_TIP = {
+    pop: 'POP at entry: the model\u2019s chance, on the day it opened, that the trade ends with any profit at expiration (estimate, not a promise).',
+    pmax: 'Chance of max profit: the model\u2019s chance, on the day it opened, that the stock finishes where the trade earns its full maximum profit.'
+  };
+  var openOddsTip = null;
+  function closeOddsTip() { if (openOddsTip) { openOddsTip.classList.remove('tip-open'); openOddsTip = null; } }
+  document.addEventListener('click', function (e) { if (openOddsTip && !openOddsTip.contains(e.target)) closeOddsTip(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOddsTip(); });
+  function makeInfoSvg() {
+    var ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'svg');
+    g.setAttribute('viewBox', '0 0 16 16'); g.setAttribute('width', '12'); g.setAttribute('height', '12'); g.setAttribute('aria-hidden', 'true');
+    var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '8'); c.setAttribute('cy', '8'); c.setAttribute('r', '7'); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'currentColor'); c.setAttribute('stroke-width', '1.5');
+    var d = document.createElementNS(ns, 'circle'); d.setAttribute('cx', '8'); d.setAttribute('cy', '4.6'); d.setAttribute('r', '1'); d.setAttribute('fill', 'currentColor');
+    var l = document.createElementNS(ns, 'path'); l.setAttribute('d', 'M8 7.2v4.4'); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '1.6'); l.setAttribute('stroke-linecap', 'round');
+    g.appendChild(c); g.appendChild(d); g.appendChild(l); return g;
+  }
+  function makeOddsInfo(kind) {
+    var tipText = ODDS_TIP[kind] || '';
+    var btn = h('button', { class: 'cm-odds-i', type: 'button', 'aria-label': tipText, title: tipText }, makeInfoSvg());
+    var wrap = h('span', { class: 'cm-odds-iw', 'data-tip': tipText }, btn);
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      var was = wrap.classList.contains('tip-open');
+      closeOddsTip();
+      if (!was) { wrap.classList.add('tip-open'); openOddsTip = wrap; }
+    });
+    return wrap;
+  }
+  function oddsFrom(t, ex) {
+    var S = window.AQSocialCore; if (!S || !S.tradeOdds) return null;
+    try { return S.tradeOdds(t, ex || {}) || null; } catch (e) { return null; }
+  }
   function popText(pop) { return typeof pop === 'number' && isFinite(pop) ? 'POP ' + Math.round(pop * 100) + '%' : 'POP \u2014'; }
+  function pMaxText(o) {
+    if (!o) return 'Max Profit \u2014';
+    if (o.unlimitedProfit) return 'Max Profit No cap';
+    return typeof o.pMax === 'number' && isFinite(o.pMax) ? 'Max Profit ' + Math.round(o.pMax * 100) + '%' : 'Max Profit \u2014';
+  }
   function popBadge(pop) {
-    var b = h('span', { class: 'cm-pop' + (typeof pop === 'number' && isFinite(pop) ? '' : ' na'), title: 'POP: probability of profit at entry (a model estimate, not a promise)', text: popText(pop) });
-    b.setAttribute('aria-label', typeof pop === 'number' && isFinite(pop) ? 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent' : 'Probability of profit at entry not available');
+    var has = typeof pop === 'number' && isFinite(pop);
+    var lbl = h('span', { class: 'cm-odds-lbl', text: popText(pop) });
+    var b = h('span', { class: 'cm-pop' + (has ? '' : ' na') }, lbl, makeOddsInfo('pop'));
+    b.setAttribute('aria-label', has ? 'POP at entry ' + Math.round(pop * 100) + ' percent' : 'POP at entry not available');
+    b._lbl = lbl;
     return b;
   }
-  function popFrom(t, ex) { var S = window.AQSocialCore; if (!S || !S.tradeOdds) return null; try { var o = S.tradeOdds(t, ex || {}); return o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null; } catch (e) { return null; } }
-  function setPop(b, pop) { if (typeof pop !== 'number' || !isFinite(pop)) return; b.textContent = popText(pop); b.classList.remove('na'); b.setAttribute('aria-label', 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent'); }
+  function pMaxBadge(o) {
+    var has = !!(o && (o.unlimitedProfit || (typeof o.pMax === 'number' && isFinite(o.pMax))));
+    var lbl = h('span', { class: 'cm-odds-lbl', text: pMaxText(o) });
+    var b = h('span', { class: 'cm-pmax' + (has ? '' : ' na') }, lbl, makeOddsInfo('pmax'));
+    b.setAttribute('aria-label', has ? (o.unlimitedProfit ? 'Chance of max profit no cap' : 'Chance of max profit ' + Math.round(o.pMax * 100) + ' percent') : 'Chance of max profit not available');
+    b._lbl = lbl;
+    return b;
+  }
+  function popFrom(t, ex) { var o = oddsFrom(t, ex); return o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null; }
+  function setPop(b, pop) { if (!b || typeof pop !== 'number' || !isFinite(pop)) return; if (b._lbl) b._lbl.textContent = popText(pop); else b.textContent = popText(pop); b.classList.remove('na'); b.setAttribute('aria-label', 'POP at entry ' + Math.round(pop * 100) + ' percent'); }
+  function setPMax(b, o) {
+    if (!b || !o) return;
+    var has = o.unlimitedProfit || (typeof o.pMax === 'number' && isFinite(o.pMax));
+    if (!has) return;
+    if (b._lbl) b._lbl.textContent = pMaxText(o); else b.textContent = pMaxText(o);
+    b.classList.remove('na');
+    b.setAttribute('aria-label', o.unlimitedProfit ? 'Chance of max profit no cap' : 'Chance of max profit ' + Math.round(o.pMax * 100) + ' percent');
+  }
   // Closed practice trades do not keep their expiration date, so their POP at entry comes from the same inputs the trade details view uses.
   // Days to expiration when a closed practice trade was opened. Expired trades end on their expiration day, so the
   // days from open to close give it; otherwise null (the card then shows a dash unless the trade details inputs know it).
@@ -12382,18 +12524,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var d = S.daysBetween(r.openedAt, r.closedAt);
     return d > 0 ? d : null;
   }
-  function fillClosedPop(b, r, basis) {
+  function fillClosedPop(b, bm, r, basis) {
     var SX = window.AQSocial; if (!SX || !SX.exFor) return;
     var t = { id: 'simh_' + r.posId, posId: r.posId, ticker: r.ticker, status: 'closed', source: 'sim', entry: basis, pnl: r.pnl, openedAt: r.openedAt || '', closedAt: r.closedAt || '',
       legs: (r.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, expiry: L.type === 'stock' ? '' : (r.expiry || '') }; }),
       _practice: true, _S0: r.S0, _iv0: r.ivAtOpen, _dte0: closedDte0(r) };
     try {
       SX.exFor(t).then(function (ex) {
-        var pop = popFrom(t, ex), CC = window.AQCommunityCore, u = window.AQAuth && window.AQAuth.uid ? window.AQAuth.uid() : '';
-        if (pop != null || !u || !CC || !CC.tradeId) { setPop(b, pop); return; }
+        var o = oddsFrom(t, ex), pop = o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null, CC = window.AQCommunityCore, u = window.AQAuth && window.AQAuth.uid ? window.AQAuth.uid() : '';
+        if (pop != null || !u || !CC || !CC.tradeId) { setPop(b, pop); setPMax(bm, o); return; }
         // Fall back to the inputs saved for this trade when it was shared (only readable if it is on Community Trades).
         var t2 = Object.assign({}, t, { id: CC.tradeId(u, r.posId), _practice: false });
-        return SX.exFor(t2).then(function (ex2) { setPop(b, popFrom(t2, ex2)); }, function () {});
+        return SX.exFor(t2).then(function (ex2) { var o2 = oddsFrom(t2, ex2); setPop(b, o2 && o2.pop); setPMax(bm, o2); }, function () {});
       }, function () {});
     } catch (e) {}
   }
@@ -12412,10 +12554,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
         h('span', { class: 'cm-when', text: 'Opened ' + dshort(p.openedAt) + (p.expiry ? ' \u00B7 expires ' + dymd(p.expiry) + ' (' + m.dl + 'd left)' : ' \u00B7 no expiration') + (p.rolledFrom ? ' \u00B7 rolled' : '') })),
       h('span', { class: 'cm-status st-open', text: 'Open' }),
       over ? h('span', { class: 'cm-src', text: 'What-if price' }) : null));
+    var openOdds = oddsFrom({ legs: p.legs, entry: basis }, { S0: p.S0, iv: p.iv0, r: p.r, dte: p.dteAtOpen });
     d.appendChild(h('div', { class: 'cm-tk-row' },
       h('span', { class: 'cm-ticker', text: p.ticker }),
       h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
-      popBadge(popFrom({ legs: p.legs, entry: basis }, { S0: p.S0, iv: p.iv0, r: p.r, dte: p.dteAtOpen })),
+      popBadge(openOdds && openOdds.pop),
+      pMaxBadge(openOdds),
       h('span', { class: 'cm-hero ' + cls(pl) }, h('b', { text: cmoney(pl, true) }), h('small', { text: pnlPctStr }))));
     var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
     p.legs.forEach(function (L) {
@@ -12503,8 +12647,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var reasonUp = String(r.reason || 'closed').toUpperCase();
     var badgeText = reasonUp === 'EXPIRED' ? 'EXPIRED' : (reasonUp === 'ROLLED' ? 'ROLLED' : (r.full === false ? 'PARTIAL' : 'CLOSED'));
     var badgeCls = reasonUp === 'EXPIRED' ? 'cm-status st-expired' : 'cm-status st-closed';
-    var cPop = popBadge(null);
-    fillClosedPop(cPop, r, basis);
+    var cPop = popBadge(null), cPMax = pMaxBadge(null);
+    fillClosedPop(cPop, cPMax, r, basis);
     var rowId = 'simh-' + r.posId + '-' + String(r.closedAt || '').replace(/[^0-9]/g, '');
     var d = h('article', { class: 'sim-pos sim-hcard sim-hrow cm-card ' + toneCls + ' cm-tap', id: rowId, 'data-pos': r.posId, tabindex: '0', role: 'button', 'aria-haspopup': 'dialog', 'aria-label': r.ticker + ' ' + C.labelOf(r.preset) + ' closed trade. Open details' });
     d.appendChild(h('header', { class: 'cm-ch sim-phead' },
@@ -12515,6 +12659,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('span', { class: 'cm-ticker', text: r.ticker }),
       h('span', { class: 'cm-strat', text: C.labelOf(r.preset) }),
       cPop,
+      cPMax,
       h('span', { class: 'cm-hero ' + cls(r.pnl) }, h('b', { text: cmoney(r.pnl, true) }), pnlPctStr ? h('small', { text: pnlPctStr }) : null)));
     if (r.legs && r.legs.length) {
       var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
@@ -12803,15 +12948,64 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       if (lx < lastX + 10) continue;
       g.textAlign = 'left'; g.fillText(lab, lx, hgt - 6); lastX = lx + lw; xt.push(lab);
     }
+    // NB-87: Split green above dynamic starting balance (base) and red below base
+    var plotW = w - pad.l - pad.r, plotBot = hgt - pad.b;
+    function traceLine() {
+      g.beginPath();
+      pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+    }
+    function traceAreaToBase() {
+      g.beginPath();
+      pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.lineTo(X(pts[pts.length - 1].t), by);
+      g.lineTo(X(pts[0].t), by);
+      g.closePath();
+    }
+    // Above baseline -> GREEN
+    if (by > pad.t) {
+      g.save();
+      g.beginPath(); g.rect(pad.l - 2, pad.t - 2, plotW + 4, Math.max(0, by - pad.t + 2)); g.clip();
+      var grdG = g.createLinearGradient(0, pad.t, 0, by);
+      grdG.addColorStop(0, 'rgba(34,197,94,.32)'); grdG.addColorStop(1, 'rgba(34,197,94,.03)');
+      traceAreaToBase(); g.fillStyle = grdG; g.fill();
+      traceLine(); g.strokeStyle = '#22c55e'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+      g.restore();
+    }
+    // Below baseline -> RED
+    if (by < plotBot) {
+      g.save();
+      g.beginPath(); g.rect(pad.l - 2, by, plotW + 4, Math.max(0, plotBot - by + 2)); g.clip();
+      var grdR = g.createLinearGradient(0, by, 0, plotBot);
+      grdR.addColorStop(0, 'rgba(244,63,94,.04)'); grdR.addColorStop(1, 'rgba(244,63,94,.32)');
+      traceAreaToBase(); g.fillStyle = grdR; g.fill();
+      traceLine(); g.strokeStyle = '#f43f5e'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+      g.restore();
+    }
+    // Subtle data-point dots
+    if (pts.length <= 45) {
+      pts.forEach(function (p, i) {
+        if (i === pts.length - 1) return;
+        var px2 = X(p.t), py2 = Y(p.eq);
+        g.beginPath(); g.arc(px2, py2, 2.8, 0, Math.PI * 2);
+        g.fillStyle = p.eq >= base ? '#22c55e' : '#f43f5e'; g.fill();
+      });
+    }
+    // Current-value dot + crisp end-value pill on the latest point
     var last = pts[pts.length - 1].eq, col = last >= base ? '#22c55e' : '#f43f5e';
-    var grd = g.createLinearGradient(0, pad.t, 0, hgt - pad.b); grd.addColorStop(0, last >= base ? 'rgba(34,197,94,.32)' : 'rgba(244,63,94,.32)'); grd.addColorStop(1, last >= base ? 'rgba(34,197,94,.02)' : 'rgba(244,63,94,.02)');
-    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.lineTo(X(pts[pts.length - 1].t), hgt - pad.b); g.lineTo(X(t0), hgt - pad.b); g.closePath(); g.fillStyle = grd; g.fill();
-    g.beginPath(); pts.forEach(function (p, i) { var x = X(p.t), y = Y(p.eq); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
-    g.strokeStyle = col; g.lineWidth = 2.25; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
-    // Current-value dot on the latest point
     var lp = pts[pts.length - 1], lx2 = X(lp.t), lyy = Y(lp.eq);
-    g.beginPath(); g.arc(lx2, lyy, 8, 0, Math.PI * 2); g.fillStyle = last >= base ? 'rgba(34,197,94,.22)' : 'rgba(244,63,94,.22)'; g.fill();
+    g.beginPath(); g.arc(lx2, lyy, 8, 0, Math.PI * 2); g.fillStyle = last >= base ? 'rgba(34,197,94,.24)' : 'rgba(244,63,94,.24)'; g.fill();
     g.beginPath(); g.arc(lx2, lyy, 4.5, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
+    var endTxt = money(last).replace(/\.00$/, '');
+    g.font = '700 ' + fs + 'px ' + ff;
+    var ew = g.measureText(endTxt).width + 12, eh = 18;
+    var ex = Math.max(pad.l + 4, Math.min(w - pad.r - ew, lx2 - ew - 8));
+    var ey = Math.max(pad.t + 2, Math.min(plotBot - eh - 2, lyy - eh / 2));
+    g.fillStyle = last >= base ? 'rgba(16,185,129,.22)' : 'rgba(244,63,94,.22)';
+    g.strokeStyle = last >= base ? 'rgba(52,211,153,.7)' : 'rgba(251,113,133,.7)';
+    g.lineWidth = 1;
+    g.beginPath(); g.roundRect ? g.roundRect(ex, ey, ew, eh, 6) : g.rect(ex, ey, ew, eh); g.fill(); g.stroke();
+    g.fillStyle = last >= base ? '#86efac' : '#fda4af'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(endTxt, ex + ew / 2, ey + eh / 2 + 0.5);
     curveGeom = { pts: pts, X: X, Y: Y, base: base, w: w, h: hgt, pad: pad };
     cv.setAttribute('data-points', String(pts.length)); cv.setAttribute('data-yticks', ticks.map(function (t) { return axisMoney(t, step); }).join('|'));
     cv.setAttribute('data-xticks', xt.join('|')); cv.setAttribute('data-baseline', blab);
@@ -12914,7 +13108,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var list = C.challenges(base, C.stats(base), notesFor);
     return { hasAccount: !!a, equity: hs.equity, text: hs.compactText, fullText: hs.amountText, tone: hs.tone, totalPL: hs.totalPL, open: a && a.positions ? a.positions.length : 0, closed: a && a.history ? a.history.length : 0, done: list.filter(function (x) { return x.done; }).length, total: list.length };
   }
-  window.AQSim = { notesFor: notesFor, setNotes: setNotes, allNotes: allNotes, migrateNotes: migrateNotes, placeFromDashboard: placeFromDashboard, progress: progress, render: render, focus: focus, refresh: function () { if (visible()) render(); else { practiceHeader(); remarkAndPaint(false); } }, reload: function () { acct = null; CH = {}; if (visible()) render(); else practiceHeader(); }, fromDashboard: fromDashboard, account: function () { return load(); }, refreshHeader: practiceHeader };
+  window.AQSim = { notesFor: notesFor, setNotes: setNotes, allNotes: allNotes, migrateNotes: migrateNotes, placeFromDashboard: placeFromDashboard, progress: progress, render: render, focus: focus, exitAlertRows: exitAlertRows, refresh: function () { if (visible()) render(); else { practiceHeader(); remarkAndPaint(false); } }, reload: function () { acct = null; CH = {}; if (visible()) render(); else practiceHeader(); }, fromDashboard: fromDashboard, account: function () { return load(); }, refreshHeader: practiceHeader };
   practiceHeader();
 })();
 
@@ -15532,7 +15726,7 @@ var AQAlertsCore = (function () {
   var RE_TICK = /^[A-Z][A-Z0-9.]{0,9}$/, PCR = { Total: 1, Equity: 1, Index: 1, SPX: 1 };
   function fin(v) { return typeof v === 'number' && isFinite(v); }
   function str(v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, '').slice(0, n) : ''; }
-  function empty() { return { v: 1, rules: [], log: [], seen: 0, lastCheck: 0, quotes: {} }; }
+  function empty() { return { v: 1, rules: [], log: [], seen: 0, lastCheck: 0, quotes: {}, exitFired: {} }; }
   function cleanRule(r) {
     if (!r || typeof r !== 'object' || !TYPES[r.type]) return null;
     var o = { id: /^[a-z0-9]{4,20}$/.test(r.id) ? r.id : '', type: r.type, active: r.active !== false, createdAt: fin(r.createdAt) ? r.createdAt : 0, fired: {} };
@@ -15551,7 +15745,18 @@ var AQAlertsCore = (function () {
   function validate(raw) {
     var s = empty(); if (!raw || typeof raw !== 'object') return s;
     if (Array.isArray(raw.rules)) raw.rules.slice(0, MAX_RULES).forEach(function (r) { var c = cleanRule(r); if (c) s.rules.push(c); });
-    if (Array.isArray(raw.log)) raw.log.slice(-MAX_LOG).forEach(function (e) { if (e && fin(e.at) && typeof e.title === 'string') s.log.push({ at: e.at, ruleId: str(e.ruleId, 20), title: str(e.title, 120), body: str(e.body, 300) }); });
+    if (Array.isArray(raw.log)) raw.log.slice(-MAX_LOG).forEach(function (e) {
+      if (e && fin(e.at) && typeof e.title === 'string') {
+        var row = { at: e.at, ruleId: str(e.ruleId, 32), title: str(e.title, 140), body: str(e.body, 320) };
+        if (typeof e.id === 'string' && e.id) row.id = str(e.id, 32);
+        if (typeof e.posId === 'string' && e.posId) row.posId = str(e.posId, 48);
+        if (typeof e.ticker === 'string' && e.ticker) row.ticker = str(e.ticker, 12);
+        if (typeof e.ruleKind === 'string' && e.ruleKind) row.ruleKind = str(e.ruleKind, 16);
+        if (typeof e.read === 'boolean') row.read = e.read;
+        s.log.push(row);
+      }
+    });
+    if (raw.exitFired && typeof raw.exitFired === 'object') Object.keys(raw.exitFired).slice(0, 200).forEach(function (k) { if (/^[\w.:-]{1,80}$/.test(k) && fin(raw.exitFired[k])) s.exitFired[k] = raw.exitFired[k]; });
     s.seen = fin(raw.seen) ? raw.seen : 0; s.lastCheck = fin(raw.lastCheck) ? raw.lastCheck : 0;
     if (raw.quotes && typeof raw.quotes === 'object') Object.keys(raw.quotes).slice(0, 40).forEach(function (k) { var q = raw.quotes[k]; if (RE_TICK.test(k) && q && fin(q.price) && fin(q.at)) s.quotes[k] = { price: q.price, changePct: fin(q.changePct) ? q.changePct : null, atmIV: fin(q.atmIV) ? q.atmIV : null, ivSource: str(q.ivSource, 20), asOf: str(q.asOf, 24), at: q.at, source: str(q.source, 60) }; });
     return s;
@@ -15609,10 +15814,53 @@ var AQAlertsCore = (function () {
     });
     return ev;
   }
+  function fmtPl(v) { var a = Math.abs(Math.round(v)); return (v >= 0 ? '+$' : '-$') + a.toLocaleString('en-US'); }
+  /* Evaluate open Practice trades against their Exit Plan rules (Target, Stop, Leave By).
+     positions: [{ id, ticker, strategy, pl, expiry, enabled, targetOn, target, stopOn, stop, leaveByOn, leaveBy }]
+     firedMap: persisted dedupe map { key: timestamp } (mutated in place). */
+  function evaluateExitPlans(positions, firedMap, ctx) {
+    var ev = [];
+    if (!Array.isArray(positions) || !ctx) return ev;
+    var fm = firedMap && typeof firedMap === 'object' ? firedMap : {};
+    var now = fin(ctx.now) ? ctx.now : Date.now();
+    var today = typeof ctx.today === 'string' ? ctx.today : '';
+    function push(key, p, kind, title, body) {
+      if (fm[key]) return;
+      fm[key] = now;
+      ev.push({ id: newId(), at: now, ruleId: 'exitplan', posId: String(p.id || ''), ticker: str(p.ticker, 12), ruleKind: kind, read: false, title: title, body: body });
+    }
+    positions.forEach(function (p) {
+      if (!p || !p.id || p.enabled === false) return;
+      var pid = String(p.id).replace(/[^\w.-]/g, '').slice(0, 36);
+      var lbl = (str(p.ticker, 10) || 'Trade') + (p.strategy ? ' ' + str(p.strategy, 36) : '');
+      if (p.targetOn !== false && fin(p.target) && p.target > 0 && fin(p.pl) && p.pl >= p.target) {
+        push('ep:' + pid + ':tp:' + Math.round(p.target * 100), p, 'target',
+          lbl + ' · Target profit hit',
+          'Current P/L is ' + fmtPl(p.pl) + ', reaching your ' + fmtPl(p.target) + ' Exit Plan target (fake money).');
+      }
+      if (p.stopOn !== false && fin(p.stop) && p.stop < 0 && fin(p.pl) && p.pl <= p.stop) {
+        push('ep:' + pid + ':st:' + Math.round(p.stop * 100), p, 'stop',
+          lbl + ' · Stop loss hit',
+          'Current P/L is ' + fmtPl(p.pl) + ', reaching your ' + fmtPl(p.stop) + ' Exit Plan stop (fake money).');
+      }
+      if (p.leaveByOn !== false && typeof p.leaveBy === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.leaveBy) && /^\d{4}-\d{2}-\d{2}$/.test(today)) {
+        var dl = daysBetween(today, p.leaveBy);
+        if (dl <= 1) {
+          var whenTxt = dl < 0 ? (Math.abs(dl) + ' day' + (Math.abs(dl) === 1 ? '' : 's') + ' past Leave By (' + p.leaveBy + ')')
+            : dl === 0 ? ('Leave By date is today (' + p.leaveBy + ')')
+            : ('Leave By date is tomorrow (' + p.leaveBy + ')');
+          push('ep:' + pid + ':lb:' + p.leaveBy, p, 'leaveBy',
+            lbl + ' · Leave By ' + (dl <= 0 ? 'reached' : 'approaching'),
+            whenTxt + (fin(p.pl) ? ' · Current P/L ' + fmtPl(p.pl) : '') + ' (fake money).');
+        }
+      }
+    });
+    return ev;
+  }
   function addLog(state, events) { state.log = state.log.concat(events).slice(-MAX_LOG); return state; }
-  function unread(state) { return state.log.filter(function (e) { return e.at > state.seen; }).length; }
+  function unread(state) { return state.log.filter(function (e) { if (e.read === true) return false; return e.read === false || e.at > state.seen; }).length; }
   function newId(rng) { var r = rng || Math.random, s = ''; for (var i = 0; i < 10; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(r() * 36)); return s; }
-  return { KEY: KEY, MAX_RULES: MAX_RULES, empty: empty, validate: validate, cleanRule: cleanRule, describe: describe, needsQuote: needsQuote, needsIV: needsIV, evaluate: evaluate, addLog: addLog, unread: unread, newId: newId };
+  return { KEY: KEY, MAX_RULES: MAX_RULES, empty: empty, validate: validate, cleanRule: cleanRule, describe: describe, needsQuote: needsQuote, needsIV: needsIV, evaluate: evaluate, evaluateExitPlans: evaluateExitPlans, addLog: addLog, unread: unread, newId: newId };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCore;
 
@@ -15634,6 +15882,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function daily() { try { var e = $('dailyReport'); return e ? JSON.parse(e.textContent || 'null') : null; } catch (_) { return null; } }
   // Read-only hook into the Simulator tab (paper-trading-sim patch): AQSim.account() returns the practice account.
   function simHook() { return !!(window.AQSim && (typeof window.AQSim.positions === 'function' || typeof window.AQSim.account === 'function')); }
+  function simExitPositions() {
+    if (!window.AQSim || typeof window.AQSim.exitAlertRows !== 'function') return [];
+    try { var rows = window.AQSim.exitAlertRows(); return Array.isArray(rows) ? rows : []; } catch (_) { return []; }
+  }
   function simPositions() {
     if (!simHook()) return null;
     try {
@@ -15665,8 +15917,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function check(manual) {
     if (busy) return Promise.resolve(); busy = true; paintStatus('Checking\u2026');
     return fetchQuotes().then(function () {
-      var ev = K.evaluate(S.rules, { now: Date.now(), today: today(), quotes: S.quotes, daily: daily(), sim: simPositions() });
-      S.lastCheck = Date.now(); K.addLog(S, ev); save();
+      var nowMs = Date.now(), td = today();
+      var ev = K.evaluate(S.rules, { now: nowMs, today: td, quotes: S.quotes, daily: daily(), sim: simPositions() });
+      if (!S.exitFired || typeof S.exitFired !== 'object') S.exitFired = {};
+      var epEv = typeof K.evaluateExitPlans === 'function' ? K.evaluateExitPlans(simExitPositions(), S.exitFired, { now: nowMs, today: td }) : [];
+      ev = ev.concat(epEv);
+      S.lastCheck = nowMs; K.addLog(S, ev); save();
       ev.forEach(notify);
       if (manual && !ev.length) A.toast('Checked. No alerts triggered.');
     }).catch(function () {}).then(function () { busy = false; paint(); });
@@ -15744,10 +16000,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     // triggered
     var log = S.log.slice().reverse();
     var lh = h('div', { class: 'alerts-sec' }, h('h3', null, 'Triggered ', h('span', { class: 'note', text: log.length ? '(' + log.length + ')' : '' })));
+    if (K.unread(S) > 0) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark all read', onclick: function () { S.seen = Date.now(); S.log.forEach(function (x) { x.read = true; }); save(); paint(); } }));
     if (log.length) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Clear', onclick: function () { window.AQConfirm.ask({ title: 'Clear the Triggered List?', confirmLabel: 'Yes, clear it', cancelLabel: 'Cancel', message: 'The list of alerts that already went off is erased. Your alert rules stay.' }).then(function (yes) { if (yes) { S.log = []; save(); paint(); } }); } }));
     var ll = h('ul', { class: 'alerts-log' });
     if (!log.length) ll.appendChild(h('li', { class: 'note', text: 'Nothing has triggered yet.' }));
-    log.forEach(function (e) { ll.appendChild(h('li', null, h('b', { text: e.title }), h('span', { text: e.body }), h('small', { class: 'note', text: when(e.at) }))); });
+    log.forEach(function (e) {
+      var isUnread = e.read === false;
+      var lacts = h('div', { class: 'alerts-lacts' });
+      if (e.posId) {
+        lacts.appendChild(h('button', { class: 'btn sm pri', type: 'button', text: 'View Trade', onclick: function () {
+          e.read = true; save(); paintBell(); closeCenter({ restore: false });
+          A.showTab('sim');
+          var pv = $('simVPractice'); if (pv && pv.getAttribute('aria-selected') !== 'true') pv.click();
+          if (window.AQSim && typeof window.AQSim.focus === 'function') setTimeout(function () { window.AQSim.focus(e.posId); }, 60);
+        } }));
+      }
+      if (isUnread) {
+        lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark read', onclick: function () { e.read = true; save(); paint(); } }));
+      }
+      lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Dismiss', onclick: function () { S.log = S.log.filter(function (x) { return x !== e; }); save(); paint(); } }));
+      ll.appendChild(h('li', { class: isUnread ? 'is-unread' : '' }, h('b', { text: e.title }), h('span', { text: e.body }), h('small', { class: 'note', text: when(e.at) }), lacts));
+    });
     lh.appendChild(ll); box.appendChild(lh);
 
     // rules
@@ -19304,7 +19577,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
 /* ---------- Exit plan card (Dashboard, under the key numbers). DOM via textContent only. ---------- */
 (function () {
   'use strict';
-  var card = null, overlay = null, panel = null, bodyEl = null, closeBtn = null, doneBtn = null, foot = null, openBtn = null, lastFocus = null, lastKey = null;
+  var card = null, emBtn = null, emTk = null, overlay = null, panel = null, bodyEl = null, closeBtn = null, doneBtn = null, foot = null, openBtn = null, lastFocus = null, lastKey = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function $(id) { return document.getElementById(id); }
   // Wide screens (1440px+) show the Dashboard in a fixed one-screen layout, so the card goes in the scrollable left
@@ -19316,11 +19589,55 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     var legsCard = legs && legs.closest ? legs.closest('.card') : null;
     var anchor = (mq && mq.matches && legsCard) ? legsCard : kpis;
     if (anchor && anchor.parentNode && card.previousSibling !== anchor) anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    if (emBtn && card.parentNode && emBtn.previousSibling !== card) card.parentNode.insertBefore(emBtn, card.nextSibling);
+  }
+  function buildEmoveBtn() {
+    if (emBtn) return emBtn;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ta-launch-btn em-launch-btn';
+    b.id = 'openEmoveModalBtn';
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-controls', 'emSheet');
+    var ic = el('span', 'ta-launch-ic');
+    ic.setAttribute('aria-hidden', 'true');
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '22'); svg.setAttribute('height', '22');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    ['M12 3v18', 'M7 8l5-5 5 5', 'M7 16l5 5 5-5', 'M4 12h16'].forEach(function (d) {
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
+    });
+    ic.appendChild(svg);
+    var txt = el('span', 'ta-launch-txt');
+    txt.appendChild(el('strong', null, 'Expected Move'));
+    txt.appendChild(el('small', null, '1-std-dev range by expiration'));
+    emTk = el('span', 'ta-launch-tk', 'XYZ');
+    emTk.id = 'openEmoveModalTk';
+    var arr = el('span', 'ta-launch-arr', '↗');
+    arr.setAttribute('aria-hidden', 'true');
+    b.appendChild(ic); b.appendChild(txt); b.appendChild(emTk); b.appendChild(arr);
+    b.addEventListener('click', function () {
+      if (window.AQEMove && typeof window.AQEMove.open === 'function') window.AQEMove.open();
+    });
+    emBtn = b;
+    syncEmoveTk();
+    document.addEventListener('aq:ticker', function () { syncEmoveTk(); });
+    var inp = $('inTicker');
+    if (inp) { inp.addEventListener('input', syncEmoveTk); inp.addEventListener('change', syncEmoveTk); }
+    return b;
+  }
+  function syncEmoveTk(sym) {
+    if (!emTk) return;
+    var s = sym || (window.AQTickerState && window.AQTickerState.get && window.AQTickerState.get()) || (($('inTicker') && $('inTicker').value) || '');
+    s = String(s || 'XYZ').trim().toUpperCase() || 'XYZ';
+    emTk.textContent = s;
   }
   function mount() {
     if (card && card.isConnected) return card;
     if (!document.getElementById('kpis')) return null;
     card = el('div', 'card'); card.id = 'exitPlan'; card.setAttribute('role', 'region'); card.setAttribute('aria-label', 'Exit Plan');
+    buildEmoveBtn();
     place(); lastKey = null;
     if (mq) { if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place); }
     ensureOverlay();
@@ -19502,6 +19819,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
   // snap: { ticker, S, iv, r, dte, legs } from the trade builder, or null when its inputs are invalid
   function render(snap) {
     var host = mount(); if (!host) return;
+    syncEmoveTk(snap && snap.ticker);
     var key = snap ? JSON.stringify([snap.ticker, snap.S, snap.iv, snap.r, snap.dte, snap.legs]) : 'invalid';
     var day = new Date().toDateString(); key += '|' + day;
     if (key === lastKey) return;
@@ -26568,7 +26886,10 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (!frag) { toast('This trade cannot be turned into a link (check the ticker and legs).'); return; }
     var url = location.href.split('#')[0] + '#' + frag;
     try { history.replaceState(null, '', location.pathname + location.search + '#' + frag); } catch (_) {}
-    var box = $('shareUrl'); if (box) { box.value = url; box.classList.remove('hidden'); } paintSummary();
+    var box = $('shareUrl'), pop = $('shareUrlPop');
+    if (box) { box.value = url; box.classList.remove('hidden'); }
+    if (pop) pop.classList.remove('hidden');
+    paintSummary();
     var done = function () { toast('Link copied. Anyone who opens it sees this trade (no name or notes).'); };
     var manual = function () { if (box) { box.focus(); box.select(); } toast('Copy the link from the box below the buttons.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual); else manual();
@@ -26685,6 +27006,30 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       copy: copyLink, card: function () { var cv = cardCanvas(); if (!cv) toast('Fix the highlighted inputs first, then share.'); return cv; },
       fileName: function () { var t = currentTrade(); return t ? fileName(t) : 'ApolloQLabs-trade.png'; }, url: linkUrl,
       text: function () { var t = currentTrade(); return t ? summaryOf(t).text : ''; }, title: 'ApolloQLabs Trade', downloaded: 'Downloaded the trade card', onOpen: paintSummary });
+    function closeSharePop() {
+      var pop = $('shareUrlPop'), box = $('shareUrl');
+      if (pop) pop.classList.add('hidden');
+      if (box) box.classList.add('hidden');
+    }
+    if ($('shareUrlClose')) $('shareUrlClose').addEventListener('click', function (e) { e.stopPropagation(); closeSharePop(); });
+    if ($('shareUrlCopy')) $('shareUrlCopy').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var box = $('shareUrl');
+      if (!box || !box.value) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(function () { toast('Link copied.'); }, function () { box.focus(); box.select(); });
+      else { box.focus(); box.select(); }
+    });
+    document.addEventListener('click', function (e) {
+      var pop = $('shareUrlPop');
+      if (!pop || pop.classList.contains('hidden')) return;
+      var btn = $('shareBtn'), menu = $('shareMenu');
+      if (pop.contains(e.target) || (btn && btn.contains(e.target)) || (menu && menu.contains(e.target))) return;
+      closeSharePop();
+    });
+    document.addEventListener('keydown', function (e) {
+      var pop = $('shareUrlPop');
+      if (e.key === 'Escape' && pop && !pop.classList.contains('hidden')) { e.preventDefault(); closeSharePop(); }
+    });
     // After every other start-up step (including the saved-ticker replay), so the shared trade is what stays on screen.
     setTimeout(openFromHash, 0);
     window.addEventListener('hashchange', openFromHash);
@@ -26758,6 +27103,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     '^IXIC': ['Nasdaq Composite', 'An index of most stocks listed on the Nasdaq exchange. It leans toward technology and growth companies, so it often moves more than the Dow.'],
     '^NDX': ['Nasdaq-100', 'An index of the 100 largest non-financial companies on the Nasdaq exchange. It is the index behind the QQQ fund and is dominated by big technology names.'],
     '^RUT': ['Russell 2000', 'An index of 2,000 smaller US companies (\u201Csmall caps\u201D). It shows how smaller, more domestic businesses are doing compared with the giants.'],
+    'TLT': ['20+ Year Treasury Bond ETF (TLT)', 'iShares 20+ Year Treasury Bond ETF (NASDAQ:TLT), a widely traded bond fund that tracks long-term US Treasury bonds. Bond prices move opposite to long-term interest rates: when rates rise, TLT falls; when rates fall, TLT rises.'],
     '^TNX': ['10-Year Treasury yield', 'The interest rate the US government pays to borrow for 10 years, in percent. When the yield rises, existing bond prices fall. It guides mortgage rates and how investors value stocks. A change of +0.09 means 0.09 percentage points higher.'],
     '^VIX': ['VIX (Cboe Volatility Index)', 'How big a swing in the S&P 500 options traders are pricing in over the next 30 days. Higher means traders are paying more for protection, so options get pricier. It describes expectations; it does not predict direction.'],
     'ES=F': ['S&P 500 futures', 'A contract to buy the S&P 500 at a set date in the future. It trades almost around the clock on weekdays, so it moves in the evening and early morning when stocks are closed, and traders read it as an early hint of where the stock market may open. A hint, not a promise.'],
@@ -27004,7 +27350,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     idx: 'Shown as TradingView\u2019s FOREX.com quote for this index, ' + CFD + '. It follows the official index closely but can differ by a few points.',
     fut: 'TradingView\u2019s free widgets do not carry exchange futures, so this tile shows a Capital.com quote, ' + CFD + ', that follows the same market around the clock. It can differ a little from the exchange futures price.',
     comp: 'TradingView\u2019s free widgets do not carry the Nasdaq Composite itself, so this tile shows ONEQ, a fund that follows it. The price is the fund\u2019s share price, not index points; the percent change is comparable.',
-    yld: 'Shown as the 10-year yield from the Federal Reserve\u2019s FRED data through TradingView. It updates once a day, so it shows the latest daily value, not live ticks.',
+    tlt: 'Shown as TLT (iShares 20+ Year Treasury Bond ETF) on NASDAQ through TradingView. It tracks long-term US Treasury bonds with reliable intraday pricing.',
     fred: 'Shown from the Federal Reserve\u2019s FRED data through TradingView. It updates once a day, so it shows the latest daily value, not live ticks.',
     spot: 'Shown as TradingView\u2019s own spot-style price, not the exchange futures contract, so it can differ slightly from a futures quote.',
     cfd: 'Shown as a Capital.com quote through TradingView, ' + CFD + '.'
@@ -27020,7 +27366,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       T('NQ=F', 'Nasdaq Futures', 'fut', 'CAPITALCOM:US100', 'QQQ', VIA.fut, 'Futures stand-in \u00B7 US100 CFD'),
       T('^IXIC', 'Nasdaq', 'idx', 'NASDAQ:ONEQ', 'QQQ', VIA.comp, 'Fund that follows it \u00B7 ONEQ'),
       T('^RUT', 'Russell 2000', 'idx', 'FOREXCOM:US2000', 'IWM', VIA.idx, 'Index \u00B7 US2000 quote'),
-      T('^TNX', '10-Yr Bond', 'yld', 'FRED:DGS10', null, VIA.yld, 'Daily yield \u00B7 FRED'),
+      T('TLT', '20+ Yr Bond (TLT)', 'px', 'NASDAQ:TLT', 'TLT', VIA.tlt, 'Bond ETF \u00B7 NASDAQ:TLT'),
       T('CL=F', 'Crude Oil', 'px', 'TVC:USOIL', null, VIA.spot, 'Spot-style price \u00B7 USOIL'),
       T('GC=F', 'Gold', 'px', 'TVC:GOLD', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
       T('SI=F', 'Silver', 'px', 'TVC:SILVER', null, VIA.spot, 'Spot-style price \u00B7 per ounce'),
@@ -27046,7 +27392,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     { id: 'rates', label: 'Rates & Dollar', items: [
       T('^IRX', '13-Wk Bill', 'yld', 'FRED:DTB3', null, VIA.fred, 'Daily yield \u00B7 FRED'),
       T('^FVX', '5-Yr Yield', 'yld', 'FRED:DGS5', null, VIA.fred, 'Daily yield \u00B7 FRED'),
-      T('^TNX', '10-Yr Bond', 'yld', 'FRED:DGS10', null, VIA.yld, 'Daily yield \u00B7 FRED'),
+      T('TLT', '20+ Yr Bond (TLT)', 'px', 'NASDAQ:TLT', 'TLT', VIA.tlt, 'Bond ETF \u00B7 NASDAQ:TLT'),
       T('^TYX', '30-Yr Bond', 'yld', 'FRED:DGS30', null, VIA.fred, 'Daily yield \u00B7 FRED'),
       T('DX-Y.NYB', 'US Dollar Index', 'idx', 'CAPITALCOM:DXY', null, VIA.cfd, 'Dollar index \u00B7 DXY quote'),
       T('EURUSD=X', 'EUR/USD', 'fx', 'FX:EURUSD', null, '', 'Currency pair')
@@ -30285,11 +30631,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       var n = activeFilters();
       hint.textContent = n ? n + ' filter' + (n === 1 ? '' : 's') + ' on' : 'ticker, strategy, open or finished, winners or losers, member';
     }
-    var host = fsec.parentNode || body;
-    if (splitOn(spot)) { var oldP = host.querySelector('.cm-cperf'); if (oldP) oldP.parentNode.replaceChild(commPerf(rows, spot), oldP); }
-    var node = fsec.nextSibling;
-    while (node) { var nx = node.nextSibling; if (node.parentNode) node.parentNode.removeChild(node); node = nx; }
-    host.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
+    var countText = rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far');
+    var isSplit = splitOn(spot);
+    var host = isSplit ? (body.querySelector('.cm-split-r') || body) : (fsec.parentNode || body);
+    if (isSplit) {
+      var cnt = body.querySelector('.cm-count');
+      if (cnt) cnt.textContent = countText;
+      var oldP = host.querySelector('.cm-cperf');
+      if (oldP) oldP.parentNode.replaceChild(commPerf(rows, spot), oldP);
+      // Clear previous trade list / empty state / Show More inside right column, keeping .cm-cperf and .cm-mini
+      [].slice.call(host.children).forEach(function (ch) {
+        if (!ch.classList.contains('cm-cperf') && !ch.classList.contains('cm-mini')) host.removeChild(ch);
+      });
+    } else {
+      var node = fsec.nextSibling;
+      while (node) { var nx = node.nextSibling; if (node.parentNode) node.parentNode.removeChild(node); node = nx; }
+      host.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: countText }));
+    }
     if (!all.length) { host.appendChild(firstEmpty(spot)); return true; }
     if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); host.appendChild(x); return true; }
     var grid = h('div', { class: 'cm-grid' });
@@ -30305,10 +30663,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       var allH = ST.list, statsH = C.memberStats(allH.filter(function (t) { return !t.hidden; }));
       var rowsH = C.filterSort(admin() ? allH : allH.filter(function (t) { return !t.hidden; }), ST.filt);
       if (paintResults(body, spot, allH, rowsH)) {
-        var fsec = body.querySelector('.cm-fsec'), mini = body.querySelector('.cm-mini');
+        var fsec = body.querySelector('.cm-fsec'), mini = body.querySelector('.cm-mini'), rcol = splitOn(spot) ? body.querySelector('.cm-split-r') : null;
         if (ST.picked && statsH[ST.picked]) {
           if (mini && mini.parentNode) mini.parentNode.removeChild(mini);
-          if (fsec) fsec.parentNode.insertBefore(miniProfile(statsH[ST.picked], spot), fsec);
+          if (rcol) { var perfEl = rcol.querySelector('.cm-cperf'); rcol.insertBefore(miniProfile(statsH[ST.picked], spot), perfEl ? perfEl.nextSibling : rcol.firstChild); }
+          else if (fsec) fsec.parentNode.insertBefore(miniProfile(statsH[ST.picked], spot), fsec);
         } else if (mini && mini.parentNode) mini.parentNode.removeChild(mini);
         return;
       }
@@ -30338,19 +30697,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       else if (ST.panel === 'members') drawer.appendChild(membersStrip(stats, spot));
       if (drawer.childNodes.length) body.appendChild(drawer);
     }
-    var host = body, left = null;
+    var rows = C.filterSort(admin() ? all : all.filter(function (t) { return !t.hidden; }), ST.filt);
+    var countEl = h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') });
+    var host = body, left = null, mid = null;
     if (split) {
-      var wrapS = h('div', { class: 'cm-split', id: 'cmSplit-' + spot });
+      var wrapS = h('div', { class: 'cm-split cm-split-3', id: 'cmSplit-' + spot });
       left = h('div', { class: 'cm-split-l', id: 'cmSplitL-' + spot });
+      mid = h('div', { class: 'cm-split-m', id: 'cmSplitM-' + spot });
       host = h('div', { class: 'cm-split-r', id: 'cmSplitR-' + spot });
       left.appendChild(leaderboard(all, spot));
-      wrapS.appendChild(left); wrapS.appendChild(host); body.appendChild(wrapS);
+      mid.appendChild(filterSec(all, stats, spot, countEl));
+      wrapS.appendChild(left); wrapS.appendChild(mid); wrapS.appendChild(host); body.appendChild(wrapS);
     }
-    var rows = C.filterSort(admin() ? all : all.filter(function (t) { return !t.hidden; }), ST.filt);
     if (split) host.appendChild(commPerf(rows, spot));
     if (ST.picked && stats[ST.picked]) host.appendChild(miniProfile(stats[ST.picked], spot));
-    host.appendChild(filterSec(all, stats, spot));
-    host.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
+    if (!split) { host.appendChild(filterSec(all, stats, spot)); host.appendChild(countEl); }
     if (!all.length) { host.appendChild(firstEmpty(spot)); return; }
     if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); host.appendChild(x); return; }
     var grid = h('div', { class: 'cm-grid' });
@@ -30370,11 +30731,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     done.forEach(function (t) { var k = t.strategy || 'custom'; by[k] = by[k] || { n: 0, pnl: 0, wins: 0 }; by[k].n++; by[k].pnl = r2c(by[k].pnl + t.pnl); if (t.pnl > 0) by[k].wins++; });
     var members = {}; rows.forEach(function (t) { members[t.uid] = 1; });
     var sum = function (a) { return r2c(a.reduce(function (s, t) { return s + (Number(t.pnl) || 0); }, 0)); };
+    var grossWin = sum(wins), grossLoss = Math.abs(sum(losses));
+    var profitFactor = !n ? null : (grossLoss > 0 ? Math.round(grossWin / grossLoss * 100) / 100 : (grossWin > 0 ? Infinity : 0));
     var curve = done.slice().sort(function (a, b) { return String(a.closedAt || a.openedAt).localeCompare(String(b.closedAt || b.openedAt)); });
-    var run = 0, pts = curve.map(function (t) { run = r2c(run + t.pnl); return { t: Date.parse(t.closedAt || t.openedAt), v: run, tk: t.ticker }; }).filter(function (p) { return isFinite(p.t); });
+    var run = 0, pts = curve.map(function (t) {
+      run = r2c(run + t.pnl);
+      return { t: Date.parse(t.closedAt || t.openedAt), v: run, pnl: r2c(t.pnl), tk: t.ticker, strat: C.labelOf(t.strategy || 'custom'), closedAt: t.closedAt || t.openedAt || '' };
+    }).filter(function (p) { return isFinite(p.t); });
     return { trades: rows.length, members: Object.keys(members).length, open: open.length, openPL: sum(open), totalPL: sum(rows), n: n, wins: wins.length, losses: losses.length, winRate: wr,
       avgWin: aw, avgLoss: al, expectancy: n ? r2c(done.reduce(function (s, t) { return s + t.pnl; }, 0) / n) : 0,
-      biggestLoss: r2c(losses.reduce(function (m, t) { return t.pnl < m ? t.pnl : m; }, 0)), netPL: sum(done), byStrategy: by, pts: pts };
+      biggestLoss: r2c(losses.reduce(function (m, t) { return t.pnl < m ? t.pnl : m; }, 0)), netPL: sum(done), profitFactor: profitFactor, byStrategy: by, pts: pts };
   }
   function ckpi(k, v, tone, sub, attr) { return h('div', Object.assign({ class: 'cm-ck' }, attr || {}), h('div', { class: 'cm-ck-k', text: k }), h('div', { class: 'cm-ck-v ' + (tone || 'neu'), text: v }), sub ? h('div', { class: 'cm-ck-s', text: sub }) : null); }
   function ctone(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu'; }
@@ -30404,7 +30770,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var perf = h('div', { class: 'cm-cperf-in' }, h('div', { class: 'cm-cperf-ph' }, h('h4', { class: 'cm-cperf-h', text: 'Performance' }), h('span', { class: 'note', text: 'cumulative realized P/L \u00B7 finished trades only' })));
     var cv = h('canvas', { class: 'cm-ccurve', id: 'cmCurve-' + spot, role: 'img', 'aria-label': 'Cumulative realized profit and loss of the finished shared trades in view' });
     cv._pts = st.pts;
-    perf.appendChild(h('div', { class: 'cm-ccwrap' }, cv, st.pts.length ? null : h('p', { class: 'cm-cempty', text: st.trades ? 'No finished trades in this slice yet, so there is no realized P/L curve.' : 'No shared trades match these filters.' })));
+    perf.appendChild(h('div', { class: 'cm-ccwrap' }, cv, h('div', { class: 'cm-ctip hidden', id: 'cmCurveTip-' + spot, role: 'status', 'aria-live': 'polite' }), st.pts.length ? null : h('p', { class: 'cm-cempty', text: st.trades ? 'No finished trades in this slice yet, so there is no realized P/L curve.' : 'No shared trades match these filters.' })));
     var dash = '\u2014';
     perf.appendChild(h('div', { class: 'cm-cstats' },
       ckpi('Closed Trades', String(st.n), 'neu', '', { 'data-k': 'closed' }),
@@ -30414,7 +30780,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       ckpi('Expectancy', st.n ? C.money(st.expectancy, true) : dash, ctone(st.expectancy), 'average profit or loss per trade', { 'data-k': 'exp' }),
       ckpi('Biggest loss', st.losses ? C.money(st.biggestLoss) : dash, 'neg', '', { 'data-k': 'big' }),
       ckpi('Net realized', C.money(st.netPL, true), ctone(st.netPL), '', { 'data-k': 'net2' }),
-      ckpi('Fees paid', dash, 'neu', 'not part of shared trades', { 'data-k': 'fees' })));
+      ckpi('Profit factor', st.profitFactor == null ? dash : (!isFinite(st.profitFactor) ? '\u221E' : st.profitFactor.toFixed(2) + '\u00D7'), st.profitFactor == null ? 'neu' : (st.profitFactor >= 1 ? 'pos' : 'neg'), 'gross wins \u00F7 gross losses', { 'data-k': 'pf' })));
     if (!st.n) perf.appendChild(h('p', { class: 'note cm-cperf-e', text: 'Win rate, averages and expectancy fill in when this slice has a finished trade.' }));
     var keys = Object.keys(st.byStrategy);
     if (keys.length) {
@@ -30432,29 +30798,117 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var dpr = window.devicePixelRatio || 1; cv.width = Math.round(w * dpr); cv.height = Math.round(hg * dpr);
     var g = cv.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hg);
     var pts = cv._pts; if (!pts.length) return;
-    var seq = [{ t: pts[0].t - 86400000, v: 0 }].concat(pts);
+    // Plot by chronological trade sequence (0..N) so same-day closes never stack into vertical cliffs
+    var seq = [{ idx: 0, t: pts[0].t, v: 0, start: true }].concat(pts.map(function (p, i) { return Object.assign({ idx: i + 1 }, p); }));
     if (seq.length < 2) return;
     var vals = seq.map(function (p) { return p.v; }), lo = Math.min.apply(null, vals.concat([0])), hi = Math.max.apply(null, vals.concat([0]));
     if (hi - lo < 1) { hi += 1; lo -= 1; }
-    var span = hi - lo; lo -= span * 0.1; hi += span * 0.1;
-    var raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), fr = raw / mag, step = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 5 ? 5 : 10) * mag;
-    var ticks = []; for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
-    var ff = getComputedStyle(document.body).fontFamily; g.font = '11px ' + ff;
+    var span = hi - lo; lo -= span * 0.12; hi += span * 0.12;
+    var raw = (hi - lo) / (hg < 190 ? 3 : 4), mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), fr = raw / mag, step = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 2.5 ? 2.5 : fr <= 5 ? 5 : 10) * mag;
+    var ticks = []; for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
+    var ff = getComputedStyle(document.body).fontFamily, fs = w < 380 ? 10 : 11; g.font = fs + 'px ' + ff;
     var lab = function (x) { return (x < 0 ? '\u2212' : '') + '$' + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: step < 1 ? 2 : 0 }); };
     var labW = 0; ticks.forEach(function (x) { labW = Math.max(labW, g.measureText(lab(x)).width); });
-    var pad = { l: Math.ceil(labW) + 10, r: 10, t: 10, b: 22 }, t0 = seq[0].t, t1 = seq[seq.length - 1].t; if (t1 - t0 < 1) t1 = t0 + 1;
-    var X = function (t) { return pad.l + (t - t0) / (t1 - t0) * (w - pad.l - pad.r); }, Y = function (val) { return pad.t + (hi - val) / (hi - lo) * (hg - pad.t - pad.b); };
+    var pad = { l: Math.ceil(labW) + 12, r: 14, t: 14, b: 24 }, maxIdx = seq.length - 1;
+    var plotW = w - pad.l - pad.r, plotBot = hg - pad.b;
+    var X = function (idx) { return pad.l + (idx / maxIdx) * plotW; };
+    var Y = function (val) { return pad.t + (hi - val) / (hi - lo) * (plotBot - pad.t); };
+    // Gridlines + Y labels
     g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
-    ticks.forEach(function (x) { var y = Math.round(Y(x)) + 0.5; g.strokeStyle = Math.abs(x) < 1e-9 ? 'rgba(148,163,184,.4)' : 'rgba(148,163,184,.13)'; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke(); g.fillStyle = '#8a97ab'; g.fillText(lab(x), pad.l - 6, y); });
-    var last = seq[seq.length - 1].v, col = last >= 0 ? '#34d399' : '#fb7185';
-    g.beginPath(); seq.forEach(function (p, i) { if (i) g.lineTo(X(p.t), Y(p.v)); else g.moveTo(X(p.t), Y(p.v)); });
-    g.lineTo(X(t1), Y(0)); g.lineTo(X(t0), Y(0)); g.closePath(); g.fillStyle = last >= 0 ? 'rgba(52,211,153,.12)' : 'rgba(251,113,133,.12)'; g.fill();
-    g.beginPath(); seq.forEach(function (p, i) { if (i) g.lineTo(X(p.t), Y(p.v)); else g.moveTo(X(p.t), Y(p.v)); });
-    g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+    ticks.forEach(function (x) {
+      var y = Math.round(Y(x)) + 0.5;
+      if (Math.abs(x) < 1e-9) return;
+      g.strokeStyle = 'rgba(148,163,184,.13)'; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke();
+      g.fillStyle = '#8a97ab'; g.fillText(lab(x), pad.l - 6, y);
+    });
+    // Dashed $0 zero-line
+    var y0 = Math.round(Y(0)) + 0.5;
+    g.strokeStyle = 'rgba(148,163,184,.58)'; g.setLineDash([5, 4]); g.lineWidth = 1.25;
+    g.beginPath(); g.moveTo(pad.l, y0); g.lineTo(w - pad.r, y0); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#cbd5e1'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText('$0', pad.l - 6, y0);
+    // Split green above $0, red below $0
+    function traceLine() { g.beginPath(); seq.forEach(function (p, i) { if (i) g.lineTo(X(p.idx), Y(p.v)); else g.moveTo(X(p.idx), Y(p.v)); }); }
+    function traceArea() { traceLine(); g.lineTo(X(maxIdx), y0); g.lineTo(X(0), y0); g.closePath(); }
+    if (y0 > pad.t) {
+      g.save(); g.beginPath(); g.rect(pad.l - 2, pad.t - 2, plotW + 4, Math.max(0, y0 - pad.t + 2)); g.clip();
+      var gG = g.createLinearGradient(0, pad.t, 0, y0); gG.addColorStop(0, 'rgba(34,197,94,.32)'); gG.addColorStop(1, 'rgba(34,197,94,.03)');
+      traceArea(); g.fillStyle = gG; g.fill();
+      traceLine(); g.strokeStyle = '#22c55e'; g.lineWidth = 2.3; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+      g.restore();
+    }
+    if (y0 < plotBot) {
+      g.save(); g.beginPath(); g.rect(pad.l - 2, y0, plotW + 4, Math.max(0, plotBot - y0 + 2)); g.clip();
+      var gR = g.createLinearGradient(0, y0, 0, plotBot); gR.addColorStop(0, 'rgba(244,63,94,.04)'); gR.addColorStop(1, 'rgba(244,63,94,.32)');
+      traceArea(); g.fillStyle = gR; g.fill();
+      traceLine(); g.strokeStyle = '#f43f5e'; g.lineWidth = 2.3; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+      g.restore();
+    }
+    // Subtle interactive data point dots
+    seq.forEach(function (p, i) {
+      if (i === 0 || i === seq.length - 1) return;
+      var px = X(p.idx), py = Y(p.v);
+      g.beginPath(); g.arc(px, py, seq.length > 35 ? 2 : 3, 0, Math.PI * 2);
+      g.fillStyle = p.v >= 0 ? '#22c55e' : '#f43f5e'; g.fill();
+    });
+    // Latest point glow + crisp end-value badge
+    var lastPt = seq[seq.length - 1], last = lastPt.v, col = last >= 0 ? '#22c55e' : '#f43f5e';
+    var lx = X(lastPt.idx), ly = Y(last);
+    g.beginPath(); g.arc(lx, ly, 7.5, 0, Math.PI * 2); g.fillStyle = last >= 0 ? 'rgba(34,197,94,.24)' : 'rgba(244,63,94,.24)'; g.fill();
+    g.beginPath(); g.arc(lx, ly, 4.2, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1220'; g.stroke();
+    var endTxt = C.money(last, true);
+    g.font = '700 ' + fs + 'px ' + ff;
+    var ew = g.measureText(endTxt).width + 12, eh = 18;
+    var bx = Math.max(pad.l + 4, Math.min(w - pad.r - ew, lx - ew - 8));
+    var by2 = Math.max(pad.t + 2, Math.min(plotBot - eh - 2, ly - eh / 2));
+    g.fillStyle = last >= 0 ? 'rgba(16,185,129,.22)' : 'rgba(244,63,94,.22)';
+    g.strokeStyle = last >= 0 ? 'rgba(52,211,153,.72)' : 'rgba(251,113,133,.72)';
+    g.lineWidth = 1;
+    g.beginPath(); g.roundRect ? g.roundRect(bx, by2, ew, eh, 6) : g.rect(bx, by2, ew, eh); g.fill(); g.stroke();
+    g.fillStyle = last >= 0 ? '#86efac' : '#fda4af'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(endTxt, bx + ew / 2, by2 + eh / 2 + 0.5);
+    // Evenly spaced X-axis date labels
     var fmt = function (t) { return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' }); };
-    g.fillStyle = '#8a97ab'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(fmt(pts[0].t), pad.l, hg - 6);
-    if (pts.length > 1) { g.textAlign = 'right'; g.fillText(fmt(t1), w - pad.r, hg - 6); }
-    cv.setAttribute('data-points', String(pts.length)); cv.setAttribute('data-last', String(last));
+    g.font = fs + 'px ' + ff; g.fillStyle = '#8a97ab'; g.textBaseline = 'alphabetic';
+    var nLab = Math.min(seq.length - 1, w < 380 ? 3 : w < 620 ? 4 : 5), lastX = -1e9;
+    for (var k = 0; k < nLab; k++) {
+      var idx = Math.max(1, Math.round(1 + (seq.length - 2) * (nLab === 1 ? 0 : k / (nLab - 1))));
+      var pt = seq[idx], txt = fmt(pt.t), tw = g.measureText(txt).width, x0 = X(pt.idx);
+      var tx = k === 0 ? Math.max(pad.l, x0 - tw / 2) : k === nLab - 1 ? Math.min(w - pad.r - tw, x0 - tw / 2) : x0 - tw / 2;
+      if (tx < lastX + 10) continue;
+      g.textAlign = 'left'; g.fillText(txt, tx, hg - 6); lastX = tx + tw;
+    }
+    cv._geom = { seq: seq, X: X, Y: Y, w: w, h: hg, pad: pad };
+    cv.setAttribute('data-points', String(pts.length)); cv.setAttribute('data-last', String(last)); cv.setAttribute('data-seq', '1');
+    bindCommCurveTip(cv);
+  }
+  function bindCommCurveTip(cv) {
+    if (cv.__tipBound) return; cv.__tipBound = true;
+    var tip = cv.parentNode && cv.parentNode.querySelector('.cm-ctip');
+    function hide() { if (tip) tip.classList.add('hidden'); drawCommCurve(cv); }
+    function show(clientX) {
+      var gm = cv._geom; if (!gm || !tip) return;
+      var r = cv.getBoundingClientRect(), sx = r.width ? cv.clientWidth / r.width : 1, mx = (clientX - r.left) * sx;
+      var best = 1, bd = Infinity;
+      for (var i = 1; i < gm.seq.length; i++) { var d = Math.abs(gm.X(gm.seq[i].idx) - mx); if (d < bd) { bd = d; best = i; } }
+      var p = gm.seq[best]; if (!p) return;
+      var x = gm.X(p.idx), y = gm.Y(p.v);
+      tip.textContent = '';
+      tip.appendChild(h('div', { class: 'cm-ctip-h', text: (p.tk || 'Trade') + (p.strat ? ' \u00B7 ' + p.strat : '') }));
+      tip.appendChild(h('div', { class: 'cm-ctip-d', text: new Date(p.t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' }) }));
+      tip.appendChild(h('div', { class: 'cm-ctip-r ' + ctone(p.pnl), text: 'Trade P/L ' + C.money(p.pnl, true) }));
+      tip.appendChild(h('div', { class: 'cm-ctip-r ' + ctone(p.v), text: 'Cumulative ' + C.money(p.v, true) }));
+      tip.classList.remove('hidden');
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.max(tw / 2, Math.min(gm.w - tw / 2, x)) + 'px';
+      tip.style.top = (y - 12 < th ? y + th + 14 : y - 12) + 'px';
+      var g = cv.getContext('2d');
+      if (g) { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 2; g.strokeStyle = '#e0f2fe'; g.stroke(); }
+    }
+    cv.addEventListener('mousemove', function (e) { drawCommCurve(cv); show(e.clientX); });
+    cv.addEventListener('mouseleave', hide);
+    cv.addEventListener('touchstart', function (e) { if (e.touches[0]) { drawCommCurve(cv); show(e.touches[0].clientX); } }, { passive: true });
+    cv.addEventListener('touchmove', function (e) { if (e.touches[0]) { drawCommCurve(cv); show(e.touches[0].clientX); } }, { passive: true });
+    cv.addEventListener('touchend', function () { setTimeout(hide, 2200); });
   }
   var cmCurveT = null;
   window.addEventListener('resize', function () { clearTimeout(cmCurveT); cmCurveT = setTimeout(function () { [].forEach.call(document.querySelectorAll('canvas.cm-ccurve'), drawCommCurve); }, 120); });
@@ -30542,12 +30996,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       badgeRow(x.badges),
       h('b', { class: 'cm-board-v ' + (cls || ''), text: right }));
   }
-  function boards(lb) {
-    var g = h('div', { class: 'cm-boards' });
-    g.appendChild(board('Best P/L %', C.TERMS.pnlPctBoard, lb.byPct, function (x) { return boardRow(x, C.pctText(x.pnlPct), x.pnlPct > 0 ? 'pos' : x.pnlPct < 0 ? 'neg' : ''); }, 'No finished trades to rank yet.', lb.me.pct));
-    g.appendChild(board('Win rate', C.TERMS.winRateBoard, lb.byWin, function (x) { return boardRow(x, x.winRate + '%  (' + x.wins + ' of ' + x.done + ')', x.winRate >= 50 ? 'pos' : 'neg'); }, 'Need at least ' + C.MIN_RANK + ' finished trades to appear here.', lb.me.win));
-    g.appendChild(board('Best Single Trade', C.TERMS.bestTrade, lb.bestTrades.map(function (t, i) { return Object.assign({}, t, { rank: i + 1, badges: [], done: 1 }); }), function (x) { return boardRow(x, x.ticker + '  ' + C.pctText(x.pnlPct), x.pnlPct > 0 ? 'pos' : 'neg'); }, 'No finished trades yet.', null));
-    g.appendChild(board('Most consistent', C.TERMS.consistent, lb.byCons, function (x) { return boardRow(x, 'spread ' + x.stdev.toFixed(1) + ' pts', ''); }, 'Need at least ' + C.MIN_RANK + ' finished trades and a net profit to appear here.', lb.me.cons));
+  function boards(lb, spot) {
+    var cats = [
+      { id: 'pct', label: 'Best P/L %', render: function () { return board('Best P/L %', C.TERMS.pnlPctBoard, lb.byPct, function (x) { return boardRow(x, C.pctText(x.pnlPct), x.pnlPct > 0 ? 'pos' : x.pnlPct < 0 ? 'neg' : ''); }, 'No finished trades to rank yet.', lb.me.pct); } },
+      { id: 'win', label: 'Win rate', render: function () { return board('Win rate', C.TERMS.winRateBoard, lb.byWin, function (x) { return boardRow(x, x.winRate + '%  (' + x.wins + ' of ' + x.done + ')', x.winRate >= 50 ? 'pos' : 'neg'); }, 'Need at least ' + C.MIN_RANK + ' finished trades to appear here.', lb.me.win); } },
+      { id: 'best', label: 'Best Single Trade', render: function () { return board('Best Single Trade', C.TERMS.bestTrade, lb.bestTrades.map(function (t, i) { return Object.assign({}, t, { rank: i + 1, badges: [], done: 1 }); }), function (x) { return boardRow(x, x.ticker + '  ' + C.pctText(x.pnlPct), x.pnlPct > 0 ? 'pos' : 'neg'); }, 'No finished trades yet.', null); } },
+      { id: 'cons', label: 'Most consistent', render: function () { return board('Most consistent', C.TERMS.consistent, lb.byCons, function (x) { return boardRow(x, 'spread ' + x.stdev.toFixed(1) + ' pts', ''); }, 'Need at least ' + C.MIN_RANK + ' finished trades and a net profit to appear here.', lb.me.cons); } }
+    ];
+    var cur = cats.filter(function (c) { return c.id === ST.lbBoard; })[0] || cats[0];
+    var g = h('div', { class: 'cm-boards cm-boards-single' });
+    var pills = h('div', { class: 'cm-lb-cats', role: 'tablist', 'aria-label': 'Leaderboard category' });
+    cats.forEach(function (c) {
+      var on = c.id === cur.id;
+      pills.appendChild(h('button', { type: 'button', role: 'tab', class: 'cm-lb-cat' + (on ? ' on' : ''), id: 'cmLbCat-' + c.id + '-' + spot, 'aria-selected': on ? 'true' : 'false', text: c.label, onclick: function () { ST.lbBoard = c.id; refreshIfOpen(); setTimeout(function () { var el = $('cmLbCat-' + c.id + '-' + spot); if (el) el.focus(); }, 0); } }));
+    });
+    g.appendChild(pills);
+    g.appendChild(cur.render());
     return g;
   }
   function noticeRow() {
@@ -30649,11 +31113,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     return wrap;
   }
   function activeFilters() { var f = ST.filt, n = 0; if (f.ticker) n++; ['strategy', 'status', 'result', 'member'].forEach(function (k) { if (f[k] && f[k] !== 'all') n++; }); return n; }
-  function filterSec(all, stats, spot) {
+  function filterSec(all, stats, spot, countEl) {
     var n = activeFilters(), wrap = h('div', { class: 'cm-sec cm-fsec' });
     var hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Filter and Sort' }), h('span', { class: 'cm-sechint', text: n ? n + ' filter' + (n === 1 ? '' : 's') + ' on' : 'ticker, strategy, open or finished, winners or losers, member' }), h('span', { class: 'sp' }));
     var tog = window.AQCollapse ? window.AQCollapse.button(h) : null; if (tog) hd.appendChild(tog);
-    var bd = h('div', { class: 'cm-fbody', id: 'cmFilters-' + spot }, filters(all, stats, spot), glossary());
+    var bd = h('div', { class: 'cm-fbody', id: 'cmFilters-' + spot }, filters(all, stats, spot), countEl || null, glossary());
     wrap.appendChild(hd); wrap.appendChild(bd);
     if (tog && window.AQCollapse) {
       // Phones start folded (the filters are tall there); the member's own choice is remembered after that.
@@ -35743,7 +36207,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (document.body.getAttribute('data-tab') === 'dash') refresh(false);
     if (location.hash === '#earnings-move' && window.AQApp) { window.AQApp.showTab('dash'); refresh(true); }
   }
-  window.AQEMove = { refresh: refresh, open: function () { if (last) openSheet(last); }, gather: gather, state: function () { return last; } };
+  function openNow() {
+    var s = sym();
+    if (last && (!s || last.sym === s)) { openSheet(last); return; }
+    if (!s) return;
+    loadPub().then(function () { return gather(s); }).then(function (o) { last = o; openSheet(o); }, function () {});
+  }
+  window.AQEMove = { refresh: refresh, open: openNow, gather: gather, state: function () { return last; } };
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
 })();
 
