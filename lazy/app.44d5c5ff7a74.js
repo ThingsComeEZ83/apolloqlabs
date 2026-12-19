@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.9b7d0d00f9fa.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.8608c4fc9dd1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-yncviDPE9YdLAB/USBzJ9k9lDlm1fEn8FZbAwXjBSXcDcydno6FdbKmVwvwydmv+","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-klHU52T2B6yXHB3t8XhtjcuH7J8GMua8KUoQPE0vicS+dn/pyvOjPb3Y4I1W6kVD"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.efe83efbfbc1.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.8608c4fc9dd1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-Y3/mPWu9YzrKGEbfWcfXS+pwDZfIsp7pP2nFm9FQTv+VenBBE34gTffFTTPBBtoN","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-klHU52T2B6yXHB3t8XhtjcuH7J8GMua8KUoQPE0vicS+dn/pyvOjPb3Y4I1W6kVD"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -5802,70 +5802,143 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   ];
   function paintSectors() {
     var card = $('fSectors'); if (!card) return;
-    if (card.getAttribute('data-tvsec')) return;   // already drawn; the widget is not reloaded when other settings change
+    if (card.getAttribute('data-tvsec')) return;
     card.setAttribute('data-tvsec', '1');
     clear(card);
+
+    var R = window.AQRange;
+    var CARD_RANGES = ['1H', '1D', '3D', '5D', '1W', '1M', '3M', '6M', '12M', 'YTD', 'ALL-TIME'];
+    var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All-Time' };
+    var SEC_COLORS = { XLK: '#38bdf8', XLF: '#60a5fa', XLV: '#34d399', XLY: '#f59e0b', XLC: '#a78bfa', XLI: '#94a3b8', XLP: '#2dd4bf', XLE: '#fb923c', XLU: '#facc15', XLRE: '#e879f9', XLB: '#4ade80' };
+    var SV = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs, text) {
+      var e = document.createElementNS(SV, tag);
+      Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function readSectors() {
+      var el = $('sectorsData');
+      try { var d = JSON.parse(el ? el.textContent : 'null'); if (d && Array.isArray(d.items)) return d; } catch (_) {}
+      return { items: [] };
+    }
+    function fmtPct(v) { return isFinite(v) ? ((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%') : '—'; }
+    function fmtPx(v) { return isFinite(v) ? '$' + Number(v).toFixed(2) : '—'; }
+
+    var selSym = 'XLK';
+    var badge = h('span', { class: 'pill', id: 'fSectorsRangeBadge', text: R ? R.get() : '12M' });
     card.appendChild(h('div', { class: 'qhead sec-head' },
-      h('h2', null, 'Sectors', h('span', { class: 'sp' }), h('span', { class: 'pill', title: 'Data licensed and served by TradingView inside the widget.', text: 'TRADINGVIEW' }))));
-    function sectorTvRange(rk) { return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '12M'; }
-    function sectorBadgeText(rk, dr) { return rk === dr ? rk : (rk + ' · ' + dr + ' curve'); }
-    var secRk = window.AQRange ? window.AQRange.get() : '12M', secDr = sectorTvRange(secRk);
-    var secH2 = card.querySelector('h2');
-    if (secH2 && !card.querySelector('#fSectorsRangeBadge')) {
-      var secSp = secH2.querySelector('.sp');
-      var secBadge = h('span', { class: 'pill', id: 'fSectorsRangeBadge', text: sectorBadgeText(secRk, secDr) });
-      if (secSp && secSp.nextSibling) secH2.insertBefore(secBadge, secSp.nextSibling); else secH2.appendChild(secBadge);
+      h('h2', null, 'Sectors', h('span', { class: 'sp' }), badge, h('span', { class: 'pill', text: 'APOLLOQLABS' }))));
+    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'All 11 S&P 500 Select Sector ETFs. Click a row to highlight on the chart or compare.' }));
+
+    var slot = h('div', { class: 'sec-native-slot', id: 'fSectorsSlot' });
+    var plot = h('div', { class: 'movr-plot sec-plot', id: 'fSectorsPlot', 'aria-label': 'Sector ETF performance chart' });
+    var rngRow = h('div', { class: 'movr-rng sec-rng', id: 'fSectorsRng' });
+    var rowsBox = h('div', { class: 'movr-rows sec-list sec-native-rows', id: 'fSectorList' });
+    var note = h('p', { class: 'note movr-note sec-foot', id: 'secFoot' });
+    slot.appendChild(plot);
+    slot.appendChild(rngRow);
+    slot.appendChild(rowsBox);
+    slot.appendChild(note);
+    card.appendChild(slot);
+
+    function renderNative(rk) {
+      var k = CARD_RANGES.indexOf(rk) >= 0 ? rk : (R ? R.get() : '12M');
+      if (CARD_RANGES.indexOf(k) < 0) k = '12M';
+      card.setAttribute('data-app-range', k);
+      badge.textContent = k;
+      var data = readSectors();
+      var bySym = {};
+      (data.items || []).forEach(function (it) { if (it && it.sym) bySym[it.sym] = it; });
+      var tf = PERF_MAP[k] || '1Y';
+      var rows = SECTORS.map(function (s) {
+        var it = bySym[s[0]] || null;
+        var pct = it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null;
+        var px = it && typeof it.price === 'number' ? it.price : null;
+        return { sym: s[0], name: s[1], desc: s[2], px: px, pct: pct, color: SEC_COLORS[s[0]] || '#38bdf8' };
+      });
+
+      // Draw native SVG bar chart matching Index ETFs chart height (~200px)
+      clear(plot);
+      var W = 440, H = 196, padL = 10, padR = 44, padT = 16, padB = 26;
+      var cw = W - padL - padR, ch = H - padT - padB;
+      var vals = rows.map(function (r) { return r.pct; }).filter(function (v) { return isFinite(v); });
+      var maxV = Math.max(1, Math.max.apply(null, vals.concat([0])));
+      var minV = Math.min(-1, Math.min.apply(null, vals.concat([0])));
+      var span = (maxV - minV) || 1;
+      function yOf(v) { return padT + ((maxV - v) / span) * ch; }
+      var y0 = yOf(0);
+      var sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'sec-svg', role: 'img', 'aria-label': '11 SPDR Sector ETF returns over ' + k });
+      [maxV, 0, minV].forEach(function (gv) {
+        var yy = yOf(gv);
+        sv.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: yy.toFixed(1), y2: yy.toFixed(1), stroke: gv === 0 ? 'rgba(148,163,184,0.38)' : 'rgba(148,163,184,0.14)', 'stroke-width': gv === 0 ? '1.2' : '1', 'stroke-dasharray': gv === 0 ? '' : '3 3' }));
+        sv.appendChild(svgEl('text', { x: W - padR + 4, y: (yy + 3.5).toFixed(1), fill: '#94a3b8', 'font-size': '10', 'font-family': 'ui-monospace, monospace' }, (gv > 0 ? '+' : '') + gv.toFixed(gv === 0 ? 0 : 1) + '%'));
+      });
+      var step = cw / rows.length, bw = Math.max(12, step * 0.62);
+      rows.forEach(function (r, idx) {
+        var x = padL + idx * step + (step - bw) / 2;
+        var v = isFinite(r.pct) ? r.pct : 0;
+        var yTop = v >= 0 ? yOf(v) : y0;
+        var bh = Math.max(2, Math.abs(yOf(v) - y0));
+        var isSel = r.sym === selSym;
+        var fill = v >= 0 ? (isSel ? '#34d399' : 'rgba(8,153,129,0.78)') : (isSel ? '#fb7185' : 'rgba(242,54,69,0.78)');
+        var g = svgEl('g', { class: 'sec-bar-g' + (isSel ? ' on' : ''), 'data-sym': r.sym });
+        g.appendChild(svgEl('rect', { x: x.toFixed(1), y: yTop.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1), rx: '3', fill: fill, stroke: isSel ? '#f8fafc' : 'none', 'stroke-width': isSel ? '1.2' : '0' }));
+        g.appendChild(svgEl('text', { x: (x + bw / 2).toFixed(1), y: (H - 8).toFixed(1), 'text-anchor': 'middle', fill: isSel ? '#f8fafc' : '#94a3b8', 'font-size': '9.5', 'font-weight': isSel ? '700' : '600', 'font-family': 'ui-monospace, monospace' }, r.sym.replace('XL', '')));
+        g.appendChild(svgEl('title', null, r.sym + ' (' + r.name + '): ' + fmtPct(r.pct) + ' over ' + k));
+        g.addEventListener('click', function () { selSym = r.sym; renderNative(k); });
+        sv.appendChild(g);
+      });
+      plot.appendChild(sv);
+
+      // 11-pill range row synced 1:1 with global AQRange
+      clear(rngRow);
+      var track = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range for Sectors' });
+      CARD_RANGES.forEach(function (rkBtn) {
+        var on = rkBtn === k;
+        track.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rkBtn, text: rkBtn, onclick: function () {
+          if (R && R.set && R.get() !== rkBtn) R.set(rkBtn, { source: 'sectors' });
+          else renderNative(rkBtn);
+        } }));
+      });
+      rngRow.appendChild(track);
+
+      // Compact 11-sector table (all 11 visible, zero More button, zero clipping)
+      clear(rowsBox);
+      rows.forEach(function (r) {
+        var tone = r.pct == null ? '' : (r.pct > 0 ? ' up' : r.pct < 0 ? ' dn' : '');
+        var on = r.sym === selSym;
+        var btn = h('button', { type: 'button', class: 'movr-row sec-row sec-native-row' + (on ? ' on' : ''), 'data-sym': r.sym, 'aria-pressed': on ? 'true' : 'false', title: r.sym + ' — ' + r.name + '. Click to highlight; double-click to compare in Practice.',
+          onclick: function () { selSym = r.sym; renderNative(k); },
+          ondblclick: function () { setCmp([r.sym], r.sym); jumpToCompare(); } },
+          h('span', { class: 'sec-badge sec-c-' + r.sym.toLowerCase(), text: r.sym }),
+          h('span', { class: 'movr-name sec-nname', text: r.name }),
+          h('span', { class: 'movr-px sec-npx', text: fmtPx(r.px) }),
+          h('span', { class: 'movr-chg sec-npct' + tone, text: fmtPct(r.pct) }));
+        rowsBox.appendChild(btn);
+      });
+
+      var selRow = rows.filter(function (r) { return r.sym === selSym; })[0];
+      note.textContent = (selRow ? selRow.sym + ' (' + selRow.name + '): ' + fmtPct(selRow.pct) + ' over ' + k + '. ' : '') + '11 SPDR Select Sector ETFs. Double-click any sector to open it in Practice → Compare Markets.';
     }
-    card.setAttribute('data-tv-range', secDr);
-    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'The 11 sectors as SPDR Select Sector funds. Tap a row to chart it; follows the Time range in the top bar.' }));
-    var secTvHost = h('div', { id: 'fSectorsTvHost' });
-    card.appendChild(secTvHost);
-    function mountSectorTv(dr) {
-      clear(secTvHost);
-      deferTv(secTvHost, 580, function () {
-        return tv('market-overview', { colorTheme: 'dark', dateRange: dr, showChart: true, locale: 'en', isTransparent: true, showSymbolLogo: false, showFloatingTooltip: false,
-          tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 580, 'Sector ETFs');
-      }, 300, { label: 'sectors' });
-    }
-    mountSectorTv(secDr);
-    paintSectors._remount = function (k) {
-      var nextDr = sectorTvRange(k);
-      var b = $('fSectorsRangeBadge'); if (b) b.textContent = sectorBadgeText(k, nextDr);
-      var c = $('fSectors'); if (c) { c.setAttribute('data-app-range', k); c.setAttribute('data-tv-range', nextDr); }
-      if (nextDr !== secDr) { secDr = nextDr; mountSectorTv(secDr); }
-    };
-    var moreOpen = false;
-    try { moreOpen = localStorage.getItem('apolloqlabs.sectors.more.v1') === '1'; } catch (_) {}
-    var moreBody = h('div', { class: 'sec-more-body', id: 'secMoreBody' });
-    if (!moreOpen) moreBody.setAttribute('hidden', '');
-    moreBody.appendChild(h('p', { class: 'note sec-inline-note', id: 'secInlineNote', text: 'What a sector is: a group of companies in the same kind of business. The list shows each fund\u2019s price and today\u2019s change; the chart shows how the selected fund moved over the range you pick. A sector fund holds many stocks, so one company\u2019s news moves it less than it moves that company. The chart has its own range buttons (1D to All) under it. Tap a sector below to compare its fund in the Simulator\u2019s Compare tab.' }));
-    var list = h('div', { class: 'sec-list', id: 'fSectorList' });
-    SECTORS.forEach(function (s) {
-      list.appendChild(h('button', { type: 'button', class: 'sec-row sec-plain', 'data-sym': s[0], title: 'Compare ' + s[0] + ' (' + s[1] + ') in the Simulator\u2019s Compare tab', onclick: function () { setCmp([s[0]], s[0]); jumpToCompare(); } },
-        h('span', { class: 'sec-left' }, h('span', { class: 'sec-name', text: s[1] }), h('span', { class: 'sec-sym', text: s[0] }), h('span', { class: 'sec-what', text: s[2] }))));
-    });
-    moreBody.appendChild(list);
-    moreBody.appendChild(h('p', { class: 'note sec-foot', id: 'secFoot' }, 'Prices and charts by TradingView; some are delayed. ', h('a', { href: 'https://www.tradingview.com/?utm_source=' + encodeURIComponent(location.hostname || '') + '&utm_medium=widget_new&utm_campaign=market-overview', target: '_blank', rel: 'noopener nofollow', text: 'Track All Markets on TradingView' })));
-    var moreBtn = h('button', {
-      type: 'button', class: 'sec-more', id: 'secMoreBtn', 'aria-expanded': moreOpen ? 'true' : 'false', 'aria-controls': 'secMoreBody', text: moreOpen ? 'Less' : 'More',
-      onclick: function () {
-        var open = moreBtn.getAttribute('aria-expanded') !== 'true';
-        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        moreBtn.textContent = open ? 'Less' : 'More';
-        if (open) moreBody.removeAttribute('hidden'); else moreBody.setAttribute('hidden', '');
-        try { localStorage.setItem('apolloqlabs.sectors.more.v1', open ? '1' : '0'); } catch (_) {}
-      }
-    });
-    card.appendChild(moreBtn);
-    card.appendChild(moreBody);
+
+    renderNative(R ? R.get() : '12M');
+    paintSectors._remount = function (k) { renderNative(k); };
+
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
-    if (window.AQAds && window.AQAds.fill) window.AQAds.fill(secNat, 'movers-native', 'banner');
-    card.setAttribute('data-app-range', window.AQRange ? window.AQRange.get() : '12M');
-    if (!paintSectors._rngWired && window.AQRange && window.AQRange.on) {
+    if (window.AQAds && window.AQAds.fill) {
+      window.AQAds.fill(secNat, 'movers-native', 'banner');
+      if (secNat.querySelector('.adplace')) {
+        var sh = secNat.querySelector('.adhead'), sb = secNat.querySelector('.adbody');
+        if (sh) sh.textContent = 'Sector research partner';
+        if (sb) sb.textContent = 'Sits below the Sectors table, marked Sponsored.';
+      }
+    }
+    if (!paintSectors._rngWired && R && R.on) {
       paintSectors._rngWired = true;
-      window.AQRange.on(function (ev) {
-        var k = ev && ev.range ? ev.range : window.AQRange.get();
+      R.on(function (ev) {
+        var k = ev && ev.range ? ev.range : R.get();
         if (paintSectors._remount) paintSectors._remount(k);
         else { var c = $('fSectors'); if (c) c.setAttribute('data-app-range', k); }
       });
@@ -12796,11 +12869,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       } catch (_) {}
     })(oPop, oPMax);
     d.appendChild(h('div', { class: 'cm-tk-row' },
-      h('span', { class: 'cm-ticker', text: p.ticker }),
-      h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
-      oPop,
-      oPMax,
-      oAct,
+      h('span', { class: 'cm-tk-left' },
+        h('span', { class: 'cm-ticker', text: p.ticker }),
+        h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
+        oPop,
+        oPMax,
+        oAct),
       h('span', { class: 'cm-hero ' + cls(pl) }, h('b', { text: cmoney(pl, true) }), h('small', { text: pnlPctStr }))));
     var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
     p.legs.forEach(function (L) {
@@ -12936,10 +13010,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
         h('span', { class: 'cm-when', text: 'Closed ' + dshort(r.closedAt) + ' \u00B7 held ' + r.daysHeld + 'd' + (r.full === false ? ' \u00B7 ' + Math.round(r.fraction * 100) + '%' : '') })),
       h('span', { class: badgeCls, text: badgeText })));
     d.appendChild(h('div', { class: 'cm-tk-row' },
-      h('span', { class: 'cm-ticker', text: r.ticker }),
-      h('span', { class: 'cm-strat', text: C.labelOf(r.preset) }),
-      cPop,
-      cPMax,
+      h('span', { class: 'cm-tk-left' },
+        h('span', { class: 'cm-ticker', text: r.ticker }),
+        h('span', { class: 'cm-strat', text: C.labelOf(r.preset) }),
+        cPop,
+        cPMax),
       h('span', { class: 'cm-hero ' + cls(r.pnl) }, h('b', { text: cmoney(r.pnl, true) }), pnlPctStr ? h('small', { text: pnlPctStr }) : null)));
     if (r.legs && r.legs.length) {
       var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
@@ -24698,9 +24773,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function idxAt(b, day) { var lo = 0, hi = b.length - 1, r = -1; while (lo <= hi) { var m = (lo + hi) >> 1; if (b[m].t <= day) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
   function change(b, i0, i1) { return b && i0 != null && i0 >= 0 && i1 != null && i1 >= i0 && b[i0].c > 0 ? (b[i1].c / b[i0].c - 1) * 100 : null; }
   function rangeStart(b, rk) {
-    var last = b.length - 1, back = { '1D': 1, '5D': 5, '1W': 5, '1M': 21, '3M': 63, '6M': 126, '12M': 252 }[rk];
-    if (rk === 'YTD') return idxAt(b, (+b[last].t.slice(0, 4) - 1) + '-12-31');
-    return back ? (last - back >= 0 ? last - back : null) : null; // 1H needs minute bars: not computed here
+    var last = b.length - 1, back = { '1D': 1, '3D': 3, '5D': 5, '1W': 5, '1M': 21, '3M': 63, '6M': 126, '12M': 252 }[rk];
+    if (rk === 'ALL-TIME') return last >= 1 ? 0 : null;
+    if (rk === 'YTD') { var yi = idxAt(b, (+b[last].t.slice(0, 4) - 1) + '-12-31'); return yi >= 0 ? yi : (last >= 1 ? 0 : null); }
+    return back ? (last - back >= 0 ? last - back : (last >= 1 ? 0 : null)) : null; // 1H needs minute bars: not computed here
   }
   function tradeWindow(b, t) { // { i0, i1 } for the trade's days in these bars, or null
     if (!b || !b.length || !t || !t.entryDay) return null;
@@ -24709,7 +24785,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   }
   function sectorPerf(etf, rk) {
     var el = $('sectorsData'), d = null; try { d = JSON.parse(el ? el.textContent : 'null'); } catch (_) { d = null; }
-    var tf = { '1H': '1H', '1D': '1D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y' }[rk], it = d && d.items ? d.items.filter(function (x) { return x.sym === etf; })[0] : null;
+    var tf = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All-Time' }[rk], it = d && d.items ? d.items.filter(function (x) { return x.sym === etf; })[0] : null;
     return it && tf && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null;
   }
   function rangeInfo() { var R = window.AQRange, k = R ? R.get() : '12M'; return { k: k, name: R && R.info(k) ? R.info(k).name : k }; }
@@ -24777,9 +24853,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       return { name: name, sub: sub, v: v, tv: tv, main: isMain, noData: !b };
     }
     rows.push(rowFor(sym, 'the stock you are practicing on', bs, true));
-    if (sym !== 'SPY') rows.push(rowFor('SPY', 'S&P 500 fund (the 500 biggest U.S. companies)', barsOf('SPY')));
-    if (sym !== 'QQQ') rows.push(rowFor('QQQ', 'Nasdaq-100 Fund (Large, Tech-Heavy Companies)', barsOf('QQQ')));
-    if (sec && sec !== sym) { var sv = sectorPerf(sec, r.rg.k); rows.push({ name: sec, sub: SECTORS[sec][0] + ' sector fund (a fund holding one slice of the market)', v: sv, tv: null, sector: true }); }
+    var seen = {}; seen[sym] = 1;
+    if (!seen.SPY) { seen.SPY = 1; rows.push(rowFor('SPY', 'S&P 500 fund (the 500 biggest U.S. companies)', barsOf('SPY'))); }
+    if (!seen.QQQ) { seen.QQQ = 1; rows.push(rowFor('QQQ', 'Nasdaq-100 Fund (Large, Tech-Heavy Companies)', barsOf('QQQ'))); }
+    if (sec && !seen[sec]) { seen[sec] = 1; var sv = sectorPerf(sec, r.rg.k); rows.push({ name: sec, sub: SECTORS[sec][0] + ' sector fund (a fund holding one slice of the market)', v: sv, tv: null, sector: true }); }
+    (F.compare().list || []).forEach(function (cs) {
+      if (cs && !seen[cs]) { seen[cs] = 1; rows.push(rowFor(cs, 'Added comparison symbol', barsOf(cs))); }
+    });
     var t = h('table', { class: 'scp-tbl', id: 'simCmpTable' });
     var hr = h('tr', null, h('th', { scope: 'col', text: 'Symbol' }));
     cols.forEach(function (c) { hr.appendChild(h('th', { scope: 'col', text: c })); });
@@ -24915,6 +24995,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     $('sim').classList.toggle('hidden', cmp); $('simCompare').classList.toggle('hidden', !cmp);
     VIEWS.forEach(function (v) { var b = $(VBTN[v]); if (b) { b.setAttribute('aria-selected', v === view ? 'true' : 'false'); b.tabIndex = v === view ? 0 : -1; } });
     if (cmp) {
+      mountTopRange();
       paint();
       if (!shown) { shown = true; requestAnimationFrame(function () { if (F.remountCompare) F.remountCompare(); }); } // draw the chart at its real size now that the tab is visible
     } else shown = false;
@@ -24926,7 +25007,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     A.showTab('sim'); applyView(); window.scrollTo(0, 0);
   }
   var tabs = $('simViews');
+  function mountTopRange() {
+    var R = window.AQRange;
+    if (!tabs || !R || !R.chips || $('simCmpTopRange')) return;
+    var wrap = R.chips({ id: 'simCmpTopRange', className: 'sim-cmp-rng', label: 'Time range for Compare Markets', source: 'compare-top', current: R.get() });
+    tabs.appendChild(wrap);
+  }
   if (tabs) {
+    mountTopRange();
     tabs.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-simview]') : null; if (b) setView(b.getAttribute('data-simview')); });
     tabs.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var vs = VIEWS.filter(function (v) { return !!$(VBTN[v]); }), i = vs.indexOf(view); setView(vs[(i + (e.key === 'ArrowRight' ? 1 : vs.length - 1)) % vs.length]); var b = $(VBTN[view]); if (b) b.focus(); } });
   }
@@ -33456,7 +33544,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       h('span', { class: 'cm-src', title: t.source === 'journal' ? C.TERMS.sourceJournal : C.TERMS.sourceSim, text: t.source === 'journal' ? 'Journal' : 'Simulator' })));
     if (t.hidden) c.appendChild(h('p', { class: 'cm-hidnote', text: 'Hidden from the feed by the admin' + (t.hiddenAt ? ' on ' + C.shortDay(t.hiddenAt) : '') + '. Only you (the admin) can see it.' }));
     var popEl = popBadge(t), pmaxEl = pMaxBadge(t), actEl = done ? null : actionBadge(t);
-    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl, pmaxEl, actEl,
+    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-tk-left' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl, pmaxEl, actEl),
       h('span', { class: 'cm-hero ' + tone(t.pnl), title: 'P/L: ' + C.TERMS.pnl, 'aria-hidden': 'true' }, h('b', { text: C.money(t.pnl, true) }), h('small', { text: C.pctText(t.pnlPct) }))));
     var legs = h('ul', { class: 'cm-legs', 'aria-label': 'Legs: ' + C.TERMS.legs });
     t.legs.forEach(function (L) { legs.appendChild(h('li', { class: 'cm-leg ' + L.side }, h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }), h('span', { text: C.legText(L).replace(/^(Buy|Sell) /, '') }))); });
@@ -39552,7 +39640,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (!$('mOverviewNative')) {
       var ovNat = h('div', { class: 'adslot', id: 'mOverviewNative' });
       card.appendChild(ovNat);
-      if (window.AQAds && window.AQAds.fill) window.AQAds.fill(ovNat, 'movers-native', 'banner');
+      function styleOverviewAd(box) {
+    if (!box || !box.querySelector('.adplace')) return;
+    var hEl = box.querySelector('.adhead'), bEl = box.querySelector('.adbody');
+    if (hEl) hEl.textContent = 'Index ETF sponsor slot';
+    if (bEl) bEl.textContent = 'Sits below Index ETFs, marked Sponsored.';
+  }
+    if (window.AQAds && window.AQAds.fill) { window.AQAds.fill(ovNat, 'movers-native', 'banner'); styleOverviewAd(ovNat); }
     }
     if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { lastKey = ''; schedule(); }); ro.observe(plot); }
     return true;
@@ -39636,7 +39730,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (mv) mv.classList.remove('movr-level');
     /* NB-85: Equal 3-column Markets row uses CSS flex stretch + matching bottom ad slots across all 3 cards. */
     var ovNat = $('mOverviewNative');
-    if (ovNat && !ovNat.firstChild && window.AQAds && window.AQAds.fill) window.AQAds.fill(ovNat, 'movers-native', 'banner');
+    if (ovNat && !ovNat.firstChild && window.AQAds && window.AQAds.fill) { window.AQAds.fill(ovNat, 'movers-native', 'banner'); styleOverviewAd(ovNat); }
     return;
     if (!card || !mv || (window.innerWidth || 0) < 1600) return;
     var mvSlot = mv.querySelector('.tv-slot'); if (!mvSlot) return;
