@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.efe83efbfbc1.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.230ead7c701f.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-Y3/mPWu9YzrKGEbfWcfXS+pwDZfIsp7pP2nFm9FQTv+VenBBE34gTffFTTPBBtoN","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-lpIJ6PDmGrNVPaDUWKj+NndP15BGhSbXUxnMfuMO92zB9AHMDwNxSnGsDpdDCoq4"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.500cfea8eac8.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-rDWs9GjmFS4vLsZPRm4fxHB2ZsdGQRLHyK548k8ELZ+k5LlMjjt1YqSIPE03xVMg","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -15750,6 +15750,158 @@ window.AQSocialVideos = {
 
   var APPS = ['AQ 2D Animate', 'AQ 3D Model', 'AQ Accounting', 'AQ AI Assist', 'AQ AI Image', 'AQ AI Video', 'AQ AI Voice', 'AQ Audio Edit', 'AQ Avatar Studio', 'AQ BI', 'AQ Boards', 'AQ Budget', 'AQ CAD 2D', 'AQ CAD 3D', 'AQ Calc', 'AQ Calendar', 'AQ Code Editor', 'AQ Contacts', 'AQ CRM', 'AQ Data Clean', 'AQ Database', 'AQ Diagrams', 'AQ Docs', 'AQ Files', 'AQ Flashcards', 'AQ Forms', 'AQ Gantt', 'AQ Image Edit', 'AQ Journal', 'AQ Maps', 'AQ Markdown', 'AQ Media Player', 'AQ Mind Map', 'AQ Motion', 'AQ Music Studio', 'AQ Notebook', 'AQ Notepad', 'AQ Notes', 'AQ Paint', 'AQ Passwords', 'AQ PDF Tools', 'AQ Photos', 'AQ Planner', 'AQ Podcast Studio', 'AQ Publish', 'AQ Reader', 'AQ Rich Notes', 'AQ Scan', 'AQ Screen Record', 'AQ Sheets', 'AQ Slides', 'AQ Snip', 'AQ SQL', 'AQ Tasks Pro', 'AQ Tasks', 'AQ Time Track', 'AQ Timer', 'AQ Units', 'AQ Vector Draw', 'AQ VFX', 'AQ Video Edit', 'AQ Voice Memo', 'AQ Whiteboard', 'AQ Wiki', 'AQ Zip', 'Stats Workbench'];
   var APP_SHORT = 24;
+  // Crisp color-coded inline SVG picture icons for all 66 ApolloQLabs apps (zero 2-letter monograms)
+  var APP_ICON_META = {
+    'AQ 2D Animate':      ['#ec4899', '#be185d', 'animate'],
+    'AQ 3D Model':        ['#8b5cf6', '#4c1d95', 'cube'],
+    'AQ Accounting':      ['#10b981', '#065f46', 'ledger'],
+    'AQ AI Assist':       ['#06b6d4', '#1d4ed8', 'spark'],
+    'AQ AI Image':        ['#f43f5e', '#9333ea', 'aiimg'],
+    'AQ AI Video':        ['#a855f7', '#ec4899', 'aivid'],
+    'AQ AI Voice':        ['#38bdf8', '#6366f1', 'voice'],
+    'AQ Audio Edit':      ['#f97316', '#b91c1c', 'wave'],
+    'AQ Avatar Studio':   ['#14b8a6', '#0f766e', 'avatar'],
+    'AQ BI':              ['#3b82f6', '#1e3a8a', 'bars'],
+    'AQ Boards':          ['#0ea5e9', '#0369a1', 'kanban'],
+    'AQ Budget':          ['#22c55e', '#15803d', 'wallet'],
+    'AQ CAD 2D':          ['#f59e0b', '#b45309', 'compass'],
+    'AQ CAD 3D':          ['#eab308', '#a16207', 'cad3d'],
+    'AQ Calc':            ['#64748b', '#1e293b', 'calc'],
+    'AQ Calendar':        ['#ef4444', '#991b1b', 'cal'],
+    'AQ Code Editor':     ['#2563eb', '#1e40af', 'code'],
+    'AQ Contacts':        ['#06b6d4', '#0e7490', 'contacts'],
+    'AQ CRM':             ['#6366f1', '#3730a3', 'crm'],
+    'AQ Data Clean':      ['#14b8a6', '#047857', 'filter'],
+    'AQ Database':        ['#0284c7', '#0c4a6e', 'db'],
+    'AQ Diagrams':        ['#8b5cf6', '#6d28d9', 'flow'],
+    'AQ Docs':            ['#3b82f6', '#1d4ed8', 'doc'],
+    'AQ Files':           ['#f59e0b', '#d97706', 'folder'],
+    'AQ Flashcards':      ['#ec4899', '#9d174d', 'cards'],
+    'AQ Forms':           ['#7c3aed', '#4c1d95', 'form'],
+    'AQ Gantt':           ['#0ea5e9', '#0284c7', 'gantt'],
+    'AQ Image Edit':      ['#f43f5e', '#be123c', 'sliders'],
+    'AQ Journal':         ['#10b981', '#047857', 'book'],
+    'AQ Maps':            ['#22c55e', '#166534', 'map'],
+    'AQ Markdown':        ['#475569', '#0f172a', 'md'],
+    'AQ Media Player':    ['#ef4444', '#b91c1c', 'play'],
+    'AQ Mind Map':        ['#a855f7', '#6b21a8', 'mind'],
+    'AQ Motion':          ['#d946ef', '#86198f', 'motion'],
+    'AQ Music Studio':    ['#fb7185', '#be123c', 'music'],
+    'AQ Notebook':        ['#f97316', '#c2410c', 'notebook'],
+    'AQ Notepad':         ['#eab308', '#ca8a04', 'pad'],
+    'AQ Notes':           ['#facc15', '#a16207', 'sticky'],
+    'AQ Paint':           ['#ec4899', '#7e22ce', 'brush'],
+    'AQ Passwords':       ['#059669', '#064e3b', 'key'],
+    'AQ PDF Tools':       ['#dc2626', '#7f1d1d', 'pdf'],
+    'AQ Photos':          ['#38bdf8', '#2563eb', 'photo'],
+    'AQ Planner':         ['#06b6d4', '#155e75', 'plan'],
+    'AQ Podcast Studio':  ['#9333ea', '#581c87', 'mic'],
+    'AQ Publish':         ['#0284c7', '#1e3a8a', 'news'],
+    'AQ Reader':          ['#10b981', '#065f46', 'reader'],
+    'AQ Rich Notes':      ['#f59e0b', '#92400e', 'rich'],
+    'AQ Scan':            ['#14b8a6', '#115e59', 'scan'],
+    'AQ Screen Record':   ['#e11d48', '#881337', 'rec'],
+    'AQ Sheets':          ['#16a34a', '#14532d', 'sheet'],
+    'AQ Slides':          ['#ea580c', '#9a3412', 'slides'],
+    'AQ Snip':            ['#0ea5e9', '#075985', 'snip'],
+    'AQ SQL':             ['#4f46e5', '#312e81', 'sql'],
+    'AQ Tasks Pro':       ['#2563eb', '#1e3a8a', 'checkpro'],
+    'AQ Tasks':           ['#22c55e', '#15803d', 'check'],
+    'AQ Time Track':      ['#06b6d4', '#0e7490', 'clock'],
+    'AQ Timer':           ['#f97316', '#9a3412', 'timer'],
+    'AQ Units':           ['#64748b', '#334155', 'ruler'],
+    'AQ Vector Draw':     ['#d946ef', '#701a75', 'pen'],
+    'AQ VFX':             ['#7c3aed', '#3b0764', 'vfx'],
+    'AQ Video Edit':      ['#e11d48', '#9f1239', 'film'],
+    'AQ Voice Memo':      ['#0ea5e9', '#0369a1', 'memo'],
+    'AQ Whiteboard':      ['#14b8a6', '#0f766e', 'board'],
+    'AQ Wiki':            ['#6366f1', '#312e81', 'wiki'],
+    'AQ Zip':             ['#d97706', '#78350f', 'zip'],
+    'Stats Workbench':    ['#38bdf8', '#1d4ed8', 'stats']
+  };
+  var APP_SHAPES = {
+    animate:  [['rect',6,7,12,10,2],['circle',10,12,2],['path','M14 10l4 2-4 2z']],
+    cube:     [['path','M12 4l7 4v8l-7 4-7-4V8z'],['path','M12 12l7-4M12 12L5 8M12 12v8']],
+    ledger:   [['rect',5,4,14,16,2],['path','M9 9h6M9 13h6M9 17h4']],
+    spark:    [['path','M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z']],
+    aiimg:    [['rect',4,5,16,14,2.5],['circle',9,10,1.6],['path','M5 17l4.5-4.5 3 3 3.5-3.5 3 3']],
+    aivid:    [['rect',4,6,16,12,2.5],['path','M10 9.5l5 2.5-5 2.5z']],
+    voice:    [['path','M5 12v0M8 9v6M12 6v12M16 9v6M19 12v0']],
+    wave:     [['path','M4 13h2l2-5 3 10 3-8 2 3h4']],
+    avatar:   [['circle',12,9,3.2],['path','M6 19c0-3.3 2.7-5 6-5s6 1.7 6 5']],
+    bars:     [['path','M5 18V12M10 18V7M15 18V10M20 18V5']],
+    kanban:   [['rect',4,5,4.5,14,1.2],['rect',9.8,5,4.5,10,1.2],['rect',15.5,5,4.5,12,1.2]],
+    wallet:   [['rect',4,6,16,12,2],['path','M15 12h5'],['circle',16,12,1]],
+    compass:  [['circle',12,7,2],['path','M11 9L6 19M13 9l5 10M8 15h8']],
+    cad3d:    [['path','M12 4l7 4-7 4-7-4z'],['path','M5 12l7 4 7-4M5 16l7 4 7-4']],
+    calc:     [['rect',6,4,12,16,2],['path','M9 8h6M9 12h1.5M13.5 12H15M9 16h1.5M13.5 16H15']],
+    cal:      [['rect',4,6,16,14,2],['path','M8 4v4M16 4v4M4 10h16']],
+    code:     [['path','M9 8l-4 4 4 4M15 8l4 4-4 4M13 6l-2 12']],
+    contacts: [['rect',5,4,14,16,2],['circle',12,10,2.2],['path','M8.5 16.5c.6-1.8 1.9-2.5 3.5-2.5s2.9.7 3.5 2.5']],
+    crm:      [['circle',9,9,2.5],['circle',16,10,2],['path','M4.5 18c.5-2.5 2.2-3.5 4.5-3.5s4 1 4.5 3.5M14.5 18c.3-1.8 1.4-2.8 3-2.8 1.1 0 2 .5 2.5 1.5']],
+    filter:   [['path','M4 6h16l-6 7v5l-4-2v-3z']],
+    db:       [['ellipse',12,7,6.5,2.5],['path','M5.5 7v10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5V7M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5']],
+    flow:     [['rect',4,5,6,4.5,1.2],['rect',14,14.5,6,4.5,1.2],['path','M10 7.2h4v9.5']],
+    doc:      [['path','M7 4h7l4 4v12H7z'],['path','M9.5 12h5M9.5 15.5h5']],
+    folder:   [['path','M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z']],
+    cards:    [['rect',4,7,12,11,2],['path','M8 5h10a2 2 0 0 1 2 2v9']],
+    form:     [['rect',5,4,14,16,2],['path','M8.5 9h7M8.5 13h7M8.5 17h4']],
+    gantt:    [['path','M5 7h8M8 12h10M6 17h7']],
+    sliders:  [['path','M4 8h16M4 16h16'],['circle',9,8,2],['circle',15,16,2]],
+    book:     [['path','M5 5h6a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H5zM19 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z']],
+    map:      [['path','M12 20s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z'],['circle',12,10,2]],
+    md:       [['rect',4,6,16,12,2],['path','M7 15V9l2.5 3L12 9v6M16 9v6m0 0l-1.8-1.8M16 15l1.8-1.8']],
+    play:     [['circle',12,12,8],['path','M10 8.5l6 3.5-6 3.5z']],
+    mind:     [['circle',12,12,2.5],['circle',6,7,1.6],['circle',18,7,1.6],['circle',6,17,1.6],['circle',18,17,1.6],['path','M10 10.5L7.3 8.2M14 10.5l2.7-2.3M10 13.5l-2.7 2.3M14 13.5l2.7 2.3']],
+    motion:   [['circle',15,12,4],['path','M4 9h5M3 12h6M5 15h4']],
+    music:    [['path','M9 17V7l9-2v10'],['circle',7,17,2],['circle',16,15,2]],
+    notebook: [['rect',6,4,13,16,2],['path','M4.5 8h3M4.5 12h3M4.5 16h3M10 9h6M10 13h5']],
+    pad:      [['rect',5,5,14,15,2],['path','M9 4v3M15 4v3M8.5 11h7M8.5 15h5']],
+    sticky:   [['path','M5 5h14v10l-4 4H5z'],['path','M15 15v4M15 15h4']],
+    brush:    [['path','M18 5l-7 7M9.5 13.5c-2 0-3.5 1.3-3.5 3.2 0 .8-.5 1.3-1.2 1.3 1.8 1.2 4.7 1.2 6.2-.5 1-1.1 1-2.5-.2-3.5']],
+    key:      [['circle',8.5,12,3.5],['path','M12 12h8M17 12v3M20 12v2']],
+    pdf:      [['path','M6 4h8l4 4v12H6z'],['path','M9 14h6M9 11h3']],
+    photo:    [['rect',4,6,16,12,2.5],['circle',12,12,3.2],['path','M9 6l1.5-2h3L15 6']],
+    plan:     [['rect',5,4,14,16,2],['path','M8.5 9l1.2 1.2 2.3-2.3M13.5 9.5H16M8.5 14l1.2 1.2 2.3-2.3M13.5 14.5H16']],
+    mic:      [['rect',9,4,6,9,3],['path','M6 11a6 6 0 0 0 12 0M12 17v3M9 20h6']],
+    news:     [['rect',4,5,16,14,2],['path','M8 9h8M8 13h5M8 16h8']],
+    reader:   [['path','M4 12s3.5-5.5 8-5.5S20 12 20 12s-3.5 5.5-8 5.5S4 12 4 12z'],['circle',12,12,2.2]],
+    rich:     [['path','M6 7h12M9 7v10M15 7v10M6 17h12']],
+    scan:     [['path','M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16']],
+    rec:      [['rect',4,6,16,12,2.5],['circle',12,12,3]],
+    sheet:    [['rect',4,5,16,14,2],['path','M4 10h16M4 15h16M10 5v14']],
+    slides:   [['rect',4,5,16,11,2],['path','M12 16v4M8 20h8M8 10l3 2 5-4']],
+    snip:     [['circle',7.5,7.5,2.2],['circle',7.5,16.5,2.2],['path','M9.5 9l9.5 6M9.5 15l9.5-6']],
+    sql:      [['ellipse',12,6.5,6,2.2],['path','M6 6.5v11c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2v-11M9 12h6']],
+    checkpro: [['circle',12,12,8],['path','M8.5 12.2l2.3 2.3 4.8-5']],
+    check:    [['rect',5,5,14,14,3],['path','M8.5 12.2l2.3 2.3 4.8-5']],
+    clock:    [['circle',12,12,8],['path','M12 7.5V12l3 2']],
+    timer:    [['circle',12,13,7],['path','M10 4h4M12 13V9.5M17.5 7.5l1.5-1.5']],
+    ruler:    [['rect',4,9,16,6,1.2],['path','M8 9v3M12 9v2M16 9v3']],
+    pen:      [['path','M12 4l6 8-6 8-6-8z'],['circle',12,12,1.5]],
+    vfx:      [['path','M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'],['circle',12,12,2.5]],
+    film:     [['rect',4,5,16,14,2],['path','M8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4']],
+    memo:     [['rect',9.5,5,5,8,2.5],['path','M7 12a5 5 0 0 0 10 0M12 17v3']],
+    board:    [['rect',4,5,16,11,2],['path','M8 19l2-3M16 19l-2-3M7 11c2-2 4 2 6 0s3-1 4-2']],
+    wiki:     [['circle',12,12,8],['path','M4 12h16M12 4c2.5 2.4 2.5 13.6 0 16M12 4c-2.5 2.4-2.5 13.6 0 16']],
+    zip:      [['rect',5,4,14,16,2],['path','M12 4v10M10.5 7h1.5M12 9.5h1.5M10.5 12h1.5'],['rect',10.5,14,3,3,0.6]],
+    stats:    [['path','M4 18h16M6 16l4-5 3.5 2.5L18 7'],['circle',18,7,1.5]]
+  };
+  function buildAppIcon(name) {
+    var m = APP_ICON_META[name] || ['#6366f1', '#312e81', 'spark'];
+    var shapes = APP_SHAPES[m[2]] || APP_SHAPES.spark;
+    var s = svgEl('svg', { viewBox: '0 0 24 24', width: '28', height: '28', class: 'st-app-svg', 'aria-hidden': 'true' });
+    s.appendChild(svgEl('rect', { x: '0.5', y: '0.5', width: '23', height: '23', rx: '6', fill: m[0] }));
+    s.appendChild(svgEl('rect', { x: '0.5', y: '11', width: '23', height: '12.5', rx: '5', fill: m[1], opacity: '0.45' }));
+    shapes.forEach(function (sh) {
+      if (sh[0] === 'path') s.appendChild(svgEl('path', { d: sh[1], fill: 'none', stroke: '#ffffff', 'stroke-width': '1.85', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      else if (sh[0] === 'rect') s.appendChild(svgEl('rect', { x: sh[1], y: sh[2], width: sh[3], height: sh[4], rx: sh[5] || 1, fill: 'none', stroke: '#ffffff', 'stroke-width': '1.8' }));
+      else if (sh[0] === 'circle') s.appendChild(svgEl('circle', { cx: sh[1], cy: sh[2], r: sh[3], fill: 'none', stroke: '#ffffff', 'stroke-width': '1.8' }));
+      else if (sh[0] === 'ellipse') s.appendChild(svgEl('ellipse', { cx: sh[1], cy: sh[2], rx: sh[3], ry: sh[4], fill: 'none', stroke: '#ffffff', 'stroke-width': '1.8' }));
+    });
+    return s;
+  }
+  window.AQStoreApps = { list: APPS, buildIcon: buildAppIcon };
 
   var ADDONS = [
     {
@@ -15989,6 +16141,7 @@ window.AQSocialVideos = {
     else ST.cart.push({ key: item.key, title: item.title, price: item.price, meta: item.meta || '', qty: 1 });
     ST.drawer = true;
     render();
+  document.addEventListener('aq:tier', function () { render(); });
     if (A.toast) A.toast('Added ' + item.title + ' to preview cart');
   }
   function removeItem(key) {
@@ -16011,34 +16164,36 @@ window.AQSocialVideos = {
     var wrap = h('div', { class: 'st-wrap', id: 'stRoot' });
 
     // Top Hero Bar
-    var hero = h('div', { class: 'st-hero' },
+    var hero = h('section', { class: 'st-hero' },
       h('div', { class: 'st-hero-copy' },
         h('div', { class: 'st-eyebrow-row' },
           h('span', { class: 'pill st-pill-acc', text: 'APOLLOQLABS STORE' }),
-          h('span', { class: 'pill st-pill-prev', text: 'PREVIEW \u00B7 CHECKOUT COMING SOON' })
+          h('span', { class: 'pill st-pill-prev', text: 'PREVIEW · LIVE CHECKOUT COMING SOON' })
         ),
-        h('h1', { class: 'st-title', text: 'Memberships, Tools & Gear' }),
-        h('p', { class: 'st-sub', text: 'Scale up your options analytics with Pro or Ultra memberships, standalone data packs, and official ApolloQLabs gear.' })
-      ),
-      h('div', { class: 'st-hero-actions' },
-        h('div', { class: 'st-jumps', role: 'navigation', 'aria-label': 'Store sections' },
-          h('button', { type: 'button', class: 'st-jump', text: 'Memberships', onclick: function () { jumpTo('stPlans'); } }),
-          h('button', { type: 'button', class: 'st-jump', text: '66 Apps', onclick: function () { jumpTo('stApps'); } }),
-          h('button', { type: 'button', class: 'st-jump', text: 'Add-Ons', onclick: function () { jumpTo('stAddons'); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-merch' + (ST.merchCat === 'ALL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ALL' ? 'true' : 'false', text: 'Merch', onclick: function () { ST.merchCat = 'ALL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'APPAREL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'APPAREL' ? 'true' : 'false', text: 'Apparel', onclick: function () { ST.merchCat = 'APPAREL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DESK GEAR' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DESK GEAR' ? 'true' : 'false', text: 'Desk Gear', onclick: function () { ST.merchCat = 'DESK GEAR'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DRINKWARE' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DRINKWARE' ? 'true' : 'false', text: 'Drinkware', onclick: function () { ST.merchCat = 'DRINKWARE'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'ACCESSORIES' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ACCESSORIES' ? 'true' : 'false', text: 'Accessories', onclick: function () { ST.merchCat = 'ACCESSORIES'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
-          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'STICKERS & PRINTS' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'STICKERS & PRINTS' ? 'true' : 'false', text: 'Stickers & Prints', onclick: function () { ST.merchCat = 'STICKERS & PRINTS'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } })
-        ),
-        h('button', { type: 'button', class: 'btn pri st-cart-btn', id: 'stCartBtn', onclick: function () { ST.drawer = true; render(); } },
-          h('span', { text: 'Cart' }),
-          h('span', { class: 'st-cart-cnt', text: String(cartCount()) })
-        )
+        h('h1', { class: 'st-title', text: 'Level Up Your Options Edge' }),
+        h('p', { class: 'st-sub', text: 'Memberships, strategy playbooks, and ApolloQLabs trader gear — built for learners and active options traders.' })
       )
     );
     wrap.appendChild(hero);
+
+    var stickyBar = h('div', { class: 'st-sticky-bar', id: 'stStickyBar', role: 'navigation', 'aria-label': 'Store categories and cart' },
+      h('div', { class: 'st-jumps', role: 'group', 'aria-label': 'Filter and jump to store sections' },
+        h('button', { type: 'button', class: 'st-jump', text: 'Memberships', onclick: function () { jumpTo('stPlans'); } }),
+        h('button', { type: 'button', class: 'st-jump', text: '66 Apps', onclick: function () { jumpTo('stApps'); } }),
+        h('button', { type: 'button', class: 'st-jump', text: 'Add-Ons', onclick: function () { jumpTo('stAddons'); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'ALL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ALL' ? 'true' : 'false', text: 'Merch', onclick: function () { ST.merchCat = 'ALL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'APPAREL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'APPAREL' ? 'true' : 'false', text: 'Apparel', onclick: function () { ST.merchCat = 'APPAREL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DESK GEAR' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DESK GEAR' ? 'true' : 'false', text: 'Desk Gear', onclick: function () { ST.merchCat = 'DESK GEAR'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DRINKWARE' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DRINKWARE' ? 'true' : 'false', text: 'Drinkware', onclick: function () { ST.merchCat = 'DRINKWARE'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'ACCESSORIES' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ACCESSORIES' ? 'true' : 'false', text: 'Accessories', onclick: function () { ST.merchCat = 'ACCESSORIES'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+        h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'STICKERS & PRINTS' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'STICKERS & PRINTS' ? 'true' : 'false', text: 'Stickers & Prints', onclick: function () { ST.merchCat = 'STICKERS & PRINTS'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } })
+      ),
+      h('button', { type: 'button', class: 'btn pri st-cart-btn', id: 'stCartBtn', onclick: function () { ST.drawer = true; render(); } },
+        h('span', { text: 'Cart' }),
+        h('span', { class: 'st-cart-cnt', text: String(cartCount()) })
+      )
+    );
+    wrap.appendChild(stickyBar);
 
     // Section 1: Memberships / Plans
     var billToggle = h('div', { class: 'st-bill', role: 'group', 'aria-label': 'Billing period' },
@@ -16049,36 +16204,70 @@ window.AQSocialVideos = {
     );
 
     var plansGrid = h('div', { class: 'st-plans' });
+    var activeTier = (window.AQTier && window.AQTier.getTier) ? window.AQTier.getTier() : 'free';
     PLANS.forEach(function (p) {
+      var tierKey = p.id === 'plan-ultra' ? 'ultra' : (p.id === 'plan-pro' ? 'pro' : 'free');
+      var isCurrent = activeTier === tierKey;
       var price = ST.billing === 'annual' ? p.yr : p.mo;
-      var priceNote = p.mo === 0 ? 'Free forever \u00B7 no card required' : (ST.billing === 'annual' ? ('$' + (p.yr * 12) + ' billed annually') : 'Cancel anytime');
+      var priceNote = p.mo === 0 ? 'Free forever · no card required' : (ST.billing === 'annual' ? ('$' + (p.yr * 12) + ' billed annually') : 'Cancel anytime');
       var ul = h('ul', { class: 'st-feats' });
       p.features.forEach(function (ft) {
-        ul.appendChild(h('li', null, h('span', { class: 'st-chk', 'aria-hidden': 'true', text: '\u2713' }), h('span', { text: ft })));
+        ul.appendChild(h('li', null, h('span', { class: 'st-chk', 'aria-hidden': 'true', text: '✓' }), h('span', { text: ft })));
       });
-      plansGrid.appendChild(h('article', { class: 'st-card st-plan' + (p.popular ? ' popular' : '') + (p.ultra ? ' ultra' : ''), id: p.id },
-        h('div', { class: 'st-plan-top' },
-          h('span', { class: 'st-badge' + (p.popular ? ' pop' : p.ultra ? ' ult' : ''), text: p.badge }),
-          h('h3', { class: 'st-pname', text: p.name }),
-          h('p', { class: 'st-ptag', text: p.tag })
+      var mascot = null;
+      if (p.popular) {
+        mascot = h('img', { class: 'st-plan-mascot st-mascot-aki', src: 'store-aki.webp', alt: 'Aki — ApolloQLabs Pro guide', loading: 'lazy', decoding: 'async' });
+      } else if (p.ultra) {
+        mascot = h('img', { class: 'st-plan-mascot st-mascot-bot', src: 'store-bot-aq.webp', alt: 'ApolloQLabs Ultra AI Bot', loading: 'lazy', decoding: 'async' });
+      }
+      var ctaLabel = isCurrent ? ('Active Plan: ' + p.name + ' ✓') : (p.mo === 0 ? 'Switch to Free' : p.cta);
+      plansGrid.appendChild(h('article', { class: 'st-card st-plan' + (p.popular ? ' popular' : '') + (p.ultra ? ' ultra' : '') + (isCurrent ? ' is-current' : ''), id: p.id, 'data-tier-card': tierKey },
+        h('div', { class: 'st-plan-head' + (mascot ? ' has-mascot' : '') },
+          h('div', { class: 'st-plan-head-l' },
+            h('div', { class: 'st-plan-top' },
+              h('span', { class: 'st-badge' + (p.popular ? ' pop' : p.ultra ? ' ult' : ''), text: p.badge }),
+              isCurrent ? h('span', { class: 'st-active-pill', text: 'ACTIVE' }) : null,
+              h('h3', { class: 'st-pname', text: p.name }),
+              h('p', { class: 'st-ptag', text: p.tag })
+            ),
+            h('div', { class: 'st-price-row' },
+              h('b', { class: 'st-price', text: '$' + price }),
+              h('span', { class: 'st-per', text: '/ mo' })
+            ),
+            h('div', { class: 'st-pnote', text: priceNote })
+          ),
+          mascot
         ),
-        h('div', { class: 'st-price-row' },
-          h('b', { class: 'st-price', text: '$' + price }),
-          h('span', { class: 'st-per', text: '/ mo' })
-        ),
-        h('div', { class: 'st-pnote', text: priceNote }),
         ul,
         (p.ultra ? h('div', { class: 'st-aisave', id: 'stUltraSave', 'data-price': String(price) },
           h('b', { text: 'Save $' + (200 - price) + '/mo vs. a $200/mo AI subscription*' }),
           h('span', { text: 'Built-in AI + all 66 ApolloQLabs apps + the full options platform, for a fraction of one $200/mo AI plan.' })
         ) : null),
-        h('button', {
-          type: 'button', class: p.ctaCls, text: p.cta,
-          onclick: function () {
-            if (p.mo === 0) { if (A.toast) A.toast('You are on the Free plan — all core tools are active!'); return; }
-            addItem({ key: p.id + '-' + ST.billing, title: 'ApolloQLabs ' + p.name + ' (' + (ST.billing === 'annual' ? 'Annual' : 'Monthly') + ')', price: ST.billing === 'annual' ? p.yr * 12 : p.mo, meta: ST.billing === 'annual' ? 'Billed yearly' : 'Billed monthly' });
-          }
-        })
+        h('div', { class: 'st-plan-acts' },
+          h('button', {
+            type: 'button',
+            class: p.ctaCls + (isCurrent ? ' is-active-cta' : ''),
+            'data-set-tier': tierKey,
+            text: ctaLabel,
+            onclick: function () {
+              if (window.AQTier && window.AQTier.setTier) {
+                window.AQTier.setTier(tierKey);
+                if (A.toast) A.toast(p.name + ' plan active across ApolloQLabs.');
+                render();
+                return;
+              }
+              if (p.mo === 0) { if (A.toast) A.toast('You are on the Free plan — all core tools are active!'); return; }
+              addItem({ key: p.id + '-' + ST.billing, title: 'ApolloQLabs ' + p.name + ' (' + (ST.billing === 'annual' ? 'Annual' : 'Monthly') + ')', price: ST.billing === 'annual' ? p.yr * 12 : p.mo, meta: ST.billing === 'annual' ? 'Billed yearly' : 'Billed monthly' });
+            }
+          }),
+          p.mo > 0 ? h('button', {
+            type: 'button', class: 'btn ghost sm st-addcart-sm', text: '+ Cart',
+            'aria-label': 'Add ' + p.name + ' plan to cart',
+            onclick: function () {
+              addItem({ key: p.id + '-' + ST.billing, title: 'ApolloQLabs ' + p.name + ' (' + (ST.billing === 'annual' ? 'Annual' : 'Monthly') + ')', price: ST.billing === 'annual' ? p.yr * 12 : p.mo, meta: ST.billing === 'annual' ? 'Billed yearly' : 'Billed monthly' });
+            }
+          }) : null
+        )
       ));
     });
 
@@ -16096,7 +16285,7 @@ window.AQSocialVideos = {
     var shown = APPS.filter(function (n) { return !q || n.toLowerCase().indexOf(q) >= 0; });
     if (!q && !ST.appsAll) shown = shown.slice(0, APP_SHORT);
     var appGrid = h('ul', { class: 'st-apps', id: 'stAppsGrid', 'aria-label': 'ApolloQLabs apps' });
-    shown.forEach(function (n) { appGrid.appendChild(h('li', { class: 'st-app', 'data-app': n }, h('span', { class: 'st-app-ic', 'aria-hidden': 'true', text: n.replace(/^(AQ )?/, '').slice(0, 2).toUpperCase() }), h('span', { class: 'st-app-nm', text: n }))); });
+    shown.forEach(function (n) { appGrid.appendChild(h('li', { class: 'st-app', 'data-app': n }, h('span', { class: 'st-app-ic st-app-ic-svg', 'aria-hidden': 'true' }, buildAppIcon(n)), h('span', { class: 'st-app-nm', text: n }))); });
     if (!shown.length) appGrid.appendChild(h('li', { class: 'st-app-none', text: 'No apps match that search.' }));
     var search = h('input', { type: 'search', class: 'st-app-search', id: 'stAppSearch', placeholder: 'Search 66 apps', 'aria-label': 'Search the 66 ApolloQLabs apps', value: ST.appQ,
       oninput: function (e) { ST.appQ = e.target.value; var pos = e.target.selectionStart; render(); var s = document.getElementById('stAppSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (x) {} } } });
@@ -22062,7 +22251,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
 
   function paintSummary(host, out, chips) {
     while (host.firstChild) host.removeChild(host.firstChild);
-    var h2 = el('h2', null, 'Exit Plan'); h2.appendChild(el('span', 'sp')); h2.appendChild(el('span', 'pill', 'Rules of Thumb')); host.appendChild(h2);
+    var h2 = el('h2', null, 'Exit Plan');
+    var hdBadges = el('span', 'ep-hd-badges');
+    var tTier = (window.AQTier && window.AQTier.getTier) ? window.AQTier.getTier() : 'free';
+    if (tTier === 'ultra') {
+      hdBadges.appendChild(el('span', 'ep-tier-pill ep-tier-ultra-on', 'AUTO RULES + AI'));
+    } else if (tTier === 'pro') {
+      hdBadges.appendChild(el('span', 'ep-tier-pill ep-tier-pro-on', 'AUTO RULES · ON'));
+      hdBadges.appendChild(el('span', 'ep-tier-pill ep-tier-push', 'Desktop + Phone Push'));
+    } else {
+      hdBadges.appendChild(el('span', 'pill', 'Rules of Thumb'));
+      var autoLock = el('button', 'ep-tier-pill ep-tier-pro-lock', 'Auto-Alerts · PRO');
+      autoLock.type = 'button';
+      autoLock.addEventListener('click', function () { if (window.AQTier) window.AQTier.jumpToStore('plan-pro'); });
+      hdBadges.appendChild(autoLock);
+    }
+    h2.appendChild(hdBadges);
+    host.appendChild(h2);
     if (out.state !== 'ok') {
       host.appendChild(el('p', 'ep-msg', out.message));
       host.appendChild(el('p', 'note ep-note-short', 'Education only, not investment advice.'));
@@ -22073,7 +22278,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     (chips || []).forEach(function (c) {
       var chip = el('div', 'ep-chip ep-' + c.tone); chip.setAttribute('role', 'listitem');
       chip.appendChild(el('span', 'ep-chip-lab', c.label));
-      chip.appendChild(el('span', 'ep-chip-val', c.value));
+      var dispVal = String(c.value || '').replace(/([+-]?\$)([\d,]+)\.(\d{2})/g, function (_, sgn, whole, dec) {
+        var n = parseFloat(whole.replace(/,/g, '') + '.' + dec);
+        return isFinite(n) && n >= 10 ? (sgn + Math.round(n).toLocaleString('en-US')) : _;
+      });
+      chip.appendChild(el('span', 'ep-chip-val', dispVal));
       list.appendChild(chip);
     });
     host.appendChild(list);
@@ -22122,7 +22331,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     open: open,
     close: close,
     isOpen: isOpen,
-    lastPlan: function () { return lastPlanState; }
+    lastPlan: function () { return lastPlanState; },
+    refreshTier: function () { lastKey = null; try { if (window.AQApp && window.AQApp.snapshot) render(window.AQApp.snapshot()); } catch (_) {} }
   };
   window.AQUltraAI = {
     run: runUltraAI,
@@ -36024,8 +36234,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { k: 'learn', t: 'Learn', views: [['learn', 'Lessons'], ['investors', 'Who Invests']] },
     { k: 'trade', t: 'Trade', views: [['dash', 'Trading Dashboard'], ['finder', 'Find a Strategy'], ['planner', 'Plan & Checklist']] },
     { k: 'practice', t: 'Practice', views: [['sim', 'Simulator']] },
-    { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts']] }, // Charts lives inside Markets (Dec 2026); #charts still opens it
-    { k: 'research', t: 'Research', views: [['flow', 'Options Flow']] },
+    { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts'], ['flow', 'Options Flow']] }, // Charts & Options Flow live inside Markets; #charts / #flow still open them
     { k: 'watch', t: 'Watch', views: [['watch', 'Watch']] },
     { k: 'store', t: 'Store', views: [['store', 'Store']] }
   ];
@@ -36261,6 +36470,644 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   queue();
 })();
 
+/* ---------- Free / Pro / Ultra Membership Tier System & Dashboard Gating (NB-93) ---------- */
+(function () {
+  'use strict';
+  var JOE_UID = 'NJ8EjAUZiwbRpqY283oG0aCLJ1c2';
+  var OVERRIDE_KEY = 'aq_tier_override';
+  var RANKS = { free: 0, pro: 1, ultra: 2 };
+  var FREE_PRESETS = { long_call: 1, long_put: 1, covered_call: 1, cash_secured_put: 1 };
+  var VALID = { free: 1, pro: 1, ultra: 1 };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function isJoeSignedIn() {
+    try {
+      var A = window.AQAuth;
+      if (!A) return false;
+      var uid = typeof A.uid === 'function' ? A.uid() : '';
+      if (uid === JOE_UID) return true;
+      if (typeof A.isAdmin === 'function' && A.isAdmin()) return true;
+      var info = typeof A.hubInfo === 'function' ? A.hubInfo() : null;
+      if (info && info.signedIn) {
+        var name = String(info.shownName || info.displayName || info.email || '').toLowerCase();
+        if (name.indexOf('thingscomeez83') >= 0) return true;
+      }
+      // Fallback: check saved auth marker while booting so Joe gets Ultra immediately without flash
+      var st = JSON.parse(localStorage.getItem('apolloqlabs.auth.v1') || 'null');
+      if (st && (st.u === JOE_UID || String(st.e || '').toLowerCase().indexOf('thingscomeez83') >= 0)) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function urlTier() {
+    try {
+      var sp = new URLSearchParams(window.location.search || '');
+      var t = String(sp.get('tier') || '').toLowerCase();
+      if (VALID[t]) return t;
+    } catch (_) {}
+    return '';
+  }
+
+  function storedTier() {
+    try {
+      var t = String(localStorage.getItem(OVERRIDE_KEY) || '').toLowerCase();
+      if (VALID[t]) return t;
+    } catch (_) {}
+    return '';
+  }
+
+  function resolveTier() {
+    var u = urlTier(); if (u) return u;
+    var s = storedTier(); if (s) return s;
+    if (isJoeSignedIn()) return 'ultra';
+    return 'free';
+  }
+
+  var currentTier = resolveTier();
+  var menuOpen = false;
+  var appsDrawerOpen = false;
+
+  function getTier() { return currentTier; }
+  function isAtLeast(minTier) { return (RANKS[currentTier] || 0) >= (RANKS[minTier] || 0); }
+
+  function jumpToStore(planId) {
+    try {
+      if (window.AQApp && typeof window.AQApp.showTab === 'function') {
+        window.AQApp.showTab('store');
+      } else {
+        window.location.hash = '#store';
+      }
+      setTimeout(function () {
+        var target = document.getElementById(planId || 'stPlans') || document.getElementById('stPlans');
+        if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 90);
+    } catch (_) {}
+  }
+
+  function setTier(tier, opts) {
+    var t = String(tier || '').toLowerCase();
+    if (!VALID[t]) return currentTier;
+    currentTier = t;
+    if (!opts || opts.persist !== false) {
+      try { localStorage.setItem(OVERRIDE_KEY, t); } catch (_) {}
+    }
+    applyAll();
+    try { document.dispatchEvent(new CustomEvent('aq:tier', { detail: { tier: t } })); } catch (_) {}
+    return currentTier;
+  }
+
+  function clearOverride() {
+    try { localStorage.removeItem(OVERRIDE_KEY); } catch (_) {}
+    currentTier = resolveTier();
+    applyAll();
+    try { document.dispatchEvent(new CustomEvent('aq:tier', { detail: { tier: currentTier } })); } catch (_) {}
+  }
+
+  /* ---------- Header Tier Bar + Switcher + 66 Apps Quick-Launcher ---------- */
+  var barEl = null, menuEl = null, appsDrawer = null, appsSearchIn = null, appsGridEl = null;
+
+  function closeMenus() {
+    menuOpen = false;
+    if (menuEl) menuEl.hidden = true;
+    var trig = document.getElementById('aqTierBadgeBtn');
+    if (trig) trig.setAttribute('aria-expanded', 'false');
+  }
+
+  function openAppsDrawer(open) {
+    appsDrawerOpen = open == null ? !appsDrawerOpen : !!open;
+    if (!appsDrawer) buildAppsDrawer();
+    if (!appsDrawer) return;
+    appsDrawer.hidden = !appsDrawerOpen;
+    document.body.classList.toggle('aq-apps-open', appsDrawerOpen);
+    var b = document.getElementById('aqAppsLauncherBtn');
+    if (b) b.setAttribute('aria-expanded', appsDrawerOpen ? 'true' : 'false');
+    if (appsDrawerOpen) {
+      renderAppsDrawerList('');
+      if (appsSearchIn) { appsSearchIn.value = ''; setTimeout(function () { try { appsSearchIn.focus(); } catch (_) {} }, 30); }
+    }
+  }
+
+  function renderAppsDrawerList(q) {
+    if (!appsGridEl) return;
+    while (appsGridEl.firstChild) appsGridEl.removeChild(appsGridEl.firstChild);
+    var storeApps = window.AQStoreApps;
+    var list = (storeApps && storeApps.list) ? storeApps.list : [];
+    var term = String(q || '').trim().toLowerCase();
+    var filtered = list.filter(function (n) { return !term || n.toLowerCase().indexOf(term) >= 0; });
+    if (!filtered.length) {
+      appsGridEl.appendChild(el('div', 'aq-ad-empty', 'No apps match "' + q + '"'));
+      return;
+    }
+    filtered.forEach(function (name) {
+      var item = el('button', 'aq-ad-item');
+      item.type = 'button';
+      var icWrap = el('span', 'aq-ad-ic');
+      if (storeApps && typeof storeApps.buildIcon === 'function') icWrap.appendChild(storeApps.buildIcon(name));
+      item.appendChild(icWrap);
+      item.appendChild(el('span', 'aq-ad-nm', name));
+      item.addEventListener('click', function () {
+        openAppsDrawer(false);
+        jumpToStore('stApps');
+      });
+      appsGridEl.appendChild(item);
+    });
+  }
+
+  function buildAppsDrawer() {
+    if (appsDrawer) return appsDrawer;
+    appsDrawer = el('div', 'aq-apps-drawer');
+    appsDrawer.id = 'aqAppsDrawer';
+    appsDrawer.setAttribute('role', 'dialog');
+    appsDrawer.setAttribute('aria-modal', 'true');
+    appsDrawer.setAttribute('aria-label', '66 ApolloQLabs Apps Launcher');
+    appsDrawer.hidden = true;
+    appsDrawer.addEventListener('click', function (e) { if (e.target === appsDrawer) openAppsDrawer(false); });
+
+    var panel = el('div', 'aq-ad-panel');
+    var hd = el('div', 'aq-ad-hd');
+    var titleWrap = el('div', 'aq-ad-tw');
+    titleWrap.appendChild(el('span', 'aq-ad-badge', 'ULTRA · VIP'));
+    titleWrap.appendChild(el('h3', 'aq-ad-title', '66 ApolloQLabs Apps'));
+    hd.appendChild(titleWrap);
+    var storeLink = el('button', 'btn sm ghost aq-ad-store', 'Open Store Suite');
+    storeLink.type = 'button';
+    storeLink.addEventListener('click', function () { openAppsDrawer(false); jumpToStore('stApps'); });
+    hd.appendChild(storeLink);
+    var xBtn = el('button', 'btn sm ghost aq-ad-x', '×');
+    xBtn.type = 'button';
+    xBtn.setAttribute('aria-label', 'Close 66 Apps launcher');
+    xBtn.addEventListener('click', function () { openAppsDrawer(false); });
+    hd.appendChild(xBtn);
+
+    appsSearchIn = el('input', 'inp aq-ad-search');
+    appsSearchIn.type = 'search';
+    appsSearchIn.placeholder = 'Search all 66 apps…';
+    appsSearchIn.setAttribute('aria-label', 'Search all 66 ApolloQLabs apps');
+    appsSearchIn.addEventListener('input', function () { renderAppsDrawerList(appsSearchIn.value); });
+
+    appsGridEl = el('div', 'aq-ad-grid');
+    panel.appendChild(hd);
+    panel.appendChild(appsSearchIn);
+    panel.appendChild(appsGridEl);
+    appsDrawer.appendChild(panel);
+    document.body.appendChild(appsDrawer);
+    return appsDrawer;
+  }
+
+  function renderHeaderBar() {
+    var hdrRight = document.querySelector('.hdr-right');
+    if (!hdrRight) return;
+    if (!barEl) {
+      barEl = el('div', 'aq-tier-bar');
+      barEl.id = 'aqTierBar';
+      hdrRight.insertBefore(barEl, hdrRight.firstChild);
+    }
+    while (barEl.firstChild) barEl.removeChild(barEl.firstChild);
+
+    var t = currentTier;
+    var wrap = el('div', 'aq-tier-wrap');
+
+    var badgeText = t === 'ultra' ? 'ULTRA · VIP' : (t === 'pro' ? 'PRO' : 'FREE');
+    var badgeBtn = el('button', 'aq-tier-badge aq-tier-' + t, badgeText);
+    badgeBtn.type = 'button';
+    badgeBtn.id = 'aqTierBadgeBtn';
+    badgeBtn.setAttribute('aria-haspopup', 'menu');
+    badgeBtn.setAttribute('aria-expanded', 'false');
+    badgeBtn.title = 'Active membership tier (' + t.toUpperCase() + ') — click to switch or preview tiers';
+    badgeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      menuOpen = !menuOpen;
+      if (menuEl) menuEl.hidden = !menuOpen;
+      badgeBtn.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+    });
+    wrap.appendChild(badgeBtn);
+
+    menuEl = el('div', 'aq-tier-menu');
+    menuEl.id = 'aqTierMenu';
+    menuEl.setAttribute('role', 'menu');
+    menuEl.hidden = true;
+    menuEl.appendChild(el('div', 'aq-tm-hd', 'Switch / Preview Tier'));
+    [
+      ['free', 'Free', '$0/mo · Core & Learn'],
+      ['pro', 'Pro', '$23/mo · Zero Ads + 12 Presets'],
+      ['ultra', 'Ultra · VIP', '$55/mo · Ultra AI + 66 Apps']
+    ].forEach(function (opt) {
+      var item = el('button', 'aq-tm-item' + (t === opt[0] ? ' on' : ''));
+      item.type = 'button';
+      item.setAttribute('role', 'menuitemradio');
+      item.setAttribute('aria-checked', t === opt[0] ? 'true' : 'false');
+      item.appendChild(el('strong', 'aq-tm-nm aq-tm-' + opt[0], opt[1]));
+      item.appendChild(el('small', 'aq-tm-sub', opt[2]));
+      item.addEventListener('click', function () {
+        closeMenus();
+        setTier(opt[0]);
+        if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Viewing ' + opt[1] + ' tier.');
+      });
+      menuEl.appendChild(item);
+    });
+    wrap.appendChild(menuEl);
+    barEl.appendChild(wrap);
+
+    if (t === 'free') {
+      var up = el('button', 'aq-tier-up', 'Upgrade');
+      up.type = 'button';
+      up.id = 'aqTierUpgradeBtn';
+      up.addEventListener('click', function () { jumpToStore('plan-pro'); });
+      barEl.appendChild(up);
+    } else if (t === 'ultra') {
+      var appsBtn = el('button', 'aq-tier-apps', '⊞ 66 Apps');
+      appsBtn.type = 'button';
+      appsBtn.id = 'aqAppsLauncherBtn';
+      appsBtn.setAttribute('aria-haspopup', 'dialog');
+      appsBtn.setAttribute('aria-expanded', 'false');
+      appsBtn.title = 'Open the 66 ApolloQLabs Apps quick-launcher';
+      appsBtn.addEventListener('click', function () { openAppsDrawer(true); });
+      barEl.appendChild(appsBtn);
+
+      var pd = el('span', 'aq-tier-prio');
+      pd.id = 'aqPriorityDataDot';
+      pd.title = 'Ultra Priority Data Refresh Active';
+      pd.appendChild(el('i', 'aq-prio-dot'));
+      pd.appendChild(el('span', 'aq-prio-txt', 'Priority Data'));
+      barEl.appendChild(pd);
+    }
+  }
+
+  /* ---------- Free-tier compact Dashboard sponsor banner ---------- */
+  function syncFreeSponsorBanner() {
+    var dash = document.getElementById('view-dash');
+    if (!dash) return;
+    var ban = document.getElementById('adDashFree');
+    if (!ban) {
+      ban = el('aside', 'aq-free-sponsor');
+      ban.id = 'adDashFree';
+      ban.setAttribute('aria-label', 'Sponsored');
+      ban.appendChild(el('span', 'adlbl', 'SPONSORED'));
+      ban.appendChild(el('span', 'aq-fs-txt', 'Zero ads, all 12 Strategy Presets & 4-Chart Sync included with ApolloQLabs Pro.'));
+      var cta = el('button', 'btn sm ghost aq-fs-cta', 'Go Ad-Free →');
+      cta.type = 'button';
+      cta.addEventListener('click', function () { jumpToStore('plan-pro'); });
+      ban.appendChild(cta);
+      dash.insertBefore(ban, dash.firstChild);
+    }
+    ban.hidden = currentTier !== 'free';
+  }
+
+  /* ---------- Strategy Presets gating (4 beginner on Free, all 12 on Pro/Ultra) ---------- */
+  function makeLockSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('class', 'aq-tlock-ic');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7h.8c.66 0 1.2.54 1.2 1.2v4.6c0 .66-.54 1.2-1.2 1.2H3.7c-.66 0-1.2-.54-1.2-1.2V8.2c0-.66.54-1.2 1.2-1.2h.8zm1.5 0h4V5.2a2 2 0 1 0-4 0V7z');
+    p.setAttribute('fill', 'currentColor');
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function syncPresets() {
+    var btns = document.querySelectorAll('#presets .btn');
+    if (!btns.length) return;
+    var isFree = currentTier === 'free';
+    Array.prototype.forEach.call(btns, function (b) {
+      var k = b.dataset.p || '';
+      var locked = isFree && !FREE_PRESETS[k];
+      b.classList.toggle('aq-tier-locked', locked);
+      var ex = b.querySelector('.aq-tlock-ic');
+      if (locked && !ex) {
+        b.appendChild(makeLockSvg());
+      } else if (!locked && ex) {
+        ex.remove();
+      }
+      if (locked) b.setAttribute('data-tier-lock', 'pro');
+      else b.removeAttribute('data-tier-lock');
+    });
+  }
+
+  /* ---------- Playbook, Live Flow, Charts 4-Chart Sync, My Stats CSV, Ultra AI Card ---------- */
+  function setPillLock(btn, id, tierReq, labelText) {
+    if (!btn) return;
+    var locked = !isAtLeast(tierReq);
+    btn.classList.toggle('aq-tier-locked-btn', locked);
+    var pill = btn.querySelector('.' + id);
+    if (locked) {
+      if (!pill) {
+        pill = el('span', 'aq-tl-pill aq-tl-' + tierReq + ' ' + id, labelText || tierReq.toUpperCase());
+        btn.appendChild(pill);
+      }
+      btn.setAttribute('data-tier-lock', tierReq);
+    } else {
+      if (pill) pill.remove();
+      btn.removeAttribute('data-tier-lock');
+    }
+  }
+
+  function syncDashboardFeatures() {
+    // 1) Playbook button (#dashPbBtn) -> Pro
+    setPillLock(document.getElementById('dashPbBtn'), 'aq-pb-lock', 'pro', 'PRO');
+
+    // 2) Live Options Flow pill (#tsPcPill) & Markets Options Flow subnav -> Pro
+    var pcPill = document.getElementById('tsPcPill');
+    if (pcPill) {
+      setPillLock(pcPill, 'aq-flow-lock', 'pro', 'PRO');
+    }
+    var flowSub = document.querySelector('#aqSubnav .aq-sub-btn[data-view="flow"]');
+    if (flowSub) {
+      setPillLock(flowSub, 'aq-flow-sub-lock', 'pro', 'PRO');
+    }
+
+    // 3) Charts & Technicals button (#openTaModalBtn) -> sleek single-row 4-Chart Sync badge on Pro & Ultra
+    var taBtn = document.getElementById('openTaModalBtn');
+    if (taBtn) {
+      var syncBadge = document.getElementById('aqChartSyncBadge');
+      if (isAtLeast('pro')) {
+        if (!syncBadge) {
+          syncBadge = el('span', 'aq-chart-sync-pill', '4-Chart Sync');
+          syncBadge.id = 'aqChartSyncBadge';
+          var tk = document.getElementById('openTaModalTk');
+          if (tk && tk.parentNode === taBtn) taBtn.insertBefore(syncBadge, tk);
+          else taBtn.appendChild(syncBadge);
+        }
+        syncBadge.hidden = false;
+      } else if (syncBadge) {
+        syncBadge.hidden = true;
+      }
+    }
+
+    // 4) Edit Legs -> Custom Multi-Leg Scanner chip (Ultra)
+    var legsBar = document.getElementById('legsBar');
+    if (legsBar) {
+      var scanBtn = document.getElementById('aqMultiLegScannerBtn');
+      if (!scanBtn) {
+        scanBtn = el('button', 'btn sm ghost aq-mls-btn');
+        scanBtn.type = 'button';
+        scanBtn.id = 'aqMultiLegScannerBtn';
+        scanBtn.addEventListener('click', function () {
+          if (!isAtLeast('ultra')) { jumpToStore('plan-ultra'); return; }
+          if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('finder');
+        });
+        var editBtn = document.getElementById('editLegs');
+        if (editBtn && editBtn.nextSibling) legsBar.insertBefore(scanBtn, editBtn.nextSibling);
+        else legsBar.appendChild(scanBtn);
+      }
+      while (scanBtn.firstChild) scanBtn.removeChild(scanBtn.firstChild);
+      scanBtn.appendChild(el('span', null, 'Custom Multi-Leg Scanner'));
+      if (!isAtLeast('ultra')) {
+        scanBtn.appendChild(el('span', 'aq-tl-pill aq-tl-ultra', 'ULTRA'));
+        scanBtn.classList.add('aq-tier-locked-btn');
+      } else {
+        scanBtn.classList.remove('aq-tier-locked-btn');
+      }
+    }
+
+    // 5) Earnings Expected Move -> 5Y IV Rank & Earnings Archive chip (Ultra)
+    var earnHost = document.getElementById('earnDash') || document.getElementById('ivDash');
+    if (earnHost) {
+      var ivChip = document.getElementById('aq5yIvChip');
+      if (!ivChip) {
+        ivChip = el('div', 'aq-5y-iv-bar');
+        ivChip.id = 'aq5yIvChip';
+        var ivBtn = el('button', 'btn sm ghost aq-5y-iv-btn');
+        ivBtn.type = 'button';
+        ivBtn.id = 'aq5yIvBtn';
+        ivBtn.addEventListener('click', function () {
+          if (!isAtLeast('ultra')) { jumpToStore('plan-ultra'); return; }
+          if (window.AQApp && window.AQApp.toast) window.AQApp.toast('5-Yr IV Rank & Earnings Archive unlocked (Ultra).');
+        });
+        ivChip.appendChild(ivBtn);
+        earnHost.appendChild(ivChip);
+      }
+      var b5 = document.getElementById('aq5yIvBtn');
+      if (b5) {
+        while (b5.firstChild) b5.removeChild(b5.firstChild);
+        if (isAtLeast('ultra')) {
+          b5.appendChild(el('span', 'aq-5y-on', '5Y IV Rank · Active'));
+          b5.classList.remove('aq-tier-locked-btn');
+        } else {
+          b5.appendChild(el('span', null, '5-Yr IV Rank & Earnings Archive'));
+          b5.appendChild(el('span', 'aq-tl-pill aq-tl-ultra', 'ULTRA'));
+          b5.classList.add('aq-tier-locked-btn');
+        }
+      }
+    }
+
+    // 6) Bottom-left ApolloQLabs Ultra AI card (#ultraAiBtn)
+    var uBtn = document.getElementById('ultraAiBtn');
+    if (uBtn) {
+      var uLocked = !isAtLeast('ultra');
+      uBtn.classList.toggle('aq-ultra-locked', uLocked);
+      uBtn.classList.toggle('aq-ultra-vip', !uLocked);
+      var lockBadge = document.getElementById('ultraAiLockPill');
+      var tkPill = document.getElementById('ultraAiTk');
+      if (uLocked) {
+        if (!lockBadge) {
+          lockBadge = el('span', 'aq-ultra-lock-pill', '🔒 ULTRA');
+          lockBadge.id = 'ultraAiLockPill';
+          uBtn.appendChild(lockBadge);
+        }
+        lockBadge.hidden = false;
+        if (tkPill) tkPill.hidden = true;
+      } else {
+        if (lockBadge) lockBadge.hidden = true;
+        if (tkPill) tkPill.hidden = false;
+      }
+    }
+
+    // 7) My Stats CSV Export (#msCsv) -> Pro
+    setPillLock(document.getElementById('msCsv'), 'aq-csv-lock', 'pro', 'PRO');
+
+    // 8) Watchlist Triggers chip on Watch/Charts -> Ultra
+    syncWatchlistTriggers();
+
+    // 9) Inline Ultra AI Trade Review strip inside Trade Summary (Ultra only, dynamic!)
+    syncUltraTradeReview();
+  }
+
+  function syncWatchlistTriggers() {
+    var wlFoot = document.querySelector('#ctWl .ct-wl-f');
+    if (!wlFoot) return;
+    var trig = document.getElementById('aqWlTriggersBtn');
+    if (!trig) {
+      trig = el('button', 'ct-btn aq-wl-trig');
+      trig.type = 'button';
+      trig.id = 'aqWlTriggersBtn';
+      trig.addEventListener('click', function () {
+        if (!isAtLeast('ultra')) { jumpToStore('plan-ultra'); return; }
+        if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Watchlist Triggers active (Ultra).');
+      });
+      wlFoot.appendChild(trig);
+    }
+    while (trig.firstChild) trig.removeChild(trig.firstChild);
+    trig.appendChild(el('span', null, 'Triggers'));
+    if (!isAtLeast('ultra')) {
+      trig.appendChild(el('span', 'aq-tl-pill aq-tl-ultra', 'ULTRA'));
+    }
+  }
+
+  function fmtUsdWhole(n) {
+    if (!isFinite(n)) return '';
+    var r = Math.round(n);
+    return (r >= 0 ? '+$' : '-$') + Math.abs(r).toLocaleString('en-US');
+  }
+
+  function syncUltraTradeReview() {
+    var sumEl = document.getElementById('summary');
+    if (!sumEl || !sumEl.parentNode) return;
+    var strip = document.getElementById('ultraAiReviewStrip');
+    if (!isAtLeast('ultra')) {
+      if (strip) strip.hidden = true;
+      return;
+    }
+    if (!strip) {
+      strip = el('div', 'aq-ultra-review');
+      strip.id = 'ultraAiReviewStrip';
+      strip.setAttribute('role', 'region');
+      strip.setAttribute('aria-label', 'Ultra AI Trade Review');
+      sumEl.parentNode.insertBefore(strip, sumEl.nextSibling);
+    }
+    strip.hidden = false;
+
+    var snap = (window.AQApp && window.AQApp.snapshot) ? window.AQApp.snapshot() : null;
+    var lp = (window.AQExit && window.AQExit.lastPlan) ? window.AQExit.lastPlan() : null;
+    var sym = (snap && snap.ticker) ? String(snap.ticker).toUpperCase() : ((document.getElementById('inTicker') && document.getElementById('inTicker').value) || 'XYZ').toUpperCase();
+    var stratEl = document.getElementById('stratName');
+    var strat = (stratEl && stratEl.textContent.trim()) || 'Strategy';
+    var dte = snap && isFinite(snap.dte) ? Math.round(snap.dte) + ' DTE' : '';
+    var targetTxt = (lp && lp.status === 'ok' && isFinite(lp.target)) ? fmtUsdWhole(lp.target) : '';
+    var stopTxt = (lp && lp.status === 'ok' && isFinite(lp.stop)) ? fmtUsdWhole(lp.stop) : '';
+
+    var parts = [sym + ' ' + strat + (dte ? ' (' + dte + ')' : '')];
+    if (targetTxt && stopTxt) {
+      parts.push('Auto Exit Plan targets ' + targetTxt + ' profit with a ' + stopTxt + ' risk stop.');
+    } else {
+      parts.push('Reviewing payoff profile, probability metrics, and Exit Plan levels live.');
+    }
+
+    while (strip.firstChild) strip.removeChild(strip.firstChild);
+    strip.appendChild(el('span', 'aq-ur-badge', 'ULTRA AI REVIEW'));
+    strip.appendChild(el('span', 'aq-ur-txt', parts.join(' · ')));
+    var askBtn = el('button', 'btn sm ghost aq-ur-ask', 'Ask Assistant');
+    askBtn.type = 'button';
+    askBtn.addEventListener('click', function () {
+      var fab = document.getElementById('aqaBtn');
+      if (fab) fab.click();
+    });
+    strip.appendChild(askBtn);
+  }
+
+  /* ---------- Capture-phase click interceptor for tier-locked controls ---------- */
+  document.addEventListener('click', function (e) {
+    if (menuOpen && menuEl && !e.target.closest('#aqTierBar')) closeMenus();
+
+    var lockedPreset = e.target.closest && e.target.closest('#presets .btn.aq-tier-locked');
+    if (lockedPreset && currentTier === 'free') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      jumpToStore('plan-pro');
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Upgrade to Pro to unlock all 12 Strategy Presets.');
+      return;
+    }
+
+    var lockedBtn = e.target.closest && e.target.closest('[data-tier-lock]');
+    if (lockedBtn && !lockedBtn.classList.contains('aq-tier-locked')) {
+      var req = lockedBtn.getAttribute('data-tier-lock');
+      if (req && !isAtLeast(req)) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        jumpToStore(req === 'ultra' ? 'plan-ultra' : 'plan-pro');
+        if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Upgrade to ' + (req === 'ultra' ? 'Ultra' : 'Pro') + ' to unlock this feature.');
+        return;
+      }
+    }
+
+    var ultraCard = e.target.closest && e.target.closest('#ultraAiBtn.aq-ultra-locked');
+    if (ultraCard && !isAtLeast('ultra')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      jumpToStore('plan-ultra');
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast('ApolloQLabs Ultra AI is included with the Ultra membership.');
+      return;
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (menuOpen) closeMenus();
+      if (appsDrawerOpen) openAppsDrawer(false);
+    }
+  });
+
+  function applyAll() {
+    document.documentElement.setAttribute('data-tier', currentTier);
+    document.body.setAttribute('data-tier', currentTier);
+    renderHeaderBar();
+    syncFreeSponsorBanner();
+    syncPresets();
+    syncDashboardFeatures();
+    // Re-render Exit Plan header badges live
+    try {
+      if (window.AQExit && window.AQApp && window.AQApp.snapshot) {
+        if (window.AQExit.refreshTier) window.AQExit.refreshTier();
+      }
+    } catch (_) {}
+  }
+
+  window.AQTier = {
+    getTier: getTier,
+    setTier: setTier,
+    clearOverride: clearOverride,
+    isAtLeast: isAtLeast,
+    isJoe: isJoeSignedIn,
+    jumpToStore: jumpToStore,
+    openAppsDrawer: openAppsDrawer,
+    refresh: applyAll,
+    syncUltraTradeReview: syncUltraTradeReview
+  };
+
+  // Boot & observe auth / DOM updates
+  function boot() {
+    currentTier = resolveTier();
+    applyAll();
+
+    // Poll auth briefly until Firebase boot completes so Joe auto-switches to Ultra
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (!storedTier() && !urlTier() && isJoeSignedIn() && currentTier !== 'ultra') {
+        currentTier = 'ultra';
+        applyAll();
+        try { document.dispatchEvent(new CustomEvent('aq:tier', { detail: { tier: 'ultra' } })); } catch (_) {}
+      }
+      var done = window.AQAuth && typeof window.AQAuth.isBooting === 'function' && !window.AQAuth.isBooting();
+      if (done || tries > 30) clearInterval(iv);
+    }, 250);
+
+    // Keep Ultra Trade Review + dynamic buttons in sync when trade/tab/subnav changes
+    var summaryEl = document.getElementById('summary');
+    if (summaryEl && window.MutationObserver) {
+      new MutationObserver(function () { syncUltraTradeReview(); }).observe(summaryEl, { childList: true, subtree: true, characterData: true });
+    }
+    var subnavEl = document.getElementById('aqSubnav');
+    if (subnavEl && window.MutationObserver) {
+      new MutationObserver(function () { syncDashboardFeatures(); }).observe(subnavEl, { childList: true });
+    }
+    var presetsEl = document.getElementById('presets');
+    if (presetsEl && window.MutationObserver) {
+      new MutationObserver(function () { syncPresets(); }).observe(presetsEl, { childList: true });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
 /* ---------- Site-wide chat: pure helpers (no DOM, no network), shared by chat.js and test-chat.js ----------
    Bad-word filter, plain-text link defanging, relative time, Firestore REST field coding and the structured
    queries the chat panel runs (newest 50, newer-than, older-than). */
@@ -36437,7 +37284,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
 
   /* ---- closed tab (left edge, like the Ticker slicer on the right) ---- */
   var tab = h('button', { type: 'button', class: 'ch-tab', id: 'chTab', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'chDrawer', 'aria-label': 'Open the community board and chat', title: 'Community Board and Chat' },
-    h('span', { class: 'ch-tab-ico', 'aria-hidden': 'true', text: '\uD83D\uDCAC' }), h('span', { class: 'ch-tab-lbl', text: 'Community' }));
+    h('span', { class: 'ch-tab-ico', 'aria-hidden': 'true', text: '\uD83D\uDCAC' }), h('span', { class: 'ch-tab-lbl', text: 'Community' }), h('span', { class: 'ch-tab-badge hidden', id: 'chUnreadBadge', 'aria-live': 'polite' }));
 
   /* ---- panel ---- */
   var back = h('div', { class: 'ch-back hidden', id: 'chBack', 'aria-hidden': 'true' });
@@ -36660,6 +37507,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function open() {
     if (ST.open) return;
     ST.open = true; ST.lastAct = Date.now(); lastFocus = document.activeElement;
+    markChatRead();
     if (window.AQBoard) { window.AQBoard.setMode('chat'); if (window.AQBoard.isOpen()) window.AQBoard.close(); }
     back.classList.remove('hidden'); drawer.classList.remove('hidden'); drawer.setAttribute('aria-hidden', 'false'); tab.setAttribute('aria-expanded', 'true');
     document.body.classList.add('ch-open'); document.documentElement.classList.add('ch-open');
@@ -36704,7 +37552,87 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   // Never leave the page locked: a tab switch, hash route or page hide closes the panel.
   window.addEventListener('pagehide', function () { if (ST.open) close(); });
 
-  window.AQChat = { open: open, close: close, isOpen: function () { return ST.open; }, _state: function () { return { n: ST.list.length, newest: ST.newest, oldest: ST.oldest, more: ST.more, muted: ST.muted, timer: !!ST.timer, unseen: ST.unseen }; }, _poll: poll };
+  
+  /* ---- Live unread indicator + Firestore cross-device sync + #alertsBell bridge (ask-xheatw) ---- */
+  var SEEN_KEY = 'aq_chat_seen_v1';
+  var unreadBadge = document.getElementById('chUnreadBadge');
+  var chatUnreadCount = 0;
+  var chatSeenAt = 0;
+  try { chatSeenAt = Number(localStorage.getItem(SEEN_KEY) || 0) || 0; } catch (_) {}
+
+  function setUnreadUi(n) {
+    chatUnreadCount = Math.max(0, Number(n) || 0);
+    if (!unreadBadge) unreadBadge = document.getElementById('chUnreadBadge');
+    if (unreadBadge) {
+      unreadBadge.textContent = chatUnreadCount > 9 ? '9+' : (chatUnreadCount ? String(chatUnreadCount) : '');
+      unreadBadge.classList.toggle('hidden', !chatUnreadCount);
+    }
+    tab.classList.toggle('has-unread', chatUnreadCount > 0);
+    tab.setAttribute('aria-label', chatUnreadCount ? ('Open Community (' + chatUnreadCount + ' unread)') : 'Open the community board and chat');
+  }
+
+  function syncSeenCloud(ts) {
+    try {
+      var a = window.AQAuth;
+      if (!a || !a.isSignedIn || !a.isSignedIn() || !a.uid || !a.fs) return;
+      var uid = a.uid(); if (!uid) return;
+      a.fs.get('simAccounts/' + uid).then(function (doc) {
+        var obj = {};
+        if (doc && typeof doc.json === 'string') { try { obj = JSON.parse(doc.json) || {}; } catch (_) {} }
+        var prev = Number(obj.chatLastSeen || 0) || 0;
+        var next = Math.max(prev, ts || 0);
+        if (next > chatSeenAt) { chatSeenAt = next; try { localStorage.setItem(SEEN_KEY, String(next)); } catch (_) {} }
+        if (ts && ts > prev) {
+          obj.chatLastSeen = ts;
+          a.fs.set('simAccounts/' + uid, { json: JSON.stringify(obj), updatedAt: new Date().toISOString() }, ['json', 'updatedAt']).catch(function () {});
+        }
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
+  function markChatRead() {
+    var now = Date.now();
+    chatSeenAt = Math.max(chatSeenAt, now);
+    try { localStorage.setItem(SEEN_KEY, String(chatSeenAt)); } catch (_) {}
+    setUnreadUi(0);
+    syncSeenCloud(chatSeenAt);
+  }
+
+  function checkUnreadFromRows(rows) {
+    if (ST.open || !Array.isArray(rows) || !rows.length) return;
+    var myUid = (window.AQAuth && window.AQAuth.uid) ? window.AQAuth.uid() : '';
+    var cnt = 0, newest = 0, lastTxt = '';
+    rows.forEach(function (r) {
+      var t = Date.parse(r.createdAt || '') || 0;
+      if (t > chatSeenAt && (!myUid || r.uid !== myUid)) {
+        cnt++;
+        if (t > newest) { newest = t; lastTxt = String(r.text || '').slice(0, 80); }
+      }
+    });
+    if (cnt > 0) {
+      setUnreadUi(cnt);
+      try {
+        if (window.AQAlerts && typeof window.AQAlerts.push === 'function') {
+          window.AQAlerts.push({
+            id: 'community-chat-' + newest,
+            title: 'Community Chat (' + cnt + ' new)',
+            body: lastTxt || (cnt + ' new message' + (cnt > 1 ? 's' : '') + ' in Community'),
+            jump: { tab: 'community' }
+          });
+        }
+      } catch (_) {}
+    }
+  }
+
+  // Lightweight background check for unread Community messages when signed in
+  setTimeout(function () {
+    syncSeenCloud(0);
+    if (window.AQAuth && window.AQAuth.isSignedIn && window.AQAuth.isSignedIn() && window.AQAuth.fs && window.AQAuth.fs.query) {
+      window.AQAuth.fs.query('chat/main/messages', 'createdAt', true, 12).then(checkUnreadFromRows).catch(function () {});
+    }
+  }, 4500);
+
+  window.AQChat = { open: open, close: close, setUnread: setUnreadUi, markRead: markChatRead, unread: function () { return chatUnreadCount; }, isOpen: function () { return ST.open; }, _state: function () { return { n: ST.list.length, newest: ST.newest, oldest: ST.oldest, more: ST.more, muted: ST.muted, timer: !!ST.timer, unseen: ST.unseen }; }, _poll: poll };
 })();
 
 /* ---------- Community board (Reddit-style posts and threaded replies): pure helpers (no DOM, no network) ----------
