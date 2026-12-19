@@ -30086,6 +30086,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
 
   /* ---------- feed UI ---------- */
   function togglePanel(key) {
+    // Practice Community Trades shows the leaderboard in the left column already: the button jumps to it.
+    if (key === 'lb' && openSpot() === 'sim') { var lbEl = document.getElementById('cmLb-sim'); if (lbEl) { lbEl.scrollIntoView({ block: 'start', behavior: 'smooth' }); var tb = lbEl.querySelector('.cm-lb-tab'); if (tb) try { tb.focus({ preventScroll: true }); } catch (_) {} } return; }
     ST.panel = ST.panel === key ? '' : key;
     if (ST.panel !== 'share') { ST.naming = false; ST.namingDraft = null; ST.nameErr = ''; }
     refreshIfOpen();
@@ -30242,15 +30244,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       var n = activeFilters();
       hint.textContent = n ? n + ' filter' + (n === 1 ? '' : 's') + ' on' : 'ticker, strategy, open or finished, winners or losers, member';
     }
+    var host = fsec.parentNode || body;
+    if (splitOn(spot)) { var oldP = host.querySelector('.cm-cperf'); if (oldP) oldP.parentNode.replaceChild(commPerf(rows, spot), oldP); }
     var node = fsec.nextSibling;
     while (node) { var nx = node.nextSibling; if (node.parentNode) node.parentNode.removeChild(node); node = nx; }
-    body.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
-    if (!all.length) { body.appendChild(firstEmpty(spot)); return true; }
-    if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); body.appendChild(x); return true; }
+    host.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
+    if (!all.length) { host.appendChild(firstEmpty(spot)); return true; }
+    if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); host.appendChild(x); return true; }
     var grid = h('div', { class: 'cm-grid' });
     rows.slice(0, ST.shown).forEach(function (t) { grid.appendChild(cardFor(t, spot, keep)); });
-    body.appendChild(grid);
-    if (rows.length > ST.shown) body.appendChild(h('div', { class: 'cm-more' }, btn('Show ' + Math.min(PAGE, rows.length - ST.shown) + ' More', function () { ST.shown += PAGE; refreshIfOpen(); }, '')));
+    host.appendChild(grid);
+    if (rows.length > ST.shown) host.appendChild(h('div', { class: 'cm-more' }, btn('Show ' + Math.min(PAGE, rows.length - ST.shown) + ' More', function () { ST.shown += PAGE; refreshIfOpen(); }, '')));
     return true;
   }
   function paint(body, spot) {
@@ -30284,25 +30288,138 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     if (ST.naming) ST.panel = 'share';
     if (ST.panel === 'admin' && !admin()) ST.panel = '';
     paintHeadTools(body.parentNode, stats);
+    var split = splitOn(spot);
     if (ST.panel) {
       var drawer = h('div', { class: 'cm-drawer', id: 'cmDrawer-' + spot, 'data-panel': ST.panel });
       if (ST.panel === 'share') drawer.appendChild(noticeRow());
       else if (ST.panel === 'admin' && admin()) drawer.appendChild(adminStrip(all));
-      else if (ST.panel === 'lb') drawer.appendChild(leaderboard(all, spot));
+      else if (ST.panel === 'lb' && !split) drawer.appendChild(leaderboard(all, spot));
       else if (ST.panel === 'members') drawer.appendChild(membersStrip(stats, spot));
-      body.appendChild(drawer);
+      if (drawer.childNodes.length) body.appendChild(drawer);
     }
-    if (ST.picked && stats[ST.picked]) body.appendChild(miniProfile(stats[ST.picked], spot));
-    body.appendChild(filterSec(all, stats, spot));
+    var host = body, left = null;
+    if (split) {
+      var wrapS = h('div', { class: 'cm-split', id: 'cmSplit-' + spot });
+      left = h('div', { class: 'cm-split-l', id: 'cmSplitL-' + spot });
+      host = h('div', { class: 'cm-split-r', id: 'cmSplitR-' + spot });
+      left.appendChild(leaderboard(all, spot));
+      wrapS.appendChild(left); wrapS.appendChild(host); body.appendChild(wrapS);
+    }
     var rows = C.filterSort(admin() ? all : all.filter(function (t) { return !t.hidden; }), ST.filt);
-    body.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
-    if (!all.length) { body.appendChild(firstEmpty(spot)); return; }
-    if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); body.appendChild(x); return; }
+    if (split) host.appendChild(commPerf(rows, spot));
+    if (ST.picked && stats[ST.picked]) host.appendChild(miniProfile(stats[ST.picked], spot));
+    host.appendChild(filterSec(all, stats, spot));
+    host.appendChild(h('p', { class: 'cm-count', role: 'status', 'aria-live': 'polite', text: rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far') }));
+    if (!all.length) { host.appendChild(firstEmpty(spot)); return; }
+    if (!rows.length) { var x = empty('No trades match these filters', 'Try a different ticker or strategy, or reset the filters.', 'search'); x.appendChild(h('div', { class: 'row cm-acts' }, btn('Reset filters', function () { resetFilters(spot); }, ''))); host.appendChild(x); return; }
     var grid = h('div', { class: 'cm-grid' });
     rows.slice(0, ST.shown).forEach(function (t) { grid.appendChild(cardFor(t, spot, keep)); });
-    body.appendChild(grid);
-    if (rows.length > ST.shown) body.appendChild(h('div', { class: 'cm-more' }, btn('Show ' + Math.min(PAGE, rows.length - ST.shown) + ' More', function () { ST.shown += PAGE; refreshIfOpen(); }, '')));
+    host.appendChild(grid);
+    if (rows.length > ST.shown) host.appendChild(h('div', { class: 'cm-more' }, btn('Show ' + Math.min(PAGE, rows.length - ST.shown) + ' More', function () { ST.shown += PAGE; refreshIfOpen(); }, '')));
   }
+  /* ---- Community Account & Performance (right column) ----
+     Every number is computed from the shared trades that match the current Filter and Sort slice (the same rows the list shows). */
+  function r2c(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+  function sliceStats(rows) {
+    var done = rows.filter(function (t) { return C.isDone(t); }), open = rows.filter(function (t) { return !C.isDone(t); });
+    var wins = done.filter(function (t) { return t.pnl > 0; }), losses = done.filter(function (t) { return t.pnl < 0; });
+    var avg = function (a) { return a.length ? r2c(a.reduce(function (s, t) { return s + t.pnl; }, 0) / a.length) : 0; };
+    var n = done.length, wr = n ? wins.length / n : 0, aw = avg(wins), al = avg(losses);
+    var by = {};
+    done.forEach(function (t) { var k = t.strategy || 'custom'; by[k] = by[k] || { n: 0, pnl: 0, wins: 0 }; by[k].n++; by[k].pnl = r2c(by[k].pnl + t.pnl); if (t.pnl > 0) by[k].wins++; });
+    var members = {}; rows.forEach(function (t) { members[t.uid] = 1; });
+    var sum = function (a) { return r2c(a.reduce(function (s, t) { return s + (Number(t.pnl) || 0); }, 0)); };
+    var curve = done.slice().sort(function (a, b) { return String(a.closedAt || a.openedAt).localeCompare(String(b.closedAt || b.openedAt)); });
+    var run = 0, pts = curve.map(function (t) { run = r2c(run + t.pnl); return { t: Date.parse(t.closedAt || t.openedAt), v: run, tk: t.ticker }; }).filter(function (p) { return isFinite(p.t); });
+    return { trades: rows.length, members: Object.keys(members).length, open: open.length, openPL: sum(open), totalPL: sum(rows), n: n, wins: wins.length, losses: losses.length, winRate: wr,
+      avgWin: aw, avgLoss: al, expectancy: n ? r2c(done.reduce(function (s, t) { return s + t.pnl; }, 0) / n) : 0,
+      biggestLoss: r2c(losses.reduce(function (m, t) { return t.pnl < m ? t.pnl : m; }, 0)), netPL: sum(done), byStrategy: by, pts: pts };
+  }
+  function ckpi(k, v, tone, sub, attr) { return h('div', Object.assign({ class: 'cm-ck' }, attr || {}), h('div', { class: 'cm-ck-k', text: k }), h('div', { class: 'cm-ck-v ' + (tone || 'neu'), text: v }), sub ? h('div', { class: 'cm-ck-s', text: sub }) : null); }
+  function ctone(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu'; }
+  function sliceLabel(stats) {
+    var f = ST.filt, bits = [];
+    if (f.member && f.member !== 'all') bits.push(stats && stats[f.member] ? stats[f.member].name : 'one member');
+    if (f.ticker) bits.push(f.ticker);
+    if (f.strategy && f.strategy !== 'all') bits.push(C.labelOf(f.strategy));
+    if (f.status === 'open') bits.push('open only'); else if (f.status === 'closed') bits.push('finished only');
+    if (f.result === 'win') bits.push('winners'); else if (f.result === 'loss') bits.push('losers');
+    return bits.length ? bits.join(' \u00B7 ') : 'all members, all shared trades';
+  }
+  function commPerf(rows, spot) {
+    var st = sliceStats(rows), vis = admin() ? (ST.list || []) : (ST.list || []).filter(function (t) { return !t.hidden; });
+    var ms = C.memberStats(vis.filter(function (t) { return !t.hidden; }));
+    var wrap = h('section', { class: 'cm-sec cm-cperf', id: 'cmPerf-' + spot, 'aria-label': 'Account & Performance', 'data-n': String(st.trades), 'data-closed': String(st.n) });
+    var hd = h('div', { class: 'cm-sechd cm-cperf-hd' }, h('h3', { text: 'Account & Performance' }), h('span', { class: 'pill cm-fake', text: 'Community \u00B7 fake money' }), h('span', { class: 'sp' }),
+      h('span', { class: 'cm-sechint cm-cperf-slice', id: 'cmPerfSlice-' + spot, text: 'Showing: ' + sliceLabel(ms) }));
+    wrap.appendChild(hd);
+    wrap.appendChild(h('div', { class: 'cm-ckpis' },
+      ckpi('Shared Trades', String(st.trades), 'neu', st.open + ' open \u00B7 ' + st.n + ' finished', { 'data-k': 'trades' }),
+      ckpi('Members', String(st.members), 'neu', 'with trades in this slice', { 'data-k': 'members' }),
+      ckpi('Still Open', String(st.open), 'neu', 'not finished yet', { 'data-k': 'open' }),
+      ckpi('Open P/L', C.money(st.openPL, true), ctone(st.openPL), 'latest marks on open trades', { 'data-k': 'openpl' }),
+      ckpi('Net Realized', C.money(st.netPL, true), ctone(st.netPL), 'finished trades only', { 'data-k': 'net' }),
+      ckpi('Total P/L', C.money(st.totalPL, true), ctone(st.totalPL), 'open + finished', { 'data-k': 'total' })));
+    var perf = h('div', { class: 'cm-cperf-in' }, h('div', { class: 'cm-cperf-ph' }, h('h4', { class: 'cm-cperf-h', text: 'Performance' }), h('span', { class: 'note', text: 'cumulative realized P/L \u00B7 finished trades only' })));
+    var cv = h('canvas', { class: 'cm-ccurve', id: 'cmCurve-' + spot, role: 'img', 'aria-label': 'Cumulative realized profit and loss of the finished shared trades in view' });
+    cv._pts = st.pts;
+    perf.appendChild(h('div', { class: 'cm-ccwrap' }, cv, st.pts.length ? null : h('p', { class: 'cm-cempty', text: st.trades ? 'No finished trades in this slice yet, so there is no realized P/L curve.' : 'No shared trades match these filters.' })));
+    var dash = '\u2014';
+    perf.appendChild(h('div', { class: 'cm-cstats' },
+      ckpi('Closed Trades', String(st.n), 'neu', '', { 'data-k': 'closed' }),
+      ckpi('Win rate', st.n ? Math.round(st.winRate * 100) + '%' : dash, 'neu', st.wins + ' wins \u00B7 ' + st.losses + ' losses', { 'data-k': 'win' }),
+      ckpi('Average win', st.wins ? C.money(st.avgWin) : dash, 'pos', '', { 'data-k': 'avgwin' }),
+      ckpi('Average loss', st.losses ? C.money(st.avgLoss) : dash, 'neg', '', { 'data-k': 'avgloss' }),
+      ckpi('Expectancy', st.n ? C.money(st.expectancy, true) : dash, ctone(st.expectancy), 'average profit or loss per trade', { 'data-k': 'exp' }),
+      ckpi('Biggest loss', st.losses ? C.money(st.biggestLoss) : dash, 'neg', '', { 'data-k': 'big' }),
+      ckpi('Net realized', C.money(st.netPL, true), ctone(st.netPL), '', { 'data-k': 'net2' }),
+      ckpi('Fees paid', dash, 'neu', 'not part of shared trades', { 'data-k': 'fees' })));
+    if (!st.n) perf.appendChild(h('p', { class: 'note cm-cperf-e', text: 'Win rate, averages and expectancy fill in when this slice has a finished trade.' }));
+    var keys = Object.keys(st.byStrategy);
+    if (keys.length) {
+      var t = h('div', { class: 'cm-cstrat' }, h('div', { class: 'cm-csrow cm-csh' }, h('span', { text: 'Strategy' }), h('span', { text: 'Trades' }), h('span', { text: 'Win %' }), h('span', { text: 'P&L' })));
+      keys.sort(function (a, b) { return st.byStrategy[a].pnl - st.byStrategy[b].pnl; }).forEach(function (k) { var x = st.byStrategy[k]; t.appendChild(h('div', { class: 'cm-csrow' }, h('span', { text: C.labelOf(k) }), h('span', { text: String(x.n) }), h('span', { text: Math.round(x.wins / x.n * 100) + '%' }), h('b', { class: ctone(x.pnl), text: C.money(x.pnl, true) }))); });
+      perf.appendChild(h('h4', { class: 'cm-cperf-h3', text: 'P&L by strategy' })); perf.appendChild(t);
+    }
+    wrap.appendChild(perf);
+    setTimeout(function () { drawCommCurve(cv); }, 0);
+    return wrap;
+  }
+  function drawCommCurve(cv) {
+    if (!cv || !cv.isConnected || !cv._pts) return;
+    var w = cv.clientWidth, hg = cv.clientHeight; if (!w || !hg) return;
+    var dpr = window.devicePixelRatio || 1; cv.width = Math.round(w * dpr); cv.height = Math.round(hg * dpr);
+    var g = cv.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hg);
+    var pts = cv._pts; if (!pts.length) return;
+    var seq = [{ t: pts[0].t - 86400000, v: 0 }].concat(pts);
+    if (seq.length < 2) return;
+    var vals = seq.map(function (p) { return p.v; }), lo = Math.min.apply(null, vals.concat([0])), hi = Math.max.apply(null, vals.concat([0]));
+    if (hi - lo < 1) { hi += 1; lo -= 1; }
+    var span = hi - lo; lo -= span * 0.1; hi += span * 0.1;
+    var raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), fr = raw / mag, step = (fr <= 1 ? 1 : fr <= 2 ? 2 : fr <= 5 ? 5 : 10) * mag;
+    var ticks = []; for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(v);
+    var ff = getComputedStyle(document.body).fontFamily; g.font = '11px ' + ff;
+    var lab = function (x) { return (x < 0 ? '\u2212' : '') + '$' + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: step < 1 ? 2 : 0 }); };
+    var labW = 0; ticks.forEach(function (x) { labW = Math.max(labW, g.measureText(lab(x)).width); });
+    var pad = { l: Math.ceil(labW) + 10, r: 10, t: 10, b: 22 }, t0 = seq[0].t, t1 = seq[seq.length - 1].t; if (t1 - t0 < 1) t1 = t0 + 1;
+    var X = function (t) { return pad.l + (t - t0) / (t1 - t0) * (w - pad.l - pad.r); }, Y = function (val) { return pad.t + (hi - val) / (hi - lo) * (hg - pad.t - pad.b); };
+    g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+    ticks.forEach(function (x) { var y = Math.round(Y(x)) + 0.5; g.strokeStyle = Math.abs(x) < 1e-9 ? 'rgba(148,163,184,.4)' : 'rgba(148,163,184,.13)'; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke(); g.fillStyle = '#8a97ab'; g.fillText(lab(x), pad.l - 6, y); });
+    var last = seq[seq.length - 1].v, col = last >= 0 ? '#34d399' : '#fb7185';
+    g.beginPath(); seq.forEach(function (p, i) { if (i) g.lineTo(X(p.t), Y(p.v)); else g.moveTo(X(p.t), Y(p.v)); });
+    g.lineTo(X(t1), Y(0)); g.lineTo(X(t0), Y(0)); g.closePath(); g.fillStyle = last >= 0 ? 'rgba(52,211,153,.12)' : 'rgba(251,113,133,.12)'; g.fill();
+    g.beginPath(); seq.forEach(function (p, i) { if (i) g.lineTo(X(p.t), Y(p.v)); else g.moveTo(X(p.t), Y(p.v)); });
+    g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+    var fmt = function (t) { return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' }); };
+    g.fillStyle = '#8a97ab'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(fmt(pts[0].t), pad.l, hg - 6);
+    if (pts.length > 1) { g.textAlign = 'right'; g.fillText(fmt(t1), w - pad.r, hg - 6); }
+    cv.setAttribute('data-points', String(pts.length)); cv.setAttribute('data-last', String(last));
+  }
+  var cmCurveT = null;
+  window.addEventListener('resize', function () { clearTimeout(cmCurveT); cmCurveT = setTimeout(function () { [].forEach.call(document.querySelectorAll('canvas.cm-ccurve'), drawCommCurve); }, 120); });
+
+  // Practice -> Community Trades: leaderboard on the left, Account & Performance + Filter and Sort + shared trades on the right.
+  function splitOn(spot) { return spot === 'sim'; }
   function leaderboard(all, spot) {
     var lb = C.leaderboard(all, ST.period, nowIso(), uid()), wrap = h('section', { class: 'cm-sec cm-lb', id: 'cmLb-' + spot, 'aria-label': 'Community Leaderboard' });
     var hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Community Leaderboard' }), h('span', { class: 'cm-sechint', text: 'Practice results, fake money \u00B7 ' + (ST.period === 'week' ? C.TERMS.thisWeek : ST.period === 'month' ? C.TERMS.thisMonth : C.TERMS.allTime) }), h('span', { class: 'sp' }));
@@ -30331,7 +30448,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   function podPerson(x, place) {
     if (!x) return h('div', { class: 'cm-pod cm-pod-empty cm-pod-' + place, 'aria-hidden': 'true' });
     var me = x.uid === uid();
-    return h('button', { type: 'button', class: 'cm-pod cm-pod-' + place + (me ? ' me' : ''), 'aria-label': medal(place) + ' ' + x.name + ', ' + C.money(x.pnl, true), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
+    return h('button', { type: 'button', class: 'cm-pod cm-pod-' + place + (me ? ' me' : '') + (ST.filt.member === x.uid ? ' picked' : ''), 'aria-pressed': ST.filt.member === x.uid ? 'true' : 'false', 'aria-label': medal(place) + ' ' + x.name + ', ' + C.money(x.pnl, true), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-pod-place', text: medal(place) }), avatar(x.name, x.icon, place === 1 ? 'lg' : '', x.uid),
       h('span', { class: 'cm-pod-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       h('b', { class: 'cm-pod-v ' + (x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : ''), text: C.money(x.pnl, true) }),
@@ -30378,7 +30495,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   function boardRow(x, right, cls) {
     var me = x.uid === uid();
-    return h('li', { class: 'cm-board-row' + (me ? ' me' : ''), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
+    return h('li', { class: 'cm-board-row' + (me ? ' me' : '') + (ST.filt.member === x.uid ? ' picked' : ''), onclick: function () { ST.picked = x.uid; ST.filt.member = x.uid; ST.shown = PAGE; refreshIfOpen(); } },
       h('span', { class: 'cm-board-rk', text: String(x.rank) }), avatar(x.name, x.icon, 'sm', x.uid),
       h('span', { class: 'cm-board-n' }, document.createTextNode(x.name + (me ? ' (you)' : '')), fire(x.uid)),
       badgeRow(x.badges),
@@ -30511,7 +30628,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       h('span', { class: 'cm-astrip-t', text: g.trades + ' trades · ' + g.members + ' members · community P/L ' + C.money(g.totalPL, true) + ' · ' + hid + ' hidden' + (ST.journalHidden ? ' · ' + ST.journalHidden + ' older trade' + (ST.journalHidden === 1 ? '' : 's') + ' from the removed Journal tab not shown' : '') + '. Only you see hidden trades. Member emails stay in Admin details.' }),
       btn('Open admin details', function () { var a = Au(); if (a && a.openAdmin) { a.openAdmin(); setTimeout(function () { var b = document.querySelector('#aqModal .aq-tabs [data-k=community]'); if (b) b.click(); }, 0); } }, 'pri', { id: 'cmAdminOpen' }));
   }
-  function resetFilters() { ST.filt = { ticker: '', strategy: 'all', status: 'all', result: 'all', member: 'all', sort: 'new' }; ST.picked = ''; ST.shown = PAGE; refreshIfOpen(); }
+  function resetFilters() {
+    // Mutate the filter object in place: the controls keep their change handlers bound to this object, and a repaint while a
+    // filter control has focus keeps those controls, so replacing the object would leave them writing to the old one.
+    var f = ST.filt; f.ticker = ''; f.strategy = 'all'; f.status = 'all'; f.result = 'all'; f.member = 'all'; f.sort = 'new';
+    ST.picked = ''; ST.shown = PAGE;
+    // If a filter control has focus the repaint keeps the controls, so put their shown values back to the defaults too.
+    [].forEach.call(document.querySelectorAll('.cm-filters'), function (box) {
+      var tk = box.querySelector('.cm-tk'); if (tk) tk.value = '';
+      [['strategy', 'all'], ['status', 'all'], ['result', 'all'], ['member', 'all'], ['sort', 'new']].forEach(function (kv) { var el = box.querySelector('[id^="cmF-' + kv[0] + '-"]'); if (el) el.value = kv[1]; });
+    });
+    refreshIfOpen();
+  }
   function glossary() {
     var d = h('details', { class: 'cm-gloss' }, h('summary', { text: 'New to this? What the words on each card mean' }));
     var dl = h('dl', { class: 'cm-dl' });
