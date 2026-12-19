@@ -15706,7 +15706,7 @@ window.AQSocialVideos = {
   'use strict';
   var A = window.AQApp; if (!A) return;
   var h = A.h, clear = A.clear, NS = 'http://www.w3.org/2000/svg';
-  var ST = { billing: 'annual', cart: [], sizes: { hoodie: 'L' }, drawer: false };
+  var ST = { billing: 'annual', cart: [], sizes: { hoodie: 'L' }, drawer: false, appsAll: false, appQ: '', merchCat: 'ALL' };
 
   var PLANS = [
     {
@@ -15733,11 +15733,13 @@ window.AQSocialVideos = {
       ]
     },
     {
-      id: 'plan-ultra', name: 'Ultra', badge: 'POWER TRADER', ultra: true, tag: 'AI co-pilot + institutional-grade research',
+      id: 'plan-ultra', name: 'Ultra', badge: 'POWER TRADER', ultra: true, tag: 'AI assistant + institutional-grade research',
       mo: 69, yr: 55, cta: 'Go Ultra', ctaCls: 'btn st-cta st-cta-ultra',
       features: [
         'Everything in Pro, plus priority data refresh',
-        'ApolloQLabs Ultra AI Trade Reviews & Co-Pilot',
+        'ApolloQLabs Ultra AI Trade Reviews & Assistant',
+        'Access to all 66 ApolloQLabs Desktop & Creative Apps',
+        'Built-in AI \u2014 skip the $200/mo standalone AI subscription*',
         '5-Year Historical IV Rank & Earnings Move Archive',
         'Custom Multi-Leg Scanner & Watchlist Triggers',
         'Quarterly 1-on-1 Workflow & Strategy Review',
@@ -15745,6 +15747,9 @@ window.AQSocialVideos = {
       ]
     }
   ];
+
+  var APPS = ['AQ 2D Animate', 'AQ 3D Model', 'AQ Accounting', 'AQ AI Assist', 'AQ AI Image', 'AQ AI Video', 'AQ AI Voice', 'AQ Audio Edit', 'AQ Avatar Studio', 'AQ BI', 'AQ Boards', 'AQ Budget', 'AQ CAD 2D', 'AQ CAD 3D', 'AQ Calc', 'AQ Calendar', 'AQ Code Editor', 'AQ Contacts', 'AQ CRM', 'AQ Data Clean', 'AQ Database', 'AQ Diagrams', 'AQ Docs', 'AQ Files', 'AQ Flashcards', 'AQ Forms', 'AQ Gantt', 'AQ Image Edit', 'AQ Journal', 'AQ Maps', 'AQ Markdown', 'AQ Media Player', 'AQ Mind Map', 'AQ Motion', 'AQ Music Studio', 'AQ Notebook', 'AQ Notepad', 'AQ Notes', 'AQ Paint', 'AQ Passwords', 'AQ PDF Tools', 'AQ Photos', 'AQ Planner', 'AQ Podcast Studio', 'AQ Publish', 'AQ Reader', 'AQ Rich Notes', 'AQ Scan', 'AQ Screen Record', 'AQ Sheets', 'AQ Slides', 'AQ Snip', 'AQ SQL', 'AQ Tasks Pro', 'AQ Tasks', 'AQ Time Track', 'AQ Timer', 'AQ Units', 'AQ Vector Draw', 'AQ VFX', 'AQ Video Edit', 'AQ Voice Memo', 'AQ Whiteboard', 'AQ Wiki', 'AQ Zip', 'Stats Workbench'];
+  var APP_SHORT = 24;
 
   var ADDONS = [
     {
@@ -15774,16 +15779,128 @@ window.AQSocialVideos = {
       sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'hoodie'
     },
     {
+      id: 'merch-tee', key: 'tee', cat: 'APPAREL', title: 'Heavyweight Orbital Tee',
+      price: 32, desc: '240gsm combed cotton tee in obsidian with a minimal cyan orbital mark on the chest.',
+      sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'tee'
+    },
+    {
+      id: 'merch-qzip', key: 'qzip', cat: 'APPAREL', title: 'Quarter-Zip Trading Pullover',
+      price: 64, desc: 'Midweight stretch pullover with a brushed interior and a subtle embroidered crest.',
+      sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'qzip'
+    },
+    {
+      id: 'merch-cap', key: 'cap', cat: 'APPAREL', title: 'Structured Dad Cap',
+      price: 26, desc: 'Six-panel washed cotton cap with a tonal orbital crest and adjustable strap.',
+      sizes: ['S/M', 'L/XL'], art: 'cap'
+    },
+    {
+      id: 'merch-joggers', key: 'joggers', cat: 'APPAREL', title: 'Technical Joggers',
+      price: 68, desc: 'Tapered four-way stretch joggers with zip pockets for long sessions at the desk.',
+      sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'joggers'
+    },
+    {
+      id: 'merch-beanie', key: 'beanie', cat: 'APPAREL', title: 'Ribbed Knit Beanie',
+      price: 24, desc: 'Soft ribbed knit beanie with a woven ApolloQLabs label.',
+      sizes: ['S/M', 'L/XL'], art: 'beanie'
+    },
+    {
+      id: 'merch-bomber', key: 'bomber', cat: 'APPAREL', title: 'Lightweight Bomber Jacket',
+      price: 98, desc: 'Water-resistant shell bomber with a clean matte finish and tonal crest.',
+      sizes: ['S', 'M', 'L', 'XL', '2XL'], art: 'bomber'
+    },
+    {
+      id: 'merch-socks', key: 'socks', cat: 'APPAREL', title: 'Compression Desk Socks',
+      price: 18, desc: 'Graduated compression socks with a reinforced heel and subtle cyan stripe.',
+      sizes: ['S/M', 'L/XL'], art: 'socks'
+    },
+    {
       id: 'merch-deskmat', key: 'deskmat', cat: 'DESK GEAR', title: 'Pro Trader XL Desk Mat',
       price: 34, desc: '900 \u00D7 400mm stitched-edge neoprene featuring subtle payoff-curve and Greeks quick reference.',
       art: 'deskmat'
     },
     {
+      id: 'merch-wristrest', key: 'wristrest', cat: 'DESK GEAR', title: 'Aluminum Wrist Rest',
+      price: 42, desc: 'CNC aluminum wrist rest with a soft matte top pad and non-slip base.',
+      art: 'bar'
+    },
+    {
+      id: 'merch-mousepad', key: 'mousepad', cat: 'DESK GEAR', title: 'Payoff Matrix Mousepad',
+      price: 22, desc: 'Smooth micro-weave mousepad printed with a minimal payoff matrix grid.',
+      art: 'pad'
+    },
+    {
+      id: 'merch-keycaps', key: 'keycaps', cat: 'DESK GEAR', title: 'CNC Keycap Set',
+      price: 54, desc: 'PBT keycap set in obsidian and cyan with engraved trader shortcut legends.',
+      art: 'keys'
+    },
+    {
+      id: 'merch-lightbar', key: 'lightbar', cat: 'DESK GEAR', title: 'LED Bias Monitor Bar',
+      price: 48, desc: 'Asymmetric LED monitor light bar with adjustable warmth and a dimmable dial.',
+      art: 'bar'
+    },
+    {
+      id: 'merch-journal', key: 'journal', cat: 'DESK GEAR', title: 'Hardcover Options Trade Journal',
+      price: 29, desc: 'Lay-flat hardcover journal with pre-ruled trade plan, entry, and review pages.',
+      art: 'book'
+    },
+    {
       id: 'merch-tumbler', key: 'tumbler', cat: 'DRINKWARE', title: 'Insulated Matte Tumbler (20 oz)',
       price: 28, desc: 'Double-wall vacuum stainless steel with laser-etched ApolloQLabs emblem. Keeps coffee hot through market close.',
       art: 'tumbler'
+    },
+    {
+      id: 'merch-espresso', key: 'espresso', cat: 'DRINKWARE', title: 'Ceramic Espresso Set',
+      price: 32, desc: 'Two double-wall ceramic espresso cups with matching saucers in matte slate.',
+      art: 'cup'
+    },
+    {
+      id: 'merch-flask', key: 'flask', cat: 'DRINKWARE', title: '32 oz Hydration Flask',
+      price: 36, desc: 'Insulated stainless flask with a leakproof lid, sized for a full trading day.',
+      art: 'flask'
+    },
+    {
+      id: 'merch-mug', key: 'mug', cat: 'DRINKWARE', title: 'Matte Slate Coffee Mug',
+      price: 20, desc: 'Heavy ceramic mug with a matte slate glaze and laser-etched crest.',
+      art: 'cup'
+    },
+    {
+      id: 'merch-sleeve', key: 'sleeve', cat: 'ACCESSORIES', title: '16" Padded Laptop Sleeve',
+      price: 38, desc: 'Padded water-resistant sleeve with a soft lining and magnetic closure.',
+      art: 'sleeve'
+    },
+    {
+      id: 'merch-pouch', key: 'pouch', cat: 'ACCESSORIES', title: 'Everyday Tech Pouch',
+      price: 34, desc: 'Compact organizer for chargers, cables, and adapters with elastic loops.',
+      art: 'pouch'
+    },
+    {
+      id: 'merch-wallet', key: 'wallet', cat: 'ACCESSORIES', title: 'Carbon Fiber Card Wallet',
+      price: 44, desc: 'Slim RFID-blocking carbon fiber wallet that holds up to 8 cards.',
+      art: 'wallet'
+    },
+    {
+      id: 'merch-pin', key: 'pin', cat: 'ACCESSORIES', title: 'Enamel Orbital Lapel Pin',
+      price: 12, desc: 'Hard-enamel orbital crest pin with a polished gunmetal finish.',
+      art: 'pin'
+    },
+    {
+      id: 'merch-stickers', key: 'stickers', cat: 'STICKERS & PRINTS', title: 'Holographic Sticker Pack',
+      price: 10, desc: 'Ten holographic and matte ApolloQLabs stickers for laptops and bottles.',
+      art: 'stickers'
+    },
+    {
+      id: 'merch-poster', key: 'poster', cat: 'STICKERS & PRINTS', title: 'Framed Payoff Curve Poster',
+      price: 46, desc: 'Museum-grade print of classic payoff curves in a slim black frame.',
+      art: 'poster'
+    },
+    {
+      id: 'merch-greekcards', key: 'greekcards', cat: 'STICKERS & PRINTS', title: 'Greeks Desk Reference Card Set',
+      price: 16, desc: 'Pocket reference cards for Delta, Gamma, Theta, Vega, and Rho.',
+      art: 'cards'
     }
   ];
+
+  var MERCH_CATS = [['APPAREL', 'Apparel'], ['DESK GEAR', 'Desk Gear'], ['DRINKWARE', 'Drinkware'], ['ACCESSORIES', 'Accessories'], ['STICKERS & PRINTS', 'Stickers & Prints']];
 
   function svgEl(tag, attrs, kids) {
     var e = document.createElementNS(NS, tag);
@@ -15829,6 +15946,43 @@ window.AQSocialVideos = {
     ]);
   }
 
+  var ART = {
+    tee: [['path', 'M92 26 L104 20 Q120 32 136 20 L148 26 L184 42 L172 66 L160 58 L160 130 L80 130 L80 58 L68 66 L56 42 Z']],
+    qzip: [['path', 'M92 26 L104 20 L136 20 L148 26 L184 42 L172 66 L160 58 L160 130 L80 130 L80 58 L68 66 L56 42 Z'], ['line', 120, 21, 120, 60], ['rect', 116, 34, 8, 6]],
+    bomber: [['path', 'M90 26 L150 26 L186 44 L176 112 L160 110 L160 130 L80 130 L80 110 L64 112 L54 44 Z'], ['line', 120, 26, 120, 130], ['line', 80, 118, 160, 118]],
+    joggers: [['path', 'M84 20 L156 20 L162 132 L128 132 L120 64 L112 132 L78 132 Z'], ['line', 84, 32, 156, 32]],
+    cap: [['path', 'M62 96 Q64 40 120 40 Q176 40 178 96 Z'], ['path', 'M62 96 Q30 100 26 112 L178 112 L178 96 Z'], ['line', 120, 40, 120, 96]],
+    beanie: [['path', 'M70 104 Q70 34 120 34 Q170 34 170 104 Z'], ['rect', 66, 100, 108, 18]],
+    socks: [['path', 'M92 18 L122 18 L122 92 L150 104 Q160 116 148 126 L96 126 Q86 122 88 108 L92 92 Z'], ['line', 92, 34, 122, 34]],
+    bar: [['rect', 26, 58, 188, 26], ['line', 40, 71, 200, 71]],
+    pad: [['rect', 52, 26, 136, 98], ['path', 'M66 104 L96 104 L120 62 L146 62 L174 104']],
+    keys: [['rect', 40, 40, 160, 70], ['line', 40, 63, 200, 63], ['line', 40, 86, 200, 86], ['line', 80, 40, 80, 110], ['line', 120, 40, 120, 110], ['line', 160, 40, 160, 110]],
+    book: [['rect', 64, 20, 112, 110], ['line', 78, 20, 78, 130], ['path', 'M92 92 L108 76 L120 82 L146 50']],
+    cup: [['path', 'M82 40 L158 40 L150 124 L90 124 Z'], ['path', 'M158 56 Q184 60 178 82 Q174 92 154 92']],
+    flask: [['rect', 96, 14, 48, 14], ['path', 'M92 40 L148 40 L152 130 L88 130 L92 40 Z'], ['line', 92, 56, 148, 56]],
+    sleeve: [['rect', 48, 26, 144, 98], ['line', 48, 44, 192, 44]],
+    pouch: [['rect', 56, 40, 128, 80], ['path', 'M56 62 L184 62'], ['rect', 110, 56, 20, 12]],
+    wallet: [['rect', 66, 36, 108, 78], ['line', 66, 62, 174, 62], ['line', 140, 36, 140, 114]],
+    pin: [['circle', 120, 75, 34], ['circle', 120, 75, 18], ['path', 'M108 82 L118 68 L124 74 L134 62']],
+    stickers: [['rect', 50, 34, 60, 60], ['circle', 158, 64, 30], ['path', 'M84 116 L120 96 L156 116']],
+    poster: [['rect', 66, 14, 108, 122], ['path', 'M80 110 L104 110 L120 60 L136 60 L160 110'], ['line', 80, 92, 160, 92]],
+    cards: [['rect', 54, 30, 80, 96], ['rect', 106, 24, 80, 96], ['line', 118, 48, 174, 48], ['line', 118, 64, 160, 64]]
+  };
+  function genericSvg(kind) {
+    var stroke = { fill: 'none', stroke: '#38bdf8', 'stroke-opacity': '.55', 'stroke-width': '1.8', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+    var kids = (ART[kind] || ART.pad).map(function (s, i) {
+      var a = Object.assign({}, stroke); if (i === 0) a.fill = '#0f172a';
+      if (i > 0) { a.stroke = i % 2 ? '#22c55e' : '#38bdf8'; a['stroke-width'] = '1.5'; }
+      if (s[0] === 'path') { a.d = s[1]; }
+      else if (s[0] === 'line') { a.x1 = s[1]; a.y1 = s[2]; a.x2 = s[3]; a.y2 = s[4]; }
+      else if (s[0] === 'rect') { a.x = s[1]; a.y = s[2]; a.width = s[3]; a.height = s[4]; a.rx = 6; }
+      else { a.cx = s[1]; a.cy = s[2]; a.r = s[3]; }
+      return svgEl(s[0], a);
+    });
+    kids.push(svgEl('text', { x: '120', y: '144', fill: '#64748b', 'font-size': '7.5', 'font-weight': '800', 'text-anchor': 'middle', 'letter-spacing': '1.4' }, [document.createTextNode('APOLLOQLABS')]));
+    return svgEl('svg', { viewBox: '0 0 240 150', class: 'st-art-svg', 'aria-hidden': 'true' }, kids);
+  }
+
   function addItem(item) {
     var existing = ST.cart.filter(function (c) { return c.key === item.key; })[0];
     if (existing) existing.qty += 1;
@@ -15869,8 +16023,14 @@ window.AQSocialVideos = {
       h('div', { class: 'st-hero-actions' },
         h('div', { class: 'st-jumps', role: 'navigation', 'aria-label': 'Store sections' },
           h('button', { type: 'button', class: 'st-jump', text: 'Memberships', onclick: function () { jumpTo('stPlans'); } }),
+          h('button', { type: 'button', class: 'st-jump', text: '66 Apps', onclick: function () { jumpTo('stApps'); } }),
           h('button', { type: 'button', class: 'st-jump', text: 'Add-Ons', onclick: function () { jumpTo('stAddons'); } }),
-          h('button', { type: 'button', class: 'st-jump', text: 'Merch', onclick: function () { jumpTo('stMerch'); } })
+          h('button', { type: 'button', class: 'st-jump st-jump-merch' + (ST.merchCat === 'ALL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ALL' ? 'true' : 'false', text: 'Merch', onclick: function () { ST.merchCat = 'ALL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'APPAREL' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'APPAREL' ? 'true' : 'false', text: 'Apparel', onclick: function () { ST.merchCat = 'APPAREL'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DESK GEAR' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DESK GEAR' ? 'true' : 'false', text: 'Desk Gear', onclick: function () { ST.merchCat = 'DESK GEAR'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'DRINKWARE' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'DRINKWARE' ? 'true' : 'false', text: 'Drinkware', onclick: function () { ST.merchCat = 'DRINKWARE'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'ACCESSORIES' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'ACCESSORIES' ? 'true' : 'false', text: 'Accessories', onclick: function () { ST.merchCat = 'ACCESSORIES'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } }),
+          h('button', { type: 'button', class: 'st-jump st-jump-cat' + (ST.merchCat === 'STICKERS & PRINTS' ? ' on' : ''), 'aria-pressed': ST.merchCat === 'STICKERS & PRINTS' ? 'true' : 'false', text: 'Stickers & Prints', onclick: function () { ST.merchCat = 'STICKERS & PRINTS'; render(); setTimeout(function () { jumpTo('stMerch'); }, 0); } })
         ),
         h('button', { type: 'button', class: 'btn pri st-cart-btn', id: 'stCartBtn', onclick: function () { ST.drawer = true; render(); } },
           h('span', { text: 'Cart' }),
@@ -15908,6 +16068,10 @@ window.AQSocialVideos = {
         ),
         h('div', { class: 'st-pnote', text: priceNote }),
         ul,
+        (p.ultra ? h('div', { class: 'st-aisave', id: 'stUltraSave', 'data-price': String(price) },
+          h('b', { text: 'Save $' + (200 - price) + '/mo vs. a $200/mo AI subscription*' }),
+          h('span', { text: 'Built-in AI + all 66 ApolloQLabs apps + the full options platform, for a fraction of one $200/mo AI plan.' })
+        ) : null),
         h('button', {
           type: 'button', class: p.ctaCls, text: p.cta,
           onclick: function () {
@@ -15923,8 +16087,36 @@ window.AQSocialVideos = {
         h('div', null, h('h2', { class: 'st-h2', text: 'Memberships & Plans' }), h('p', { class: 'st-sec-sub', text: 'Transparent tiers built for options learners and active traders.' })),
         billToggle
       ),
-      plansGrid
+      plansGrid,
+      h('p', { class: 'st-fn', id: 'stAiFootnote', text: '*Top-tier standalone AI subscriptions cost $200/month on their own. With ApolloQLabs Ultra, you save $200 minus your subscription every month\u2014and still get built-in AI, all 66 ApolloQLabs productivity & creative apps, plus the full options analytics platform.' })
     ));
+
+    // Section 1b: 66 ApolloQLabs Apps Suite
+    var q = ST.appQ.trim().toLowerCase();
+    var shown = APPS.filter(function (n) { return !q || n.toLowerCase().indexOf(q) >= 0; });
+    if (!q && !ST.appsAll) shown = shown.slice(0, APP_SHORT);
+    var appGrid = h('ul', { class: 'st-apps', id: 'stAppsGrid', 'aria-label': 'ApolloQLabs apps' });
+    shown.forEach(function (n) { appGrid.appendChild(h('li', { class: 'st-app', 'data-app': n }, h('span', { class: 'st-app-ic', 'aria-hidden': 'true', text: n.replace(/^(AQ )?/, '').slice(0, 2).toUpperCase() }), h('span', { class: 'st-app-nm', text: n }))); });
+    if (!shown.length) appGrid.appendChild(h('li', { class: 'st-app-none', text: 'No apps match that search.' }));
+    var search = h('input', { type: 'search', class: 'st-app-search', id: 'stAppSearch', placeholder: 'Search 66 apps', 'aria-label': 'Search the 66 ApolloQLabs apps', value: ST.appQ,
+      oninput: function (e) { ST.appQ = e.target.value; var pos = e.target.selectionStart; render(); var s = document.getElementById('stAppSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (x) {} } } });
+    var appsSec = h('section', { class: 'st-sec st-apps-sec', id: 'stApps', 'aria-label': 'The 66 ApolloQLabs Apps Suite' },
+      h('div', { class: 'st-apps-hd' },
+        h('div', null,
+          h('span', { class: 'st-badge ult', text: 'INCLUDED WITH ULTRA' }),
+          h('h2', { class: 'st-h2', text: 'The 66 ApolloQLabs Apps Suite' }),
+          h('p', { class: 'st-sec-sub', text: 'All 66 apps + built-in AI + the full options platform for a fraction of one $200/mo AI plan.' })
+        ),
+        search
+      ),
+      (function () { var d = h('div', { class: 'st-app-pills', 'aria-hidden': 'true' }); ['Productivity', 'Creative Studio', 'AI Tools', 'Developer', 'Business & Finance', 'Media'].forEach(function (c) { d.appendChild(h('span', { class: 'st-app-pill', text: c })); }); return d; })(),
+      appGrid,
+      h('div', { class: 'st-apps-foot' },
+        h('span', { class: 'st-app-count', id: 'stAppCount', text: 'Showing ' + shown.length + ' of 66 apps' }),
+        q ? null : h('button', { type: 'button', class: 'btn ghost st-apps-toggle', id: 'stAppsToggle', 'aria-expanded': ST.appsAll ? 'true' : 'false', 'aria-controls': 'stAppsGrid', text: ST.appsAll ? 'Show fewer apps' : 'View all 66 apps', onclick: function () { ST.appsAll = !ST.appsAll; render(); var b = document.getElementById('stAppsToggle'); if (b) b.focus(); } })
+      )
+    );
+    wrap.appendChild(appsSec);
 
     // Section 2: Add-Ons & Digital Tools
     var addonsGrid = h('div', { class: 'st-grid3' });
@@ -15951,8 +16143,9 @@ window.AQSocialVideos = {
 
     // Section 3: ApolloQLabs Merch
     var merchGrid = h('div', { class: 'st-grid3' });
-    MERCH.forEach(function (m) {
+    MERCH.filter(function (m) { return ST.merchCat === 'ALL' || m.cat === ST.merchCat; }).forEach(function (m) {
       var sizeRow = null;
+      if (m.sizes && !ST.sizes[m.key]) ST.sizes[m.key] = m.sizes.indexOf('L') >= 0 ? 'L' : m.sizes[0];
       if (m.sizes) {
         sizeRow = h('div', { class: 'st-sizes', role: 'group', 'aria-label': 'Select size' });
         m.sizes.forEach(function (sz) {
@@ -15964,7 +16157,7 @@ window.AQSocialVideos = {
         });
       }
       merchGrid.appendChild(h('article', { class: 'st-card st-merch', id: m.id },
-        h('div', { class: 'st-art' }, merchSvg(m.art), h('span', { class: 'st-cat st-art-cat', text: m.cat })),
+        h('div', { class: 'st-art' }, (m.art === 'hoodie' || m.art === 'deskmat' || m.art === 'tumbler') ? merchSvg(m.art) : genericSvg(m.art), h('span', { class: 'st-cat st-art-cat', text: m.cat })),
         h('h3', { class: 'st-h3', text: m.title }),
         h('p', { class: 'st-desc', text: m.desc }),
         sizeRow,
@@ -15982,7 +16175,7 @@ window.AQSocialVideos = {
     });
     wrap.appendChild(h('section', { class: 'st-sec', id: 'stMerch', 'aria-label': 'ApolloQLabs Merch' },
       h('div', { class: 'st-sec-hd' },
-        h('div', null, h('h2', { class: 'st-h2', text: 'ApolloQLabs Merch' }), h('p', { class: 'st-sec-sub', text: 'Minimalist trader-grade apparel and desk gear.' }))
+        h('div', null, h('h2', { class: 'st-h2', text: 'ApolloQLabs Merch' }), h('p', { class: 'st-sec-sub', text: 'Minimalist trader-grade apparel, desk gear, drinkware, accessories, and prints \u00B7 ' + MERCH.length + ' items.' }))
       ),
       merchGrid
     ));
