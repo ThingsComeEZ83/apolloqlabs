@@ -35,7 +35,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function fk(v) { if (v == null || !isFinite(v)) return '\u2014'; return v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 2) + 'M' : '$' + (v >= 100 ? Math.round(v) : v.toFixed(1)) + 'K'; }
   function fmt(m, v) { return m && m.unit === 'usd' ? fusd(v) : fpct(v, 2); }
   function metricMeta(key) { var ms = (D && D.irs && D.irs.metrics) || []; for (var i = 0; i < ms.length; i++) if (ms[i].key === key) return ms[i]; return ms[0]; }
-  /* Plain-English version of a map metric's source formula, so the source line never shows raw IRS field codes (N00600, A01000, N1 ...). */
+  /* Beginner-friendly version of a map metric's source formula, so the source line never shows raw IRS field codes (N00600, A01000, N1 ...). */
   var IRS_RET = { N00600: 'report dividends', N00650: 'report qualified dividends', N01000: 'report capital gains or losses', N00300: 'report taxable interest', N01400: 'report IRA distributions', N01700: 'report pension or annuity income', N03150: 'deduct IRA contributions', N04470: 'itemize deductions' };
   var IRS_AMT = { A00600: 'dividends', A01000: 'net capital gains' };
   function plainMap(m) {
@@ -60,7 +60,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     return p;
   }
   function term(name, plain) { return h('p', { class: 'inv-term' }, h('b', { text: name }), h('span', { text: ' ' + plain })); }
-  function caveat(t) { return h('p', { class: 'inv-cav' }, h('span', { class: 'inv-cavl', text: 'Keep in mind' }), h('span', { text: ' ' + t })); }
+  function caveat(t) { return h('p', { class: 'inv-cav' }, h('span', { class: 'inv-cavl', text: 'Keep in Mind' }), h('span', { text: ' ' + t })); }
   function head(title, pills) {
     var row = h('h2', { class: 'inv-h' }, h('span', { class: 'inv-ht', text: title }), h('span', { class: 'sp' }));
     (pills || []).forEach(function (p) { if (p) row.appendChild(h('span', { class: 'pill', text: p })); });
@@ -251,19 +251,19 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     var r = {}; codes.forEach(function (c, i) { r[c] = i + 1; }); return { r: r, order: codes };
   }
 
-  /* Slicer labels: [short label, plain-English hint]. The full IRS measure name (m.label) stays the tooltip lead and the accessible name. */
+  /* Slicer labels: [short label, beginner-friendly hint]. The full IRS measure name (m.label) stays the tooltip lead and the accessible name. */
   var SLC_SHORT = {
     pct_dividends: ['Dividends', 'share of tax returns that reported dividends'],
-    pct_qualdiv: ['Qualified dividends', 'dividends taxed at the lower long-term rate'],
-    pct_capgains: ['Capital gains', 'returns that sold an investment at a gain or a loss'],
-    pct_interest: ['Taxable interest', 'interest from savings accounts, CDs and bonds'],
-    avg_dividends: ['Avg dividends', 'average among returns that reported dividends'],
-    avg_capgain: ['Avg capital gain', 'gains minus losses, averaged over returns that reported one'],
+    pct_qualdiv: ['Qualified Dividends', 'dividends taxed at the lower long-term rate'],
+    pct_capgains: ['Capital Gains', 'returns that sold an investment at a gain or a loss'],
+    pct_interest: ['Taxable Interest', 'interest from savings accounts, CDs and bonds'],
+    avg_dividends: ['Avg Dividends', 'average among returns that reported dividends'],
+    avg_capgain: ['Avg Capital Gain', 'gains minus losses, averaged over returns that reported one'],
     div_per_person: ['Dividends', 'total dividends divided by everyone counted on a return'],
-    cg_per_person: ['Capital gains', 'total net capital gains divided by everyone counted on a return'],
-    pct_ira_dist: ['IRA distributions', 'returns that took money out of an IRA'],
-    pct_pension: ['Pension or annuity', 'returns with taxable pension or annuity payouts'],
-    pct_ira_contrib: ['IRA contributions', 'returns that deducted money put into a traditional IRA'],
+    cg_per_person: ['Capital Gains', 'total net capital gains divided by everyone counted on a return'],
+    pct_ira_dist: ['IRA Distributions', 'returns that took money out of an IRA'],
+    pct_pension: ['Pension or Annuity', 'returns with taxable pension or annuity payouts'],
+    pct_ira_contrib: ['IRA Contributions', 'returns that deducted money put into a traditional IRA'],
     pct_itemize: ['Itemizing', 'returns that listed deductions instead of taking the standard deduction']
   };
   var SLC_CAP = { 'Who invests': '% of returns', 'How much': 'avg $ per filer', 'Per person': '$ per person', 'Retirement': '% of returns', 'Context': '% of returns' };
@@ -285,11 +285,11 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function renderHero(root) {
     clear(root);
     var meta = metricMeta(ST.metric), y = curYear();
-    root.appendChild(head('Where America\u2019s investors live', ['IRS TAX DATA', 'TAX YEARS ' + D.irs.years[0] + '\u2013' + D.irs.latest]));
+    root.appendChild(head('Where America\u2019s Investors Live', ['IRS TAX DATA', 'TAX YEARS ' + D.irs.years[0] + '\u2013' + D.irs.latest]));
     root.appendChild(h('p', { class: 'inv-lead', text: 'Every state, colored by what its tax returns show about investing. Pick a measure, slide through the years, and tap a state to compare it with the whole country.' }));
 
     /* Measure slicers: one single-select button per IRS measure, grouped as in the data (replaces the quick chips and the All measures menu).
-       Short label on the button; the full IRS measure name plus a plain-English hint is the tooltip and the accessible name. */
+       Short label on the button; the full IRS measure name plus a beginner-friendly hint is the tooltip and the accessible name. */
     var slc = h('div', { class: 'inv-slc', id: 'invSlicers', role: 'group', 'aria-label': 'Map measure' });
     var gEls = {};
     D.irs.metrics.forEach(function (m) {
@@ -309,7 +309,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     var yrOut = h('b', { class: 'inv-yrv', id: 'invYearOut', text: String(y) });
     yr.addEventListener('input', function () { ST.year = +yr.value; save(); yrOut.textContent = yr.value; yr.setAttribute('aria-valuetext', 'Tax year ' + yr.value); paint(); syncProfile(); });
     var ticks = h('span', { class: 'inv-yrt', 'aria-hidden': 'true' }); D.irs.years.forEach(function (q) { ticks.appendChild(h('span', { text: String(q) })); });
-    var yrw = h('div', { class: 'inv-yrw' }, h('span', { class: 'inv-ctlab', text: 'Tax year' }), h('div', { class: 'inv-yrbox' }, yr, ticks), yrOut);
+    var yrw = h('div', { class: 'inv-yrw' }, h('span', { class: 'inv-ctlab', text: 'Tax Year' }), h('div', { class: 'inv-yrbox' }, yr, ticks), yrOut);
 
     root.appendChild(term(meta.label + '.', meta.explain));
 
@@ -377,7 +377,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
       leg.appendChild(h('h3', { text: meta.label }));
       var bar = h('div', { class: 'inv-bar' });
       var usT = (us[ST.metric] - dom.min) / ((dom.max - dom.min) || 1);
-      var mkr = h('span', { class: 'inv-usmk', title: 'U.S. average' }); mkr.style.left = (Math.max(0, Math.min(1, usT)) * 100).toFixed(1) + '%';
+      var mkr = h('span', { class: 'inv-usmk', title: 'U.S. Average' }); mkr.style.left = (Math.max(0, Math.min(1, usT)) * 100).toFixed(1) + '%';
       bar.appendChild(mkr);
       leg.appendChild(bar);
       leg.appendChild(h('div', { class: 'inv-ends' }, h('span', { text: fmt(meta, dom.min) }), h('span', { text: fmt(meta, dom.max) })));
@@ -418,7 +418,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     var y = curYear();
     root.appendChild(head('Your state vs. the U.S.', ['TAX YEAR ' + y]));
     var sel = h('select', { class: 'inp inv-ssel', id: 'invState', 'aria-label': 'Choose your state' });
-    sel.appendChild(h('option', { value: '', text: 'Choose your state\u2026' }));
+    sel.appendChild(h('option', { value: '', text: 'Choose Your State\u2026' }));
     Object.keys(D.irs.names).sort(function (a, b) { return D.irs.names[a].localeCompare(D.irs.names[b]); }).forEach(function (c) {
       var o = h('option', { value: c, text: D.irs.names[c] }); if (c === ST.state) o.selected = true; sel.appendChild(o);
     });
@@ -454,7 +454,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   }
   function glance() {
     var g = D.gallup.trend[D.gallup.trend.length - 1], S = D.scf, li = S.years.length - 1, F = D.dfa, fl = F.dates.length - 1, us = yearData(D.irs.latest).us;
-    var box = h('div', { class: 'inv-glance' }, h('h3', { text: 'America\u2019s investors at a glance' }));
+    var box = h('div', { class: 'inv-glance' }, h('h3', { text: 'America\u2019s Investors At a Glance' }));
     var gr = h('div', { class: 'inv-glg' });
     [[g[1] + '%', 'of adults own stock in some form', 'Gallup ' + g[0]],
      [fpct(S.all.pct[li], 0), 'of families own stock, directly or through funds', 'Fed SCF ' + S.years[li]],
@@ -486,17 +486,17 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function renderGallup(root) {
     clear(root);
     var G = D.gallup, tr = G.trend, last = tr[tr.length - 1];
-    root.appendChild(head('How many Americans own stock?', ['GALLUP POLL', tr[0][0] + '\u2013' + last[0]]));
+    root.appendChild(head('How Many Americans Own Stock?', ['GALLUP POLL', tr[0][0] + '\u2013' + last[0]]));
     root.appendChild(h('div', { class: 'inv-kpi' }, h('b', { text: last[1] + '%' }), h('span', { text: 'of U.S. adults said they own stock in ' + last[0] + ', directly or through a fund, 401(k) or IRA.' })));
-    root.appendChild(seg('invGalSeg', 'Gallup view', [['trend', 'Since ' + tr[0][0]], ['who', 'Who owns']], ST.gal, function (k) { ST.gal = k; save(); renderGallup(root); redraw(true); }));
+    root.appendChild(seg('invGalSeg', 'Gallup view', [['trend', 'Since ' + tr[0][0]], ['who', 'Who Owns']], ST.gal, function (k) { ST.gal = k; save(); renderGallup(root); redraw(true); }));
     if (ST.gal === 'who') {
       var sg = G.subgroups;
       var rows = [['Income $100K+', sg.income_100k], ['Income $50K\u2013$99K', sg.income_50_99k], ['Income under $50K', sg.income_lt50k], ['College graduate', sg.college], ['Some college', sg.some_college], ['High school or less', sg.hs_or_less], ['Age 18\u201329', sg.age_18_29], ['Age 30\u201349', sg.age_30_49], ['Age 50\u201364', sg.age_50_64], ['Age 65+', sg.age_65]];
-      root.appendChild(chartBox('', function (w) { return hbars(w, rows.map(function (r) { return { label: r[0], values: [r[1]] }; }), [{ name: 'Own stock', color: C.a }], { max: 100, ref: last[1], fmtV: function (v) { return v + '%'; }, aria: 'Share owning stock by group' }); }));
+      root.appendChild(chartBox('', function (w) { return hbars(w, rows.map(function (r) { return { label: r[0], values: [r[1]] }; }), [{ name: 'Own Stock', color: C.a }], { max: 100, ref: last[1], fmtV: function (v) { return v + '%'; }, aria: 'Share owning stock by group' }); }));
       root.appendChild(h('p', { class: 'inv-note', text: 'Dashed line: all adults (' + last[1] + '%). ' + (G.subgroup_basis || '') + '.' }));
     } else {
       root.appendChild(chartBox('', function (w) {
-        return lines(w, tr.map(function (p) { return p[0]; }), [{ name: 'Own stock', color: C.a, values: tr.map(function (p) { return p[1]; }), dots: w > 700 }], { ymin: 40, ymax: 70, yticks: 3, bands: [[2008, 2009]], fv: function (v) { return v + '%'; }, aria: 'Share of U.S. adults owning stock, ' + tr[0][0] + ' to ' + last[0] });
+        return lines(w, tr.map(function (p) { return p[0]; }), [{ name: 'Own Stock', color: C.a, values: tr.map(function (p) { return p[1]; }), dots: w > 700 }], { ymin: 40, ymax: 70, yticks: 3, bands: [[2008, 2009]], fv: function (v) { return v + '%'; }, aria: 'Share of U.S. adults owning stock, ' + tr[0][0] + ' to ' + last[0] });
       }));
       root.appendChild(h('p', { class: 'inv-note', text: 'Shaded: the 2008\u201309 financial crisis. Ownership fell from the low 60s to a low of 52% (2013 and 2016) and climbed back above 60% in 2023.' }));
     }
@@ -515,18 +515,18 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function renderWho(root) {
     clear(root);
     var S = D.scf, yrs = S.years, li = yrs.length - 1, all = S.all;
-    root.appendChild(head('Who owns stock', ['FEDERAL RESERVE SCF', String(yrs[li])]));
+    root.appendChild(head('Who Owns Stock', ['FEDERAL RESERVE SCF', String(yrs[li])]));
     root.appendChild(h('div', { class: 'inv-kpi' }, h('b', { text: fpct(all.pct[li], 0) }), h('span', { text: 'of U.S. families owned stock in ' + yrs[li] + ', up from ' + fpct(all.pct[0], 0) + ' in ' + yrs[0] + '. The typical holder had ' + fk(all.median_k[li]) + '.' })));
-    root.appendChild(seg('invWhoSeg', 'Group families by', [['income', 'By income'], ['age', 'By age'], ['trend', 'Since ' + yrs[0]]], ST.who, function (k) { ST.who = k; save(); renderWho(root); redraw(true); }));
+    root.appendChild(seg('invWhoSeg', 'Group families by', [['income', 'By Income'], ['age', 'By Age'], ['trend', 'Since ' + yrs[0]]], ST.who, function (k) { ST.who = k; save(); renderWho(root); redraw(true); }));
     if (ST.who === 'trend') {
-      root.appendChild(chartBox('', function (w) { return lines(w, yrs, [{ name: 'Families owning stock', color: C.d, values: all.pct, dots: true }], { ymin: 0, ymax: 80, yticks: 4, aria: 'Share of families owning stock, ' + yrs[0] + ' to ' + yrs[li] }); }));
+      root.appendChild(chartBox('', function (w) { return lines(w, yrs, [{ name: 'Families Owning Stock', color: C.d, values: all.pct, dots: true }], { ymin: 0, ymax: 80, yticks: 4, aria: 'Share of families owning stock, ' + yrs[0] + ' to ' + yrs[li] }); }));
       root.appendChild(h('p', { class: 'inv-note', text: 'The survey runs every three years and counts families, not individual people. Owning stock includes owning it through funds and retirement accounts.' }));
     } else {
       var rows = (ST.who === 'age' ? S.stock_by.age : S.stock_by.income).map(function (r) { return { label: lab(r.label, ST.who === 'age' ? AGE_LAB : INC_LAB), values: [r.pct[li]], med: r.median_k[li] }; });
       // Top 1%: not in Table 7 (it stops at the top 10%); calculated from the Fed's SCF public extract by scripts/fetch-investors.py.
       var T1 = ST.who === 'income' && S.top1_income && S.top1_income.year === yrs[li] ? S.top1_income : null;
       if (T1) rows.push({ label: 'Top 1%', values: [T1.pct], med: T1.median_k });
-      root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Own stock', color: C.d }], { max: 100, ref: all.pct[li], fmtV: function (v) { return Math.round(v) + '%'; }, aria: 'Share of families owning stock by ' + ST.who }); }));
+      root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Own Stock', color: C.d }], { max: 100, ref: all.pct[li], fmtV: function (v) { return Math.round(v) + '%'; }, aria: 'Share of families owning stock by ' + ST.who }); }));
       var med = h('div', { class: 'inv-meds' }, h('span', { class: 'inv-ctlab', text: 'Typical (median) stock holdings among owners' }));
       var ml = h('div', { class: 'inv-medl' });
       rows.forEach(function (r) { ml.appendChild(h('span', { class: 'inv-medi' }, h('span', { text: r.label }), h('b', { text: fk(r.med) }))); });
@@ -551,14 +551,14 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function renderHold(root) {
     clear(root);
     var Hd = D.scf.holdings_latest, a = Hd.all;
-    root.appendChild(head('Retirement accounts vs. picking stocks', ['FEDERAL RESERVE SCF', String(D.scf.latest)]));
+    root.appendChild(head('Retirement Accounts vs. Picking Stocks', ['FEDERAL RESERVE SCF', String(D.scf.latest)]));
     root.appendChild(h('div', { class: 'inv-kpi two' },
       h('div', {}, h('b', { class: 'ca', text: fpct(a.retire, 0) }), h('span', { text: 'have a retirement account' })),
       h('div', {}, h('b', { class: 'cb', text: fpct(a.stocks, 0) }), h('span', { text: 'own individual stocks directly' }))));
     root.appendChild(seg('invHoldSeg', 'Group families by', [['age', 'Age'], ['income', 'Income'], ['education', 'Education'], ['race', 'Race']], ST.hold, function (k) { ST.hold = k; save(); renderHold(root); redraw(true); }));
     var map = { age: AGE_LAB, income: INC_LAB, education: EDU_LAB, race: RACE_LAB }[ST.hold];
     var rows = (Hd[ST.hold] || []).map(function (r) { return { label: lab(r.label, map), values: [r.retire, r.stocks] }; });
-    root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Retirement account', color: C.a }, { name: 'Direct stocks', color: C.b }], { max: 100, fmtV: function (v) { return Math.round(v) + '%'; }, aria: 'Retirement account and direct stock ownership by ' + ST.hold }); }));
+    root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Retirement Account', color: C.a }, { name: 'Direct Stocks', color: C.b }], { max: 100, fmtV: function (v) { return Math.round(v) + '%'; }, aria: 'Retirement account and direct stock ownership by ' + ST.hold }); }));
     root.appendChild(legendRow([['Retirement account (401(k), IRA and similar)', C.a], ['Owns individual stocks directly', C.b]]));
     root.appendChild(term('Retirement account.', 'A 401(k), 403(b), IRA or similar plan, where money is invested for retirement with tax breaks. For most families this is how they invest.'));
     root.appendChild(caveat('Share of families in each group, by the head of the family\u2019s age or education and the survey respondent\u2019s race. Race groups are as the Federal Reserve publishes them.'));
@@ -578,25 +578,25 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     var X = D.dfa_more, V = {};
     if (!X) return V;
     var q = qlab(F.dates[li]);
-    if (X.income) V.income = { label: 'By income', aria: 'income group', data: X.income,
+    if (X.income) V.income = { label: 'By Income', aria: 'income group', data: X.income,
       ser: [['Bottom 20% (0\u201320th)', 'p0_20', '#f472b6'], ['20th\u201340th', 'p20_40', '#fb7185'], ['40th\u201360th', 'p40_60', '#a78bfa'], ['60th\u201380th', 'p60_80', '#34d399'], ['Next 19% (80th\u201399th)', 'p80_99', '#38bdf8'], ['Top 1% (99th\u2013100th)', 'p99_100', '#fbbf24']],
       def: 'Income percentile: households ranked by yearly income, not wealth. The top 1% of earners are the 99th to 100th percentile. The Fed does not publish a top 0.1% by income.',
       kpi: [fpct(X.income.p99_100[li], 0), 'of household stocks and mutual funds belonged to the top 1% of earners in ' + q + '. The bottom 40% of earners owned ' + fpct(f1(X.income.p0_20[li] + X.income.p20_40[li]), 1) + '.'] };
-    if (X.age) V.age = { label: 'By age', aria: 'age group', data: X.age,
+    if (X.age) V.age = { label: 'By Age', aria: 'age group', data: X.age,
       ser: [['Under 40', 'u40', '#f472b6'], ['40\u201354', 'a40_54', '#a78bfa'], ['55\u201369', 'a55_69', '#38bdf8'], ['70 and older', 'a70p', '#fbbf24']],
       def: 'Age of the head of the household today, so people move into older groups over time (unlike By generation, which follows birth years).',
       kpi: [fpct(f1(X.age.a55_69[li] + X.age.a70p[li]), 0), 'of household stocks and mutual funds belonged to households headed by someone 55 or older in ' + q + '. Households under 40 owned ' + fpct(X.age.u40[li], 1) + '.'] };
-    if (X.education) V.education = { label: 'By education', aria: 'education group', data: X.education,
+    if (X.education) V.education = { label: 'By Education', aria: 'education group', data: X.education,
       ser: [['No high school diploma', 'nohs', '#f472b6'], ['High school', 'hs', '#a78bfa'], ['Some college', 'somecollege', '#38bdf8'], ['College degree', 'college', '#fbbf24']],
       def: 'Highest schooling of the head of the household, in the Fed\u2019s four groups: College, Some College, High School and No High School.',
       kpi: [fpct(X.education.college[li], 0), 'of household stocks and mutual funds belonged to households headed by a college graduate in ' + q + '. Households without a high school diploma owned ' + fpct(X.education.nohs[li], 1) + '.'] };
-    if (X.race) V.race = { label: 'By race and ethnicity', aria: 'race and ethnicity', data: X.race,
+    if (X.race) V.race = { label: 'By Race and Ethnicity', aria: 'race and ethnicity', data: X.race,
       ser: [['Black', 'black', '#f472b6'], ['Hispanic', 'hispanic', '#34d399'], ['Other', 'other', '#a78bfa'], ['White', 'white', '#fbbf24']],
       def: 'Race and ethnicity in the Fed\u2019s four groups: White, Black, Hispanic and Other. The Fed does not publish a finer breakdown.',
       kpi: [fpct(X.race.white[li], 0), 'of household stocks and mutual funds belonged to White households in ' + q + '. Black households owned ' + fpct(X.race.black[li], 1) + ' and Hispanic households ' + fpct(X.race.hispanic[li], 1) + '.'] };
     if (X.dollars) {
       var Dd = X.dollars, tot = F.dates.map(function (_, k) { return Dd.top1[k] + Dd.next9[k] + Dd.next40[k] + Dd.bottom50[k]; });
-      V.dollars = { label: 'In dollars', aria: 'wealth group, in trillions of dollars', data: Dd, money: true, max: niceMax(Math.max.apply(null, tot)),
+      V.dollars = { label: 'In Dollars', aria: 'wealth group, in trillions of dollars', data: Dd, money: true, max: niceMax(Math.max.apply(null, tot)),
         ser: [['Bottom 50%', 'bottom50', '#f472b6'], ['Next 40% (50th\u201390th)', 'next40', '#a78bfa'], ['Next 9% (90th\u201399th)', 'next9', '#38bdf8'], ['Top 1%', 'top1', '#fbbf24']],
         def: 'The same wealth groups in trillions of dollars at market value, so you can see the whole pie grow, not just how it is sliced.',
         kpi: [ftr(tot[li]), 'was the value of stocks and mutual funds owned by U.S. households in ' + q + ', up from ' + ftr(tot[0]) + ' in ' + qlab(F.dates[0]) + '. The top 1% held ' + ftr(Dd.top1[li]) + '; the bottom half ' + ftr(Dd.bottom50[li]) + '.'] };
@@ -613,10 +613,10 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
       : [['Millennials and younger (1981+)', 'millennial', '#f472b6'], ['Gen X (1965\u201380)', 'genx', '#a78bfa'], ['Baby boomers (1946\u201364)', 'boomer', '#38bdf8'], ['Silent and earlier (before 1946)', 'silent', '#fbbf24']];
     var src2 = mv ? mv.data : wealth ? F.wealth : F.generation;
     var fv = mv && mv.money ? ftr : function (v) { return fpct(v, 1); };
-    root.appendChild(head('Who owns the stock market\u2019s value', ['FEDERAL RESERVE DFA', qlab(F.dates[0]).slice(0, 4) + '\u2013' + qlab(F.dates[li])]));
+    root.appendChild(head('Who Owns the Stock Market\u2019s Value', ['FEDERAL RESERVE DFA', qlab(F.dates[0]).slice(0, 4) + '\u2013' + qlab(F.dates[li])]));
     if (mv) root.appendChild(h('div', { class: 'inv-kpi' }, h('b', { text: mv.kpi[0] }), h('span', { text: mv.kpi[1] })));
     else root.appendChild(h('div', { class: 'inv-kpi' }, h('b', { text: fpct(F.wealth.top1[li], 0) }), h('span', { text: 'of all stocks and mutual funds owned by U.S. households belonged to the wealthiest 1% in ' + qlab(F.dates[li]) + '. The bottom half owned ' + fpct(F.wealth.bottom50[li], 1) + '.' })));
-    var opts = [['wealth', 'By wealth'], ['generation', 'By generation']];
+    var opts = [['wealth', 'By Wealth'], ['generation', 'By Generation']];
     ['income', 'age', 'education', 'race', 'dollars'].forEach(function (k) { if (MORE[k]) opts.push([k, MORE[k].label]); });
     root.appendChild(seg('invDfaSeg', 'Split households by', opts, cur, function (k) { ST.dfa = k; save(); renderDfa(root); redraw(true); }));
     if (mv) root.appendChild(h('p', { class: 'inv-note inv-dfadef', text: mv.def }));
@@ -640,14 +640,14 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
   function renderOpt(root) {
     clear(root);
     var O = D.finra;
-    root.appendChild(head('Who trades options', ['FINRA FOUNDATION NFCS', '2024 SURVEY']));
+    root.appendChild(head('Who Trades Options', ['FINRA FOUNDATION NFCS', '2024 SURVEY']));
     root.appendChild(h('div', { class: 'inv-kpi two' },
       h('div', {}, h('b', { class: 'cb', text: O.traded['2024'] + '%' }), h('span', { text: 'of investors have ever bought or sold options (' + O.traded['2021'] + '% in 2021)' })),
       h('div', {}, h('b', { class: 'ca', text: O.account['2024'] + '%' }), h('span', { text: 'have an account that allows options trading' }))));
-    root.appendChild(seg('invOptSeg', 'Group investors by', [['age', 'By age'], ['experience', 'By experience'], ['sex', 'Men vs. women']], ST.opt, function (k) { ST.opt = k; save(); renderOpt(root); redraw(true); }));
+    root.appendChild(seg('invOptSeg', 'Group investors by', [['age', 'By Age'], ['experience', 'By Experience'], ['sex', 'Men vs. Women']], ST.opt, function (k) { ST.opt = k; save(); renderOpt(root); redraw(true); }));
     var rows = (ST.opt === 'experience' ? O.by_experience : ST.opt === 'sex' ? O.by_sex : O.by_age).map(function (r) { return { label: ST.opt === 'age' ? 'Age ' + r.label : r.label, values: [r.traded, r.account] }; });
-    root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Have traded options', color: C.b }, { name: 'Options-enabled account', color: C.a }], { max: 100, fmtV: function (v) { return v + '%'; }, aria: 'Options trading by ' + ST.opt }); }));
-    root.appendChild(legendRow([['Have ever traded options', C.b], ['Account allows options', C.a]]));
+    root.appendChild(chartBox('', function (w) { return hbars(w, rows, [{ name: 'Have Traded Options', color: C.b }, { name: 'Options-Enabled Account', color: C.a }], { max: 100, fmtV: function (v) { return v + '%'; }, aria: 'Options trading by ' + ST.opt }); }));
+    root.appendChild(legendRow([['Have Ever Traded Options', C.b], ['Account Allows Options', C.a]]));
     root.appendChild(term('Options.', 'Contracts that give the right, but not the duty, to buy (a call) or sell (a put) a stock at a set price by a set date. They can lose value fast, which is why ApolloQLabs teaches them step by step.'));
     root.appendChild(caveat('Asked only of the ' + O.nonretirement_adults_pct + '% of U.S. adults who hold investments outside retirement accounts (' + O.respondents.toLocaleString('en-US') + ' people surveyed online in 2024). \u201CInvestors\u201D here means that group, not everyone.'));
     root.appendChild(src([['FINRA Investor Education Foundation, \u201CInvestors in the United States\u201D', O.pdf, '(National Financial Capability Study, 2024 Investor Survey, published December 2025)']]));
@@ -668,14 +668,14 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     clear(root);
     var O = D.optmkt, M = O.occ.month, Y = O.occ.annual, cb = O.cboe.rows, cl = cb[cb.length - 1];
     var mo = M.label.replace(/ \d{4}$/, ''), yr = M.label.replace(/^\D+/, '');
-    root.appendChild(head('Options market activity', ['OCC \u00B7 CBOE']));
+    root.appendChild(head('Options Market Activity', ['OCC \u00B7 CBOE']));
     var tiles = h('div', { class: 'inv-kpi two' },
       h('div', {}, h('b', { class: 'cb', text: fbig(M.ytd_adv.total) }), h('span', { text: 'contracts a day on average, ' + yr + ' through ' + mo + ' (' + fsign(M.ytd_adv_change_pct.total) + ' vs. ' + M.prior_label.replace(/^\D+/, '') + ')' })));
     if (Y) tiles.appendChild(h('div', {}, h('b', { class: 'ca', text: fbig(Y.contracts.total) }), h('span', { text: 'contracts in all of ' + Y.year + ' (' + fsign(Y.change_pct.total) + ' vs. ' + Y.prior_year + ')' })));
     root.appendChild(tiles);
     var c = M.contracts, fundIdx = (c.etf + c.index) / c.total * 100;
     root.appendChild(h('p', { class: 'inv-lead', text: 'In ' + M.label + ', ETF and index options made up ' + fpct(fundIdx, 1) + ' of the ' + fbig(c.total) + ' options contracts OCC cleared; options on single company stocks were ' + fpct(c.equity / c.total * 100, 1) + '.' }));
-    var opts = [['mix', 'What trades'], ['pc', 'Puts vs. calls']];
+    var opts = [['mix', 'What Trades'], ['pc', 'Puts vs. Calls']];
     if (Y) opts.push(['year', Y.prior_year + ' vs. ' + Y.year]);
     if (omView === 'year' && !Y) omView = 'mix';
     root.appendChild(seg('invOptMktSeg', 'Options market view', opts, omView, function (k) { omView = k; renderOptMkt(root); redraw(true); }));
@@ -683,7 +683,7 @@ AQData.put("investorData",{"tax_year":2023,"generated_at":"2026-11-25T16:36:56-0
     if (omView === 'pc') {
       var xs = cb.map(function (_, k) { return k; });
       root.appendChild(chartBox('', function (w) {
-        return lines(w, xs, [{ name: 'All products', color: C.c, values: cb.map(function (r) { return r[1]; }) }, { name: 'Equity', color: C.b, values: cb.map(function (r) { return r[2]; }) }],
+        return lines(w, xs, [{ name: 'All Products', color: C.c, values: cb.map(function (r) { return r[1]; }) }, { name: 'Equity', color: C.b, values: cb.map(function (r) { return r[2]; }) }],
           { ymin: 0, ymax: 1.5, yticks: 3, h: 190, fy: function (v) { return v.toFixed(1); }, fv: function (v) { return v == null ? '\u2014' : v.toFixed(2); }, fx: function (k) { return fday(cb[k][0]); }, xticks: [0, Math.floor((cb.length - 1) / 2), cb.length - 1], aria: 'Cboe daily put/call ratios, ' + fday(cb[0][0], true) + ' to ' + fday(cl[0], true) });
       }));
       root.appendChild(legendRow([['All products put/call', C.c], ['Equity put/call', C.b]]));

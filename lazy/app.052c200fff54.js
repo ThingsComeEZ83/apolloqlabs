@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.066bc62cf531.js","member":"lazy/member.094ef91c65a2.js","chartstab":"lazy/chartstab.402bce43b0e8.js","historylab":"lazy/historylab.67f911c19d7a.js","mystats":"lazy/mystats.8608c4fc9dd1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-O1sxa6UlT9gd66E0oiBpOrRMKqda0G7ljO+I7PTO9TsBusHnk0xlsitvv4DtedK2","member":"sha384-2ZUcxHWvFNRlx+JkJdZq0m/anSOERbGobLUXN2rrLdyvLuWCXe7WNJ3h3yNlroT2","chartstab":"sha384-HBVvv+ne95XLcQ1vLfulfwGDZFZcktSBMlT6xRXZCVqP7ITrU2WY9c5xnuPpG/rq","historylab":"sha384-N+fR1ziOMhmgOsgYeeS0D9H93QLZXzB8z3gFVX4W7zGlNdtGCR49DZAI4gXEFYOq","mystats":"sha384-klHU52T2B6yXHB3t8XhtjcuH7J8GMua8KUoQPE0vicS+dn/pyvOjPb3Y4I1W6kVD"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.efe83efbfbc1.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.8608c4fc9dd1.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-Y3/mPWu9YzrKGEbfWcfXS+pwDZfIsp7pP2nFm9FQTv+VenBBE34gTffFTTPBBtoN","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-klHU52T2B6yXHB3t8XhtjcuH7J8GMua8KUoQPE0vicS+dn/pyvOjPb3Y4I1W6kVD"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -941,7 +941,7 @@ var AQ_TIPS = {
   maxl: ['Max loss', 'Max loss: the most the trade can lose at expiration. "Unlimited" = no floor, so the loss can keep growing. Treat it as real.'],
   be: ['Break-even', 'Break-even: the stock price at expiration where the trade neither makes nor loses money. That price is the line between a profit and a loss if you hold to expiration (which side is the profit depends on the strategy).'],
   rr: ['Risk / Reward', 'Risk / reward: max profit divided by max loss, for trades where both are defined numbers. 2 : 1 means $2 of potential profit per $1 at risk. If max profit is unlimited (a long call) or max loss is unlimited (a short call), a ratio is not a defined number, so the card shows a dash and a short reason instead of infinity.', 'A bull call spread that can make $305 and can lose $195 is 305 \u00F7 195 = 1.56 : 1, or $1.56 of potential profit per $1 at risk.'],
-  pop: ['Probability of profit', 'Probability of profit: the chance this trade finishes with a profit at expiration, estimated by ApolloQLabs using the implied volatility (IV) in Market inputs and a lognormal model (a standard price model where prices can\u2019t go below zero). IV is how much the market expects the stock to swing, as a yearly %. Higher IV = bigger expected moves = different odds. A probability, not a promise.'],
+  pop: ['Probability of profit', 'Probability of profit: the probability this trade finishes with a profit at expiration, estimated by ApolloQLabs using the implied volatility (IV) in Market inputs and a lognormal model (a standard price model where prices can\u2019t go below zero). IV is how much the market expects the stock to swing, as a yearly %. Higher IV = bigger expected moves = different odds. A probability, not a promise.'],
   wipl: ['P/L at what-if', 'P/L (profit or loss) at the what-if price and days remaining: the projected result if the stock is there with that much time left.'],
   cap: ['Capital At Risk', 'Capital at risk: cash you could lose on this trade, or must set aside for a cash-secured put (cash held so you can buy the shares if assigned).'],
   delta: ['Delta (\u0394)', 'Delta (\u0394): dollars your whole position gains or loses if the stock rises $1, all else equal. On this table the number is already scaled to your full position: per-share delta \u00D7 100 shares \u00D7 contracts, with short legs flipped. A total delta of 40 behaves like owning about 40 shares. High positive delta is very bullish; high negative delta is very bearish; near 0 is more neutral.', 'A long call with a per-share delta of 0.52 is about $52 per contract if the stock rises $1. Two contracts would show about 104 on this table.', 'greeks'],
@@ -973,8 +973,8 @@ var AQ_TIPS = {
   chainvol: ['Volatility (model input)', 'Volatility (model input): the yearly volatility, in percent, the model uses for every strike on this chain. This is an input you choose, not a live implied-vol (IV) quote, unless you filled it from your own data key. Higher volatility raises option values, especially for out-of-the-money contracts. Change it and tap Recalculate to rebuild the board.', '25 means the model is pricing a typical yearly move of about \u00B125%. That is an input you choose, not a live implied-vol quote, unless you filled it from your own data key.'],
   theo: ['Theo (theoretical price)', 'Theo (theoretical price): the model\u2019s estimated price of the option, per share, from Black-Scholes. It is not a bid or an ask from an exchange. One contract covers 100 shares, so multiply by 100 for the contract cost.', 'A theo of $2.15 is about $215 per contract ($2.15 \u00D7 100). If the model value is high relative to a real ask you see elsewhere, the option may be expensive; if it is low, it may be cheaper than the model. Real prices will differ.'],
   chainiv: ['Implied Volatility (IV)', 'Implied volatility (IV): how big a yearly move the market expects, priced into the option, shown here in percent. On a MODEL chain this is the volatility you entered and used for every strike. On a quote chain it is implied from the market price of that contract. Higher IV means richer (pricier) options. This is a yearly figure, not a one-day move.', 'IV of 25% on a $230 stock implies a typical yearly range of about \u00B1$57.5. Near-term options can still be cheap in dollars even when IV looks high, because there is less time left.', 'greeks'],
-  cdelta: ['Call delta (\u0394)', 'Delta (\u0394): how much the call\u2019s per-share price tends to move if the stock rises $1, all else equal. On this chain the figure is per share (about 0 to +1.00); multiply by 100 for one contract. A rough rule of thumb is that 0.52 also means about a 52% chance the call finishes in the money \u2014 in the money is not the same as profitable. High delta (around 0.80) is typical of deep in-the-money calls; low delta (around 0.15) is typical of far out-of-the-money calls.', 'Delta 0.52 means the call moves about $0.52 per share if the stock rises $1, or about $52 per contract. If the stock falls $1, it tends to lose about the same amount.', 'greeks'],
-  pdelta: ['Put delta (\u0394)', 'Delta (\u0394): how much the put\u2019s per-share price tends to move if the stock rises $1, all else equal. On this chain the figure is per share, and put deltas are negative, from about 0 to \u22121.00, because a put loses value when the stock rises and gains when the stock falls. A delta of \u22120.48 is a rough 48% chance the put finishes in the money. High-magnitude delta (around \u22120.80) is typical of deep in-the-money puts; near 0 is far out of the money. Multiply by 100 for one contract.', 'Delta \u22120.48 means the put loses about $0.48 per share if the stock rises $1, and gains about $0.48 if the stock falls $1 \u2014 about $48 per contract.', 'greeks'],
+  cdelta: ['Call delta (\u0394)', 'Delta (\u0394): how much the call\u2019s per-share price tends to move if the stock rises $1, all else equal. On this chain the figure is per share (about 0 to +1.00); multiply by 100 for one contract. A rough rule of thumb is that 0.52 also means about a 52% probability the call finishes in the money \u2014 in the money is not the same as profitable. High delta (around 0.80) is typical of deep in-the-money calls; low delta (around 0.15) is typical of far out-of-the-money calls.', 'Delta 0.52 means the call moves about $0.52 per share if the stock rises $1, or about $52 per contract. If the stock falls $1, it tends to lose about the same amount.', 'greeks'],
+  pdelta: ['Put delta (\u0394)', 'Delta (\u0394): how much the put\u2019s per-share price tends to move if the stock rises $1, all else equal. On this chain the figure is per share, and put deltas are negative, from about 0 to \u22121.00, because a put loses value when the stock rises and gains when the stock falls. A delta of \u22120.48 is a rough 48% probability the put finishes in the money. High-magnitude delta (around \u22120.80) is typical of deep in-the-money puts; near 0 is far out of the money. Multiply by 100 for one contract.', 'Delta \u22120.48 means the put loses about $0.48 per share if the stock rises $1, and gains about $0.48 if the stock falls $1 \u2014 about $48 per contract.', 'greeks'],
   cgamma: ['Call gamma (\u0393)', 'Gamma (\u0393): how fast the call\u2019s delta changes if the stock rises $1. On this chain the figure is per share; multiply by 100 for one contract. Gamma is highest for at-the-money options, especially close to expiration, and is low for deep in-the-money or far out-of-the-money calls. High gamma means the position can swing quickly.', 'Gamma of 0.05 with delta 0.52 means that if the stock rises $1, delta becomes about 0.57. The call then starts moving more like a stock.', 'greeks'],
   pgamma: ['Put gamma (\u0393)', 'Gamma (\u0393): how fast the put\u2019s delta changes if the stock rises $1. On this chain the figure is per share; multiply by 100 for one contract. Gamma is highest near the money and near expiration, and lower for deep in-the-money or far out-of-the-money puts. Puts have positive gamma too: a $1 rise makes a put\u2019s (negative) delta a little less negative.', 'A put with delta \u22120.48 and gamma 0.05 would move to about \u22120.43 delta if the stock rises $1, and toward \u22120.53 if the stock falls $1.', 'greeks'],
   ctheta: ['Call theta (\u0398)', 'Theta (\u0398): what one day passing is worth. On this chain, how much the call\u2019s per-share value tends to change from one calendar day passing, if nothing else changes. Long calls usually have negative theta (time works against the buyer). A number like \u22120.222 means about $0.22 per share per day, or about $22 per contract per day. Theta is often larger near the money and in the last weeks before expiration. Low theta (closer to 0) is more typical of far-dated or far out-of-the-money calls.', 'Theta \u22120.222 on a long call is a loss of about $0.22/day per share, or about $22/day for one contract, if the stock and volatility do not move.', 'greeks'],
@@ -995,7 +995,7 @@ var AQ_LEARN = [
     { h: 'What an Option Is', p: ['An option is a contract on 100 shares of a stock. It has a strike price and an expiration date.', 'A call gives the buyer the right, not the obligation, to BUY the shares at the strike. A put gives the buyer the right to SELL the shares at the strike.', 'For every buyer there is a seller (the "writer"). The seller is paid the premium and takes on the obligation to buy or sell the shares if the buyer exercises.'] },
     { h: 'Premium, and Why \u00D7100', p: ['Option prices are quoted per share, but one contract covers 100 shares.'], ex: 'A call quoted at $2.50 costs $2.50 \u00D7 100 = $250 per contract. Two contracts cost $500.' },
     { h: 'In, At, or Out of the Money', list: ['In the money (ITM): the option has value if exercised now. Calls: stock above strike. Puts: stock below strike.', 'At the money (ATM): the strike is about equal to the stock price.', 'Out of the money (OTM): no value if exercised now. It is all time value, and it expires worthless if it stays that way.'] },
-    { h: 'Intrinsic Value and Time Value', p: ['Premium = intrinsic value + time value (also called extrinsic value). Intrinsic value is what the option is worth if exercised right now. Time value is what traders pay for the chance of a bigger move before expiration.', 'Time value shrinks toward zero at expiration. This shrinking is called time decay.'], ex: 'Stock at $108, 105 call priced at $4.50. Intrinsic = $108 \u2212 $105 = $3.00. Time value = $4.50 \u2212 $3.00 = $1.50.' },
+    { h: 'Intrinsic Value and Time Value', p: ['Premium = intrinsic value + time value (also called extrinsic value). Intrinsic value is what the option is worth if exercised right now. Time value is what traders pay for the probability of a bigger move before expiration.', 'Time value shrinks toward zero at expiration. This shrinking is called time decay.'], ex: 'Stock at $108, 105 call priced at $4.50. Intrinsic = $108 \u2212 $105 = $3.00. Time value = $4.50 \u2212 $3.00 = $1.50.' },
     { h: 'Implied Volatility (IV)', p: ['IV is the size of move the market is pricing in, stated as a yearly percentage. A rough one-standard-deviation move over D days is price \u00D7 IV \u00D7 \u221A(D \u00F7 365).', 'High IV makes options expensive, which favors sellers. Low IV makes them cheap, which favors buyers. IV often rises before events like earnings and drops right after.'], ex: '$100 stock, 30% IV, 30 days: $100 \u00D7 0.30 \u00D7 \u221A(30/365) \u2248 $8.60. A move of about \u00B1$8.60 is "normal".' },
     { h: 'Buying vs. Selling Options', list: ['Buyer (long): pays the premium. Risk is limited to that premium. Needs the stock to move enough, soon enough. Time decay works against you.', 'Seller (short): collects the premium up front. Profit is capped at that premium. Time decay works for you, but you can be assigned, and some short positions have large or unlimited risk.'] },
     { h: 'Exercise and Expiration', p: ['US stock options are American-style: the holder can exercise any business day until expiration. At expiration, options that are in the money by $0.01 or more are automatically exercised unless the holder instructs otherwise.', 'Most traders close positions before expiration by trading the option back, rather than exercising.'] }
@@ -1007,7 +1007,7 @@ var AQ_LEARN = [
     { h: 'Max Profit and Max Loss', p: ['The best and worst outcome at expiration, computed exactly from your legs. "Unlimited" appears when one side has no cap, such as a long call\u2019s upside or a naked short call\u2019s downside.'] },
     { h: 'Break-even', p: ['The stock price at expiration where the P/L is $0. Some trades, like straddles and iron condors, have two. The % under it shows how far the stock has to move from today.'] },
     { h: 'Risk / Reward', p: ['Max Profit \u00F7 max loss. High-reward trades usually win less often, and trades that win often usually have a low reward-to-risk ratio. Always read this together with probability of profit.'] },
-    { h: 'Probability of Profit (POP)', p: ['The ApolloQLabs model estimate of the chance the trade is profitable at expiration. It assumes the stock moves randomly with the IV you entered (a lognormal distribution). It does not know about news, trends or earnings, and real moves are often larger than the model expects.'] },
+    { h: 'Probability of Profit (POP)', p: ['The ApolloQLabs model estimate of the probability the trade is profitable at expiration. It assumes the stock moves randomly with the IV you entered (a lognormal distribution). It does not know about news, trends or earnings, and real moves are often larger than the model expects.'] },
     { h: 'Payout Chart', list: ['White line: P/L on expiration day. This is exact math, not a model.', 'Yellow dashed line: projected P/L before expiration (at the what-if days remaining) using Black-Scholes.', 'Green and red areas: the profit and loss zones at expiration.', 'Gray marker: price now. Blue marker: your what-if price. Yellow dots: break-evens.', 'Hover over or touch the chart to read exact values at any price.'] },
     { h: 'What-If Sliders', p: ['Drag price and days to stress-test the trade. Try "what if the stock does nothing for two weeks?" by leaving price alone and moving days. That shows time decay directly.'] },
     { h: 'Greeks Table', p: ['Each leg\u2019s Greeks and the total, already multiplied by 100 shares, contracts and buy/sell direction. So a total delta of 35 means the whole position gains about $35 if the stock rises $1.'] },
@@ -1016,14 +1016,14 @@ var AQ_LEARN = [
     { h: 'Where the Numbers Come From', p: ['Charts, quotes, top movers, the economic calendar and news are TradingView widgets: TradingView licenses and serves that data inside its own frame, and US stock data there is delayed. ApolloQLabs never copies or stores it.', 'The risk-free rate is the U.S. Treasury\u2019s 13-week bill yield and filings come from SEC EDGAR, both public. Option chains marked MODEL are ApolloQLabs Black-Scholes values from the price and volatility you enter (or your own optional data key), not exchange quotes. Check real bids and asks with your broker before you trade.'] }
   ] },
   { id: 'greeks', title: 'The Greeks', intro: 'The Greeks are model estimates of how an option\u2019s price reacts to one change at a time, with everything else held constant. Think of a car dashboard: delta is speed, gamma is acceleration, theta is fuel burning off, vega is the weather.', items: [
-    { h: 'Delta (\u0394): Direction', p: ['Change in option price for a $1 move in the stock. Calls range from 0 to +1.00 and puts from 0 to \u22121.00. ATM options sit near \u00B10.50, deep ITM options near \u00B11.00, and far OTM options near 0. Selling flips the sign: short calls have negative delta, short puts positive.', 'Many traders also read delta as a rough chance of finishing in the money. A 0.30-delta call is roughly a 30% shot. In the money is not the same as profitable, though.'], ex: '$20 call at $2.00 with delta 0.50. Stock rises $1 \u2192 call \u2248 $2.50. On one contract that is +$50.' },
+    { h: 'Delta (\u0394): Direction', p: ['Change in option price for a $1 move in the stock. Calls range from 0 to +1.00 and puts from 0 to \u22121.00. ATM options sit near \u00B10.50, deep ITM options near \u00B11.00, and far OTM options near 0. Selling flips the sign: short calls have negative delta, short puts positive.', 'Many traders also read delta as a rough probability of finishing in the money. A 0.30-delta call is roughly a 30% shot. In the money is not the same as profitable, though.'], ex: '$20 call at $2.00 with delta 0.50. Stock rises $1 \u2192 call \u2248 $2.50. On one contract that is +$50.' },
     { h: 'Gamma (\u0393): How Fast Delta Changes', p: ['Change in delta for a $1 move in the stock. Gamma is largest for at-the-money options close to expiration, which is why short-dated trades can swing from winning to losing quickly. Buyers have positive gamma (moves help them). Sellers have negative gamma (big moves hurt them).'], ex: 'Delta 0.50, gamma 0.05. Stock +$1 \u2192 delta \u2248 0.55.' },
     { h: 'Theta (\u0398): Time Decay', p: ['Change in option price from one calendar day passing. Long options usually have negative theta and short options positive. Decay is not linear: it speeds up in the last weeks, especially for at-the-money options.'], ex: 'Option at $3.50 with theta \u22120.03. Tomorrow \u2248 $3.47, all else equal: \u2212$3 per contract per day.' },
     { h: 'Vega: Volatility', p: ['Change in option price for a 1-point change in implied volatility. Long options gain when IV rises. Short options gain when IV falls. Longer-dated options have more vega.'], ex: 'Vega 0.12. IV drops from 60% to 40% after earnings (\u221220 points) \u2192 option \u2248 \u2212$2.40, or \u2212$240 per contract, even if the stock did not move. This is "IV crush."' },
     { h: 'Rho: Interest Rates', p: ['Change in option price for a 1-point change in interest rates. Calls gain and puts lose when rates rise. Rho matters mostly for long-dated options (LEAPS) and is usually the smallest Greek.'] },
     { h: 'Position Greeks', p: ['ApolloQLabs shows Greeks for your whole position: per-share Greek \u00D7 100 \u00D7 contracts, with sells counted negative. Add them across legs to see the net exposure. Greeks change constantly as price and time move, so treat them as a snapshot.'] },
     { h: 'Greeks Cheat Sheet', list: [
-      'Delta (\u0394): dollars the option moves if the stock moves $1. Calls run from about 0 to +1.00; puts from about 0 to \u22121.00. A 0.52 delta is also a rough 52% chance of finishing in the money. In the money is not the same as profitable.',
+      'Delta (\u0394): dollars the option moves if the stock moves $1. Calls run from about 0 to +1.00; puts from about 0 to \u22121.00. A 0.52 delta is also a rough 52% probability of finishing in the money. In the money is not the same as profitable.',
       'Gamma (\u0393): how much delta changes if the stock moves $1. Highest near the money, especially close to expiration.',
       'Theta (\u0398): dollars lost or gained from one day passing. Long options usually have negative theta; short options usually have positive theta.',
       'Vega: dollars gained or lost if implied volatility rises 1 point (for example 30% to 31%).',
@@ -1231,23 +1231,23 @@ var AQ_LEARN = [
     { id: 'planner', title: 'Trade Planner', intro: 'A step-by-step guide to the Trade Planner tab: choose a target price, see which strategies fit, size how much you risk, pick how long to hold, and save the plan to your Journal. The Planner plans a trade; it never places one. Prices are ApolloQLabs model estimates, not live quotes, and every number is an estimate, not a guarantee. Worked examples use made-up numbers.', items: [
       { h: 'What the Trade Planner Is for',
         q: 'How do I turn “I think this stock goes up” into a trade I can actually size?',
-        p: ['The Trade Planner asks four questions in order, then lines up several ways to trade the same idea side by side: owning 100 shares, buying one option, and versions with extra legs (a leg is one option inside a multi-part trade). For each one you see the cost, the most you can lose, the most you can make and the win chance, then you save your favorite as a plan.',
+        p: ['The Trade Planner asks four questions in order, then lines up several ways to trade the same idea side by side: owning 100 shares, buying one option, and versions with extra legs (a leg is one option inside a multi-part trade). For each one you see the cost, the most you can lose, the most you can make and the win probability, then you save your favorite as a plan.',
           'It starts from the stock, price and implied volatility (IV: how big a yearly move the market expects, priced into option prices; higher IV means pricier options) on your Trading Dashboard. If no stock is loaded yet, it shows a clearly labeled example so you can try it first.',
           'The Trade Planner tab is for members: sign in or create a free account. Nothing is ever bought or sold here. A plan is not an order, and its prices come from our model, not from live quotes.'],
-        list: ['#1 Target price and win chance: where you think the stock goes, and how often you want to win.', '#2 How much can you risk: the most you can lose on this one trade.', '#3 How long can you hold it: your exit date and the option’s expiration date.', '#4 Compare: the stock, one option and extra-leg versions side by side.'] },
-      { h: 'Step #1: Target Price and Win Chance',
+        list: ['#1 Target price and win probability: where you think the stock goes, and how often you want to win.', '#2 How much can you risk: the most you can lose on this one trade.', '#3 How long can you hold it: your exit date and the option’s expiration date.', '#4 Compare: the stock, one option and extra-leg versions side by side.'] },
+      { h: 'Step #1: Target Price and Win Probability',
         q: 'Where do I think the stock is going, and how often do I want to be right?',
-        p: ['The win chance is the probability of profit (POP): the chance, according to the model, that the trade makes at least $0.01 by expiration. It comes from implied volatility, so it is an estimate, not a promise.',
-          'Your target price is your opinion. The win chance is math. Some high-win-chance choices do not need your target to be reached at all; they only need the stock to avoid a big move the wrong way.'],
+        p: ['The win probability is the probability of profit (POP): the probability, according to the model, that the trade makes at least $0.01 by expiration. It comes from implied volatility, so it is an estimate, not a promise.',
+          'Your target price is your opinion. The win probability is math. Some high-win-probability choices do not need your target to be reached at all; they only need the stock to avoid a big move the wrong way.'],
         inputs: [
           ['Target Price ($)', 'Where you think the stock will be by expiration. A target above today’s price means you expect a rise, so the Planner compares bullish choices. A target below means you expect a fall, so it compares bearish ones. It cannot equal today’s price.'],
-          ['I Want to Win About __ %', 'Your target win chance, from 30% to 95%. Use the slider or type a number.']
+          ['I Want to Win About __ %', 'Your target win probability, from 30% to 95%. Use the slider or type a number.']
         ],
         outputs: [
-          ['“N of M choices reach X%”', 'How many of the choices below clear the win chance you asked for, with each one’s win chance. If none do, we show the closest one instead.']
+          ['“N of M choices reach X%”', 'How many of the choices below clear the win probability you asked for, with each one’s win probability. If none do, we show the closest one instead.']
         ],
-        ex: 'Example (made-up numbers): a stock at $100 and a target of $110. Asking for a 90% win chance usually points to selling options far below $100: you collect a small payment and win if the stock simply does not fall that far. A choice that needs the stock to climb toward $110 shows a lower win chance.',
-        mistake: 'Chasing the highest win chance. A high win chance almost always means a smaller reward for each dollar you risk, and one loss can erase many wins. Win chance and reward pull in opposite directions; the Planner shows both so you can see the trade-off.' },
+        ex: 'Example (made-up numbers): a stock at $100 and a target of $110. Asking for a 90% win probability usually points to selling options far below $100: you collect a small payment and win if the stock simply does not fall that far. A choice that needs the stock to climb toward $110 shows a lower win probability.',
+        mistake: 'Chasing the highest win probability. A high win probability almost always means a smaller reward for each dollar you risk, and one loss can erase many wins. Win Probability and reward pull in opposite directions; the Planner shows both so you can see the trade-off.' },
       { h: 'Step #2: How Much Can You Risk?',
         q: 'How many contracts or shares fit the most I can afford to lose?',
         p: ['Your budget is the most money you are willing to lose on this one trade. We size every choice so its max loss (the most it can lose if you hold to expiration) fits under it. One option contract covers 100 shares.',
@@ -1289,16 +1289,16 @@ var AQ_LEARN = [
           ['At $X on expiration / on your exit date', 'The profit or loss if the stock is at your target price on expiration day, or on your exit date (the exit-date figure uses our model).'],
           ['Worth At Target', 'What a debit position is worth if the stock is at your target on expiration: what you paid plus the profit.'],
           ['Breakeven', 'The stock price at expiration where you neither make nor lose money.'],
-          ['Win Chance (IV-Based)', 'The probability of profit at expiration from our model at your IV. An estimate, not a promise.'],
+          ['Win Probability (IV-Based)', 'The probability of profit at expiration from our model at your IV. An estimate, not a promise.'],
           ['Reward Per $1 Risked', 'Profit at your target divided by max loss.'],
           ['Fits Your Budget', 'How many contracts or shares fit the budget you entered in step #2.']
         ],
         formula: 'Reward per $1 risked = profit at your target ÷ max loss',
         ex: 'Example (made-up numbers): a trade has a max loss of $300 and would make $120 if the stock reaches your target. $120 ÷ $300 = 0.40, so you risk $1 to make 40¢.',
-        mistake: 'Reading Max profit as the likely result. It is the best case. Look at the profit at your target and the win chance next to it.' },
-      { h: 'Win Chance vs Reward, and “If You’re Wrong”',
-        q: 'What do I give up for a higher win chance, and what happens if I am wrong?',
-        p: ['The “Win chance vs reward” table lines up credit spreads from far from today’s price to close to it (put credit spreads for a rise, call credit spreads for a fall). For each row you see the win chance, what you receive, the max loss and the reward per $1 risked. Rows with a ✓ meet your goal. As the win chance climbs, the reward per $1 risked shrinks: that is a fair trade by design, not free money.',
+        mistake: 'Reading Max profit as the likely result. It is the best case. Look at the profit at your target and the win probability next to it.' },
+      { h: 'Win Probability vs Reward, and “If You’re Wrong”',
+        q: 'What do I give up for a higher win probability, and what happens if I am wrong?',
+        p: ['The “Win Probability vs reward” table lines up credit spreads from far from today’s price to close to it (put credit spreads for a rise, call credit spreads for a fall). For each row you see the win probability, what you receive, the max loss and the reward per $1 risked. Rows with a ✓ meet your goal. As the win probability climbs, the reward per $1 risked shrinks: that is a fair trade by design, not free money.',
           'The “If you’re wrong” table shows each choice if the stock moves 10% and then 20% against you, on your exit date (our model) and at expiration (exact).'],
         mistake: 'Looking only at the best case. Check the 20%-against-you column before you save a plan, and ask whether you would be fine with that number.' },
       { h: 'Exit Plan and the Pre-Trade Checklist',
@@ -1331,21 +1331,21 @@ var AQ_LEARN = [
     { id: 'trackrecord', title: 'Edge Scanner & Track Record', intro: 'How to read the results on the Strategy Finder tab: the Data Edge Scanner’s scores and the Live Track Record. This lesson explains what the results mean and how to judge them. The scores themselves come from our proprietary model, and how they are made is not covered here. Past results do not guarantee future results, and nothing here is advice.', items: [
       { h: 'Where It Lives and What It Shows',
         q: 'What is the Data Edge Scanner, and where do I find the track record?',
-        p: ['Open the Strategy Finder tab. The top section is the Data Edge Scanner. Every trading day ApolloQLabs scores a dozen option strategies on a list of popular tickers, using delayed real option quotes (15 minutes behind; the card shows the closing quotes and their date). Each setup gets an Edge Score, a data-based chance of profit next to the chance the market is pricing in, and an expected value in dollars.',
+        p: ['Open the Strategy Finder tab. The top section is the Data Edge Scanner. Every trading day ApolloQLabs scores a dozen option strategies on a list of popular tickers, using delayed real option quotes (15 minutes behind; the card shows the closing quotes and their date). Each setup gets an Edge Score, a data-based probability of profit next to the probability the market is pricing in, and an expected value in dollars.',
           'On the page, from top to bottom: “Today’s best-scoring setups” (tap one to see the full trade, or pick a ticker), the setup’s details, a Track record card (a test on past data), the Live Track Record (what has happened since we started logging picks), and dated example trades.'] },
       { h: 'What an Edge Score Means to You',
         q: 'What does a score of 83, or 31, tell me?',
         p: ['Every setup gets an Edge Score from 0 to 100. 50 means no edge either way. In comparable past markets, trades scoring above 58 made money on average after costs, and trades scoring under 45 lost money on average. The score measures odds, not certainty: any single trade at any score can win or lose.',
           'A grade next to the score puts it in words.'],
         list: ['70 and up: Strong edge', '58 to 69: Some edge', '45 to 57: No clear edge', 'Under 45: Negative edge. This is the “avoid” side: the data says skip it right now.'],
-        mistake: 'Reading the score as a win probability. A score of 80 does not mean an 80% chance of profit. The chance of profit is a separate number on the card.' },
+        mistake: 'Reading the score as a win probability. A score of 80 does not mean an 80% probability of profit. The probability of profit is a separate number on the card.' },
       { h: 'Reading a Setup: The Numbers on the Card',
         q: 'What do these dollar and percent figures mean for one trade?',
         p: ['The card lists each leg with its bid, ask and the price we used (a bit worse than the middle, to stay realistic), then the figures below. Under them, “What this means” puts the story in plain sentences, and “Every strategy on this ticker today” ranks all of the strategies for that ticker.'],
         outputs: [
           ['You Pay / You Collect', 'A debit is money you pay to open the trade; a credit is money you receive. Both are per contract (100 shares).'],
-          ['Chance of profit (data)', 'How often a trade built like this finished with a profit at expiration in comparable past markets, after trading costs. The small range shows how sure we are given how much history there is.'],
-          ['Chance (market price)', 'The chance of profit that today’s option prices themselves imply. When the data-based chance is higher, the options look cheap for this trade; when it is lower, they look expensive.'],
+          ['Probability of profit (data)', 'How often a trade built like this finished with a profit at expiration in comparable past markets, after trading costs. The small range shows how sure we are given how much history there is.'],
+          ['Probability (market price)', 'The probability of profit that today’s option prices themselves imply. When the data-based probability is higher, the options look cheap for this trade; when it is lower, they look expensive.'],
           ['Expected value', 'The average profit or loss per contract if you could make this same trade many times in comparable markets, after costs. The range shows the likely spread of that average.'],
           ['Return on risk', 'Expected value divided by max loss.'],
           ['Max Profit, Max Loss, Breakeven', 'The most the trade can make, the most it can lose, and the stock price at expiration where it neither makes nor loses money. Max loss includes what you paid to open.'],
@@ -1395,7 +1395,7 @@ var AQ_LEARN = [
         outputs: [
           ['Avoid Group (Control Group)', 'The lowest-scoring trades from the same days, tracked exactly the same way. If high scores really help, the picks should beat this group over time. If they do not, the scores are not adding anything.'],
           ['SPY (the Benchmark)', 'A benchmark is a yardstick to measure against. For every pick we also track $1,000 put into SPY at the same close and sold on the same expiration day: what simply owning the market did over the same dates. It is not a like-for-like risk match, because owning SPY shares ties up the full $1,000.'],
-          ['Did the Odds Hold Up? (Calibration)', 'The scanner’s predicted chance of profit next to how often those trades actually made money, by score band. If trades given about a 70% chance really win about 70% of the time, the predictions are well calibrated. Big gaps, once there are enough trades, mean the odds were off.'],
+          ['Did the Odds Hold Up? (Calibration)', 'The scanner’s predicted probability of profit next to how often those trades actually made money, by score band. If trades given about a 70% probability really win about 70% of the time, the predictions are well calibrated. Big gaps, once there are enough trades, mean the odds were off.'],
           ['By Strategy', 'Results for each strategy, labeled Pick or Avoid, so you can see whether one kind of trade is doing the work.']
         ],
         mistake: 'Calling a winner after a week. Picks, the avoid group and SPY take different risks and settle on different dates. Compare them over many finished trades, not a few open ones.' },
@@ -1403,7 +1403,7 @@ var AQ_LEARN = [
         q: 'How do I know the record has not been edited?',
         p: ['Each evening the day’s picks are written to a public ledger and published to our public GitHub repository, which time-stamps them before anyone knows how they turn out. Nothing is edited or deleted. If a day’s scan fails, we log a skipped day instead of filling it in later.',
           'Every ledger line is sealed with a SHA-256 fingerprint: a long code computed from the line’s contents plus the fingerprint of the line before it. Change, remove or back-date one line and every fingerprint after it stops matching.',
-          'Press “Verify now” to re-check every fingerprint in your own browser, or use “Download the full record” (the ledger, a trades spreadsheet, the scorecard and a short checker script). The “Trades” list switches between open picks, the open avoid group and finished trades, showing what was paid or collected, the risk, today’s marked value and the chance of profit shown for each trade.'],
+          'Press “Verify now” to re-check every fingerprint in your own browser, or use “Download the full record” (the ledger, a trades spreadsheet, the scorecard and a short checker script). The “Trades” list switches between open picks, the open avoid group and finished trades, showing what was paid or collected, the risk, today’s marked value and the probability of profit shown for each trade.'],
         mistake: 'Skipping the fine print. Paper trading is not real money and not investment advice, and a clean record shows what happened, not what will happen.' }
     ] },
 
@@ -1525,7 +1525,7 @@ var AQ_LEARN = [
     ['Max Drawdown', 'The biggest drop from a high point to a later low point in a running total.'],
     ['Paper Trading', 'Recording trades at model or real prices as if they were placed, without using real money.'],
     ['Practice $', 'The fake-money balance in the top bar: cash plus the estimated value of open practice positions. No real money is involved.'],
-    ['Probability of Profit (POP)', 'The model\u2019s estimate of the chance a trade makes at least a penny by expiration. An estimate, not a promise.'],
+    ['Probability of Profit (POP)', 'The model\u2019s estimate of the probability a trade makes at least a penny by expiration. An estimate, not a promise.'],
     ['Put/Call Ratio', 'Puts traded divided by calls traded. Above 1 means more puts than calls changed hands. Judge each ratio against its own normal range.'],
     ['Return on risk', 'A result divided by the most the trade can lose. +10% means about 10 cents of profit per dollar at risk.'],
     ['VIX', 'The Cboe Volatility Index: how big a move the options market expects in the S&P 500 over the next 30 days, as a yearly percent. Nicknamed the \u201Cfear gauge.\u201D'],
@@ -1821,7 +1821,7 @@ var AQ_LEARN = [
 (function () {
   var ADD = [
     ['Black-Scholes', 'The standard textbook formula for estimating what an option is worth from the stock price, the strike, the time left, implied volatility and interest rates. It is a model, so treat its answers as estimates, not promises.'],
-    ['Delta (\u0394)', 'How many dollars an option\u2019s price moves when the stock moves $1. A call with a 0.50 delta gains about $0.50 per share if the stock rises $1. It is also a rough read on the chance the option finishes in the money.'],
+    ['Delta (\u0394)', 'How many dollars an option\u2019s price moves when the stock moves $1. A call with a 0.50 delta gains about $0.50 per share if the stock rises $1. It is also a rough read on the probability the option finishes in the money.'],
     ['European-style', 'An option that can only be exercised on its expiration date, not before. Standard US stock options are American-style, but European-style is a simplifying assumption many pricing models make, including Black-Scholes.'],
     ['Ex-Dividend Date', 'The first day a stock trades without its next dividend. Buy on or after this date and you do not get that payment. The stock price usually drops by about the dividend that day, which can matter for calls and puts near it.'],
     ['Gamma (\u0393)', 'How fast delta changes when the stock moves $1. High gamma means an option\u2019s behavior can shift quickly. It is usually largest for at-the-money options close to expiration.'],
@@ -3122,7 +3122,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     Array.prototype.forEach.call(document.querySelectorAll('#presets .btn'), function (b) { b.classList.toggle('on', b.dataset.p === state.preset); });
   }
 
-  /* ---------- leg field checks (plain English, shown under the leg) ---------- */
+  /* ---------- leg field checks (beginner-friendly wording, shown under the leg) ---------- */
   var MAX_QTY = 1000;
   function checkLegField(L, f, raw, S) {
     var t = String(raw).trim(), v = Number(t);
@@ -5807,11 +5807,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     clear(card);
     card.appendChild(h('div', { class: 'qhead sec-head' },
       h('h2', null, 'Sectors', h('span', { class: 'sp' }), h('span', { class: 'pill', title: 'Data licensed and served by TradingView inside the widget.', text: 'TRADINGVIEW' }))));
-    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'The 11 sectors as SPDR Select Sector funds. Tap a row to chart it; the chart opens on 12 months.' }));
-    deferTv(card, 580, function () {
-      return tv('market-overview', { colorTheme: 'dark', dateRange: '12M', showChart: true, locale: 'en', isTransparent: true, showSymbolLogo: false, showFloatingTooltip: false,
-        tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 580, 'Sector ETFs');
-    }, 300, { label: 'sectors' });
+    function sectorTvRange(rk) { return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '12M'; }
+    function sectorBadgeText(rk, dr) { return rk === dr ? rk : (rk + ' · ' + dr + ' curve'); }
+    var secRk = window.AQRange ? window.AQRange.get() : '12M', secDr = sectorTvRange(secRk);
+    var secH2 = card.querySelector('h2');
+    if (secH2 && !card.querySelector('#fSectorsRangeBadge')) {
+      var secSp = secH2.querySelector('.sp');
+      var secBadge = h('span', { class: 'pill', id: 'fSectorsRangeBadge', text: sectorBadgeText(secRk, secDr) });
+      if (secSp && secSp.nextSibling) secH2.insertBefore(secBadge, secSp.nextSibling); else secH2.appendChild(secBadge);
+    }
+    card.setAttribute('data-tv-range', secDr);
+    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'The 11 sectors as SPDR Select Sector funds. Tap a row to chart it; follows the Time range in the top bar.' }));
+    var secTvHost = h('div', { id: 'fSectorsTvHost' });
+    card.appendChild(secTvHost);
+    function mountSectorTv(dr) {
+      clear(secTvHost);
+      deferTv(secTvHost, 580, function () {
+        return tv('market-overview', { colorTheme: 'dark', dateRange: dr, showChart: true, locale: 'en', isTransparent: true, showSymbolLogo: false, showFloatingTooltip: false,
+          tabs: [{ title: 'Sectors', originalTitle: 'Sectors', symbols: SECTORS.map(function (s) { return { s: 'AMEX:' + s[0], d: s[1] }; }) }] }, 580, 'Sector ETFs');
+      }, 300, { label: 'sectors' });
+    }
+    mountSectorTv(secDr);
+    paintSectors._remount = function (k) {
+      var nextDr = sectorTvRange(k);
+      var b = $('fSectorsRangeBadge'); if (b) b.textContent = sectorBadgeText(k, nextDr);
+      var c = $('fSectors'); if (c) { c.setAttribute('data-app-range', k); c.setAttribute('data-tv-range', nextDr); }
+      if (nextDr !== secDr) { secDr = nextDr; mountSectorTv(secDr); }
+    };
     var moreOpen = false;
     try { moreOpen = localStorage.getItem('apolloqlabs.sectors.more.v1') === '1'; } catch (_) {}
     var moreBody = h('div', { class: 'sec-more-body', id: 'secMoreBody' });
@@ -5843,9 +5865,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (!paintSectors._rngWired && window.AQRange && window.AQRange.on) {
       paintSectors._rngWired = true;
       window.AQRange.on(function (ev) {
-        var c = $('fSectors'); if (!c) return;
         var k = ev && ev.range ? ev.range : window.AQRange.get();
-        c.setAttribute('data-app-range', k);
+        if (paintSectors._remount) paintSectors._remount(k);
+        else { var c = $('fSectors'); if (c) c.setAttribute('data-app-range', k); }
       });
     }
   }
@@ -6017,20 +6039,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         movers.insertBefore(mvSlot, nat);
       } }));
     });
-    movers.setAttribute('data-app-range', window.AQRange ? window.AQRange.get() : '12M');
+    function moversTvRange(rk) { return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '1D'; }
+    var mvBadge = h('span', { class: 'pill', id: 'fMoversRangeBadge', text: (window.AQRange ? window.AQRange.get() : '12M') });
+    var mvH2 = movers.querySelector('h2');
+    if (mvH2) { var mvSp = mvH2.querySelector('.sp'); if (mvSp && mvSp.nextSibling) mvH2.insertBefore(mvBadge, mvSp.nextSibling); else mvH2.appendChild(mvBadge); }
+    function syncMoversRange(k) {
+      var want = moversTvRange(k);
+      movers.setAttribute('data-app-range', k);
+      movers.setAttribute('data-tv-range', want);
+      mvBadge.textContent = k === want ? k : (k + ' · ' + want + ' movers');
+      if (want !== mvRange) {
+        mvRange = want;
+        Array.prototype.forEach.call(mvSeg.children, function (b) { var on = b.getAttribute('data-v') === mvRange; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        if (mvSlot && mvSlot.parentNode) mvSlot.parentNode.removeChild(mvSlot);
+        mvSlot = moversSlot();
+        movers.insertBefore(mvSlot, nat);
+      }
+    }
+    syncMoversRange(window.AQRange ? window.AQRange.get() : '12M');
     if (window.AQRange && window.AQRange.on) {
-      window.AQRange.on(function (ev) {
-        var k = ev && ev.range ? ev.range : window.AQRange.get();
-        movers.setAttribute('data-app-range', k);
-        var want = (k === '1H' || k === '1D' || k === '3D' || k === '5D' || k === '1W') ? '1D' : '1M';
-        if (want !== mvRange) {
-          mvRange = want;
-          Array.prototype.forEach.call(mvSeg.children, function (b) { var on = b.getAttribute('data-v') === mvRange; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-          if (mvSlot && mvSlot.parentNode) mvSlot.parentNode.removeChild(mvSlot);
-          mvSlot = moversSlot();
-          movers.insertBefore(mvSlot, nat);
-        }
-      });
+      window.AQRange.on(function (ev) { syncMoversRange(ev && ev.range ? ev.range : window.AQRange.get()); });
     }
     var calCard = renderCal();
     // A newer calendar.json fetched at run time (src/cal-live.js) redraws this card in place, keeping its spot in the reports overlay.
@@ -9477,9 +9505,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     rows.sort(function (a, b) { return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });
     return api;
   }
+  /* Dec 18, 2026 (Joe): BTC, Gold and Silver resolve to the US ETF that tracks each one, so typing BTC, GOLD or SILVER
+     finds IBIT, GLD or SLV (real quotes and daily candles). A listed ticker with the same name would win over the alias. */
+  var ASSET_ALIAS = { BTC: 'IBIT', BITCOIN: 'IBIT', XBT: 'IBIT', GOLD: 'GLD', XAU: 'GLD', SILVER: 'SLV', XAG: 'SLV' };
   function lookup(raw) {
     var s = normalize(raw);
-    return s ? (bySym[s] || null) : null;
+    if (!s) return null;
+    if (bySym[s]) return bySym[s];
+    var a = ASSET_ALIAS[s];
+    return a && bySym[a] ? bySym[a] : null;
   }
   function validate(raw) {
     var r = lookup(raw);
@@ -9540,6 +9574,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     validate: validate,
     search: search,
     tvSymbol: tvSymbol,
+    assetAlias: function (raw) { var s = normalize(raw); return ASSET_ALIAS[s] || ''; },
     all: function () { return rows; },
     count: function () { return rows.length; }
   };
@@ -9844,10 +9879,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (fr) fr.setAttribute('loading', 'eager');
     return wrap;
   }
+  function heatRangeKey() { return (window.AQRange && window.AQRange.get) ? window.AQRange.get() : '12M'; }
+  function heatBlockColor(rk) { return { '1H': 'change', '1D': 'change', '3D': 'Perf.W', '5D': 'Perf.W', '1W': 'Perf.W', '1M': 'Perf.1M', '3M': 'Perf.3M', '6M': 'Perf.6M', '12M': 'Perf.Y', 'YTD': 'Perf.YTD', 'ALL-TIME': 'Perf.5Y' }[rk] || 'change'; }
+  function heatBadgeText(rk) { return { '1H': '1H · 1D map', '1D': '1D', '3D': '3D · 1W map', '5D': '5D · 1W map', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '12M', 'YTD': 'YTD', 'ALL-TIME': 'ALL-TIME · 5Y map' }[rk] || rk; }
   function factory(name) {
-    var tv = window.AQFree.tv;
-    if (name === 'heat') return function () { return eagerTv(tv('stock-heatmap', TV_HEAT_SP, 520, 'S&P 500 stock heatmap')); };
-    if (name === 'etf') return function () { return eagerTv(tv('etf-heatmap', TV_HEAT_ETF, 440, 'ETF Heatmap')); };
+    var tv = window.AQFree.tv, bc = heatBlockColor(heatRangeKey());
+    if (name === 'heat') return function () { var w = eagerTv(tv('stock-heatmap', Object.assign({}, TV_HEAT_SP, { blockColor: bc }), 520, 'S&P 500 stock heatmap')); w._bc = bc; return w; };
+    if (name === 'etf') return function () { var w = eagerTv(tv('etf-heatmap', Object.assign({}, TV_HEAT_ETF, { blockColor: bc }), 440, 'ETF Heatmap')); w._bc = bc; return w; };
     if (name === 'overview') return function () { return eagerTv(tv('market-overview', TV_OVERVIEW, 440, 'Index ETF performance')); };
     if (name === 'marketsTape') return function () { return eagerTv(window.AQFree.tickerTape(window.AQFree.tapeMarkets, 'Commodities, FX, rates and indexes tape')); };
     return null;
@@ -10003,8 +10041,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* NBHF-163: the Index ETFs chart is our own and follows the top-bar Time range (src/markets-range.js); the fixed 3-month TradingView overview is no longer mounted here. */
     renderMarket(tm);
     function syncHeatRange() {
-      var rk = window.AQRange ? window.AQRange.get() : '12M';
-      ['mHeat', 'mEtf'].forEach(function (id) { var c = $(id); if (c) c.setAttribute('data-app-range', rk); });
+      var rk = heatRangeKey(), bc = heatBlockColor(rk), lbl = heatBadgeText(rk);
+      [['mHeat', 'heat', 'mHeatSlot'], ['mEtf', 'etf', 'mEtfSlot']].forEach(function (row) {
+        var c = $(row[0]); if (!c) return;
+        c.setAttribute('data-app-range', rk);
+        c.setAttribute('data-block-color', bc);
+        var bid = row[0] + 'RangeBadge', b = $(bid);
+        if (!b) {
+          var qh = c.querySelector('.qhead');
+          if (qh) { b = h('span', { class: 'pill', id: bid, text: lbl }); var sp = qh.querySelector('.sp'); if (sp && sp.nextSibling) qh.insertBefore(b, sp.nextSibling); else qh.appendChild(b); }
+        } else { b.textContent = lbl; }
+        if (live[row[1]] && live[row[1]]._bc !== bc) retryPlace(row[1], $(row[2]));
+      });
     }
     syncHeatRange();
     if (window.AQRange && window.AQRange.on) window.AQRange.on(syncHeatRange);
@@ -10207,6 +10255,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       tgPaintWidget(host, r.s, tgState.intervals[0], 0);
     }
     if (window.AQTickerState) window.AQTickerState.on(function (ev) { if (ev && ev.sym) tgFollow(ev.sym); });
+    function tgIntervalForRange(rk) { if (rk === '1H') return '60'; if (rk === '1D') return '1D'; if (rk === '3D' || rk === '5D' || rk === '1W') return '1W'; return '1M'; }
+    if (window.AQRange && window.AQRange.on) window.AQRange.on(function (ev) {
+      var rk = ev && ev.range ? ev.range : window.AQRange.get();
+      var iv = tgIntervalForRange(rk);
+      var card = $('tTech'); if (card) { card.setAttribute('data-app-range', rk); card.setAttribute('data-tg-interval', iv); }
+      tgState.symbols.forEach(function (sym, i) {
+        if (tgState.intervals[i] === iv) return;
+        tgState.intervals[i] = iv;
+        var hh = $('tgHost' + i); if (hh && hh.querySelector('iframe')) tgPaintWidget(hh, sym, iv, i * 150);
+      });
+    });
     var tg = h('div', { class: 'tagrid4', id: 'tTechGrid' });
     tgState.symbols.forEach(function (sym, i) {
       var host = h('div', { class: 'tg-host tv-slot', id: 'tgHost' + i });
@@ -10619,7 +10678,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     flowsent: ['Simple sentiment read', 'Simple sentiment read: a rough label from the premium put/call ratio: under 0.7 = leaning bullish (more dollars in calls), over 1.3 = leaning bearish (more dollars in puts), in between = mixed. Because both sides of every trade exist, treat this as context, not a signal.'],
     flowsweep: ['Sweeps and blocks', 'Sweeps and blocks: a sweep is a large order split across multiple exchanges at once; a block is a single large off-floor trade (arranged privately, not on the exchange floor). Identifying them requires a live trade-by-trade tape (time and sales), which free delayed chains do not include. This table ranks the largest contracts by estimated premium instead.'],
     flowsrc: ['Where this data comes from', 'Where this data comes from: 15-minute-delayed option chains from Nasdaq for an 11-ticker watchlist (SPY, QQQ, IWM, AAPL, NVDA, TSLA, MSFT, AMZN, META, GOOGL, AMD), bundled into the app and refreshed via flow.json. This page follows the ticker you pick in the Ticker panel; tickers outside the watchlist have no flow data yet.'],
-    flowchance: ['Chance of profit (buyer)', 'Chance of profit (buyer): the estimated chance that this option is worth more than it cost at expiration, if you had bought it at today\u2019s price (the halfway point between bid and ask). A call needs the stock to finish above the strike plus the premium paid; a put needs it to finish below the strike minus the premium. The math is the standard Black-Scholes probability (N(d2)) using the option\u2019s own implied volatility, which is the market\u2019s guess at how much the stock will move, and the 13-week Treasury bill rate. Free option chains do not say who bought or sold, so this is always from the buyer\u2019s point of view: a seller\u2019s chance is the opposite. It is an estimate based on market prices, not a prediction.', 'A $5.00 call on a $100 stock with a $100 strike breaks even at $105, so it needs a rise of more than 5% by expiration.']
+    flowchance: ['Probability of profit (buyer)', 'Probability of profit (buyer): the estimated probability that this option is worth more than it cost at expiration, if you had bought it at today\u2019s price (the halfway point between bid and ask). A call needs the stock to finish above the strike plus the premium paid; a put needs it to finish below the strike minus the premium. The math is the standard Black-Scholes probability (N(d2)) using the option\u2019s own implied volatility, which is the market\u2019s guess at how much the stock will move, and the 13-week Treasury bill rate. Free option chains do not say who bought or sold, so this is always from the buyer\u2019s point of view: a seller\u2019s probability is the opposite. It is an estimate based on market prices, not a prediction.', 'A $5.00 call on a $100 stock with a $100 strike breaks even at $105, so it needs a rise of more than 5% by expiration.']
   };
   if (typeof AQ_TIPS === 'object' && AQ_TIPS) Object.keys(TIPS).forEach(function (k) { if (!AQ_TIPS[k]) AQ_TIPS[k] = TIPS[k]; });
   function info(k) { return A.info ? A.info(k) : document.createTextNode(''); }
@@ -10969,12 +11028,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   function feed(rows) {
     var alerts = sortFeed(rows.filter(isAlert), ST.feedSort);
     var byChance = ST.feedSort !== 'prem';
-    var sorter = h('div', { class: 'seg flseg flsort2', role: 'group', 'aria-label': 'Sort the feed' }, [['chance', 'Chance of Profit'], ['prem', 'Biggest Premium']].map(function (o) {
+    var sorter = h('div', { class: 'seg flseg flsort2', role: 'group', 'aria-label': 'Sort the feed' }, [['chance', 'Probability of Profit'], ['prem', 'Biggest Premium']].map(function (o) {
       var on = (o[0] === 'chance') === byChance;
       return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', text: o[1], onclick: function () { ST.feedSort = o[0]; ST.feedN = FEED_STEP; renderData(); } });
     }));
     var box = h('div', { class: 'card flcard' }, h('h2', null, 'Options Activity Feed', info('flowalert'), h('span', { class: 'sp' }),
-      h('span', { class: 'note flnorm', text: alerts.length ? num(alerts.length) + ' alert' + (alerts.length === 1 ? '' : 's') + (byChance ? ', highest chance of profit first' : ', biggest premium first') : '' }), sorter));
+      h('span', { class: 'note flnorm', text: alerts.length ? num(alerts.length) + ' alert' + (alerts.length === 1 ? '' : 's') + (byChance ? ', highest probability of profit first' : ', biggest premium first') : '' }), sorter));
     if (!DATA.rows.length) {
       box.appendChild(h('div', { class: 'empty', text: DATA.loading ? 'Loading\u2026' : 'No options snapshot loaded yet. Run scripts/fetch-flow.py before building.' }));
       return box;
@@ -10983,15 +11042,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       box.appendChild(h('div', { class: 'empty', text: 'Nothing unusual with these filters: no contract traded at least ' + MIN_ALERT_VOL + ' contracts and at least ' + ST.ratio + '\u00D7 its open interest. Try a lower vol/OI multiple or clear filters.' }));
       return box;
     }
-    box.appendChild(h('p', { class: 'note flnote flchnote' }, h('b', { text: 'Chance of profit (buyer): ' }), 'the estimated chance that this option is worth more than it cost at expiration, if you had bought it at today\u2019s price. It uses the option\u2019s own implied volatility (the market\u2019s guess at how much the stock will move). It is an estimate, not a prediction. ', info('flowchance')));
+    box.appendChild(h('p', { class: 'note flnote flchnote' }, h('b', { text: 'Probability of profit (buyer): ' }), 'the estimated probability that this option is worth more than it cost at expiration, if you had bought it at today\u2019s price. It uses the option\u2019s own implied volatility (the market\u2019s guess at how much the stock will move). It is an estimate, not a prediction. ', info('flowchance')));
     var grid = h('div', { class: 'flfeed' });
     alerts.slice(0, ST.feedN).forEach(function (r) {
       var c = r.chance, tier = c ? chanceTier(c.p) : 'na';
       grid.appendChild(h('article', { class: 'flitem ' + (r.cp === 'C' ? 'call' : 'put') },
         h('div', { class: 'flitop' }, pill(r.cp),
-          h('div', { class: 'flchance ' + tier, title: c ? 'Chance of profit (buyer), based on implied volatility of ' + Math.round(c.iv * 100) + '%' + (c.src === 'atm' ? ' (this expiry\u2019s typical level)' : '') : 'Not enough pricing data for an estimate' },
+          h('div', { class: 'flchance ' + tier, title: c ? 'Probability of profit (buyer), based on implied volatility of ' + Math.round(c.iv * 100) + '%' + (c.src === 'atm' ? ' (this expiry\u2019s typical level)' : '') : 'Not enough pricing data for an estimate' },
             h('b', { class: 'flchance-v', text: c ? Math.round(c.p * 100) + '%' : '\u2014' }),
-            h('span', { class: 'flchance-k', text: 'chance of profit' }))),
+            h('span', { class: 'flchance-k', text: 'probability of profit' }))),
         h('dl', { class: 'flkv' },
           h('div', null, h('dt', { text: 'Strike' }), h('dd', { text: strike(r.k) })),
           h('div', null, h('dt', { text: 'Expiration' }), h('dd', { text: expTxt(r.exp) })),
@@ -11090,7 +11149,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       h('h2', null, 'How to Read This'),
       h('ol', { class: 'flsteps' },
         h('li', { text: 'Start with the alert counts. They count contracts where today\u2019s volume is much bigger than open interest, which hints that traders opened new positions.' }),
-        h('li', { text: 'Scan the feed. Each card shows one contract for the ticker you picked: call or put, strike price, expiration date, roughly how much money traded (premium), and the estimated chance it would end up profitable if you bought it. The cards start with the highest chance of profit.' }),
+        h('li', { text: 'Scan the feed. Each card shows one contract for the ticker you picked: call or put, strike price, expiration date, roughly how much money traded (premium), and the estimated probability it would end up profitable if you bought it. The cards start with the highest probability of profit.' }),
         h('li', { text: 'Check the put/call ratios for the broader picture: more dollars in puts than calls leans bearish (expecting a drop), more in calls leans bullish (expecting a rise).' }),
         h('li', { text: 'Keep the caveat in mind: every trade has a buyer and a seller, and delayed chain data cannot tell which side started it. Use flow as context, never as a buy/sell signal.' })),
       h('div', { class: 'flgloss' }, items.map(function (x) { return h('span', { class: 'flg' }, x[0], info(x[1])); })),
@@ -11713,10 +11772,30 @@ var AQSimCore = (function (M) {
     };
   }
 
+  /* Open-trade action hint shown as the CLOSE / HOLD / ROLL pill on open Practice and Community trade cards.
+     o: { pl, dte (days left, null when no expiration), ea (Exit Plan alert settings or null), today ('YYYY-MM-DD') }.
+     Rules: Exit Plan target or stop reached, or 3 days or fewer left -> CLOSE; Leave By date reached, or inside the
+     last 7 days before expiration while more than 3 days remain -> ROLL; otherwise HOLD. Closed trades never show it. */
+  function tradeAdvice(o) {
+    o = o || {};
+    var pl = fin(o.pl) ? Number(o.pl) : 0, dte = fin(o.dte) ? Number(o.dte) : null, ea = o.ea && typeof o.ea === 'object' ? o.ea : null, today = String(o.today || '');
+    var on = !ea || ea.enabled !== false;
+    var tgt = on && ea && ea.targetOn !== false && fin(ea.target) && ea.target > 0 ? Number(ea.target) : null;
+    var stp = on && ea && ea.stopOn !== false && fin(ea.stop) && ea.stop < 0 ? Number(ea.stop) : null;
+    var lb = on && ea && ea.leaveByOn !== false && /^\d{4}-\d{2}-\d{2}$/.test(String(ea.leaveBy || '')) ? String(ea.leaveBy) : '';
+    var usd = function (v) { return (v < 0 ? '\u2212$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    if (tgt != null && pl >= tgt) return { action: 'CLOSE', why: 'CLOSE: the live P/L (' + usd(pl) + ') has reached the Exit Plan target of ' + usd(tgt) + '.' };
+    if (stp != null && pl <= stp) return { action: 'CLOSE', why: 'CLOSE: the live P/L (' + usd(pl) + ') has reached the Exit Plan stop of ' + usd(stp) + '.' };
+    if (dte != null && dte <= 3) return { action: 'CLOSE', why: 'CLOSE: only ' + Math.max(0, Math.round(dte)) + ' day' + (Math.round(dte) === 1 ? '' : 's') + ' left to expiration, so it is time to close before expiry.' };
+    if (lb && today && today >= lb && (dte == null || dte > 3)) return { action: 'ROLL', why: 'ROLL: the Exit Plan Leave By date (' + lb + ') has arrived' + (dte != null ? ' and ' + Math.round(dte) + ' days remain to expiration' : '') + ', so rolling out to a later expiration can extend the trade.' };
+    if (dte != null && dte > 3 && dte <= 7) return { action: 'ROLL', why: 'ROLL: ' + Math.round(dte) + ' days left to expiration, inside the rolling window, with room to roll out to a later expiration.' };
+    return { action: 'HOLD', why: 'HOLD: no Exit Plan target or stop is hit' + (dte != null ? ', and ' + Math.round(dte) + ' days remain to expiration' : '') + ', so keep following the Exit Plan.' };
+  }
+
   return { fin: fin, VERSION: VERSION, STARTS: STARTS, MULT: MULT, newAccount: newAccount, fill: fill, commission: commission, netDebit: netDebit, requirement: requirement, preview: preview, open: open, close: close, roll: roll,
     settleExpired: settleExpired, isExpired: isExpired, daysLeft: daysLeft, value: value, legMarks: legMarks, costBasis: costBasis, marks: marks, summary: summary, buyingPower: buyingPower, setPrice: setPrice, clearOverride: clearOverride, isOverride: isOverride, isCloseSrc: isCloseSrc, priceOf: priceOf, chainLegPrices: chainLegPrices, valueFrom: valueFrom,
     stats: stats, review: review, challenges: challenges, validAccount: validAccount, units: units, ymd: ymd, addDaysYmd: addDaysYmd, daysBetween: daysBetween, labelOf: labelOf, fmt: fmt, point: point, r2: r2,
-    headerState: headerState, PRACTICE_TIP: PRACTICE_TIP, DEFAULT_START: DEFAULT_START };
+    tradeAdvice: tradeAdvice, headerState: headerState, PRACTICE_TIP: PRACTICE_TIP, DEFAULT_START: DEFAULT_START };
 })(typeof OptMath !== 'undefined' ? OptMath : require('./math.js'));
 if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
 
@@ -12567,8 +12646,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function cmoney(v, signed) { var CC = window.AQCommunityCore; return CC && CC.money ? CC.money(v, signed) : (signed ? smoney(v) : money(v)); }
   function openPL(p, m) { return Math.round(((Number(p.realized) || 0) + m.unreal - (Number(p.commissionPaid) || 0)) * 100) / 100; }
   var ODDS_TIP = {
-    pop: 'POP at entry: the model\u2019s chance, on the day it opened, that the trade ends with any profit at expiration (estimate, not a promise).',
-    pmax: 'Chance of max profit: the model\u2019s chance, on the day it opened, that the stock finishes where the trade earns its full maximum profit.'
+    pop: 'POP at entry: the model\u2019s probability, on the day it opened, that the trade ends with any profit at expiration (estimate, not a promise).',
+    pmax: 'POMP, Probability of Max Profit: the model\u2019s probability, on the day it opened, that the stock finishes where the trade earns its full maximum profit.'
   };
   var openOddsTip = null;
   function closeOddsTip() { if (openOddsTip) { openOddsTip.classList.remove('tip-open'); openOddsTip = null; } }
@@ -12582,8 +12661,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var l = document.createElementNS(ns, 'path'); l.setAttribute('d', 'M8 7.2v4.4'); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '1.6'); l.setAttribute('stroke-linecap', 'round');
     g.appendChild(c); g.appendChild(d); g.appendChild(l); return g;
   }
-  function makeOddsInfo(kind) {
-    var tipText = ODDS_TIP[kind] || '';
+  function makeOddsInfo(kind, custom) {
+    var tipText = custom != null ? custom : (ODDS_TIP[kind] || '');
     var btn = h('button', { class: 'cm-odds-i', type: 'button', 'aria-label': tipText, title: tipText }, makeInfoSvg());
     var wrap = h('span', { class: 'cm-odds-iw', 'data-tip': tipText }, btn);
     btn.addEventListener('click', function (e) {
@@ -12600,9 +12679,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   }
   function popText(pop) { return typeof pop === 'number' && isFinite(pop) ? 'POP ' + Math.round(pop * 100) + '%' : 'POP \u2014'; }
   function pMaxText(o) {
-    if (!o) return 'Max Profit \u2014';
-    if (o.unlimitedProfit) return 'Max Profit No cap';
-    return typeof o.pMax === 'number' && isFinite(o.pMax) ? 'Max Profit ' + Math.round(o.pMax * 100) + '%' : 'Max Profit \u2014';
+    if (!o) return 'POMP \u2014';
+    if (o.unlimitedProfit) return 'POMP No cap';
+    return typeof o.pMax === 'number' && isFinite(o.pMax) ? 'POMP ' + Math.round(o.pMax * 100) + '%' : 'POMP \u2014';
   }
   function popBadge(pop) {
     var has = typeof pop === 'number' && isFinite(pop);
@@ -12616,7 +12695,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var has = !!(o && (o.unlimitedProfit || (typeof o.pMax === 'number' && isFinite(o.pMax))));
     var lbl = h('span', { class: 'cm-odds-lbl', text: pMaxText(o) });
     var b = h('span', { class: 'cm-pmax' + (has ? '' : ' na') }, lbl, makeOddsInfo('pmax'));
-    b.setAttribute('aria-label', has ? (o.unlimitedProfit ? 'Chance of max profit no cap' : 'Chance of max profit ' + Math.round(o.pMax * 100) + ' percent') : 'Chance of max profit not available');
+    b.setAttribute('aria-label', has ? (o.unlimitedProfit ? 'POMP, Probability of Max Profit, no cap' : 'POMP, Probability of Max Profit ' + Math.round(o.pMax * 100) + ' percent') : 'POMP, Probability of Max Profit not available');
     b._lbl = lbl;
     return b;
   }
@@ -12628,7 +12707,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (!has) return;
     if (b._lbl) b._lbl.textContent = pMaxText(o); else b.textContent = pMaxText(o);
     b.classList.remove('na');
-    b.setAttribute('aria-label', o.unlimitedProfit ? 'Chance of max profit no cap' : 'Chance of max profit ' + Math.round(o.pMax * 100) + ' percent');
+    b.setAttribute('aria-label', o.unlimitedProfit ? 'POMP, Probability of Max Profit, no cap' : 'POMP, Probability of Max Profit ' + Math.round(o.pMax * 100) + ' percent');
   }
   // Closed practice trades do not keep their expiration date, so their POP at entry comes from the same inputs the trade details view uses.
   // Days to expiration when a closed practice trade was opened. Expired trades end on their expiration day, so the
@@ -12654,6 +12733,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       }, function () {});
     } catch (e) {}
   }
+  function ctTodaySim() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); } catch (_) { return new Date().toISOString().slice(0, 10); } }
+  // CLOSE / HOLD / ROLL recommendation pill (open trades only) with an (i) popover explaining why.
+  function actionBadge(adv) {
+    if (!adv || !adv.action) return null;
+    var lbl = h('span', { class: 'cm-odds-lbl', text: adv.action });
+    var b = h('span', { class: 'cm-act cm-act-' + adv.action.toLowerCase() }, lbl, makeOddsInfo('act', adv.why));
+    b.setAttribute('aria-label', 'Recommendation ' + adv.action + '. ' + adv.why);
+    b.setAttribute('data-act', adv.action);
+    return b;
+  }
+  function adviceFor(pl, dte, ea) {
+    if (!C.tradeAdvice) return null;
+    try { return C.tradeAdvice({ pl: pl, dte: dte, ea: ea || null, today: ctTodaySim() }); } catch (_) { return null; }
+  }
+  // 1-click Reset What-If pill on an open Practice card while a what-if price override is active.
+  function resetWhatIfBtn(p) {
+    return h('button', { class: 'sim-rwif', type: 'button', text: 'Reset What-If', title: 'Clear the what-if price and go back to the real closing prices', 'aria-label': 'Reset What-If for ' + p.ticker + ': go back to the real closing prices',
+      onclick: function (e) { if (e) { e.stopPropagation(); e.preventDefault(); } useClose(p.ticker); } });
+  }
+  // Reserve room on the right of the ticker row for the absolutely placed P/L badge.
+  function aqHeroFit(root) {
+    [].forEach.call((root || document).querySelectorAll('.cm-card .cm-tk-row'), function (row) {
+      var hero = row.querySelector(':scope > .cm-hero'); if (!hero) return;
+      var w = Math.ceil(hero.getBoundingClientRect().width);
+      if (w > 0) row.style.setProperty('--aq-hero-w', (w + 8) + 'px');
+    });
+  }
+  window.addEventListener('resize', function () { setTimeout(function () { aqHeroFit(); }, 60); });
   function posCard(p, mk) {
     var m = mk[p.id], U = C.units(p.legs), pr = acct.prices[p.ticker] || {};
     var basis = posBasis(p), absB = Math.abs(basis);
@@ -12668,10 +12775,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('div', { class: 'cm-who' },
         h('span', { class: 'cm-when', text: 'Opened ' + dshort(p.openedAt) + (p.expiry ? ' \u00B7 expires ' + dymd(p.expiry) + ' (' + m.dl + 'd left)' : ' \u00B7 no expiration') + (p.rolledFrom ? ' \u00B7 rolled' : '') })),
       h('span', { class: 'cm-status st-open', text: 'Open' }),
-      over ? h('span', { class: 'cm-src', text: 'What-if price' }) : null));
+      over ? h('span', { class: 'cm-src', text: 'What-if price' }) : null,
+      over ? resetWhatIfBtn(p) : null));
     var safeS0 = (fin(p.S0) && p.S0 > 0 && !(fin(m.S) && m.S > 0 && (p.S0 < m.S * 0.4 || p.S0 > m.S * 2.5))) ? p.S0 : m.S;
     var openOdds = oddsFrom({ legs: p.legs, entry: basis }, { S0: safeS0, iv: p.iv0, r: p.r, dte: p.dteAtOpen });
     var oPop = popBadge(openOdds && openOdds.pop), oPMax = pMaxBadge(openOdds);
+    var oAct = actionBadge(adviceFor(pl, p.expiry ? m.dl : null, exitAlertConfig(p)));
     (function (bPop, bMax) {
       var SX = window.AQSocial;
       if (!SX || !SX.exFor) return;
@@ -12691,6 +12800,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('span', { class: 'cm-strat', text: C.labelOf(p.preset) }),
       oPop,
       oPMax,
+      oAct,
       h('span', { class: 'cm-hero ' + cls(pl) }, h('b', { text: cmoney(pl, true) }), h('small', { text: pnlPctStr }))));
     var legsUl = h('ul', { class: 'cm-legs', 'aria-label': 'Legs' });
     p.legs.forEach(function (L) {
@@ -12939,8 +13049,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   }
   function perfSection(st) {
     var c = h('div', { class: 'sim-perf-in', id: 'simPerf' }, h('div', { class: 'sim-perf-hd' }, h('h3', { class: 'sim-perf-h', text: 'Performance' }), h('span', { class: 'pill sim-fake', text: 'FAKE MONEY' }), h('span', { class: 'sp' }), h('span', { class: 'note', text: 'equity curve, closed trades only for stats' })));
-    var cv = h('canvas', { class: 'sim-curve', id: 'simCurve', role: 'img', 'aria-label': 'Practice account equity curve' });
-    c.appendChild(h('div', { class: 'sim-cwrap' }, cv, h('div', { class: 'sim-ctip hidden', id: 'simCurveTip', role: 'status', 'aria-live': 'polite' })));
     c.appendChild(h('div', { class: 'sim-stats' },
       kpi('Closed Trades', String(st.n)), kpi('Win rate', st.n ? Math.round(st.winRate * 100) + '%' : '\u2014', 'neu', st.wins + ' wins \u00B7 ' + st.losses + ' losses'),
       kpi('Average win', st.wins ? money(st.avgWin) : '\u2014', 'pos'), kpi('Average loss', st.losses ? money(st.avgLoss) : '\u2014', 'neg'),
@@ -12953,6 +13061,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       keys.sort(function (a, b) { return st.byStrategy[a].pnl - st.byStrategy[b].pnl; }).forEach(function (k) { var s = st.byStrategy[k]; t.appendChild(h('div', { class: 'sim-srow' }, h('button', { class: 'txtlink', type: 'button', text: C.labelOf(k), onclick: function () { learn(k === 'custom' ? 'basics' : 'strategies'); } }), h('span', { text: String(s.n) }), h('span', { text: Math.round(s.wins / s.n * 100) + '%' }), h('b', { class: cls(s.pnl), text: smoney(s.pnl) }))); });
       c.appendChild(h('h3', { class: 'sim-h3', text: 'P&L by strategy' })); c.appendChild(t);
     }
+    var cv = h('canvas', { class: 'sim-curve', id: 'simCurve', role: 'img', 'aria-label': 'Practice account equity curve' });
+    c.appendChild(h('div', { class: 'sim-cwrap' }, cv, h('div', { class: 'sim-ctip hidden', id: 'simCurveTip', role: 'status', 'aria-live': 'polite' })));
     return c;
   }
   function reviewCard(st) {
@@ -13105,8 +13215,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var blab = 'Start ' + money(base).replace(/\.00$/, '');
     g.font = '700 ' + fs + 'px ' + ff; var bw = g.measureText(blab).width;
     var above = by - pad.t > 16, ly = above ? by - 9 : by + 10;
-    g.fillStyle = 'rgba(8,12,20,.8)'; g.fillRect(w - pad.r - bw - 8, ly - 7, bw + 8, 14);
-    g.fillStyle = '#fcd34d'; g.textAlign = 'right'; g.fillText(blab, w - pad.r - 4, ly);
+    var baseBox = { x0: w - pad.r - bw - 8, x1: w - pad.r, y0: ly - 7, y1: ly + 7 };
     g.font = fs + 'px ' + ff;
     // X-axis date ticks spread across the full time span
     var nX = w < 420 ? 3 : w < 760 ? 4 : 6; nX = Math.min(nX, Math.max(2, Math.round((t1 - t0) / 86400000) + 1));
@@ -13170,6 +13279,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     var ew = g.measureText(endTxt).width + 12, eh = 18;
     var ex = Math.max(pad.l + 4, Math.min(w - pad.r - ew, lx2 - ew - 8));
     var ey = Math.max(pad.t + 2, Math.min(plotBot - eh - 2, lyy - eh / 2));
+    // Collision avoidance: when the current-value pill would overlap the "Start $..." baseline label on the right edge,
+    // move the current-value pill above or below it (whichever side has room).
+    var hits = function (yy) { return ex < baseBox.x1 + 3 && ex + ew > baseBox.x0 - 3 && yy < baseBox.y1 + 3 && yy + eh > baseBox.y0 - 3; };
+    if (hits(ey)) {
+      var up = baseBox.y0 - 4 - eh, dn = baseBox.y1 + 4;
+      if (lyy <= by && up >= pad.t + 1) ey = up;
+      else if (dn + eh <= plotBot - 1) ey = dn;
+      else if (up >= pad.t + 1) ey = up;
+      else ey = Math.max(pad.t + 1, Math.min(plotBot - eh - 1, up));
+    }
+    g.font = '700 ' + fs + 'px ' + ff;
+    g.fillStyle = 'rgba(8,12,20,.8)'; g.fillRect(baseBox.x0, baseBox.y0, bw + 8, 14);
+    g.fillStyle = '#fcd34d'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(blab, w - pad.r - 4, ly);
+    g.font = '700 ' + fs + 'px ' + ff;
     g.fillStyle = last >= base ? 'rgba(16,185,129,.22)' : 'rgba(244,63,94,.22)';
     g.strokeStyle = last >= base ? 'rgba(52,211,153,.7)' : 'rgba(251,113,133,.7)';
     g.lineWidth = 1;
@@ -13250,6 +13373,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     if (pts.length < 2) pts = [{ t: Date.now() - 86400000, eq: sm.equity }, { t: Date.now(), eq: sm.equity }];
     chartPts = { pts: pts, start: acct ? acct.start : 100000 };
     requestAnimationFrame(drawCurve);
+    requestAnimationFrame(function () { aqHeroFit(); });
     if (pendingFocus) { var f = pendingFocus; pendingFocus = null; requestAnimationFrame(function () { focusEl(f); }); }
     if (window.AQSimCompare) window.AQSimCompare.onRender(); // Compare markets tab: apply the saved view and refresh its practice-trade panel
     if (!fromFetch && acct && acct.positions.length) remarkAndPaint(false);
@@ -13788,6 +13912,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
   }
   function applyCloudSim(uid, cloud, doc, ut, notifyCommunity) {
     simUt = ut || ''; simExists = !!ut; simSynced = true; lastVisCheckAt = Date.now();
+    try { if (doc && typeof doc.json === 'string' && window.AQAlerts && window.AQAlerts.ingestCloud) { var _raw = JSON.parse(doc.json); if (_raw && _raw.aqBell) window.AQAlerts.ingestCloud(_raw.aqBell); } } catch (_) {}
     var cAt = (doc && doc.updatedAt) || nowIso();
     writeLocalSim(cloud); rememberPush(uid, cloud);
     setMarker({ uid: uid, accountId: cloud.id, at: nowIso(), cloudAt: cAt, dirty: false });
@@ -13803,7 +13928,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       return Promise.resolve(true);
     }
     sync.status = 'saving'; refreshSim();
-    var writeAt = nowIso(), payload = { json: js, accountId: String(a.id || ''), updatedAt: writeAt };
+    var outJson = js;
+    try {
+      var bellObj = a && a.aqBell && typeof a.aqBell === 'object' ? a.aqBell : (window.AQAlerts && window.AQAlerts.state && window.AQAlertsCore && window.AQAlertsCore.syncPayload ? window.AQAlertsCore.syncPayload(window.AQAlerts.state()) : null);
+      if (bellObj) { var merged = Object.assign({}, a, { aqBell: bellObj }); outJson = JSON.stringify(merged); }
+    } catch (_) {}
+    var writeAt = nowIso(), payload = { json: outJson, accountId: String(a.id || ''), updatedAt: writeAt };
     var onSaved = function (ut) {
       if (ut) { simUt = ut; simExists = true; }
       simSynced = true; lastVisCheckAt = Date.now();
@@ -14641,7 +14771,7 @@ var AQBrandLockup = (function () {
   return { load: load, ready: ready, draw: draw, src: function () { return SRC; } };
 })();
 
-/* ---------- AQTradeSummary: a short plain-English trader summary (2-3 sentences) built from a trade's own numbers, for the
+/* ---------- AQTradeSummary: a short beginner-friendly trader summary (2-3 sentences) built from a trade's own numbers, for the
    exported trade card, the playbook card, the share-link preview and shared trade details. Pure: no DOM; node tests load it. ---------- */
 var AQTradeSummary = (function () {
   'use strict';
@@ -14694,7 +14824,7 @@ var AQTradeSummary = (function () {
   function riskLine(an, pop) {
     var ml = an.unlimitedLoss ? 'Max loss is unlimited' : 'Max loss is ' + usd(Math.abs(an.maxLoss));
     var mp = an.unlimitedProfit ? 'upside is unlimited' : 'max profit is ' + usd(an.maxProfit);
-    return ml + ' and ' + mp + (fin(pop) ? ', with a ' + Math.round(pop * 100) + '% chance of profit' : '') + '.';
+    return ml + ' and ' + mp + (fin(pop) ? ', with a ' + Math.round(pop * 100) + '% probability of profit' : '') + '.';
   }
   /* A planned trade (Build a trade, Strategy Finder). t: { ticker, S, iv (%), r (%), dte, preset, legs: [{ side, type, strike, premium, qty }], name, notes }.
      Returns { lines: [2-3 sentences], text, excerpt }. */
@@ -14727,7 +14857,7 @@ var AQTradeSummary = (function () {
       if (o.breakevens && o.breakevens.length) z.push('break-even ' + o.breakevens.map(usd).join(' and '));
       z.push(o.unlimitedProfit ? 'upside unlimited' : 'max profit ' + usd(o.maxProfit));
       z.push(o.unlimitedLoss ? 'max loss unlimited' : 'max loss ' + usd(Math.abs(o.maxLoss)));
-      lines.push(z.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + (fin(o.pop) ? ', with a ' + Math.round(o.pop * 100) + '% chance of profit at entry' : '') + '.');
+      lines.push(z.join(', ').replace(/^./, function (c) { return c.toUpperCase(); }) + (fin(o.pop) ? ', with a ' + Math.round(o.pop * 100) + '% probability of profit at entry' : '') + '.');
     }
     return { lines: lines, text: lines.join(' '), excerpt: excerpt(t.note || '', 110) };
   }
@@ -15285,7 +15415,8 @@ window.AQSocialVideos = {
       var iframe = h('iframe', {
         src: 'https://www.youtube.com/embed/' + encodeURIComponent(active.id) + '?rel=0',
         title: active.title || 'ApolloQLabs YouTube Video',
-        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
+        referrerpolicy: 'strict-origin-when-cross-origin',
         allowfullscreen: true,
         loading: 'lazy'
       });
@@ -15619,7 +15750,7 @@ var AQ_COURSE = (function () {
               { q: 'A trade that costs money to open is a\u2026', c: ['Net credit', 'Credit spread', 'Margin call', 'Net debit'], a: 3, e: 'You pay to open a net debit trade. You receive money to open a net credit trade.' },
               { q: 'You buy a $50-strike call for $2. What is the break-even at expiration?', c: ['$48', '$50', '$52', '$54'], a: 2, e: 'Long call break-even = strike + premium paid = $50 + $2 = $52.' },
               { q: 'You buy a $50-strike put for $2. What is the break-even at expiration?', c: ['$46', '$48', '$50', '$52'], a: 1, e: 'Long put break-even = strike \u2212 premium paid = $50 \u2212 $2 = $48.' },
-              { q: 'A probability of profit (POP) of 60% means\u2026', c: ['A model estimate from the IV you entered, not a promise', 'The trade will win 6 times out of every 10 you place it', 'The trade has a 60% chance of reaching its maximum profit', 'Your expected return on the money at risk is 60%'], a: 0, e: 'POP is a model estimate. It doesn\u2019t know about news or earnings, and real moves are often larger than models expect.' },
+              { q: 'A probability of profit (POP) of 60% means\u2026', c: ['A model estimate from the IV you entered, not a promise', 'The trade will win 6 times out of every 10 you place it', 'The trade has a 60% probability of reaching its maximum profit', 'Your expected return on the money at risk is 60%'], a: 0, e: 'POP is a model estimate. It doesn\u2019t know about news or earnings, and real moves are often larger than models expect.' },
               { q: 'On a payout (P/L at expiration) chart, the break-even is where\u2026', c: ['The line reaches its maximum profit level', 'The line touches the strike price', 'The line first turns upward', 'The line crosses the zero-profit level'], a: 3, e: 'Break-even is the stock price at expiration where profit or loss is zero.' },
               { q: 'Max loss on a defined-risk trade tells you\u2026', c: ['The loss if the stock does not move at all', 'The typical loss on trades like this one', 'The most the trade can lose at expiration', 'The loss at the stop price you pick'], a: 2, e: 'Max loss is the worst case at expiration. Use it to size the trade before you place it.' }
             ] }
@@ -15709,7 +15840,7 @@ var AQ_COURSE = (function () {
               { q: 'Pin risk is the uncertainty when\u2026', c: ['The option is too far out of the money to sell', 'Implied volatility drops right after an earnings report', 'The option expires with no bids, so it cannot be sold', 'The stock closes right near your short strike'], a: 3, e: 'Near the strike, you may not know whether you\u2019ll be assigned until after the close.' },
               { q: 'An option that is in the money by $0.01 or more at expiration is usually\u2026', c: ['Cancelled, and the premium is refunded', 'Rolled forward to the next expiration automatically', 'Automatically exercised (unless you opt out)', 'Left open until you choose to exercise it'], a: 2, e: 'Under standard U.S. clearing rules, options in the money by $0.01 or more are generally exercised automatically unless the holder says otherwise.' },
               { q: 'If you are assigned on a short put, you\u2026', c: ['Buy 100 shares per contract at the strike', 'Sell 100 shares per contract at the strike', 'Buy 100 shares per contract at the market price', 'Owe only the premium you already collected'], a: 0, e: 'A put seller must buy shares at the strike when assigned.' },
-              { q: 'One way to avoid expiration surprises on a short option is to\u2026', c: ['Close or roll the position before expiration', 'Buy more of the same option to average down', 'Wait until after the market closes to decide', 'Sell more of the same option for extra premium'], a: 0, e: 'Many traders close short options before expiration day rather than leaving the outcome to chance.' }
+              { q: 'One way to avoid expiration surprises on a short option is to\u2026', c: ['Close or roll the position before expiration', 'Buy more of the same option to average down', 'Wait until after the market closes to decide', 'Sell more of the same option for extra premium'], a: 0, e: 'Many traders close short options before expiration day rather than leaving the outcome to expiration-day uncertainty.' }
             ] },
           { id: 'l3m4', title: 'Liquidity, Big Risks and Model Limits', summary: 'Fill prices, unlimited-risk positions, and what any pricing model can\u2019t see.',
             links: [['risk', 'Liquidity and Fill Price'], ['risk', 'Unlimited and Substantial Risk'], ['risk', 'What the Model Can and Cannot Do'], ['dashboard', 'Where the Numbers Come From']],
@@ -15799,11 +15930,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
     blurb: 'How to use the Trade Planner, read the Edge Scanner and Live Track Record, read the VIX and put/call gauges together, and practice with fake money.',
     modules: [
       { id: 'l5m1', title: 'How to Use the Trade Planner',
-        summary: 'Plan a trade in four steps: a target price and win chance, how much you can risk, how long you can hold, then compare choices and open the plan on the Trading Dashboard.',
-        links: [['planner', 'What the Trade Planner Is for'], ['planner', 'Step #1: Target Price and Win Chance'], ['planner', 'Step #2: How Much Can You Risk?'], ['planner', 'Step #3: How Long Can You Hold It?'], ['planner', 'Taking the Plan to the Trading Dashboard']],
+        summary: 'Plan a trade in four steps: a target price and win probability, how much you can risk, how long you can hold, then compare choices and open the plan on the Trading Dashboard.',
+        links: [['planner', 'What the Trade Planner Is for'], ['planner', 'Step #1: Target Price and Win Probability'], ['planner', 'Step #2: How Much Can You Risk?'], ['planner', 'Step #3: How Long Can You Hold It?'], ['planner', 'Taking the Plan to the Trading Dashboard']],
         quiz: [
           { q: 'What does the Trade Planner do?', c: ['It walks you through planning a trade and saves the plan; it never places an order', 'It sends the trade to your broker as soon as you pick a target, so there is no extra step', 'It streams live option quotes so you can trade at the current price', 'It picks the trade with the highest profit and guarantees the result'], a: 0, e: 'The Planner answers four questions, compares ways to trade the same idea, and saves your choice as a Saved plan. Saving never buys or sells anything, and the prices are model estimates, not live quotes.' },
-          { q: 'In the Trade Planner, the win chance (probability of profit, or POP) is\u2026', c: ['The chance the stock touches your target price before expiration', 'The model\u2019s estimate that the trade earns its maximum profit', 'The model\u2019s estimate that the trade ends with at least $0.01 of profit', 'How often trades like this one have made money for you before'], a: 2, e: 'POP is an estimate from implied volatility, not a promise. Some high-win-chance choices do not even need your target to be reached; they only need the stock to avoid a big move the wrong way.' },
+          { q: 'In the Trade Planner, the win probability (probability of profit, or POP) is\u2026', c: ['The probability the stock touches your target price before expiration', 'The model\u2019s estimate that the trade earns its maximum profit', 'The model\u2019s estimate that the trade ends with at least $0.01 of profit', 'How often trades like this one have made money for you before'], a: 2, e: 'POP is an estimate from implied volatility, not a promise. Some high-win-probability choices do not even need your target to be reached; they only need the stock to avoid a big move the wrong way.' },
           { q: 'You can lose $500, and a spread\u2019s max loss is $180 per contract. How many contracts fit your budget?', c: ['3 contracts', '2 contracts', '2.77 contracts', '180 contracts'], a: 1, e: '$500 \u00F7 $180 = 2.77, and the Planner rounds down to a whole number, so 2 contracts fit. Two contracts would risk 2 \u00D7 $180 = $360, which stays under $500. A third contract would be $540, over budget.' },
           { q: 'Why does the Planner want at least 30 days between your exit date and the option\u2019s expiration?', c: ['Option prices freeze for the last 30 days, which makes exits hard', 'The pricing model stops working on options with under 30 days left', 'The exchange requires you to exit 30 days before expiration', 'Time decay speeds up in the last month, so the gap keeps you out of it'], a: 3, e: 'Time decay (theta) is the value an option loses each day even if the stock does not move, and it speeds up in the final month. The 30-day cushion is a rule of thumb, not a requirement.' },
           { q: 'Pressing \u201COpen on Trading Dashboard\u201D does which of these?', c: ['Sends the order to your broker and logs the fill', 'Sends the plan\u2019s legs to the Trading Dashboard. Nothing is bought or sold.', 'Opens a practice trade and takes the cost out of your Practice $ balance', 'Locks in today\u2019s model prices so the trade can fill at them later'], a: 1, e: 'An opened plan is a starting point to study, not an order. The prices in it are model prices, so you still need to review them before you act.' }
@@ -15812,9 +15943,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
         summary: 'How to read an Edge Score, the numbers on a setup, win rate versus average return, the avoid group, and the SPY benchmark. Results only: this quiz does not cover how scores are made.',
         links: [['trackrecord', 'What an Edge Score Means to You'], ['trackrecord', 'Reading a Setup: The Numbers on the Card'], ['trackrecord', 'Win Rate and Average Return: Read Both'], ['trackrecord', 'The avoid group, SPY and \u201CDid the odds hold up?\u201D']],
         quiz: [
-          { q: 'An Edge Score of 50 means\u2026', c: ['The trade has a 50% chance of profit', 'The data shows no edge either way', 'The trade has a modest edge worth taking', 'The trade has a small negative edge'], a: 1, e: '50 is the midpoint: the data does not favor the trade or argue against it. The chance of profit is a separate number on the card, and no score is a guarantee.' },
+          { q: 'An Edge Score of 50 means\u2026', c: ['The trade has a 50% probability of profit', 'The data shows no edge either way', 'The trade has a modest edge worth taking', 'The trade has a small negative edge'], a: 1, e: '50 is the midpoint: the data does not favor the trade or argue against it. The probability of profit is a separate number on the card, and no score is a guarantee.' },
           { q: 'Which Edge Score band is the avoid group?', c: ['70 and up (strong edge)', '58 to 69 (some edge)', '45 to 57 (no clear edge)', 'Under 45 (negative edge)'], a: 3, e: 'Trades scoring under 45 are the avoid group: in comparable past markets they lost money on average, so the card says to skip them for now. That is still an average, not a certainty about any one trade.' },
-          { q: 'A setup has an Edge Score of 80. Does that mean it has an 80% chance of profit?', c: ['No. The score is not a win percentage; chance of profit is a separate number.', 'Yes. An Edge Score of 80 means 80 of 100 similar trades won.', 'Yes, but only when the chance of profit is also above 50%.', 'No. It means the trade is safe, so the chance of profit does not matter.'], a: 0, e: 'Read the score and the chance of profit as two different figures. A high score means the odds have leaned this way in comparable past markets, not that 80 out of 100 trades will win, and not that this trade is safe.' },
+          { q: 'A setup has an Edge Score of 80. Does that mean it has an 80% probability of profit?', c: ['No. The score is not a win percentage; probability of profit is a separate number.', 'Yes. An Edge Score of 80 means 80 of 100 similar trades won.', 'Yes, but only when the probability of profit is also above 50%.', 'No. It means the trade is safe, so the probability of profit does not matter.'], a: 0, e: 'Read the score and the probability of profit as two different figures. A high score means the odds have leaned this way in comparable past markets, not that 80 out of 100 trades will win, and not that this trade is safe.' },
           { q: 'Ten finished trades each risked $100. Eight won $10 and two lost $100. What is true?', c: ['The win rate is 80% and the total is an $80 profit', 'The win rate is 20% and the total is a $120 loss', 'The win rate is 80% and the average return on risk is +12%', 'The win rate is 80%, yet the total is a $120 loss'], a: 3, e: 'Eight of ten trades made money, so the win rate is 8 \u00F7 10 = 80%. The money: 8 \u00D7 $10 = $80 in wins, and 2 \u00D7 $100 = $200 in losses, for a total of $80 \u2212 $200 = \u2212$120. The average return on risk is \u2212$120 \u00F7 (10 \u00D7 $100) = \u221212%. Always read the win rate next to the average return.' },
           { q: 'In the Live Track Record, what is the avoid group for?', c: ['The best-scoring trades of the day, so readers can copy the strongest ideas', 'A benchmark showing what $1,000 in SPY would have done over those days', 'The lowest-scoring trades from the same days, as a control for the high scorers', 'Trades that lost money, removed from the results to keep the record clean'], a: 2, e: 'The avoid group is a control group: if high scores help, the picks should beat this group over time. If they do not, the scores are not adding anything. Compare them over many finished trades, not a few open ones.' }
         ] },
@@ -15822,7 +15953,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
         summary: 'What the VIX measures, how to read the Market Mood card, and how to read the VIX Fear Gauge and the Put/Call Report together.',
         links: [['fearguide', 'What the VIX Is'], ['fearguide', 'Reading the Market Mood Card'], ['fearguide', 'The VIX Fear Gauge Tab'], ['fearguide', 'The Put/Call Report Tab'], ['fearguide', 'Putting the VIX and Put/Call Ratios Together']],
         quiz: [
-          { q: 'The VIX (Cboe Volatility Index) measures\u2026', c: ['How big a move the options market expects in the S&P 500 over the next 30 days', 'Which direction the options market expects the S&P 500 to move next month', 'How far the S&P 500 has actually moved over the past 30 days', 'The total number of S&P 500 options traded over the past 30 days'], a: 0, e: 'The VIX is a yearly-percent figure from S&P 500 option prices. A higher VIX means options on the index cost more, because traders are paying more for protection and for the chance of larger swings. It does not say which way the market will move.' },
+          { q: 'The VIX (Cboe Volatility Index) measures\u2026', c: ['How big a move the options market expects in the S&P 500 over the next 30 days', 'Which direction the options market expects the S&P 500 to move next month', 'How far the S&P 500 has actually moved over the past 30 days', 'The total number of S&P 500 options traded over the past 30 days'], a: 0, e: 'The VIX is a yearly-percent figure from S&P 500 option prices. A higher VIX means options on the index cost more, because traders are paying more for protection and for the probability of larger swings. It does not say which way the market will move.' },
           { q: 'A VIX of 26 sits in which ApolloQLabs zone?', c: ['Calm / complacent (below 12)', 'Normal (12 to 20)', 'Elevated fear (20 to 30)', 'High fear (30 and above)'], a: 2, e: 'The zones are rules of thumb, not official Cboe lines. 26 is inside the 20-to-30 elevated-fear band. 19.9 and 20.1 are almost the same market even though they sit in different zones.' },
           { q: 'The VIX is 20. About how large a 30-day move does that price in? Use expected move \u2248 VIX \u00D7 \u221A(30 \u00F7 365).', c: ['About \u00B120%', 'About \u00B15.7%', 'About \u00B130%', 'About \u00B11%'], a: 1, e: '20% \u00D7 \u221A(30 \u00F7 365) \u2248 20% \u00D7 0.287 \u2248 5.7%, so about \u00B15.7% over 30 days. A move this size is expected about two times out of three, so the index can still move further. A VIX of 20 is not a 20% move over 30 days.' },
           { q: '600,000 puts and 500,000 calls traded. What is the put/call ratio?', c: ['0.83', '1.00', '1.20', '100,000'], a: 2, e: 'Put/call ratio = puts traded \u00F7 calls traded: 600,000 \u00F7 500,000 = 1.20, or 1.2 puts for every call. A ratio above 1 means more puts than calls changed hands. Judge each ratio against its own normal range, not against 1, because Equity and Index ratios usually sit in different bands.' },
@@ -15840,7 +15971,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQ_COURSE;
         ] }
     ],
     exam: [
-      { q: 'In the Trade Planner, a higher win chance almost always means\u2026', c: ['A smaller reward for each dollar you risk', 'A larger reward for each dollar you risk', 'That the stock is more likely to rise than fall', 'That you should pick that choice over the others'], a: 0, e: 'Win chance and reward pull in opposite directions. The Planner shows both, including a table of credit spreads, so you can see that trade-off before you save a plan.' },
+      { q: 'In the Trade Planner, a higher win probability almost always means\u2026', c: ['A smaller reward for each dollar you risk', 'A larger reward for each dollar you risk', 'That the stock is more likely to rise than fall', 'That you should pick that choice over the others'], a: 0, e: 'Win Probability and reward pull in opposite directions. The Planner shows both, including a table of credit spreads, so you can see that trade-off before you save a plan.' },
       { q: 'The Live Track Record is paper trading. That means\u2026', c: ['Real money is put on each pick, then recorded at real prices', 'The best picks are kept in the record, at their best prices', 'Picks are tracked at prices set by a model, not by the real market', 'Picks are tracked at real prices as if placed, with no real money'], a: 3, e: 'Paper trading shows how the scanner\u2019s picks would have done without anyone taking the risk. It is not investment advice and not a recommendation.' },
       { q: 'SPY in the Live Track Record is\u2026', c: ['The control group: the lowest-scoring trades from the same dates', 'A promise that the options picks will beat the S&P 500 each month', 'The Edge Score of the S&P 500 on the day each trade was opened', 'A benchmark: what $1,000 in an S&P 500 fund did over the same dates'], a: 3, e: 'A benchmark is a yardstick. Owning SPY shares ties up the full $1,000, while the options picks size by the most they can lose, so the comparison is useful context, not a fair risk match.' },
       { q: 'The Equity put/call ratio often sits well below 1. The most careful read is\u2026', c: ['That a ratio below 1 is a reliable signal to buy the stock', 'That each ratio should be judged against its own normal range, not against 1', 'That puts are rarely traded on single stocks, so the ratio is unreliable', 'That equity and index put/call ratios should sit at the same level'], a: 1, e: 'Index ratios often run higher because many investors buy index puts as hedges. Comparing every ratio with 1 mixes those habits together. The Options Flow tab has its own put/call reads, so compare a ratio only with the same kind.' }
@@ -16181,7 +16312,7 @@ var AQ_VIDEOS = {
         list: ['The stock finishes at or above the strike: the put expires worthless (nobody uses it). You keep the premium and your cash is free again. Start over.',
           'The stock finishes below the strike: the put is in the money (worth something to the buyer) and you will likely be assigned. See Stage 2.'],
         ex: 'Example (made-up numbers): a made-up stock trades at $50. You sell one put with a $48 strike for a $1.20 premium. One contract covers 100 shares, so you collect $1.20 × 100 = $120 today.',
-        mistake: 'Choosing a strike only because it pays a bigger premium. A bigger premium usually means the market sees a bigger chance that the stock falls and you are assigned.' },
+        mistake: 'Choosing a strike only because it pays a bigger premium. A bigger premium usually means the market sees a bigger probability that the stock falls and you are assigned.' },
       { h: 'Stage 2: Assigned, You Own 100 Shares',
         q: 'What is assignment, and what happens to my cash?',
         p: ['Assignment is when the put’s buyer uses their right and the contract is settled with you: you must buy 100 shares at the strike price, even if the stock is trading lower. The cash you set aside pays for them. It most often happens at expiration when the put is in the money, but it can happen on any business day before that.',
@@ -16611,10 +16742,14 @@ var AQAlertsCore = (function () {
         if (typeof e.ticker === 'string' && e.ticker) row.ticker = str(e.ticker, 12);
         if (typeof e.ruleKind === 'string' && e.ruleKind) row.ruleKind = str(e.ruleKind, 16);
         if (typeof e.read === 'boolean') row.read = e.read;
+        if (typeof e.source === 'string' && e.source) row.source = str(e.source, 24);
+        var tg = cleanTarget(e.target); if (tg) row.target = tg;
         s.log.push(row);
       }
     });
     if (raw.exitFired && typeof raw.exitFired === 'object') Object.keys(raw.exitFired).slice(0, 200).forEach(function (k) { if (/^[\w.:-]{1,80}$/.test(k) && fin(raw.exitFired[k])) s.exitFired[k] = raw.exitFired[k]; });
+    s.dismissed = cleanDismissed(raw.dismissed);
+    if (typeof raw.device === 'boolean') { s.device = raw.device; s.deviceAt = fin(raw.deviceAt) ? raw.deviceAt : 0; }
     s.seen = fin(raw.seen) ? raw.seen : 0; s.lastCheck = fin(raw.lastCheck) ? raw.lastCheck : 0;
     if (raw.quotes && typeof raw.quotes === 'object') Object.keys(raw.quotes).slice(0, 40).forEach(function (k) { var q = raw.quotes[k]; if (RE_TICK.test(k) && q && fin(q.price) && fin(q.at)) s.quotes[k] = { price: q.price, changePct: fin(q.changePct) ? q.changePct : null, atmIV: fin(q.atmIV) ? q.atmIV : null, ivSource: str(q.ivSource, 20), asOf: str(q.asOf, 24), at: q.at, source: str(q.source, 60) }; });
     return s;
@@ -16715,10 +16850,69 @@ var AQAlertsCore = (function () {
     });
     return ev;
   }
+
+  /* ---- cross-device notification sync helpers (pure; unit-tested in tests/test-deploy3-notifications-sync.js) ---- */
+  function cleanTarget(t) {
+    if (!t || typeof t !== 'object') return null;
+    var o = {}, any = false;
+    if (typeof t.tab === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(t.tab)) { o.tab = t.tab; any = true; }
+    if (typeof t.view === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(t.view)) { o.view = t.view; any = true; }
+    if (typeof t.posId === 'string' && t.posId) { o.posId = str(t.posId, 60); any = true; }
+    if (typeof t.postId === 'string' && t.postId) { o.postId = str(t.postId, 40); any = true; }
+    if (typeof t.replyId === 'string' && t.replyId) { o.replyId = str(t.replyId, 40); any = true; }
+    if (typeof t.ticker === 'string' && t.ticker) { o.ticker = str(t.ticker, 12).toUpperCase(); any = true; }
+    if (typeof t.hash === 'string' && /^#[\w:.\/?=&%-]{1,120}$/.test(t.hash)) { o.hash = t.hash; any = true; }
+    return any ? o : null;
+  }
+  function cleanDismissed(d) {
+    var o = {}; if (!d || typeof d !== 'object') return o;
+    Object.keys(d).slice(-300).forEach(function (k) { if (/^[\w.:-]{1,160}$/.test(k) && fin(d[k])) o[k] = d[k]; });
+    return o;
+  }
+  /* Stable id for a notification: its own id, else a fingerprint of rule + time + title. */
+  function itemKey(e) {
+    if (!e) return '';
+    if (typeof e.id === 'string' && e.id) return e.id.replace(/[^\w.:-]/g, '').slice(0, 160);
+    var base = (e.ruleId || '') + ':' + (e.at || 0) + ':' + String(e.title || '');
+    var hsh = 5381; for (var i = 0; i < base.length; i++) hsh = ((hsh << 5) + hsh + base.charCodeAt(i)) >>> 0;
+    return 'k' + hsh.toString(36) + ':' + String(e.at || 0);
+  }
+  function isUnread(s, e) { if (e.read === true) return false; return e.read === false || e.at > (s.seen || 0); }
+  /* Merge two copies of the notification state (this device and the account copy). Read wins over unread, dismissed
+     wins everywhere (tombstones), items are unioned by stable id, seen takes the later time, the device-notification
+     preference follows the most recent change. Returns { state, added:[items new to this device] }. */
+  function mergeSync(local, remote) {
+    var L = validate(local), R = remote ? validate(remote) : null, added = [];
+    if (!R) return { state: L, added: added };
+    var dis = {}; Object.keys(L.dismissed).forEach(function (k) { dis[k] = L.dismissed[k]; });
+    Object.keys(R.dismissed).forEach(function (k) { dis[k] = Math.max(dis[k] || 0, R.dismissed[k]); });
+    var seen = Math.max(L.seen || 0, R.seen || 0), map = {}, order = [];
+    L.log.forEach(function (e) { var k = itemKey(e); if (!e.id) e.id = k; if (!map[k]) { map[k] = e; order.push(k); } });
+    R.log.forEach(function (e) {
+      var k = itemKey(e); if (!e.id) e.id = k;
+      var cur = map[k];
+      if (!cur) { map[k] = e; order.push(k); added.push(e); return; }
+      if (e.read === true) cur.read = true;
+      if (!cur.target && e.target) cur.target = e.target;
+      if (!cur.posId && e.posId) cur.posId = e.posId;
+    });
+    var log = order.map(function (k) { return map[k]; }).filter(function (e) { return !dis[itemKey(e)]; })
+      .sort(function (a, b) { return a.at - b.at; }).slice(-MAX_LOG);
+    added = added.filter(function (e) { return !dis[itemKey(e)]; });
+    var out = L; out.log = log; out.dismissed = cleanDismissed(dis); out.seen = seen;
+    if (typeof R.device === 'boolean' && (typeof L.device !== 'boolean' || (R.deviceAt || 0) > (L.deviceAt || 0))) { out.device = R.device; out.deviceAt = R.deviceAt || 0; }
+    return { state: out, added: added };
+  }
+  /* The compact account copy (only notification data, never quotes or the data key). */
+  function syncPayload(s) {
+    var o = { v: 1, log: s.log.slice(-MAX_LOG), dismissed: cleanDismissed(s.dismissed), seen: s.seen || 0 };
+    if (typeof s.device === 'boolean') { o.device = s.device; o.deviceAt = s.deviceAt || 0; }
+    return o;
+  }
   function addLog(state, events) { state.log = state.log.concat(events).slice(-MAX_LOG); return state; }
   function unread(state) { return state.log.filter(function (e) { if (e.read === true) return false; return e.read === false || e.at > state.seen; }).length; }
   function newId(rng) { var r = rng || Math.random, s = ''; for (var i = 0; i < 10; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(r() * 36)); return s; }
-  return { KEY: KEY, MAX_RULES: MAX_RULES, empty: empty, validate: validate, cleanRule: cleanRule, describe: describe, needsQuote: needsQuote, needsIV: needsIV, evaluate: evaluate, evaluateExitPlans: evaluateExitPlans, addLog: addLog, unread: unread, newId: newId };
+  return { KEY: KEY, MAX_RULES: MAX_RULES, empty: empty, validate: validate, cleanRule: cleanRule, describe: describe, needsQuote: needsQuote, needsIV: needsIV, evaluate: evaluate, evaluateExitPlans: evaluateExitPlans, addLog: addLog, unread: unread, newId: newId, itemKey: itemKey, cleanTarget: cleanTarget, mergeSync: mergeSync, syncPayload: syncPayload, isUnread: isUnread };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCore;
 
@@ -16734,9 +16928,184 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   var h = A.h, clear = A.clear;
   function $(id) { return document.getElementById(id); }
   var QUOTE_TTL = 15 * 60000, TICK = 5 * 60000, busy = false, lastErr = '';
-  var S = load();
-  function load() { try { return K.validate(JSON.parse(localStorage.getItem(K.KEY) || 'null')); } catch (_) { return K.empty(); } }
-  function save() { try { localStorage.setItem(K.KEY, JSON.stringify(S)); } catch (_) { A.toast('Could not save alerts: browser storage is unavailable or full.'); } }
+  var S = K.empty();
+
+  /* ---------- cross-device notification sync (Firestore, signed-in members) ----------
+     Account copy: the member's own practice-account doc simAccounts/{uid}, inside its existing `json` string under the
+     reserved key "aqBell". The live firestore.rules allow only the fields json / accountId / updatedAt on that doc and let
+     only the owner read or write it, so no rules change is needed. Writes touch `json` only (field mask) and carry an
+     updateTime precondition; on a conflict the doc is re-read and merged, so a Practice Account save from another device is
+     never overwritten. The Practice code validates the account and ignores the extra key; if a Practice save drops it, the
+     next sync writes it back from this device's copy. Guests and offline devices keep using localStorage only. */
+  var SYNC_POLL = 20000, syncUid = '', syncBusy = false, syncAgain = false, syncT = null, syncErr = '', syncOk = false;
+  function authApi() { var a = window.AQAuth; return a && a.fs && typeof a.uid === 'function' && typeof a.idToken === 'function' ? a : null; }
+  function curUid() { var a = authApi(); try { return a && !(a.disabled && a.disabled()) ? String(a.uid() || '') : ''; } catch (_) { return ''; } }
+  function scopedKey(uid) { return uid ? K.KEY + '.u.' + uid : K.KEY; }
+  function loadFor(uid) {
+    try {
+      var raw = localStorage.getItem(scopedKey(uid));
+      if (raw == null && uid && !localStorage.getItem(K.KEY + '.claimed')) { raw = localStorage.getItem(K.KEY); if (raw != null) localStorage.setItem(K.KEY + '.claimed', uid); }
+      return K.validate(JSON.parse(raw || 'null'));
+    } catch (_) { return K.empty(); }
+  }
+  function saveLocal() { try { localStorage.setItem(scopedKey(syncUid), JSON.stringify(S)); } catch (_) { A.toast('Could not save alerts: browser storage is unavailable or full.'); } }
+  function save() { saveLocal(); queueSync(); }
+  var PROJECT_ID = '';
+  function projectId() {
+    if (PROJECT_ID) return PROJECT_ID;
+    var scripts = document.scripts;
+    for (var i = 0; i < scripts.length && !PROJECT_ID; i++) { var m = /projectId["']?\s*:\s*["']([a-z0-9-]+)["']/.exec(scripts[i].textContent || ''); if (m) PROJECT_ID = m[1]; }
+    return PROJECT_ID;
+  }
+  function fsBase() { return 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId()) + '/databases/(default)/documents'; }
+  function fsErr(r, j) { var er = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); er.status = r.status; er.code = (j && j.error && j.error.status) || ''; return er; }
+  function readSimDoc(uid) {
+    var a = authApi();
+    return a.idToken().then(function (tok) {
+      return fetch(fsBase() + '/simAccounts/' + encodeURIComponent(uid), { method: 'GET', headers: { Authorization: 'Bearer ' + tok }, credentials: 'omit' });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 404) return null;
+        if (!r.ok) throw fsErr(r, j);
+        var f = j.fields || {}, json = f.json && typeof f.json.stringValue === 'string' ? f.json.stringValue : '';
+        var obj = null; try { obj = json ? JSON.parse(json) : null; } catch (_) { obj = null; }
+        return { ut: j.updateTime || '', obj: obj && typeof obj === 'object' ? obj : null, bad: !!json && !(obj && typeof obj === 'object') };
+      });
+    });
+  }
+  function commitJson(uid, obj, doc) {
+    var a = authApi();
+    return a.idToken().then(function (tok) {
+      var name = 'projects/' + projectId() + '/databases/(default)/documents/simAccounts/' + uid;
+      var w = { update: { name: name, fields: { json: { stringValue: JSON.stringify(obj) } } }, currentDocument: doc ? { updateTime: doc.ut } : { exists: false } };
+      if (doc) w.updateMask = { fieldPaths: ['json'] };
+      else { w.update.fields.accountId = { stringValue: '' }; w.update.fields.updatedAt = { stringValue: '' }; }
+      return fetch(fsBase() + ':commit', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, credentials: 'omit', body: JSON.stringify({ writes: [w] }) }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw fsErr(r, j); return true; });
+      });
+    });
+  }
+  function conflict(e) { return !!e && (e.code === 'FAILED_PRECONDITION' || e.code === 'ALREADY_EXISTS' || e.code === 'ABORTED' || e.status === 409 || e.status === 412); }
+  function payloadEq(bell) { try { return JSON.stringify(K.syncPayload(K.validate(bell))) === JSON.stringify(K.syncPayload(S)); } catch (_) { return false; } }
+  function syncNow() {
+    var uid = curUid();
+    if (!authApi() || !uid) return Promise.resolve(false);
+    if (uid !== syncUid) switchUser(uid);
+    if (syncBusy) { syncAgain = true; return Promise.resolve(false); }
+    if (!projectId() || typeof fetch !== 'function') return Promise.resolve(false);
+    syncBusy = true;
+    var tries = 0;
+    function round() {
+      return readSimDoc(uid).then(function (doc) {
+        if (curUid() !== uid) return false;
+        if (doc && doc.bad) { syncErr = 'unreadable'; return false; }
+        var obj = doc ? doc.obj : null;
+        var remoteBell = obj && obj.aqBell && typeof obj.aqBell === 'object' ? obj.aqBell : null;
+        var merged = K.mergeSync(S, remoteBell).state;
+        if (!sameState(S, merged)) {
+          var known = {}; S.log.forEach(function (e) { known[K.itemKey(e)] = 1; });
+          var added = merged.log.filter(function (e) { return !known[K.itemKey(e)] && K.isUnread(merged, e); });
+          var wasOk = syncOk;
+          S = merged; saveLocal(); paint();
+          if (wasOk) added.forEach(function (e) { deviceNotify(e); });
+        }
+        syncOk = true; syncErr = '';
+        var localHas = !!(S && ((S.log && S.log.length) || (S.rules && S.rules.length) || (S.dismissed && Object.keys(S.dismissed).length) || S.device === true));
+        if ((remoteBell && payloadEq(remoteBell)) || (!remoteBell && !localHas)) return true;
+        var mine = K.syncPayload(S);
+        if (!doc) return commitJson(uid, { aqBell: mine }, null);
+        var next = obj || {}; next.aqBell = mine;
+        return commitJson(uid, next, doc);
+      });
+    }
+    function attempt() {
+      return round().catch(function (e) {
+        if (conflict(e) && tries++ < 4) return new Promise(function (res) { setTimeout(res, 200 * tries + Math.random() * 200); }).then(attempt);
+        throw e;
+      });
+    }
+    return attempt().catch(function (e) { syncErr = e && (e.code || e.status) ? String(e.code || e.status) : 'error'; return false; }).then(function (v) {
+      syncBusy = false; paintSyncNote();
+      if (syncAgain) { syncAgain = false; queueSync(300); }
+      return v;
+    });
+  }
+  function sameState(a, b) {
+    try { return JSON.stringify(K.syncPayload(a)) === JSON.stringify(K.syncPayload(b)) && a.log.length === b.log.length; } catch (_) { return false; }
+  }
+  function queueSync(ms) { if (!curUid()) return; clearTimeout(syncT); syncT = setTimeout(function () { syncNow(); }, ms == null ? 700 : ms); }
+  function switchUser(uid) { syncUid = uid; S = loadFor(uid); syncOk = false; paint(); }
+  function checkUser(doSync) { var uid = curUid(); if (uid !== syncUid) { switchUser(uid); var has = !!(S && ((S.log && S.log.length) || (S.rules && S.rules.length) || (S.dismissed && Object.keys(S.dismissed).length) || S.device === true)); if (uid && (doSync || has)) syncNow(); } }
+  function ingestCloud(remoteBell) {
+    var uid = curUid(); if (!uid || !remoteBell || typeof remoteBell !== 'object') return;
+    if (uid !== syncUid) switchUser(uid);
+    var merged = K.mergeSync(S, remoteBell).state;
+    if (!sameState(S, merged)) { S = merged; saveLocal(); paint(); }
+    syncOk = true; syncErr = ''; paintSyncNote();
+  }
+
+  /* ---------- device (OS / browser / PWA) notifications ---------- */
+  function deviceOn() { return typeof S.device === 'boolean' ? S.device : (supportsN && Notification.permission === 'granted'); }
+  function deviceNotify(e) {
+    if (!supportsN || !deviceOn() || Notification.permission !== 'granted') return;
+    try { new Notification('ApolloQLabs alert: ' + e.title, { body: (e.body || '') + ' Education only, not advice.', tag: 'aq-' + K.itemKey(e), icon: 'icon-192.png' }); } catch (_) {}
+  }
+  function isIOS() { var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function isStandalone() { try { return navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (_) { return false; } }
+  function setDevice(on) { S.device = !!on; S.deviceAt = Date.now(); save(); paint(); }
+  function toggleDevice() {
+    if (deviceOn() && supportsN && Notification.permission === 'granted') { setDevice(false); return; }
+    if (!supportsN) { setDevice(true); return; }
+    if (Notification.permission === 'granted') { setDevice(true); return; }
+    try {
+      var p = Notification.requestPermission(function (res) { setDevice(res === 'granted'); });
+      if (p && p.then) p.then(function (res) { setDevice(res === 'granted'); });
+    } catch (_) { setDevice(false); }
+  }
+
+  /* ---------- shared push hook for every alert source ---------- */
+  function pushAlert(n) {
+    if (!n || typeof n !== 'object' || typeof n.title !== 'string' || !n.title.trim()) return null;
+    var row = { at: typeof n.at === 'number' && isFinite(n.at) ? n.at : Date.now(), ruleId: String(n.ruleId || n.source || 'app').replace(/[^\w.:-]/g, '').slice(0, 32), title: String(n.title).slice(0, 140), body: String(n.body || '').slice(0, 320), read: n.read === true };
+    row.id = typeof n.id === 'string' && n.id ? n.id.replace(/[^\w.:-]/g, '').slice(0, 160) : K.newId();
+    if (!row.ruleId) row.ruleId = 'app';
+    if (n.source) row.source = String(n.source).slice(0, 24);
+    var posId = n.posId || (n.target && n.target.posId); if (posId) row.posId = String(posId).slice(0, 48);
+    if (n.ticker || (n.target && n.target.ticker)) row.ticker = String(n.ticker || n.target.ticker).slice(0, 12);
+    var tg = K.cleanTarget(n.target); if (tg) row.target = tg;
+    var k = K.itemKey(row);
+    if (S.dismissed && S.dismissed[k]) return null;
+    if (S.log.some(function (x) { return K.itemKey(x) === k; })) return null;
+    S.log.push(row); S.log = S.log.slice(-60); save(); paint();
+    if (!row.read) { if (n.toast !== false) A.toast('\uD83D\uDD14 ' + row.title); deviceNotify(row); }
+    try { document.dispatchEvent(new CustomEvent('aq-alerts-changed', { detail: { id: row.id } })); } catch (_) {}
+    return row.id;
+  }
+  function hasJump(e) { var t = e.target || {}; return !!(e.posId || t.posId || t.postId || t.tab || t.hash || t.ticker); }
+  function jumpTo(e) {
+    var t = e.target || {}, posId = e.posId || t.posId;
+    e.read = true; save(); paintBell(); closeCenter({ restore: false });
+    if (posId) {
+      A.showTab('sim');
+      var pv = $('simVPractice'); if (pv && pv.getAttribute('aria-selected') !== 'true') pv.click();
+      if (window.AQSim && typeof window.AQSim.focus === 'function') setTimeout(function () { window.AQSim.focus(posId); }, 60);
+      return;
+    }
+    if (t.postId && window.AQBoard && typeof window.AQBoard.openPost === 'function') { try { A.showTab('forum'); } catch (_) {} setTimeout(function () { try { window.AQBoard.openPost(t.postId); } catch (_) {} }, 60); return; }
+    if (t.tab === 'chat' && window.AQChat && typeof window.AQChat.open === 'function') { window.AQChat.open(); return; }
+    if (t.hash) { try { location.hash = t.hash; } catch (_) {} }
+    if (t.tab) { try { A.showTab(t.tab === 'practice' ? 'sim' : t.tab); } catch (_) {} }
+    if (t.view) setTimeout(function () { var b = document.querySelector('[data-view="' + t.view + '"]'); if (b) b.click(); }, 80);
+    if (t.ticker && window.AQTickerState && typeof window.AQTickerState.set === 'function') { try { window.AQTickerState.set(t.ticker); } catch (_) {} }
+    window.scrollTo(0, 0);
+  }
+  function dismissItem(e) {
+    var k = K.itemKey(e); if (!S.dismissed || typeof S.dismissed !== 'object') S.dismissed = {};
+    S.dismissed[k] = Date.now();
+    S.log = S.log.filter(function (x) { return x !== e && K.itemKey(x) !== k; });
+    save(); paint();
+  }
+  S = loadFor('');
   function daily() { try { var e = $('dailyReport'); return e ? JSON.parse(e.textContent || 'null') : null; } catch (_) { return null; } }
   // Read-only hook into the Simulator tab (paper-trading-sim patch): AQSim.account() returns the practice account.
   function simHook() { return !!(window.AQSim && (typeof window.AQSim.positions === 'function' || typeof window.AQSim.account === 'function')); }
@@ -16780,6 +17149,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       if (!S.exitFired || typeof S.exitFired !== 'object') S.exitFired = {};
       var epEv = typeof K.evaluateExitPlans === 'function' ? K.evaluateExitPlans(simExitPositions(), S.exitFired, { now: nowMs, today: td }) : [];
       ev = ev.concat(epEv);
+      ev.forEach(function (e) { if (!e.id) e.id = K.itemKey(e); });
+      if (S.dismissed) ev = ev.filter(function (e) { return !S.dismissed[K.itemKey(e)]; });
       S.lastCheck = nowMs; K.addLog(S, ev); save();
       ev.forEach(notify);
       if (manual && !ev.length) A.toast('Checked. No alerts triggered.');
@@ -16787,7 +17158,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   }
   function notify(e) {
     A.toast('\uD83D\uDD14 ' + e.title);
-    if (supportsN && Notification.permission === 'granted') { try { new Notification('ApolloQLabs alert: ' + e.title, { body: e.body + ' Education only, not advice.', tag: 'aq-' + e.ruleId, icon: 'icon-192.png' }); } catch (_) {} }
+    deviceNotify(e);
   }
 
   /* ---------- bell ---------- */
@@ -16798,7 +17169,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function paintBell() { var n = K.unread(S); badge.textContent = n > 9 ? '9+' : String(n); badge.classList.toggle('hidden', !n); bell.setAttribute('aria-label', n ? 'Alerts, ' + n + ' new' : 'Alerts'); }
 
   /* ---------- center ---------- */
-  var panel = null, statusEl = null, lastFocus = null;
+  var panel = null, statusEl = null, syncNoteEl = null, lastFocus = null;
+  function paintSyncNote() { if (!syncNoteEl) return; var uid = curUid(); syncNoteEl.textContent = !uid ? 'Sign in to sync these notifications across your desktop and phone.' : syncErr ? 'Syncing across devices is paused (offline or unavailable). Notifications stay saved on this device.' : 'Synced to your account: notifications, read and dismissed state follow you across desktop and phone.'; }
   function paintStatus(t) { if (statusEl) statusEl.textContent = t; }
   function focusEl(el) { if (!el || !el.focus) return; try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (__) {} } }
   function focusX() { var x = panel && panel.querySelector('.alerts-x'); if (x) focusEl(x); }
@@ -16810,7 +17182,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   }
   window.addEventListener('resize', function () { if (panel) syncTop(); });
   function closeCenter(opts) {
-    if (!panel) return; panel.remove(); panel = null; statusEl = null; document.documentElement.classList.remove('alerts-lock'); bell.setAttribute('aria-expanded', 'false');
+    if (!panel) return; panel.remove(); panel = null; statusEl = null; syncNoteEl = null; document.documentElement.classList.remove('alerts-lock'); bell.setAttribute('aria-expanded', 'false');
     try { document.documentElement.style.removeProperty('--alerts-top'); } catch (_) {}
     var f = lastFocus; lastFocus = null;
     if (opts && opts.restore === false) return;
@@ -16844,40 +17216,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       h('span', { class: 'pill ' + (src ? 'live' : 'smp'), text: src ? 'Prices: your ' + src + ' key (delayed)' : 'Prices: no data key' }),
       h('span', { class: 'pill live', text: daily() && daily().ok ? 'Put/call: Daily Report ' + daily().session : 'Put/call: not updated yet' }),
       src ? null : h('button', { class: 'btn sm', type: 'button', text: 'Add a free key in Tools', onclick: function () { closeCenter(); A.showTab('tools'); window.scrollTo(0, 0); } })));
-    var nRow = h('div', { class: 'alerts-row' });
-    if (!supportsN) nRow.appendChild(h('span', { class: 'note', text: 'This browser doesn\u2019t support notifications, so alerts appear here and as an in-app message.' }));
-    else if (Notification.permission === 'granted') nRow.appendChild(h('span', { class: 'note', text: '\u2713 Browser notifications are on.' }));
-    else if (Notification.permission === 'denied') nRow.appendChild(h('span', { class: 'note', text: 'Browser notifications are blocked in your browser settings. Alerts still appear here.' }));
-    else nRow.appendChild(h('button', { class: 'btn', type: 'button', text: 'Turn on browser notifications', onclick: function () { try { var p = Notification.requestPermission(function () { paint(); }); if (p && p.then) p.then(function () { paint(); }); } catch (_) {} } }));
+    var nRow = h('div', { class: 'alerts-row alerts-devrow' });
+    var devOK = supportsN && Notification.permission === 'granted', devIsOn = devOK && deviceOn();
+    var devBtn = h('button', { class: 'alerts-devtoggle' + (devIsOn ? ' on' : ''), type: 'button', id: 'alertsDeviceToggle', role: 'switch', 'aria-checked': devIsOn ? 'true' : 'false', onclick: toggleDevice },
+      h('span', { class: 'alerts-devknob', 'aria-hidden': 'true' }), h('span', { class: 'alerts-devlbl', text: 'Device notifications' }), h('span', { class: 'alerts-devstate', text: devIsOn ? 'On' : 'Off' }));
+    if (supportsN && Notification.permission === 'denied') { devBtn.disabled = true; devBtn.title = 'Blocked in your browser settings'; }
+    nRow.appendChild(devBtn);
+    if (!supportsN && !(isIOS() && !isStandalone())) nRow.appendChild(h('span', { class: 'note', text: 'This browser doesn\u2019t support device notifications, so alerts appear here and as an in-app message.' }));
+    else if (supportsN && Notification.permission === 'denied') nRow.appendChild(h('span', { class: 'note', text: 'Device notifications are blocked in your browser settings. Alerts still appear here.' }));
+    if (isIOS() && !isStandalone()) nRow.appendChild(h('p', { class: 'note alerts-ios-note', id: 'alertsIosNote', text: 'On iPhone: tap Share \u2192 Add to Home Screen, then open ApolloQLabs from there to receive notifications.' }));
     nRow.appendChild(h('span', { class: 'sp' }));
     nRow.appendChild(h('button', { class: 'btn pri', type: 'button', text: 'Check Now', onclick: function () { Object.keys(S.quotes).forEach(function (k) { S.quotes[k].at = 0; }); check(true); } }));
     box.appendChild(nRow);
     statusEl = h('p', { class: 'note alerts-status', 'aria-live': 'polite', text: (busy ? 'Checking\u2026 ' : 'Last checked ' + when(S.lastCheck) + '. ') + (lastErr || '') });
     box.appendChild(statusEl);
+    syncNoteEl = h('p', { class: 'note alerts-sync', id: 'alertsSyncNote' });
+    box.appendChild(syncNoteEl); paintSyncNote();
 
     // triggered
     var log = S.log.slice().reverse();
     var lh = h('div', { class: 'alerts-sec' }, h('h3', null, 'Triggered ', h('span', { class: 'note', text: log.length ? '(' + log.length + ')' : '' })));
-    if (K.unread(S) > 0) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark all read', onclick: function () { S.seen = Date.now(); S.log.forEach(function (x) { x.read = true; }); save(); paint(); } }));
-    if (log.length) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Clear', onclick: function () { window.AQConfirm.ask({ title: 'Clear the Triggered List?', confirmLabel: 'Yes, clear it', cancelLabel: 'Cancel', message: 'The list of alerts that already went off is erased. Your alert rules stay.' }).then(function (yes) { if (yes) { S.log = []; save(); paint(); } }); } }));
+    if (K.unread(S) > 0) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark all read', onclick: function () { S.seen = Date.now(); S.log.forEach(function (x) { x.read = true; }); save(); paint(); syncNow(); } }));
+    if (log.length) lh.firstChild.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Clear', onclick: function () { window.AQConfirm.ask({ title: 'Clear the Triggered List?', confirmLabel: 'Yes, clear it', cancelLabel: 'Cancel', message: 'The list of alerts that already went off is erased. Your alert rules stay.' }).then(function (yes) { if (yes) { if (!S.dismissed) S.dismissed = {}; S.log.forEach(function (x) { S.dismissed[K.itemKey(x)] = Date.now(); }); S.log = []; save(); paint(); } }); } }));
     var ll = h('ul', { class: 'alerts-log' });
     if (!log.length) ll.appendChild(h('li', { class: 'note', text: 'Nothing has triggered yet.' }));
     log.forEach(function (e) {
-      var isUnread = e.read === false;
+      var isUnread = K.isUnread(S, e);
       var lacts = h('div', { class: 'alerts-lacts' });
-      if (e.posId) {
-        lacts.appendChild(h('button', { class: 'btn sm pri', type: 'button', text: 'View Trade', onclick: function () {
-          e.read = true; save(); paintBell(); closeCenter({ restore: false });
-          A.showTab('sim');
-          var pv = $('simVPractice'); if (pv && pv.getAttribute('aria-selected') !== 'true') pv.click();
-          if (window.AQSim && typeof window.AQSim.focus === 'function') setTimeout(function () { window.AQSim.focus(e.posId); }, 60);
-        } }));
+      var jump = hasJump(e);
+      if (jump) {
+        lacts.appendChild(h('button', { class: 'btn sm pri', type: 'button', text: (e.posId || (e.target && e.target.posId)) ? 'View Trade' : 'Open', onclick: function (ev) { ev.stopPropagation(); jumpTo(e); } }));
       }
       if (isUnread) {
-        lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark read', onclick: function () { e.read = true; save(); paint(); } }));
+        lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Mark read', onclick: function (ev) { ev.stopPropagation(); e.read = true; save(); paint(); } }));
       }
-      lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Dismiss', onclick: function () { S.log = S.log.filter(function (x) { return x !== e; }); save(); paint(); } }));
-      ll.appendChild(h('li', { class: isUnread ? 'is-unread' : '' }, h('b', { text: e.title }), h('span', { text: e.body }), h('small', { class: 'note', text: when(e.at) }), lacts));
+      lacts.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Dismiss', onclick: function (ev) { ev.stopPropagation(); dismissItem(e); } }));
+      var li = h('li', { class: (isUnread ? 'is-unread' : '') + (jump ? ' can-jump' : ''), 'data-alert-id': K.itemKey(e) }, h('b', { text: e.title }), h('span', { text: e.body }), h('small', { class: 'note', text: when(e.at) }), lacts);
+      if (jump) {
+        li.setAttribute('role', 'button'); li.tabIndex = 0; li.title = 'Tap to open';
+        li.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('button')) return; jumpTo(e); });
+        li.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === li) { ev.preventDefault(); jumpTo(e); } });
+      }
+      ll.appendChild(li);
     });
     lh.appendChild(ll); box.appendChild(lh);
 
@@ -16949,8 +17329,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   if (window.AQTickerState) window.AQTickerState.on(function (ev) { var t = $('alTicker'); if (t && document.activeElement !== t) t.value = ev.sym; }); // new alerts default to the app-wide ticker
   setTimeout(function () { check(false); }, 2500);
   setInterval(function () { if (!document.hidden) check(false); }, TICK);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - S.lastCheck > 60000) check(false); });
-  window.AQAlerts = { open: openCenter, close: closeCenter, isOpen: function () { return !!panel; }, check: check, state: function () { return S; } };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - S.lastCheck > 60000) check(false); if (!document.hidden) { checkUser(false); if (panel) syncNow(); } });
+  window.addEventListener('online', function () { if (curUid()) syncNow(); });
+  window.addEventListener('storage', function (ev) { if (ev.key === scopedKey(syncUid)) { S = loadFor(syncUid); paint(); } });
+  window.AQAlerts = { open: openCenter, close: closeCenter, isOpen: function () { return !!panel; }, check: check, state: function () { return S; },
+    push: pushAlert, syncNow: syncNow, ingestCloud: ingestCloud, jump: jumpTo, unread: function () { return K.unread(S); }, deviceNotifications: function () { return !!(supportsN && Notification.permission === 'granted' && deviceOn()); } };
+  ['aq-alert', 'aq-alerts-push'].forEach(function (nm) { document.addEventListener(nm, function (ev) { try { pushAlert(ev.detail); } catch (_) {} }); });
+  document.addEventListener('aq-alerts-sync', function () { syncNow(); });
 })();
 
 /* ---------- Strategy Finder core (pure logic, unit-tested in Node, zero DOM). ----------
@@ -17259,7 +17644,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       if (dte <= 14 && (preset === 'straddle' || preset === 'strangle')) score -= 6;
 
       var adjustNote = '';
-      if (fit.note === 'far') adjustNote = 'To keep the cost under your budget we moved the strikes farther from today\u2019s price, which lowers the chance of profit.';
+      if (fit.note === 'far') adjustNote = 'To keep the cost under your budget we moved the strikes farther from today\u2019s price, which lowers the probability of profit.';
       else if (fit.note === 'near') adjustNote = 'Strikes sit right at today\u2019s price, because that is the only layout that keeps the risk under your budget.';
       else if (fit.note) adjustNote = 'To keep the most you can lose under your budget, ' + fit.note + '.';
 
@@ -17424,11 +17809,148 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         { k: 'MAX PROFIT', v: an.unlimitedProfit ? 'Unlimited' : fmtMoney(an.maxProfit), tone: 'pos' },
         { k: 'MAX LOSS', v: an.unlimitedLoss ? 'Unlimited' : fmtMoney(-Math.abs(an.maxLoss)), tone: 'neg' },
         { k: 'BREAK-EVEN', v: beText, tone: 'neu' },
-        { k: 'CHANCE OF PROFIT', v: Math.round((rec.pop || 0) * 100) + '%', tone: 'acc' }
+        { k: 'PROBABILITY OF PROFIT', v: Math.round((rec.pop || 0) * 100) + '%', tone: 'acc' }
       ],
       netText: netText,
       why: rec.why,
       disclaimer: 'Educational Black-Scholes model estimate only. Not investment advice or a real order. apolloqlabs'
+    };
+  }
+
+
+  /* ApolloQLabs Ultra AI 1-click best-trade selector.
+     Combines Finder rankings with Plan & Checklist checks and Exit Plan readiness
+     for the active ticker, respecting optional strategy unlock gates. */
+  function ultraPick(opts) {
+    opts = opts || {};
+    var ticker = cleanTicker(opts.ticker || 'XYZ');
+    var S = clamp(Number(opts.S) || 100, 0.01, 1e6);
+    var iv = clamp(Number(opts.iv) || 30, 1, 500);
+    var r = clamp(isFinite(Number(opts.r)) ? Number(opts.r) : 4.28, -5, 25);
+    var curDte = Math.round(clamp(Number(opts.dte) || 30, 1, 1095));
+    var vixZone = String(opts.vixZone || 'normal');
+    var hasDividend = !!opts.hasDividend;
+    var macroCount = Number(opts.macroCount) || 0;
+    var isLocked = typeof opts.isLocked === 'function' ? opts.isLocked : function () { return false; };
+    var planner = opts.planner || (typeof AQPlanCore !== 'undefined' ? AQPlanCore : null);
+    var exitCore = opts.exitCore || (typeof AQExitCore !== 'undefined' ? AQExitCore : null);
+
+    var outlooks = [];
+    if (opts.outlookHint && OUTLOOK_KEYS.indexOf(opts.outlookHint) >= 0) outlooks.push(opts.outlookHint);
+    ['bull_mild', 'neutral', 'bear_mild'].forEach(function (o) {
+      if (outlooks.indexOf(o) < 0) outlooks.push(o);
+    });
+
+    var dtes = [];
+    if (curDte >= 14 && curDte <= 60) dtes.push(curDte);
+    if (dtes.indexOf(30) < 0) dtes.push(30);
+    if (curDte < 14 || curDte > 60) dtes.push(45);
+
+    var budgets = ['medium', 'r5k', 'r10k'];
+    var seen = {};
+    var pool = [];
+
+    for (var bi = 0; bi < budgets.length; bi++) {
+      var bId = budgets[bi];
+      for (var oi = 0; oi < outlooks.length; oi++) {
+        var olk = outlooks[oi];
+        for (var di = 0; di < dtes.length; di++) {
+          var candDte = dtes[di];
+          var picks = recommend({
+            ticker: ticker,
+            S: S,
+            iv: iv,
+            r: r,
+            dte: candDte,
+            outlook: olk,
+            budget: bId,
+            limit: 4,
+            vixZone: vixZone,
+            macroCount: macroCount,
+            hasDividend: hasDividend
+          });
+          for (var pi = 0; pi < picks.length; pi++) {
+            var rec = picks[pi];
+            if (!rec || !rec.legs || !rec.legs.length) continue;
+            var key = rec.preset + '|' + candDte + '|' + rec.legs.map(function (L) { return L.side + L.type + L.strike; }).join(',');
+            if (seen[key]) continue;
+            seen[key] = 1;
+
+            var an = rec.analysis || M.analyze(rec.legs);
+            var pop = typeof rec.pop === 'number' && isFinite(rec.pop) ? rec.pop : 0;
+            var maxRisk = an && !an.unlimitedLoss && isFinite(an.maxLoss) ? Math.abs(an.maxLoss) : 0;
+            var maxReward = an && !an.unlimitedProfit && isFinite(an.maxProfit) ? Math.abs(an.maxProfit) : 0;
+            var rr = (maxRisk > 0 && maxReward > 0) ? Math.min(maxReward / maxRisk, 2.5) : 0.4;
+
+            var uScore = (Number(rec.score) || 0)
+              + (pop >= 0.45 && pop <= 0.80 ? 18 : pop * 16)
+              + rr * 10
+              + (opts.outlookHint && olk === opts.outlookHint ? 6 : 0)
+              + (candDte === curDte ? 3 : 0);
+
+            var planCheck = null;
+            if (planner && typeof planner.measure === 'function' && typeof planner.exitPlan === 'function') {
+              try {
+                var up = olk !== 'bear_mild';
+                var target = S * (olk === 'bear_mild' ? 0.95 : olk === 'neutral' ? 1.0 : 1.05);
+                var holdDays = Math.max(7, Math.round(candDte * 0.5));
+                var pm = planner.measure(rec.legs, S, candDte, r, iv, target, holdDays);
+                if (pm && pm.risk > 0) {
+                  var pep = planner.exitPlan(pm, 50, 50, 10, '', S, up);
+                  if (pep && pep.takeProfit > 0 && pep.stopLoss < 0) {
+                    uScore += 8;
+                    planCheck = pep;
+                  }
+                }
+              } catch (_) {}
+            }
+
+            var exitPlan = null;
+            if (exitCore && typeof exitCore.compute === 'function') {
+              try {
+                var ep = exitCore.compute({ S: S, iv: iv, r: r, dte: candDte, legs: rec.legs });
+                if (ep && ep.status === 'ok' && ep.tp && ep.stop && ep.time) {
+                  uScore += 10;
+                  exitPlan = ep;
+                }
+              } catch (_) {}
+            }
+
+            pool.push({
+              rec: rec,
+              preset: rec.preset,
+              name: rec.name,
+              dte: candDte,
+              outlook: olk,
+              pop: pop,
+              ultraScore: Math.round(uScore * 10) / 10,
+              locked: !!isLocked(rec.preset),
+              planCheck: planCheck,
+              exitPlan: exitPlan,
+              trade: rec.trade
+            });
+          }
+        }
+      }
+      if (pool.length >= 4) break;
+    }
+
+    pool.sort(function (a, b) {
+      if (b.ultraScore !== a.ultraScore) return b.ultraScore - a.ultraScore;
+      if (b.pop !== a.pop) return b.pop - a.pop;
+      return (b.rec.score || 0) - (a.rec.score || 0);
+    });
+
+    var topOverall = pool[0] || null;
+    var bestUnlocked = null;
+    for (var i = 0; i < pool.length; i++) {
+      if (!pool[i].locked) { bestUnlocked = pool[i]; break; }
+    }
+    return {
+      best: bestUnlocked || topOverall,
+      lockedTop: (topOverall && topOverall.locked && bestUnlocked !== topOverall) ? topOverall : null,
+      allLocked: !bestUnlocked && !!topOverall,
+      candidates: pool.slice(0, 5)
     };
   }
 
@@ -17443,7 +17965,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     recommend: recommend,
     encodeSetup: encodeSetup,
     decodeSetup: decodeSetup,
-    cardSpec: cardSpec
+    cardSpec: cardSpec,
+    ultraPick: ultraPick
   };
 }));
 
@@ -18020,7 +18543,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
         kpi('Max Profit', an.unlimitedProfit ? 'Unlimited' : fmtM(an.maxProfit), 'pos', 'most you can make'),
         kpi('Max loss', an.unlimitedLoss ? 'Unlimited' : fmtM(-Math.abs(an.maxLoss)), 'neg', 'most you can lose'),
         kpi('Break-even', beTxt, '', 'price where you stop losing'),
-        kpi('Chance of Profit', Math.round((rec.pop || 0) * 100) + '%', 'acc', 'model odds it makes money')),
+        kpi('Probability of Profit', Math.round((rec.pop || 0) * 100) + '%', 'acc', 'model odds it makes money')),
       h('p', { class: 'fdr-why1' }, h('b', { text: 'Why it fits: ' }), firstSentence(rec.why)),
       more,
       h('div', { class: 'fdr-acts' },
@@ -18345,7 +18868,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
           h('div', { class: 'fdr-kpi' }, h('div', { class: 'k', text: 'Most You Can Lose' }), h('div', { class: 'v neg', text: m0(x.risk) })),
           h('div', { class: 'fdr-kpi' }, h('div', { class: 'k', text: 'If it hits ' + px(c.target) }), h('div', { class: 'v pos', text: sm0(x.atTarget) })),
           h('div', { class: 'fdr-kpi' }, h('div', { class: 'k', text: 'Break-Even At Expiry' }), h('div', { class: 'v', text: x.breakeven == null ? 'None' : px(x.breakeven) })),
-          h('div', { class: 'fdr-kpi' }, h('div', { class: 'k', text: 'Chance It Gets There' }), h('div', { class: 'v acc', text: Math.round(x.chanceTarget * 100) + '%' }))),
+          h('div', { class: 'fdr-kpi' }, h('div', { class: 'k', text: 'Probability It Gets There' }), h('div', { class: 'v acc', text: Math.round(x.chanceTarget * 100) + '%' }))),
         h('div', { class: 'fdr-copy' },
           h('p', null, h('b', { text: 'Why it ranks here: ' }), x.why),
           h('p', { class: 'fdr-watch' }, h('b', { text: 'Watch out: ' }), x.watchout)),
@@ -18450,8 +18973,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
 
   var TIPS = {
     edgeScore: ['Edge Score', 'Edge Score (0 to 100): how strongly the data favors this exact trade at today\u2019s real prices. 50 means no edge either way. Above 58 means trades like this made money on average after costs in comparable past markets; under 45 means they lost money on average. It is a measure of odds, not a guarantee.'],
-    popData: ['Chance of profit (data)', 'Chance of profit, data-based: how often a trade built like this one finished with a profit at expiration in comparable past markets, after trading costs. The small range shows how sure we are given how much history there is.'],
-    popMarket: ['Chance of profit (market price)', 'Chance of profit, market-implied: the odds of a profit that today\u2019s option prices themselves imply. When the data-based chance is higher than this, the options look cheap for this trade; when it is lower, they look expensive.'],
+    popData: ['Probability of profit (data)', 'Probability of profit, data-based: how often a trade built like this one finished with a profit at expiration in comparable past markets, after trading costs. The small range shows how sure we are given how much history there is.'],
+    popMarket: ['Probability of profit (market price)', 'Probability of profit, market-implied: the odds of a profit that today\u2019s option prices themselves imply. When the data-based probability is higher than this, the options look cheap for this trade; when it is lower, they look expensive.'],
     evTrade: ['Expected value', 'Expected value: the average profit or loss per contract (100 shares) if you could make this same trade many times in comparable markets, after trading costs. Positive is good. The range shows the likely spread of that average.'],
     evRisk: ['Return on risk', 'Return on risk: expected value divided by the most you can lose. +10% means the data expects about 10 cents of profit for every dollar put at risk, on average.'],
     maxLossE: ['Max loss', 'Max loss: the most this trade can lose per contract if it is held to expiration, including what you paid to open it.'],
@@ -18589,8 +19112,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     card.appendChild(practiceCta(ST.sym, t, r));
     var k = h('div', { class: 'edg-kpis' });
     k.appendChild(kpi(r.entry === 'Debit' ? 'You pay' : 'You collect', usd(r.entryDollars), 'debitCredit', r.entry === 'Debit' ? '' : 'pos', 'per contract'));
-    k.appendChild(kpi('Chance of profit (data)', pct(r.popData), 'popData', 'acc', pct(r.popDataLo) + ' to ' + pct(r.popDataHi)));
-    k.appendChild(kpi('Chance (market price)', pct(r.popMarket), 'popMarket', '', r.popData > r.popMarket ? 'data is higher' : r.popData < r.popMarket ? 'data is lower' : 'about equal'));
+    k.appendChild(kpi('Probability of profit (data)', pct(r.popData), 'popData', 'acc', pct(r.popDataLo) + ' to ' + pct(r.popDataHi)));
+    k.appendChild(kpi('Probability (market price)', pct(r.popMarket), 'popMarket', '', r.popData > r.popMarket ? 'data is higher' : r.popData < r.popMarket ? 'data is lower' : 'about equal'));
     k.appendChild(kpi('Expected value', sgnUsd(r.ev), 'evTrade', r.ev > 0 ? 'pos' : r.ev < 0 ? 'neg' : '', sgnUsd(r.evLo) + ' to ' + sgnUsd(r.evHi)));
     k.appendChild(kpi('Return on risk', spct(r.evPerRisk), 'evRisk', r.evPerRisk > 0 ? 'pos' : r.evPerRisk < 0 ? 'neg' : ''));
     k.appendChild(kpi('Max Profit', r.unlimitedProfit ? 'Unlimited' : usd(r.maxProfit), 'maxProfitE', 'pos'));
@@ -18609,7 +19132,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       all.appendChild(h('button', { type: 'button', class: 'edg-arow' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () { ST.key = x.key; render(); } },
         scoreBadge(x.score), h('span', { class: 'n' }, x.name), bar(x.score), h('span', { class: 'p' }, pct(x.popData)), h('span', { class: 'e ' + (x.ev > 0 ? 'pos' : 'neg') }, sgnUsd(x.ev))));
     });
-    card.appendChild(h('div', { class: 'edg-ahead' }, h('span', null, 'Score'), h('span', null, 'Strategy'), h('span', null, ''), h('span', null, 'Win Chance'), h('span', null, 'Exp. Value')));
+    card.appendChild(h('div', { class: 'edg-ahead' }, h('span', null, 'Score'), h('span', null, 'Strategy'), h('span', null, ''), h('span', null, 'Win Probability'), h('span', null, 'Exp. Value')));
     card.appendChild(all);
   }
 
@@ -18670,7 +19193,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   clear(root);
   root.appendChild(h('div', { class: 'edg-intro' },
     h('div', null, h('h2', { class: 'edg-title' }, 'Data Edge Scanner ', h('span', { class: 'pill edg-new' }, 'NEW'), info('edgeScore')),
-      h('p', { class: 'edg-lead' }, 'Every trading day ApolloQLabs scores 12 strategies on ' + SYMS.length + ' popular tickers at real market prices, using decades of real market data and statistics. Each setup gets an Edge Score, a data-based chance of profit next to the chance the market is pricing in, and an expected value in dollars. Education only, not investment advice.')),
+      h('p', { class: 'edg-lead' }, 'Every trading day ApolloQLabs scores 12 strategies on ' + SYMS.length + ' popular tickers at real market prices, using decades of real market data and statistics. Each setup gets an Edge Score, a data-based probability of profit next to the probability the market is pricing in, and an expected value in dollars. Education only, not investment advice.')),
     h('div', { class: 'edg-asof' }, h('b', null, 'Quotes: ' + fdate(D.live.asOf) + ' close'), h('span', null, D.live.source), h('span', null, D.live.fillNote))));
   var grid = h('div', { class: 'edg-grid' }, cTop, cDet, cTr);
   root.appendChild(grid);
@@ -18701,7 +19224,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     ltSpy: ['SPY comparison', 'SPY comparison: for every pick we also track $1,000 put into SPY (an S&P 500 fund) at the same close and sold on the same expiration day. It is a reference point for what simply owning the market did over the same dates. It is not a like-for-like risk match, because the shares tie up the full $1,000.'],
     ltControl: ['Avoid Group (Control Group)', 'Control group: the lowest-scoring trades from the same days, tracked exactly the same way. If high scores really help, the picks should beat this group over time. If they do not, the scores are not adding anything.'],
     ltMark: ['Marked to market', 'Marked to market: an open trade valued at today\u2019s closing quotes, at the price it could be closed for, including costs. It changes every day until the trade expires; only finished trades count toward the win rate.'],
-    ltCalib: ['Calibration', 'Calibration: checks whether the predictions were honest. If trades the scanner gave about a 70% chance of profit really win about 70% of the time, the predictions are well calibrated. Big gaps, once there are enough trades, mean the odds were off.'],
+    ltCalib: ['Calibration', 'Calibration: checks whether the predictions were honest. If trades the scanner gave about a 70% probability of profit really win about 70% of the time, the predictions are well calibrated. Big gaps, once there are enough trades, mean the odds were off.'],
     ltHash: ['Fingerprint chain', 'Fingerprint chain (SHA-256 hash chain): every ledger line carries a fingerprint computed from its contents plus the fingerprint of the line before it. Change, remove or slip in a single character anywhere and every fingerprint after it stops matching, so the record cannot be quietly rewritten.'],
     ltRule: ['Pick rule', 'Pick rule: the fixed, written-down recipe for which trades get logged each day. It was published before the first trade, and any change gets a new version number that is itself written into the ledger.'],
     ltSettle: ['Settlement', 'Settlement: on expiration day each option is worth what it is in the money, based on that day\u2019s real closing price, and the trade\u2019s final profit or loss is locked in.']
@@ -18760,7 +19283,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       var lp = s.pts[s.pts.length - 1], dot = document.createElementNS(NS, 'circle');
       dot.setAttribute('cx', Xp(lp.d).toFixed(1)); dot.setAttribute('cy', Yp(lp.v).toFixed(1)); dot.setAttribute('r', '4'); dot.setAttribute('class', 'dot ' + s.c); svg.appendChild(dot);
     });
-    return svg;
+    return { svg: svg, lo: lo, hi: hi, y0: Yp(0), H: H, first: dates[0] || null, mid: dates.length > 2 ? dates[Math.floor((dates.length - 1) / 2)] : null, last: dates[dates.length - 1] || null };
+  }
+
+  /* Deploy 3 mobile polish: readable $ labels up the side and date labels underneath, drawn as HTML so the text stays
+     full size on phones (SVG text would shrink with the 600-wide viewBox). Hidden on wider screens by livetrack.css. */
+  function curveBlock() {
+    var c = curveSvg();
+    var ax = function (v, y) { var t = document.createElement('span'); t.className = 'ltr-ay' + (v === 0 ? ' zero' : ''); t.style.top = (y / c.H * 100).toFixed(2) + '%'; t.textContent = sgnUsd(v, 0); return t; };
+    var ys = h('div', { class: 'ltr-axs-y', 'aria-hidden': 'true' });
+    ys.appendChild(ax(c.hi, 10)); if (c.lo < 0 && c.hi > 0 && (c.y0 - 10) / c.H > 0.12 && (c.H - 10 - c.y0) / c.H > 0.12) ys.appendChild(ax(0, c.y0)); ys.appendChild(ax(c.lo, c.H - 10));
+    var xs = h('div', { class: 'ltr-axs-x', 'aria-hidden': 'true' });
+    [c.first, c.mid, c.last].forEach(function (d, i) { if (!d || (i === 1 && (d === c.first || d === c.last))) return; xs.appendChild(h('span', { text: fdate(d, false) })); });
+    return h('div', { class: 'ltr-plotwrap' }, h('div', { class: 'ltr-plot' }, ys, h('div', { class: 'ltr-plot-m' }, c.svg)), xs);
   }
 
   function renderCurve(card) {
@@ -18770,7 +19305,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       h('span', null, h('i', { class: 'sw ln-pick' }), 'Picks ', h('b', { class: cls(P.totalPer1000) }, sgnUsd(P.totalPer1000, 0))),
       h('span', null, h('i', { class: 'sw ln-avoid' }), 'Avoid group ', h('b', { class: cls(X.totalPer1000) }, sgnUsd(X.totalPer1000, 0))),
       h('span', null, h('i', { class: 'sw ln-spy' }), 'SPY, same dates ', h('b', { class: cls(P.spyPer1000) }, sgnUsd(P.spyPer1000, 0)))]));
-    card.appendChild(curveSvg());
+    card.appendChild(curveBlock());
     var days = (P.curve || []).length;
     card.appendChild(h('p', { class: 'edg-cap' }, days < 2
       ? 'Day 1. The line draws itself as each trading day is added. The small dip on day one is the cost of crossing the bid/ask spread and paying commissions, which every real trade pays the moment it opens.'
@@ -18781,7 +19316,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function renderOdds(card) {
     clear(card);
     card.appendChild(h('h3', { class: 'ltr-h3' }, 'Did the Odds Hold Up?', info('ltCalib')));
-    card.appendChild(h('p', { class: 'edg-sub' }, 'The scanner\u2019s predicted chance of profit next to how often those trades actually made money, by score.'));
+    card.appendChild(h('p', { class: 'edg-sub' }, 'The scanner\u2019s predicted probability of profit next to how often those trades actually made money, by score.'));
     var tb = h('table', { class: 'edg-legs ltr-tbl' });
     tb.appendChild(h('thead', null, hk('tr', null, ['Score', 'Trades', 'Predicted', 'Actual Win Rate'].map(function (c) { return h('th', null, c); }))));
     var b = h('tbody');
@@ -18812,6 +19347,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       return h('button', { type: 'button', class: 'fdr-chip' + (ST.view === v[0] ? ' on' : ''), 'aria-pressed': ST.view === v[0] ? 'true' : 'false', onclick: function () { ST.view = v[0]; renderTrades(card); } }, v[1]);
     })));
     var rows = ST.view === 'done' ? fin : POS.filter(function (p) { return p.status === 'open' && p.group === ST.view; });
+    /* Deploy 3 (audit P1-9): phones show the first 10 trades with a "Show more" button, so the list is not a very long scroll. */
+    var phone = false; try { phone = window.matchMedia('(max-width:640px)').matches; } catch (_) {}
+    var allRows = rows, hiddenN = 0;
+    if (phone && rows.length > 10) {
+      if (ST.moreFor !== ST.view) ST.moreN = 10;
+      ST.moreFor = ST.view;
+      ST.moreN = ST.moreN || 10;
+      rows = allRows.slice(0, ST.moreN); hiddenN = allRows.length - rows.length;
+    }
     var list = h('div', { class: 'ltr-list' });
     if (!rows.length) list.appendChild(h('p', { class: 'edg-sub' }, ST.view === 'done' ? 'No trade has reached expiration yet. The first ones settle on ' + fdate(D.nextExpiry) + '.' : 'No open trades in this group.'));
     rows.forEach(function (p) {
@@ -18825,10 +19369,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
           h('span', null, h('em', null, 'Risk'), usd(p.risk)),
           h('span', null, h('em', null, done ? 'Final' : 'Marked'), h('b', { class: cls(p.pl) }, sgnUsd(p.pl))),
           h('span', null, h('em', null, 'Per $1,000'), h('b', { class: cls(p.per1000) }, sgnUsd(p.per1000, 0))),
-          h('span', null, h('em', null, 'Chance'), pct(p.popData))),
+          h('span', null, h('em', null, 'Probability'), pct(p.popData))),
         p.stale ? h('div', { class: 'edg-g' }, 'No fresh quote today; showing the last closing value.') : null));
     });
     card.appendChild(list);
+    if (hiddenN > 0) {
+      card.appendChild(h('button', { type: 'button', class: 'btn ltr-more', id: 'ltrShowMore', text: 'Show more (' + hiddenN + ' left)', onclick: function () {
+        ST.moreN = (ST.moreN || 10) + 10; renderTrades(card);
+        var b = document.getElementById('ltrShowMore'); if (b) b.focus({ preventScroll: true });
+      } }));
+    } else if (phone && allRows.length > 10) {
+      card.appendChild(h('button', { type: 'button', class: 'btn ltr-more', id: 'ltrShowMore', text: 'Show fewer', onclick: function () { ST.moreN = 10; renderTrades(card); } }));
+    }
     if (D.positionsTotal > POS.length) card.appendChild(h('p', { class: 'edg-cap' }, 'Showing open trades and the 60 most recent finished ones. All ' + D.positionsTotal + ' are in the downloadable files.'));
   }
 
@@ -18838,7 +19390,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     var R = D.rule; if (!R) return;
     card.appendChild(h('h3', { class: 'ltr-h3' }, 'The rule, version ' + R.version, info('ltRule')));
     card.appendChild(h('p', { class: 'edg-sub' }, 'Written down before the first trade and logged as line 1 of the ledger on ' + fdate(R.loggedOn) + '. It never changes silently.'));
-    card.appendChild(hk('ol', { class: 'ltr-rule' }, R.text.map(function (t) { return h('li', null, t); })));
+    card.appendChild(hk('ol', { class: 'ltr-rule' }, R.text.map(function (t) { return h('li', null, String(t || '').replace(/\bchance\b/gi, function (m) { return m.charAt(0) === 'C' ? 'Probability' : 'probability'; })); })));
     if ((D.rules || []).length > 1) card.appendChild(h('p', { class: 'edg-cap' }, 'Earlier versions: ' + D.rules.slice(0, -1).map(function (r) { return 'v' + r.version + ' (from ' + fdate(r.effective) + ')'; }).join(', ') + '. Trades keep the rule they were opened under.'));
   }
 
@@ -19028,7 +19580,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     { id: 'e-iron', q: 'An iron condor (selling a put spread and a call spread together) makes its best profit when the stock...', c: ['Stays inside a price range until expiration', 'Moves sharply in either direction before expiration', 'Rises steadily and ends above the call strikes', 'Falls steadily and ends below the put strikes'], why: 'An iron condor collects premium from selling both a put and a call spread. You keep the credit if the stock stays between your short strikes, so it is a bet on calm markets.' },
     { id: 'e-straddle', q: 'A long straddle (buying a call and a put at the same strike) profits when...', c: ['The stock makes a big move in either direction', 'The stock stays near the strike until expiration', 'The stock rises, since the put only acts as a hedge', 'Implied volatility drops sharply after you buy'], why: 'You pay for two options, so the stock has to move far enough to cover both premiums. It is a bet on a big swing without picking a side.' },
     { id: 'e-pop', q: 'A model says a trade has a 30% probability of profit. What does that mean?', c: ['In the model, about 3 of 10 similar trades would profit, not a promise', 'The trade is expected to return 30% on the money you risk, on average', 'The trade will make money on 30 of the next 100 trading days', 'You will lose about 70% of the money you put into this trade'], why: 'Probability of profit is an estimate built from assumptions, such as the volatility you enter. Real markets can behave differently. Use it as one clue, never a promise.' },
-    { id: 'e-longer', q: 'Why does an option with more time until expiration usually cost more?', c: ['More time gives the stock more chances to move in your favor', 'Longer options are automatically set at a higher strike price', 'Brokers add a fee for each extra week until expiration', 'Longer options are issued already in the money at the start'], why: 'You are paying for time. More days means more chances for the stock to reach your strike, so the time value is larger.' },
+    { id: 'e-longer', q: 'Why does an option with more time until expiration usually cost more?', c: ['More time gives the stock a higher probability of moving in your favor', 'Longer options are automatically set at a higher strike price', 'Brokers add a fee for each extra week until expiration', 'Longer options are issued already in the money at the start'], why: 'You are paying for time. More days means a higher probability that the stock reaches your strike, so the time value is larger.' },
     { id: 'e-weekly', q: 'Why can options that expire in just a few days lose value so quickly?', c: ['Time decay speeds up near expiration, so there is little time left', 'Brokers lower their price automatically during the final week', 'Their strike prices reset every day until expiration arrives', 'They cost more than longer-dated options, so there is more to lose'], why: 'Time decay is not steady: it speeds up in the final weeks and days. Short-dated options can look cheap, but they can drain fast if the stock does not move right away.' },
     { id: 'e-size', q: 'Which is a common beginner guideline for any single trade?', c: ['Risk only a small slice of your account, such as 1% to 2%', 'Risk a large slice on your best ideas, such as 25% to 50%', 'Risk enough on each trade to make back recent losses quickly', 'Skip the maximum-loss check when you feel confident in a trade'], why: 'Small position sizes let you survive being wrong several times in a row. It is a guideline, not a rule, but it is the habit that keeps beginners in the game.' },
     { id: 'e-paper', q: 'What is the main benefit of paper trading in the Simulator?', c: ['You can practice with fake money before risking real money', 'It lets you keep any profits you make in real cash, at no risk', 'It places real orders at your broker, but without any fees', 'It shows which trades will make money in real markets later'], why: 'Practice builds the habit of checking max loss, break-even and time decay without the cost of a real mistake. Results are model-based and will not match real trading exactly.' },
@@ -20432,14 +20984,19 @@ var AQExitCore = (function () {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore;
 
-/* ---------- Exit plan card (Dashboard, under the key numbers). DOM via textContent only. ---------- */
+/* ---------- Exit plan card + ApolloQLabs Ultra AI 1-button finder (Dashboard). DOM via textContent only. ---------- */
 (function () {
   'use strict';
-  var card = null, emBtn = null, emTk = null, overlay = null, panel = null, bodyEl = null, closeBtn = null, doneBtn = null, foot = null, openBtn = null, lastFocus = null, lastKey = null;
+  var card = null, ultraBtn = null, ultraTk = null, ultraToast = null, ultraToastTimer = null;
+  var overlay = null, panel = null, bodyEl = null, closeBtn = null, doneBtn = null, foot = null, openBtn = null;
+  var lastFocus = null, lastKey = null, lastPlanState = null, lastUltraResult = null;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function $(id) { return document.getElementById(id); }
-  // Wide screens (1440px+) show the Dashboard in a fixed one-screen layout, so the card goes in the scrollable left
-  // column, right under the legs. Everywhere else it sits under the key numbers.
+
+  // Wide screens (1440px+) show the Dashboard in a fixed one-screen layout, so the card goes in the left
+  // column right under the legs, with ApolloQLabs Ultra AI directly below 3 Exit Plan.
   var mq = window.matchMedia ? window.matchMedia('(min-width:1440px)') : null;
   function place() {
     if (!card) return;
@@ -20447,60 +21004,306 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     var legsCard = legs && legs.closest ? legs.closest('.card') : null;
     var anchor = (mq && mq.matches && legsCard) ? legsCard : kpis;
     if (anchor && anchor.parentNode && card.previousSibling !== anchor) anchor.parentNode.insertBefore(card, anchor.nextSibling);
-    if (emBtn && card.parentNode && emBtn.previousSibling !== card) card.parentNode.insertBefore(emBtn, card.nextSibling);
+    if (ultraBtn && card.parentNode && ultraBtn.previousSibling !== card) card.parentNode.insertBefore(ultraBtn, card.nextSibling);
   }
-  function buildEmoveBtn() {
-    if (emBtn) return emBtn;
+
+  function currentTicker(sym) {
+    var s = sym || (window.AQTickerState && window.AQTickerState.get && window.AQTickerState.get()) || (($('inTicker') && $('inTicker').value) || '');
+    return String(s || 'XYZ').trim().toUpperCase().replace(/[^A-Z0-9.-]/g, '').slice(0, 10) || 'XYZ';
+  }
+
+  function syncUltraTk(sym) {
+    if (!ultraTk) return;
+    var s = currentTicker(sym);
+    ultraTk.textContent = s;
+    if (ultraBtn) ultraBtn.setAttribute('aria-label', 'ApolloQLabs Ultra AI — Load best trade for ' + s);
+  }
+
+  function buildRobotAiSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 36 36');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'aq-ultra-svg');
+
+    var defs = document.createElementNS(ns, 'defs');
+    var grad = document.createElementNS(ns, 'linearGradient');
+    grad.setAttribute('id', 'aqUltraGrad');
+    grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+    grad.setAttribute('x2', '36'); grad.setAttribute('y2', '36');
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    [['0%', '#22d3ee'], ['52%', '#818cf8'], ['100%', '#fbbf24']].forEach(function (st) {
+      var stop = document.createElementNS(ns, 'stop');
+      stop.setAttribute('offset', st[0]); stop.setAttribute('stop-color', st[1]);
+      grad.appendChild(stop);
+    });
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    function node(tag, attrs) {
+      var n = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return n;
+    }
+
+    // Antenna stem + glowing orb
+    svg.appendChild(node('path', { d: 'M18 4.5v3.5', stroke: 'url(#aqUltraGrad)', 'stroke-width': '2', 'stroke-linecap': 'round' }));
+    svg.appendChild(node('circle', { cx: '18', cy: '3.5', r: '2.2', fill: '#fbbf24' }));
+    // Side ear nodes
+    svg.appendChild(node('rect', { x: '3', y: '13.5', width: '3', height: '7', rx: '1.5', fill: '#22d3ee', opacity: '0.85' }));
+    svg.appendChild(node('rect', { x: '30', y: '13.5', width: '3', height: '7', rx: '1.5', fill: '#fbbf24', opacity: '0.85' }));
+    // Robot head chassis
+    svg.appendChild(node('rect', { x: '6.5', y: '8', width: '23', height: '18', rx: '6', fill: 'rgba(9,16,33,0.92)', stroke: 'url(#aqUltraGrad)', 'stroke-width': '2' }));
+    // Visor screen
+    svg.appendChild(node('rect', { x: '9.5', y: '11.5', width: '17', height: '7.5', rx: '3.5', fill: 'rgba(34,211,238,0.14)', stroke: 'rgba(125,211,252,0.55)', 'stroke-width': '1' }));
+    // Glowing cyan visor eyes
+    svg.appendChild(node('circle', { cx: '14.2', cy: '15.2', r: '1.9', fill: '#22d3ee' }));
+    svg.appendChild(node('circle', { cx: '21.8', cy: '15.2', r: '1.9', fill: '#fbbf24' }));
+    // Integrated AI monogram badge along chin/collar
+    svg.appendChild(node('rect', { x: '10', y: '21', width: '16', height: '11', rx: '4', fill: 'url(#aqUltraGrad)' }));
+    var txt = node('text', {
+      x: '18', y: '29.2', 'text-anchor': 'middle',
+      fill: '#071120', 'font-size': '8.2', 'font-weight': '900',
+      'font-family': 'system-ui, -apple-system, sans-serif', 'letter-spacing': '0.5'
+    });
+    txt.textContent = 'AI';
+    svg.appendChild(txt);
+    return svg;
+  }
+
+  function showUltraToast(msg, unlockPreset, unlockName) {
+    if (!ultraToast) {
+      ultraToast = el('div', 'aq-ultra-toast hidden');
+      ultraToast.id = 'aqUltraToast';
+      ultraToast.setAttribute('role', 'status');
+      ultraToast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(ultraToast);
+    }
+    while (ultraToast.firstChild) ultraToast.removeChild(ultraToast.firstChild);
+    ultraToast.appendChild(el('span', 'aq-ut-dot'));
+    ultraToast.appendChild(el('span', 'aq-ut-msg', msg));
+    if (unlockPreset) {
+      var uBtn = el('button', 'aq-ut-unlock', 'Unlock ' + (unlockName || unlockPreset));
+      uBtn.type = 'button';
+      uBtn.addEventListener('click', function () {
+        hideUltraToast();
+        var g = window.AQStrategyGate;
+        if (g && typeof g.openLesson === 'function') g.openLesson(unlockPreset);
+        else if (g && typeof g.unlockPrompt === 'function') g.unlockPrompt(unlockPreset);
+        else if (window.AQApp && typeof window.AQApp.showTab === 'function') window.AQApp.showTab('learn');
+      });
+      ultraToast.appendChild(uBtn);
+    }
+    ultraToast.classList.remove('hidden');
+    ultraToast.classList.add('show');
+    clearTimeout(ultraToastTimer);
+    ultraToastTimer = setTimeout(hideUltraToast, 4800);
+  }
+
+  function hideUltraToast() {
+    if (!ultraToast) return;
+    ultraToast.classList.remove('show');
+    ultraToast.classList.add('hidden');
+  }
+
+  function formatExpShort(dte) {
+    var d = new Date(Date.now() + Math.max(1, Math.round(Number(dte) || 30)) * 86400000);
+    return MON[d.getMonth()] + ' ' + d.getDate();
+  }
+
+  function gatherContext(ticker, dte) {
+    var vixZone = 'normal';
+    try {
+      var vx = window.AQ_VIX || (window.AQData && window.AQData.vix);
+      var v = vx && (vx.last || vx.close || vx.value || (vx.data && vx.data[vx.data.length - 1] && vx.data[vx.data.length - 1].c));
+      if (isFinite(Number(v))) {
+        v = Number(v);
+        if (v >= 28) vixZone = 'high';
+        else if (v >= 20) vixZone = 'elevated';
+        else if (v <= 14) vixZone = 'low';
+      }
+    } catch (_) {}
+
+    var hasDividend = false;
+    try {
+      var fd = window.AQ_FUND && window.AQ_FUND[ticker];
+      if (fd && Number(fd.dps) > 0) hasDividend = true;
+    } catch (_) {}
+
+    var macroCount = 0;
+    try {
+      var mac = window.AQ_MACRO;
+      if (Array.isArray(mac)) {
+        var now = Date.now(), cut = now + Math.max(1, dte) * 86400000;
+        for (var i = 0; i < mac.length; i++) {
+          var t = Date.parse(mac[i].date || mac[i].d || '');
+          if (isFinite(t) && t >= now && t <= cut) macroCount++;
+        }
+      }
+    } catch (_) {}
+
+    var outlookHint = '';
+    try {
+      if (window.AQTA && typeof window.AQTA.biasFor === 'function') {
+        var b = String(window.AQTA.biasFor(ticker) || '').toLowerCase();
+        if (b.indexOf('bull') >= 0) outlookHint = 'bull_mild';
+        else if (b.indexOf('bear') >= 0) outlookHint = 'bear_mild';
+        else if (b.indexOf('neut') >= 0 || b.indexOf('flat') >= 0) outlookHint = 'neutral';
+      }
+    } catch (_) {}
+
+    return { vixZone: vixZone, hasDividend: hasDividend, macroCount: macroCount, outlookHint: outlookHint };
+  }
+
+  function isStrategyLocked(preset) {
+    try {
+      var g = window.AQStrategyGate;
+      if (!g) return false;
+      if (typeof g.isLocked === 'function') return !!g.isLocked(preset);
+      if (typeof g.isUnlocked === 'function') return !g.isUnlocked(preset);
+    } catch (_) {}
+    return false;
+  }
+
+  function runUltraAI() {
+    var A = window.AQApp, FC = window.AQFinderCore;
+    if (!A || !FC || typeof FC.ultraPick !== 'function') {
+      showUltraToast('Ultra AI is still initializing — try again in a moment.');
+      return null;
+    }
+    var snap = null;
+    try { snap = typeof A.snapshot === 'function' ? A.snapshot() : null; } catch (_) {}
+    var ticker = currentTicker(snap && snap.ticker);
+    var S = (snap && snap.S > 0) ? snap.S : (Number($('inS') && $('inS').value) || 100);
+    var iv = (snap && snap.iv > 0) ? snap.iv : (Number($('inIV') && $('inIV').value) || 30);
+    var r = (snap && isFinite(snap.r)) ? snap.r : (Number($('inR') && $('inR').value) || 4.5);
+    var dte = (snap && snap.dte > 0) ? snap.dte : (Number($('inDTE') && $('inDTE').value) || 30);
+
+    var ctx = gatherContext(ticker, dte);
+    var res = FC.ultraPick({
+      ticker: ticker,
+      S: S,
+      iv: iv,
+      r: r,
+      dte: dte,
+      vixZone: ctx.vixZone,
+      macroCount: ctx.macroCount,
+      hasDividend: ctx.hasDividend,
+      outlookHint: ctx.outlookHint,
+      isLocked: isStrategyLocked,
+      planner: window.AQPlanCore || null,
+      exitCore: typeof AQExitCore !== 'undefined' ? AQExitCore : null
+    });
+
+    if (!res || !res.best || !res.best.trade) {
+      showUltraToast('Could not build a defined-risk setup for ' + ticker + ' with the current inputs.');
+      return null;
+    }
+
+    var pick = res.best;
+    var trade = pick.trade;
+    trade.name = ticker + ' ' + pick.name + ' (Ultra AI)';
+    trade.notes = 'Loaded via ApolloQLabs Ultra AI for ' + ticker + ' (' + pick.name + ', ' + pick.dte + ' DTE). Exit Plan thresholds auto-populated.';
+
+    // Load directly onto Dashboard in place — zero modal, zero wizard, zero tab movement.
+    if (typeof A.loadTrade === 'function') A.loadTrade(trade);
+
+    // Ensure Exit Plan card & armed thresholds update immediately in place.
+    var freshSnap = null;
+    try { freshSnap = typeof A.snapshot === 'function' ? A.snapshot() : null; } catch (_) {}
+    if (!freshSnap) {
+      freshSnap = {
+        ticker: trade.inputs.ticker,
+        S: trade.inputs.S,
+        iv: trade.inputs.iv,
+        r: trade.inputs.r,
+        dte: trade.inputs.dte,
+        legs: trade.legs
+      };
+    }
+    lastKey = null;
+    render(freshSnap);
+
+    if (ultraBtn) {
+      ultraBtn.classList.remove('is-loaded');
+      void ultraBtn.offsetWidth;
+      ultraBtn.classList.add('is-loaded');
+      setTimeout(function () { if (ultraBtn) ultraBtn.classList.remove('is-loaded'); }, 650);
+    }
+
+    var expTxt = formatExpShort(trade.inputs.dte);
+    var msg = 'Ultra AI loaded best trade for ' + ticker + ': ' + pick.name + ' · ' + expTxt;
+    if (lastPlanState && lastPlanState.status === 'ok') msg += ' · Exit Plan armed';
+    var lockedTop = res.lockedTop;
+    showUltraToast(msg, lockedTop ? lockedTop.preset : null, lockedTop ? lockedTop.name : null);
+
+    lastUltraResult = {
+      ticker: ticker,
+      pick: pick,
+      lockedTop: lockedTop || null,
+      exitPlan: lastPlanState
+    };
+    return lastUltraResult;
+  }
+
+  function buildUltraBtn() {
+    if (ultraBtn) return ultraBtn;
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ta-launch-btn em-launch-btn';
-    b.id = 'openEmoveModalBtn';
-    b.setAttribute('aria-haspopup', 'dialog');
-    b.setAttribute('aria-controls', 'emSheet');
-    var ic = el('span', 'ta-launch-ic');
+    b.className = 'aq-ultra-ai-btn';
+    b.id = 'ultraAiBtn';
+
+    var sheen = el('span', 'aq-ultra-sheen');
+    sheen.setAttribute('aria-hidden', 'true');
+
+    var ic = el('span', 'aq-ultra-ic');
     ic.setAttribute('aria-hidden', 'true');
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '22'); svg.setAttribute('height', '22');
-    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
-    ['M12 3v18', 'M7 8l5-5 5 5', 'M7 16l5 5 5-5', 'M4 12h16'].forEach(function (d) {
-      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
-    });
-    ic.appendChild(svg);
-    var txt = el('span', 'ta-launch-txt');
-    txt.appendChild(el('strong', null, 'Expected Move'));
-    txt.appendChild(el('small', null, '1-std-dev range by expiration'));
-    emTk = el('span', 'ta-launch-tk', 'XYZ');
-    emTk.id = 'openEmoveModalTk';
-    var arr = el('span', 'ta-launch-arr', '↗');
-    arr.setAttribute('aria-hidden', 'true');
-    b.appendChild(ic); b.appendChild(txt); b.appendChild(emTk); b.appendChild(arr);
-    b.addEventListener('click', function () {
-      if (window.AQEMove && typeof window.AQEMove.open === 'function') window.AQEMove.open();
-    });
-    emBtn = b;
-    syncEmoveTk();
-    document.addEventListener('aq:ticker', function () { syncEmoveTk(); });
+    ic.appendChild(buildRobotAiSvg());
+
+    var txt = el('span', 'aq-ultra-txt');
+    var titleRow = el('span', 'aq-ultra-title-row');
+    titleRow.appendChild(el('strong', 'aq-ultra-title', 'ApolloQLabs Ultra AI'));
+    txt.appendChild(titleRow);
+    txt.appendChild(el('small', 'aq-ultra-sub', '1-click best trade · Auto Exit Plan'));
+
+    ultraTk = el('span', 'aq-ultra-tk', 'XYZ');
+    ultraTk.id = 'ultraAiTk';
+
+    b.appendChild(sheen);
+    b.appendChild(ic);
+    b.appendChild(txt);
+    b.appendChild(ultraTk);
+
+    b.addEventListener('click', function () { runUltraAI(); });
+
+    ultraBtn = b;
+    syncUltraTk();
+    document.addEventListener('aq:ticker', function (ev) { syncUltraTk(ev && ev.detail && ev.detail.sym); });
+    if (window.AQTickerState && typeof window.AQTickerState.on === 'function') {
+      try { window.AQTickerState.on(function (ev) { if (ev && ev.sym) syncUltraTk(ev.sym); }); } catch (_) {}
+    }
     var inp = $('inTicker');
-    if (inp) { inp.addEventListener('input', syncEmoveTk); inp.addEventListener('change', syncEmoveTk); }
+    if (inp) {
+      inp.addEventListener('input', function () { syncUltraTk(inp.value); });
+      inp.addEventListener('change', function () { syncUltraTk(inp.value); });
+    }
     return b;
   }
-  function syncEmoveTk(sym) {
-    if (!emTk) return;
-    var s = sym || (window.AQTickerState && window.AQTickerState.get && window.AQTickerState.get()) || (($('inTicker') && $('inTicker').value) || '');
-    s = String(s || 'XYZ').trim().toUpperCase() || 'XYZ';
-    emTk.textContent = s;
-  }
+
   function mount() {
     if (card && card.isConnected) return card;
     if (!document.getElementById('kpis')) return null;
     card = el('div', 'card'); card.id = 'exitPlan'; card.setAttribute('role', 'region'); card.setAttribute('aria-label', 'Exit Plan');
-    buildEmoveBtn();
+    buildUltraBtn();
     place(); lastKey = null;
     if (mq) { if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place); }
     ensureOverlay();
     return card;
   }
+
   function focusables() {
     if (!panel) return [];
     var sel = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -20512,6 +21315,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
       return e.offsetParent !== null || e === closeBtn || (st && st.position === 'fixed');
     });
   }
+
   function ensureOverlay() {
     if (overlay) return overlay;
     overlay = el('div', 'hidden');
@@ -20533,7 +21337,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     h2.appendChild(el('span', 'sp'));
     h2.appendChild(el('span', 'pill', 'Rules of Thumb'));
     titles.appendChild(h2);
-    closeBtn = el('button', 'btn ghost ep-ov-x aqb-btn', '\u00D7');
+    closeBtn = el('button', 'btn ghost ep-ov-x aqb-btn', '×');
     closeBtn.type = 'button';
     closeBtn.id = 'epOvClose';
     closeBtn.setAttribute('aria-label', 'Close exit plan');
@@ -20570,9 +21374,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     });
     return overlay;
   }
+
   function isOpen() {
     return !!(overlay && !overlay.classList.contains('hidden') && overlay.getAttribute('aria-hidden') !== 'true');
   }
+
   function open() {
     ensureOverlay();
     if (!overlay) return;
@@ -20587,6 +21393,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
       try { focusTarget.focus({ preventScroll: true }); } catch (_) { try { focusTarget.focus(); } catch (__) {} }
     }, 0);
   }
+
   function close() {
     if (!overlay || !isOpen()) return;
     overlay.classList.add('hidden');
@@ -20601,23 +21408,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
       try { f.focus({ preventScroll: true }); } catch (_) { try { f.focus(); } catch (__) {} }
     }
   }
+
   function onDocKey(e) {
     if (!isOpen()) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
   }
   document.addEventListener('keydown', onDocKey, true);
 
-  // If the earnings heads-up under Trade summary applies to this trade, say so here too, so the two never seem to disagree.
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function earningsLine(out, snap, plan) {
     try {
       var r = window.AQEarn && window.AQEarn.info ? window.AQEarn.info(snap) : null;
       if (!r || (r.status !== 'before' && r.status !== 'maybe') || !r.est) return;
       var d = new Date(r.est.date * 86400000), when = MON[d.getUTCMonth()] + ' ' + d.getUTCDate();
       var row = out.rows[out.rows.length - 1];
-      row.lines.push(['Earnings (the company\u2019s next results report)', 'It may come around ' + when + ', before this option ends. Prices often jump around reports.' + (plan && plan.time && plan.time.daysUntil > 0 && r.est.date - r.today <= plan.time.daysUntil ? ' Your leave-by date is after that, so you may want to get out sooner.' : '') + ' See the earnings heads-up under Trade summary.']);
+      row.lines.push(['Earnings (the company’s next results report)', 'It may come around ' + when + ', before this option ends. Prices often jump around reports.' + (plan && plan.time && plan.time.daysUntil > 0 && r.est.date - r.today <= plan.time.daysUntil ? ' Your leave-by date is after that, so you may want to get out sooner.' : '') + ' See the earnings heads-up under Trade summary.']);
     } catch (e) { /* optional */ }
   }
+
   function paintDetails(host, out) {
     while (host.firstChild) host.removeChild(host.firstChild);
     if (out.state !== 'ok') {
@@ -20645,6 +21452,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     host.appendChild(el('p', 'note ep-rules', out.rules));
     host.appendChild(el('p', 'note ep-note', out.note));
   }
+
   function paintSummary(host, out, chips) {
     while (host.firstChild) host.removeChild(host.firstChild);
     var h2 = el('h2', null, 'Exit Plan'); h2.appendChild(el('span', 'sp')); h2.appendChild(el('span', 'pill', 'Rules of Thumb')); host.appendChild(h2);
@@ -20674,10 +21482,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     host.appendChild(actions);
     host.appendChild(el('p', 'note ep-note-short', 'Education only, not investment advice.'));
   }
+
   // snap: { ticker, S, iv, r, dte, legs } from the trade builder, or null when its inputs are invalid
   function render(snap) {
     var host = mount(); if (!host) return;
-    syncEmoveTk(snap && snap.ticker);
+    syncUltraTk(snap && snap.ticker);
     var key = snap ? JSON.stringify([snap.ticker, snap.S, snap.iv, snap.r, snap.dte, snap.legs]) : 'invalid';
     var day = new Date().toDateString(); key += '|' + day;
     if (key === lastKey) return;
@@ -20687,11 +21496,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
     var out = AQExitCore.describe(plan, ctx);
     if (out.state === 'ok') earningsLine(out, snap, plan);
     var chips = AQExitCore.summarize ? AQExitCore.summarize(plan, ctx).chips : [];
+    lastPlanState = {
+      status: plan.status,
+      ticker: snap && snap.ticker ? currentTicker(snap.ticker) : '',
+      target: plan && plan.tp && isFinite(plan.tp.pl) ? Math.round(plan.tp.pl * 100) / 100 : null,
+      stop: plan && plan.stop && isFinite(plan.stop.pl) ? Math.round(plan.stop.pl * 100) / 100 : null,
+      exitDte: plan && plan.time ? plan.time.exitDte : null,
+      daysUntil: plan && plan.time ? plan.time.daysUntil : null,
+      chips: chips
+    };
     paintSummary(host, out, chips);
     ensureOverlay();
     paintDetails(bodyEl, out);
   }
-  window.AQExit = { render: render, open: open, close: close, isOpen: isOpen };
+
+  window.AQExit = {
+    render: render,
+    open: open,
+    close: close,
+    isOpen: isOpen,
+    lastPlan: function () { return lastPlanState; }
+  };
+  window.AQUltraAI = {
+    run: runUltraAI,
+    syncTicker: syncUltraTk,
+    lastResult: function () { return lastUltraResult; }
+  };
+
   // First paint: the builder may have run before this file loaded.
   try { if (window.AQApp && window.AQApp.snapshot) { var s = window.AQApp.snapshot(); if (s) render(s); else render(null); } } catch (e) { /* the builder's own update() will render it */ }
 })();
@@ -20818,7 +21649,7 @@ var AQIV = (function () {
     if (pool.length) {
       var k = pool[0], perShare = Math.abs(k.g.delta) / (100 * k.L.qty), chance = Math.round(perShare * 100);
       out.key = { strike: k.L.strike, type: k.L.type, side: k.L.side, delta: r2(perShare), chance: chance,
-        text: 'The $' + k.L.strike + ' ' + k.L.type + ' you ' + (k.L.side === 'sell' ? 'sold' : 'bought') + ' has a delta of ' + perShare.toFixed(2) + ': roughly a ' + chance + '% chance it finishes in the money (a rough rule of thumb).' };
+        text: 'The $' + k.L.strike + ' ' + k.L.type + ' you ' + (k.L.side === 'sell' ? 'sold' : 'bought') + ' has a delta of ' + perShare.toFixed(2) + ': roughly a ' + chance + '% probability it finishes in the money (a rough rule of thumb).' };
     }
     return out;
   }
@@ -21051,6 +21882,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
       el.appendChild(top);
       if (rk) el.appendChild(gauge(rk, T.ticker));
       el.appendChild(h('p', { class: 'ivx-note lv-' + (rk ? rk.level : 'na'), text: IV.note(rk, sd, evIV, v.mild) }));
+      foldCaption(el);
       if (window.AQTDUI && o.exdiv !== false && !(o.countdown === false && (where === 'journal' || where === 'community'))) { var xd = window.AQTDUI.row({ ticker: T.ticker, S: T.S, iv: evIV, r: T.r, legs: IV.normLegs(T.legs), expiry: T.expiry, dte: T.dte }, { compact: where === 'dash' }); if (xd) el.appendChild(xd); }
       if (o.vitals && v.an) {
         var be = v.breakevens.length ? v.breakevens.map(px).join(' / ') : 'none';
@@ -21059,7 +21891,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
           cell('v', 'Break-even', null, be, bePct || 'the stock price where it stops losing'),
           cell('v pos', 'Max Profit', null, v.maxProfit === Infinity ? 'Unlimited' : usd(v.maxProfit), 'the most it can make at expiration'),
           cell('v neg', 'Max loss', null, v.maxLoss === -Infinity ? 'Unlimited' : usd(Math.abs(v.maxLoss)), 'the most it can lose at expiration'),
-          cell('v', 'Chance of Profit', null, v.pop != null ? Math.round(v.pop * 100) + '%' : '\u2014', 'model estimate from IV; not a promise')));
+          cell('v', 'Probability of Profit', null, v.pop != null ? Math.round(v.pop * 100) + '%' : '\u2014', 'model estimate from IV; not a promise')));
       }
       if (o.exit && window.AQExitCore) {
         var plan = AQExitCore.compute({ ticker: T.ticker, S: T.S, iv: T.ivNow > 0 ? T.ivNow : T.iv, r: T.r, dte: T.dte, legs: IV.normLegs(T.legs) }), sm = AQExitCore.summarize(plan, {});
@@ -21099,6 +21931,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
   }
 
   /* ---- one-line chip (Community feed cards, Strategy Finder cards) ---- */
+  /* Deploy 3 mobile polish: on phones the long "how the rank was measured" caption under the Low-Normal-High bar moves behind a
+     compact "Why?" disclosure, so the three stats and the bar fit in about one short card. Desktop keeps the caption as it was. */
+  var ivxWhyN = 0;
+  function foldCaption(el) {
+    var caps = el.querySelectorAll('.ivx-gauge > .ivx-gcap');
+    for (var i = 0; i < caps.length; i++) {
+      var cap = caps[i]; if (cap.parentNode.querySelector(':scope > .ivx-why')) continue;
+      var id = cap.id || ('ivxWhyCap' + (++ivxWhyN)); cap.id = id;
+      var b = h('button', { type: 'button', class: 'ivx-why', 'aria-expanded': 'false', 'aria-controls': id, text: 'Why?' });
+      cap.parentNode.insertBefore(b, cap);
+    }
+  }
+  if (!window._ivxWhyWired) {
+    window._ivxWhyWired = true;
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button.ivx-why') : null; if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var g = b.parentNode; if (g) g.classList.toggle('ivx-why-open', open);
+    });
+  }
+
   function chip(t, o) {
     o = o || {};
     var T = { ticker: symOf(t.ticker), S: Number(t.S), iv: Number(t.iv), r: t.r == null ? 4.5 : Number(t.r), dte: Number(t.dte), legs: t.legs || [], net: t.net };
@@ -21557,8 +22412,8 @@ var AQDecideCore = (function () {
   function item(id, level, title, reason, instead, extra) { var o = { id: id, level: level, title: title, reason: reason, instead: level === 'green' || level === 'na' ? '' : instead || '' }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
 
   function checkOdds(f, t) {
-    if (!f.hasOpt) return item('odds', 'na', 'Chance of Profit', 'This trade has no options, so there is no expiration-day chance to check.');
-    if (!fin(f.pop)) return item('odds', 'na', 'Chance of Profit', 'Enter an IV and at least 1 day to expiration to see the chance of profit.');
+    if (!f.hasOpt) return item('odds', 'na', 'Probability of Profit', 'This trade has no options, so there is no expiration-day probability to check.');
+    if (!fin(f.pop)) return item('odds', 'na', 'Probability of Profit', 'Enter an IV and at least 1 day to expiration to see the probability of profit.');
     var p = Math.round(f.pop * 100), sym = t.ticker || 'the stock';
     // the bought option farthest out of the money (OTM: the stock has not reached the strike yet)
     var far = null;
@@ -21569,17 +22424,17 @@ var AQDecideCore = (function () {
     });
     var need = far ? Math.round(far.d * 1000) / 10 : 0, emPct = f.em ? f.em.pct : 0;
     var farOut = far && (far.d >= 0.03 || (emPct > 0 && far.d * 100 > emPct * 0.6));
-    var popTxt = 'The model puts the chance of profit (its odds that this trade makes money by expiration) at about ' + p + '%.';
+    var popTxt = 'The model puts the probability of profit (its odds that this trade makes money by expiration) at about ' + p + '%.';
     var instead = far && far.L.type === 'put'
       ? 'Pick a strike closer to today\u2019s ' + px(f.S) + ', give it 30\u201360 days, or use a bear put spread (buy one put, sell a lower one) to cut the cost.'
       : 'Pick a strike closer to today\u2019s ' + px(f.S) + ', give it 30\u201360 days, or use a bull call spread (buy one call, sell a higher one) to cut the cost.';
     if (far && farOut && f.side === 'buyer') {
       var what = 'The ' + legName(far.L) + ' you would buy is ' + need + '% out of the money (' + sym + ' has to ' + (far.L.type === 'call' ? 'rise' : 'fall') + ' that far just to reach the strike)';
       if (f.dte <= 21 && p < 20) return item('odds', 'red', 'Long shot: far out of the money, little time', what + ' with only ' + f.dte + ' day' + (f.dte === 1 ? '' : 's') + ' left. ' + popTxt, instead, { pop: p });
-      if (f.dte <= 30 && p < 30) return item('odds', 'amber', 'Low chance of profit', what + ' and ' + f.dte + ' days left. ' + popTxt, instead, { pop: p });
+      if (f.dte <= 30 && p < 30) return item('odds', 'amber', 'Low probability of profit', what + ' and ' + f.dte + ' days left. ' + popTxt, instead, { pop: p });
     }
-    if (p < 25) return item('odds', 'amber', 'Low chance of profit', popTxt + ' Most of the time a trade like this loses money; the wins have to be big to make up for it.', instead, { pop: p });
-    return item('odds', 'green', 'Chance of Profit', popTxt + (f.side === 'seller' && p >= 70 ? ' High odds usually come with a bigger possible loss, so keep the size small.' : ''), '', { pop: p });
+    if (p < 25) return item('odds', 'amber', 'Low probability of profit', popTxt + ' Most of the time a trade like this loses money; the wins have to be big to make up for it.', instead, { pop: p });
+    return item('odds', 'green', 'Probability of Profit', popTxt + (f.side === 'seller' && p >= 70 ? ' High odds usually come with a bigger possible loss, so keep the size small.' : ''), '', { pop: p });
   }
 
   function checkSpread(f, t, liq) {
@@ -22285,7 +23140,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
         h('div', null, plain('Max loss', 'the most you can lose'), h('b', { class: 'neg', text: money(p.maxLoss) })),
         h('div', null, plain('Max Profit', 'the most you can make'), h('b', { class: 'pos', text: money(p.maxProfit) })),
         h('div', null, plain('Breakeven', 'stock price where you neither win nor lose at expiration'), h('b', { text: be || '\u2014' })),
-        h('div', null, plain('Chance of Profit', 'the model\u2019s odds it makes money'), h('b', { text: p.pop == null ? '\u2014' : p.pop + '%' })),
+        h('div', null, plain('Probability of Profit', 'the model\u2019s odds it makes money'), h('b', { text: p.pop == null ? '\u2014' : p.pop + '%' })),
         p.cashNeeded ? h('div', null, plain('Cash set aside', 'held in case you buy the shares'), h('b', { text: K.usd(p.cashNeeded) })) : h('div', null, plain(p.net >= 0 ? 'You pay' : 'You collect', p.net >= 0 ? 'the cost up front, a debit' : 'money up front, a credit'), h('b', { text: K.usd(Math.abs(p.net)) })));
     }
     function openPick(p) {
@@ -22371,8 +23226,8 @@ var AQReportCore = (function () {
     size: { title: 'Trades Too Big for the Account', term: 'Position Size', plain: 'how much of your account one trade can lose',
       why: function (n, x) { return n + ' of your trades could lose more than 2% of your ' + usd(x.account) + ' practice account if everything went wrong.'; },
       fix: function (x) { return 'Keep each trade\u2019s max loss (the most it can lose) at 1\u20132% of your account: ' + usd(x.account * 0.01) + '\u2013' + usd(x.account * 0.02) + ' on your ' + usd(x.account) + ' practice account. Use fewer contracts or a narrower spread.'; } },
-    odds: { title: 'Long-Shot Options', term: 'Chance of Profit', plain: 'the model\u2019s odds that a trade makes money by expiration',
-      why: function (n) { return n + ' of your trades had a chance of profit under 25%. Most trades like that lose, so the rare win has to be huge.'; },
+    odds: { title: 'Long-Shot Options', term: 'Probability of Profit', plain: 'the model\u2019s odds that a trade makes money by expiration',
+      why: function (n) { return n + ' of your trades had a probability of profit under 25%. Most trades like that lose, so the rare win has to be huge.'; },
       fix: function () { return 'Pick strikes closer to the stock\u2019s price, or use a spread (buy one option and sell another) to lower the cost and raise the odds.'; } },
     time: { title: 'Too Little Time on Bought Options', term: 'Time Decay (Theta)', plain: 'the value an option loses every day',
       why: function (n) { return n + ' bought option trade' + (n === 1 ? ' had' : 's had') + ' 20 days or less left. That is when time decay is fastest, so the stock has to move right away.'; },
@@ -22615,14 +23470,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQReportCo
     });
     return t;
   }
+  /* Deploy 3 mobile polish: each KPI / grade explanation also gets an (i) button that opens the same text in the info popover.
+     On phones the long definition line is hidden (CSS) and read from the (i) instead, so the 2x2 cards stay compact. */
+  var RC_TIPS = typeof AQ_TIPS === 'object' && AQ_TIPS ? AQ_TIPS : null;
+  function tipBtn(title, text) {
+    if (!RC_TIPS || typeof A.info !== 'function') return null;
+    var key = 'rcTip' + String(title).replace(/[^A-Za-z0-9]/g, '');
+    RC_TIPS[key] = [title, text];
+    return A.info(key);
+  }
   function tile(k, v, vcls, sub, explain, id) {
     return h('div', { class: 'rc-tile', role: 'listitem', id: id || null },
-      h('span', { class: 'rc-k', text: k }), h('b', { class: 'rc-v ' + (vcls || ''), text: v }), sub ? h('span', { class: 'rc-sub', text: sub }) : null, plain(explain));
+      h('span', { class: 'rc-k rc-kh' }, h('span', { text: k }), tipBtn(k, explain)), h('b', { class: 'rc-v ' + (vcls || ''), text: v }), sub ? h('span', { class: 'rc-sub', text: sub }) : null, plain(explain));
   }
   function gradeCard(r) {
     var g = r.grade;
     return h('div', { class: 'rc-grade t-' + (g ? g.tone : 'mute'), id: 'rcGrade' },
-      h('span', { class: 'rc-k', text: 'Habits Grade' }),
+      h('span', { class: 'rc-k rc-kh' }, h('span', { text: 'Habits Grade' }), tipBtn('Habits Grade', 'Graded on habits, not profit: sizing, time to expiration, the odds, IV and an exit plan. A lucky win does not raise it; a careful loss does not lower it.')),
       h('b', { class: 'rc-letter', 'aria-label': g ? 'Grade ' + g.letter : 'No grade yet', text: g ? g.letter : '\u2013' }),
       h('span', { class: 'rc-sub', text: g ? r.cleanTrades + ' of ' + r.checked + ' trade' + (r.checked === 1 ? '' : 's') + ' with no beginner mistake' : 'No trades to grade this week' }),
       plain('Graded on habits, not profit: sizing, time to expiration, the odds, IV and an exit plan. A lucky win does not raise it; a careful loss does not lower it.'));
@@ -23080,7 +23944,7 @@ var AQPlanCore = (function () {
     var m, out = { ticker: String(i.ticker || 'XYZ'), S: cents(i.S), iv: Math.round(i.iv * 10) / 10, r: i.r, pick: pick, units: String(Math.max(1, Math.round(legs[0].qty || 1))) };
     m = /Idea: (?:up|down) to (\$[\d,]+(?:\.\d+)?)/.exec(notes); out.target = m ? money(m[1]) : null;
     if (!out.target) { var sold = opts.filter(function (x) { return x.side === 'sell'; })[0]; out.target = pick === 'spread' && sold ? sold.strike : cents(i.S * (bear ? 0.9 : 1.1)); }
-    m = /#1 Win chance wanted (\d{2})%/.exec(notes); out.goal = m ? +m[1] : null;
+    m = /#1 Win (?:probability|chance) wanted (\d{2})%/.exec(notes); out.goal = m ? +m[1] : null;
     m = /#2 Max I can lose (\$[\d,]+(?:\.\d+)?)/.exec(notes); out.budget = m ? money(m[1]) : null;
     m = /of a (\$[\d,]+(?:\.\d+)?) account/.exec(notes); out.account = m ? money(m[1]) : null;
     m = /#3 Out by ([^\u00B7\n]+)/.exec(notes); out.exit = m ? textDate(m[1]) : '';
@@ -23163,12 +24027,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   function slot(id) { out[id] = h('div', { class: 'tp-slot', id: 'tp-o-' + id, 'aria-live': id === 'goal' ? 'polite' : null }); return out[id]; }
 
   function buildInputs(box) {
-    var s1 = step('#1', 'How much risk? Your target win chance', null);
+    var s1 = step('#1', 'How much risk? Your target win probability', null);
     s1.appendChild(slot('ctx'));
     s1.appendChild(h('div', { class: 'tp-tgtrow' }, field('target', 'Target Price ($)', 'Where you think the stock goes by expiration. Above today\u2019s price = you expect it to rise; below = fall.', { type: 'number', step: '0.01', min: '0.01', inputmode: 'decimal' }, 'target')));
-    s1.appendChild(h('p', { class: 'tp-plain', text: 'The win chance is the probability of profit (POP): the chance the trade makes at least $0.01 by expiration, based on how much the market expects the stock to move. Higher win chance almost always means a smaller reward for each dollar you risk.' }));
-    var rg = h('input', { type: 'range', id: 'tp-goalr', min: '30', max: '95', step: '1', 'aria-label': 'Target win chance' }); rg.value = st.goal;
-    var gv = h('input', { class: 'inp tp-goaln', type: 'number', id: 'tp-goal', min: '30', max: '95', step: '1', inputmode: 'numeric', 'aria-label': 'Target win chance percent' }); gv.value = st.goal;
+    s1.appendChild(h('p', { class: 'tp-plain', text: 'The win probability is the probability of profit (POP): the probability the trade makes at least $0.01 by expiration, based on how much the market expects the stock to move. Higher win probability almost always means a smaller reward for each dollar you risk.' }));
+    var rg = h('input', { type: 'range', id: 'tp-goalr', min: '30', max: '95', step: '1', 'aria-label': 'Target win probability' }); rg.value = st.goal;
+    var gv = h('input', { class: 'inp tp-goaln', type: 'number', id: 'tp-goal', min: '30', max: '95', step: '1', inputmode: 'numeric', 'aria-label': 'Target win probability percent' }); gv.value = st.goal;
     rg.addEventListener('input', function () { st.goal = Number(rg.value); gv.value = rg.value; compute(); });
     gv.addEventListener('input', function () { var v = Number(gv.value); if (v >= 30 && v <= 95) { st.goal = v; rg.value = v; compute(); } });
     s1.appendChild(h('div', { class: 'tp-goal' }, h('label', { for: 'tp-goal', text: 'I want to win about' }), rg, h('span', { class: 'tp-goalv' }, gv, h('b', { text: '%' }))));
@@ -23207,19 +24071,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
   }
 
   function buildOutputs(box) {
-    var s4 = step('#4', 'Compare: stock vs one option vs extra legs', 'Each card is one way to trade the same idea, for 100 shares or 1 contract per leg. \u201CWith additional legs\u201D means adding a second or third option to change the cost, the risk, and the win chance.');
+    var s4 = step('#4', 'Compare: stock vs one option vs extra legs', 'Each card is one way to trade the same idea, for 100 shares or 1 contract per leg. \u201CWith additional legs\u201D means adding a second or third option to change the cost, the risk, and the win probability.');
     s4.appendChild(h('details', { class: 'tp-terms' }, h('summary', { text: 'What These Numbers Mean' }), h('dl', null,
       h('dt', { text: 'Cost today (debit / credit)' }), h('dd', { text: 'Debit = money you pay to open. Credit = money you receive to open.' }),
       h('dt', { text: 'Max loss' }), h('dd', { text: 'The most this can lose if you hold to expiration. For shares, that is if the stock went to $0.' }),
       h('dt', { text: 'Max Profit' }), h('dd', { text: 'The most it can make. \u201CUnlimited\u201D means no ceiling.' }),
       h('dt', { text: 'Breakeven' }), h('dd', { text: 'The stock price at expiration where you neither make nor lose money.' }),
-      h('dt', { text: 'Win chance (POP)' }), h('dd', { text: 'Probability of profit at expiration from the ApolloQLabs price model. A model estimate, not a promise.' }),
+      h('dt', { text: 'Win probability (POP)' }), h('dd', { text: 'Probability of profit at expiration from the ApolloQLabs price model. A model estimate, not a promise.' }),
       h('dt', { text: 'Reward Per $1 Risked' }), h('dd', { text: 'Profit at your target divided by max loss. 0.16 means you risk $1 to make 16\u00A2.' }),
       h('dt', { text: 'Worth At Target' }), h('dd', { text: 'What the position is worth if the stock is at your target on expiration (what you paid plus profit).' }))));
     liveEl = h('p', { class: 'tp-sr', id: 'tp-top3-live', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }); // persistent, so screen readers announce changes
     s4.appendChild(liveEl);
     s4.appendChild(slot('cards'));
-    var sL = step('Trade-off', 'Win chance vs reward', 'Credit spreads let you choose your win chance by picking the strike. Watch the reward per $1 risked shrink as the win chance climbs.');
+    var sL = step('Trade-off', 'Win probability vs reward', 'Credit spreads let you choose your win probability by picking the strike. Watch the reward per $1 risked shrink as the win probability climbs.');
     sL.appendChild(slot('ladder'));
     var sW = step('Extra', 'If you\u2019re wrong', 'What each choice does if the stock moves against you instead. \u201COn your exit date\u201D uses our model; \u201Cat expiration\u201D is exact.');
     sW.appendChild(slot('wrong'));
@@ -23285,11 +24149,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     if (meets.length) gl.appendChild(h('p', null, h('b', { class: 'pos', text: meets.length + ' of ' + set.length + ' choices reach ' + pct(c.goal, 0) + ': ' }), meets.map(function (m) { return m.name + ' (' + pct(m.pop) + ')'; }).join(', ') + '.'));
     else gl.appendChild(h('p', null, h('b', { class: 'neg', text: 'None of the choices reaches ' + pct(c.goal, 0) + '. ' }), 'Closest: ' + best.name + ' at ' + pct(best.pop) + '.'));
     var shownIds = rk.shown.map(function (r) { return r.m.id; }), notShown = meets.filter(function (m) { return shownIds.indexOf(m.id) < 0; });
-    gl.appendChild(h('p', { class: 'tp-top3-why', text: 'Section #4 shows the ' + rk.shown.length + ' choices closest to your ' + pct(c.goal, 0) + ' goal: ' + rk.shown.map(function (r) { return r.m.name; }).join(', ') + '. They are ranked by how near each win chance is to your goal (at or above it first), then by reward per $1 risked' + (budget > 0 ? '; choices that do not fit your ' + $m(budget) + ' budget come last' : '') + '.'
+    gl.appendChild(h('p', { class: 'tp-top3-why', text: 'Section #4 shows the ' + rk.shown.length + ' choices closest to your ' + pct(c.goal, 0) + ' goal: ' + rk.shown.map(function (r) { return r.m.name; }).join(', ') + '. They are ranked by how near each win probability is to your goal (at or above it first), then by reward per $1 risked' + (budget > 0 ? '; choices that do not fit your ' + $m(budget) + ' budget come last' : '') + '.'
       + (notShown.length && !showAll ? ' Also reaching your goal but not shown: ' + notShown.map(function (m) { return m.name; }).join(', ') + ' (further from the goal, or over budget).' : '')
       + (rk.chosenOutside && !showAll ? ' Your chosen plan, ' + rk.chosen.m.name + ', stays visible below them.' : '')
       + (showAll ? ' All ' + rk.rows.length + ' choices are showing.' : rk.rest.length ? ' \u201CShow all ' + rk.rows.length + ' choices\u201D in #4 lists the rest.' : '') }));
-    gl.appendChild(h('p', { class: 'tp-plain', text: 'High win chances come from selling options far from today\u2019s price: you collect a small payment and win if the stock simply does not fall that far' + (up ? '' : ' (or rise that far)') + '. The catch: one loss can erase many wins. Buying shares or options needs the stock to move your way, so the win chance is lower but the payoff is bigger.' }));
+    gl.appendChild(h('p', { class: 'tp-plain', text: 'High win probabilities come from selling options far from today\u2019s price: you collect a small payment and win if the stock simply does not fall that far' + (up ? '' : ' (or rise that far)') + '. The catch: one loss can erase many wins. Buying shares or options needs the stock to move your way, so the win probability is lower but the payoff is bigger.' }));
     out.goal.appendChild(gl);
 
     /* #2 budget */
@@ -23355,7 +24219,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
           verdictRow('At ' + $m(c.target) + ' on your exit date', $s(m.atTargetHold), cl(m.atTargetHold)),
           credit ? null : verdictRow('Worth At Target', $m(m.totalAtTarget)),
           verdictRow('Breakeven', m.breakevens.length ? m.breakevens.map($m).join(' / ') : '\u2014'),
-          verdictRow('Win chance (model estimate)', pct(m.pop), m.meetsGoal ? 'pos' : ''),
+          verdictRow('Win probability (model estimate)', pct(m.pop), m.meetsGoal ? 'pos' : ''),
           extra,
           verdictRow('Reward Per $1 Risked', m.rewardPerRisk == null ? '\u2014' : m.rewardPerRisk.toFixed(2)),
           budget > 0 ? verdictRow('Fits Your Budget', m.id === 'stock' ? (isFinite(m.risk) ? z.shares + ' shares' : '\u2014') : z.units + (z.units === 1 ? ' contract' : ' contracts')) : null),
@@ -23390,11 +24254,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     clearTimeout(liveT); liveT = setTimeout(function () { if (liveEl && liveEl.textContent !== liveTxt) liveEl.textContent = liveTxt; }, 600);
 
     /* ladder */
-    var lad = P.ladder(c, 8), lt = h('table', { class: 'tbl tp-tbl' }, h('thead', null, h('tr', null, h('th', { text: up ? 'Sell put / buy put' : 'Sell call / buy call' }), h('th', { text: 'Win Chance' }), h('th', { text: 'You receive' }), h('th', { text: 'Max loss' }), h('th', { text: 'Reward Per $1 Risked' }))));
+    var lad = P.ladder(c, 8), lt = h('table', { class: 'tbl tp-tbl' }, h('thead', null, h('tr', null, h('th', { text: up ? 'Sell put / buy put' : 'Sell call / buy call' }), h('th', { text: 'Win Probability' }), h('th', { text: 'You receive' }), h('th', { text: 'Max loss' }), h('th', { text: 'Reward Per $1 Risked' }))));
     var lb = h('tbody'); lt.appendChild(lb);
     lad.forEach(function (x) { lb.appendChild(h('tr', { class: x.meets ? 'tp-hl' : '' }, h('td', { text: '$' + x.short + ' / $' + x.long }), h('td', { text: pct(x.pop) + (x.meets ? ' \u2713' : '') }), h('td', { text: $m(x.reward) }), h('td', { text: $m(x.maxLoss) }), h('td', { text: x.rewardPerRisk.toFixed(2) }))); });
     out.ladder.appendChild(lad.length ? h('div', { class: 'scroll' }, lt) : h('p', { class: 'tp-plain', text: 'No spread pays at least $0.05 here. Try a later expiration.' }));
-    if (lad.length) out.ladder.appendChild(h('p', { class: 'tp-plain', text: 'Rows with \u2713 meet your ' + pct(c.goal, 0) + ' goal. A high win chance with a small reward per $1 risked is a fair trade by design, not free money: when the model is right, the rare big loss pays for the many small wins.' }));
+    if (lad.length) out.ladder.appendChild(h('p', { class: 'tp-plain', text: 'Rows with \u2713 meet your ' + pct(c.goal, 0) + ' goal. A high win probability with a small reward per $1 risked is a fair trade by design, not free money: when the model is right, the rare big loss pays for the many small wins.' }));
 
     /* if wrong */
     var wt = h('table', { class: 'tbl tp-tbl' }, h('thead', null, h('tr', null, h('th', { text: 'Choice' }), h('th', { text: (up ? '\u221210%' : '+10%') + ' on exit date' }), h('th', { text: (up ? '\u221220%' : '+20%') + ' on exit date' }), h('th', { text: (up ? '\u221220%' : '+20%') + ' at expiration' }))));
@@ -23494,7 +24358,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     root.appendChild(h('div', { class: 'aq-jgate tp-gate' },
       h('div', { class: 'aq-jlock', 'aria-hidden': 'true', text: '\uD83D\uDD12' }),
       h('h3', { text: 'The Trade Planner Is for Members' }),
-      h('p', { text: 'Sign in or create a free account to plan trades step by step: your win chance, how much you can risk, how long you can hold, and the stock vs one option vs multi-leg comparison. Finished plans save to your private Journal.' }),
+      h('p', { text: 'Sign in or create a free account to plan trades step by step: your win probability, how much you can risk, how long you can hold, and the stock vs one option vs multi-leg comparison. Finished plans save to your private Journal.' }),
       h('div', { class: 'row aq-actions' },
         h('button', { class: 'btn pri', type: 'button', text: 'Create Free Account', onclick: function () { if (window.AQAuth) window.AQAuth.open('signup'); } }),
         h('button', { class: 'btn', type: 'button', text: 'Sign in', onclick: function () { if (window.AQAuth) window.AQAuth.open('signin'); } }))));
@@ -23645,7 +24509,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     ['greeks', 'Vega: Volatility', ex('dash', { iv: 60, L: ['bc100x1'] })],
     ['risk', 'IV Crush', ex('dash', { iv: 60, p: 'straddle', L: ['bc100x1', 'bp100x1'] })],
     ['calculators', 'Expected Move From IV', ex('dash', { iv: 25, p: 'long_call' })],
-    ['planner', 'Step #1: Target Price and Win Chance', ex('planner', { target: 110, goal: 90, strike: 105 })],
+    ['planner', 'Step #1: Target Price and Win Probability', ex('planner', { target: 110, goal: 90, strike: 105 })],
     ['planner', 'Step #2: How Much Can You Risk?', ex('planner', { target: 110, budget: 500, account: 10000, strike: 105 })],
     ['planner', 'Step #3: How Long Can You Hold It?', ex('planner', { target: 110, exitDays: 45, expiryDays: 60, strike: 105 })],
     ['planner', 'Exit Plan and the Pre-Trade Checklist', ex('planner', { target: 110, take: 50, stop: 50, strike: 105 })],
@@ -24272,6 +25136,97 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     streak: streak, challengeDays: challengeDays, readDay: readDay, todays: todays, nextAfter: nextAfter, complete: complete, guideSet: guideSet, streakLine: streakLine };
 }));
 
+
+/* ---------- Strategy Unlock Gate core (Combined Deploy 3, ask-ciioog / ask-coo4cf): pure logic, no DOM ----------
+   Maps every Dashboard Strategy Preset to the Learn course module(s) that teach it. A strategy unlocks when every
+   required module is complete (its quiz passed). Lesson completions are kept in 'apolloqlabs.strategyGate.v1' in this
+   browser and, for signed-in members, ride along in the member's private Journal document (journals/{uid}, field
+   json.learn.strategyGate) through AQLearnStore, so no new Firestore path or read is added. */
+(function (root, factory) {
+  var api = factory();
+  root.AQStrategyGateCore = api;
+  /* Node: keep module.exports = AQLearnCore for existing tests; expose the gate core beside it */
+  if (typeof module === 'object' && module.exports && module.exports !== api) { try { module.exports.AQStrategyGateCore = api; } catch (_) {} }
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var KEY = 'apolloqlabs.strategyGate.v1';
+  var PREVIEW_KEY = 'apolloqlabs.strategyGate.previewLocked.v1'; // admin-only "Preview locked member view" (this device)
+  var ADMIN_UID = 'NJ8EjAUZiwbRpqY283oG0aCLJ1c2';
+  var LESSONS = {
+    l2m1: 'Long Calls and Long Puts',
+    l2m2: 'Covered Calls and Cash-Secured Puts',
+    l2m3: 'Vertical Spreads',
+    l2m4: 'Iron Condors, Straddles and Strangles',
+    l2m5: 'The Wheel'
+  };
+  /* preset id (Dashboard #presets data-p) -> required course module ids, in order */
+  var MAP = {
+    long_call: ['l2m1'], long_put: ['l2m1'],
+    covered_call: ['l2m2'], csp: ['l2m2'],
+    wheel: ['l2m2', 'l2m5'],
+    bull_call: ['l2m3'], bull_put: ['l2m3'], bear_put: ['l2m3'], bear_call: ['l2m3'],
+    iron_condor: ['l2m4'], straddle: ['l2m4'], strangle: ['l2m4']
+  };
+  var NAMES = {
+    long_call: 'Long Call', long_put: 'Long Put', covered_call: 'Covered Call', csp: 'Cash-Secured Put', wheel: 'The Wheel',
+    bull_call: 'Bull Call Spread', bull_put: 'Bull Put Spread', bear_put: 'Bear Put Spread', bear_call: 'Bear Call Spread',
+    iron_condor: 'Iron Condor', straddle: 'Straddle', strangle: 'Strangle'
+  };
+  var ALIAS = { 'cash secured put': 'csp', 'cash-secured put': 'csp', 'the wheel': 'wheel', 'long straddle': 'straddle', 'long strangle': 'strangle' };
+  function norm(k) {
+    var s = String(k == null ? '' : k).trim();
+    if (MAP[s]) return s;
+    var low = s.toLowerCase().replace(/\s+/g, ' ');
+    if (ALIAS[low]) return ALIAS[low];
+    var under = low.replace(/[\s-]+/g, '_'); if (MAP[under]) return under;
+    for (var id in NAMES) if (NAMES[id].toLowerCase() === low) return id;
+    return '';
+  }
+  function emptyState() { return { v: 1, done: {} }; }
+  function validate(raw) {
+    var s = emptyState();
+    if (!raw || typeof raw !== 'object') return s;
+    var d = raw.done && typeof raw.done === 'object' ? raw.done : {};
+    Object.keys(d).slice(0, 100).forEach(function (id) { if (LESSONS[id] && typeof d[id] === 'number' && isFinite(d[id]) && d[id] > 0) s.done[id] = d[id]; });
+    return s;
+  }
+  /* union: a lesson completed on any device stays completed (earliest completion time wins) */
+  function merge() {
+    var out = emptyState();
+    for (var i = 0; i < arguments.length; i++) {
+      var s = validate(arguments[i]);
+      Object.keys(s.done).forEach(function (id) { if (!out.done[id] || s.done[id] < out.done[id]) out.done[id] = s.done[id]; });
+    }
+    return out;
+  }
+  /* course state (apolloqlabs.course.v1): a module counts as complete once its quiz is passed */
+  function fromCourse(courseState) {
+    var s = emptyState(), m = courseState && courseState.modules;
+    if (!m || typeof m !== 'object') return s;
+    Object.keys(m).forEach(function (id) { if (LESSONS[id] && m[id] && m[id].passed === true) s.done[id] = (typeof m[id].at === 'number' && m[id].at > 0) ? m[id].at : 1; });
+    return s;
+  }
+  function required(key) { var k = norm(key); return k ? MAP[k].slice() : []; }
+  function missing(key, done) {
+    var d = (done && done.done) || done || {};
+    return required(key).filter(function (id) { return !d[id]; });
+  }
+  /* unknown / custom strategies are never gated */
+  function lessonsDone(key, done) { var k = norm(key); if (!k) return true; return missing(k, done).length === 0; }
+  function lessonInfo(id) { return id && LESSONS[id] ? { id: id, title: LESSONS[id] } : null; }
+  function isAdminInfo(a) {
+    if (!a || typeof a !== 'object') return false;
+    if (a.isAdmin === true || a.admin === true || a.role === 'admin') return true;
+    if (a.uid && String(a.uid) === ADMIN_UID) return true;
+    var names = [a.displayName, a.shownName, a.username, a.email].map(function (x) { return String(x || '').toLowerCase(); });
+    return names.some(function (x) { return x === 'thingscomeez83' || x.indexOf('thingscomeez83@') === 0; });
+  }
+  return { KEY: KEY, PREVIEW_KEY: PREVIEW_KEY, ADMIN_UID: ADMIN_UID, MAP: MAP, NAMES: NAMES, LESSONS: LESSONS,
+    norm: norm, emptyState: emptyState, validate: validate, merge: merge, fromCourse: fromCourse,
+    required: required, missing: missing, lessonsDone: lessonsDone, lessonInfo: lessonInfo, isAdminInfo: isAdminInfo,
+    strategies: function () { return Object.keys(MAP); } };
+}));
+
 /* ---------- Daily 2-minute lessons (new content; existing Learn and Journal content is unchanged) ----------
    One bite-size concept, a worked example and a short quiz each. Written for total beginners: every real term is kept and
    explained in plain English right next to it. Quiz items list the correct answer first (c); the app shuffles the
@@ -24319,7 +25274,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-04', tag: 'Basics', title: 'Premium and the Times-100 Rule',
       concept: ["Option prices are quoted per share, but one contract covers 100 shares. So you multiply the quote by 100 to get what you actually pay.",
-        "Premium has two parts: intrinsic value (what it would be worth if used right now) and time value (what people pay for the chance it becomes worth more before expiration)."],
+        "Premium has two parts: intrinsic value (what it would be worth if used right now) and time value (what people pay for the probability it becomes worth more before expiration)."],
       terms: [["Quote", "the price shown on the screen, per share"], ["Multiplier", "the 100 you multiply by to get the real cost"], ["Commission", "a small fee per contract; the Simulator uses $0.65 by default"]],
       example: { head: "Three contracts at $0.85", lines: ["A call is quoted at $0.85. One contract costs $85. Three contracts cost $255.", "With a $0.65 fee per contract, three contracts add $1.95 in fees, for $256.95 in total."] },
       quiz: [
@@ -24340,11 +25295,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-06', tag: 'Basics', title: 'Expiration Dates',
       concept: ["Every option has an expiration date, the last day it exists. Many stocks have weekly expirations as well as the standard monthly one, usually the third Friday of the month.",
-        "More time costs more premium, because the stock has more chances to move. At expiration, an option that is in the money by at least $0.01 is usually exercised automatically; one that is not simply expires worthless."],
+        "More time costs more premium, because the stock has a higher probability of moving. At expiration, an option that is in the money by at least $0.01 is usually exercised automatically; one that is not simply expires worthless."],
       terms: [["Expiration Date", "the last day the option exists"], ["DTE", "days to expiration, how many days are left"], ["Exercise", "using the option's right to buy or sell the shares"]],
       example: { head: "Same strike, different dates", lines: ["On a $100 stock, the $100 call costs about $1.70 with 7 days left, and about $4.45 with 45 days left.", "The longer call costs more because the stock has more time to rise."] },
       quiz: [
-        { q: "Which costs more, all else equal?", c: "An option with 60 days left", w: ["An option with 5 days left", "They always cost the same"], why: "More time gives the stock more chances to move in your favor, so the option is worth more." },
+        { q: "Which costs more, all else equal?", c: "An option with 60 days left", w: ["An option with 5 days left", "They always cost the same"], why: "More time gives the stock a higher probability of moving in your favor, so the option is worth more." },
         { q: "DTE stands for…", c: "Days to Expiration", w: ["Daily trade estimate", "Delta times expiration"], why: "DTE is just the number of days left until the option expires." },
         { q: "What usually happens to an option that is out of the money at expiration?", c: "It expires worthless", w: ["It renews for another month", "It turns into shares automatically"], why: "If using the option would not help, nobody uses it, and it ends with no value." }] },
 
@@ -24370,12 +25325,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-09', tag: 'Pricing', title: 'Intrinsic Value vs Time Value',
       concept: ["Intrinsic value is what an option would be worth if you used it right now. For a call it is the stock price minus the strike (never below zero).",
-        "Time value is everything else in the premium: the price of the chance that the option becomes worth more. Time value shrinks as expiration gets closer and is zero at expiration."],
+        "Time value is everything else in the premium: the price of the probability that the option becomes worth more. Time value shrinks as expiration gets closer and is zero at expiration."],
       terms: [["Intrinsic Value", "the in-the-money amount, worth it if used now"], ["Time value", "premium minus intrinsic value; it fades to zero"], ["Extrinsic value", "another name for time value"]],
       example: { head: "A $95 call on a $100 stock at $6.50", lines: ["Intrinsic value: $100 \u2212 $95 = $5.00.", "Time value: $6.50 \u2212 $5.00 = $1.50. If the stock stays at $100 until expiration, that $1.50 slowly disappears and the call ends worth $5.00."] },
       quiz: [
         { q: "Stock $60, $55 call priced at $6.20. What is the intrinsic value?", c: "$5.00", w: ["$6.20", "$1.20"], why: "$60 \u2212 $55 = $5.00. The other $1.20 is time value." },
-        { q: "What happens to time value as expiration gets closer?", c: "It shrinks toward zero", w: ["It grows every day", "It stays exactly the same"], why: "With less time left, there are fewer chances for a big move, so people pay less for time." },
+        { q: "What happens to time value as expiration gets closer?", c: "It shrinks toward zero", w: ["It grows every day", "It stays exactly the same"], why: "With less time left, there is a lower probability of a big move, so people pay less for time." },
         { q: "An OTM call costs $0.90. How much of that is time value?", c: "All $0.90", w: ["None of it", "Half of it"], why: "OTM options have no intrinsic value, so the full premium is time value." }] },
 
     { id: 'dl-10', tag: 'Pricing', title: 'Break-Even on a Call',
@@ -24417,7 +25372,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       example: { head: "Same option, different IV", lines: ["A 30-day at-the-money call on a $100 stock costs roughly $2.45 at 20% IV.", "At 40% IV the same call costs roughly $4.75, about twice as much, even though the stock price is the same."],
         tryit: T(100, 40, 30, 'long_call', [B('buy', 'call', 100, null)]) },
       quiz: [
-        { q: "If IV goes up and nothing else changes, option prices usually…", c: "Go up", w: ["Go down", "Stay exactly the same"], why: "Higher IV means a bigger expected move, which makes the option's chance of a big payoff worth more." },
+        { q: "If IV goes up and nothing else changes, option prices usually…", c: "Go up", w: ["Go down", "Stay exactly the same"], why: "Higher IV means a bigger expected move, which makes the option's probability of a big payoff worth more." },
         { q: "Does high IV tell you which way the stock will move?", c: "No, only how big a move is expected", w: ["Yes, high IV means it will rise", "Yes, high IV means it will fall"], why: "IV measures size, not direction. Both calls and puts get pricier when IV rises." },
         { q: "IV is usually written as…", c: "A yearly percent, like 30%", w: ["A dollar amount per day", "A number of shares"], why: "IV is an annualized (yearly) percent. 30% IV means the market expects about a 30% move over a year, up or down." }] },
 
@@ -24453,7 +25408,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
 
     { id: 'dl-17', tag: 'Greeks', title: 'Delta: How Much It Moves',
       concept: ["Delta tells you how much an option's price changes when the stock moves $1.",
-        "Call deltas run from 0 to 1; put deltas run from 0 to \u22121. An at-the-money option has a delta near 0.50 (or \u22120.50). Many traders also use delta as a rough guess of the chance the option finishes in the money."],
+        "Call deltas run from 0 to 1; put deltas run from 0 to \u22121. An at-the-money option has a delta near 0.50 (or \u22120.50). Many traders also use delta as a rough guess of the probability the option finishes in the money."],
       terms: [["Delta", "the option's price change for a $1 stock move"], ["Positive delta", "gains when the stock rises (calls)"], ["Negative delta", "gains when the stock falls (puts)"]],
       example: { head: "A call with delta 0.40", lines: ["The stock rises $1. The call rises about $0.40 per share, or $40 per contract.", "A put with delta \u22120.30 would fall about $0.30 ($30) on the same $1 rise."] },
       quiz: [
@@ -24471,16 +25426,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         { q: "Where is gamma usually highest?", c: "At the money, close to expiration", w: ["Far out of the money, a year away", "It is the same everywhere"], why: "Near expiration, small moves decide whether an ATM option ends worth something, so delta jumps around." },
         { q: "Delta 0.40, gamma 0.10. The stock rises $1. About what is the new delta?", c: "0.50", w: ["0.30", "0.41"], why: "Gamma is how much delta changes for each $1 move: 0.40 + 0.10 = 0.50." }] },
 
-    { id: 'dl-19', tag: 'Risk', title: 'Chance of Profit',
+    { id: 'dl-19', tag: 'Risk', title: 'Probability of Profit',
       concept: ["The Trading Dashboard's Prob. of profit box is a model estimate of how often the trade would make money at expiration, based on the price and IV.",
-        "Cheap out-of-the-money options usually have a low chance of profit but a big payoff when they win. Selling options usually has a higher chance of profit but smaller gains and bigger losses when it goes wrong. It is an estimate, not a promise."],
+        "Cheap out-of-the-money options usually have a low probability of profit but a big payoff when they win. Selling options usually has a higher probability of profit but smaller gains and bigger losses when it goes wrong. It is an estimate, not a promise."],
       terms: [["Prob. of profit", "the model's estimate of how often the trade ends with a gain"], ["Model estimate", "math based on assumptions, not a forecast"], ["Payoff", "how much you make when the trade works"]],
-      example: { head: "Two trades on a $100 stock", lines: ["Buying a far-away $115 call for $0.25 shows a chance of profit near 5%, but it can return many times its cost.", "Selling a $90 put for $0.40 shows about 90%, but one bad drop can cost many times the $40 collected."],
+      example: { head: "Two trades on a $100 stock", lines: ["Buying a far-away $115 call for $0.25 shows a probability of profit near 5%, but it can return many times its cost.", "Selling a $90 put for $0.40 shows about 90%, but one bad drop can cost many times the $40 collected."],
         tryit: T(100, 30, 30, 'long_call', [B('buy', 'call', 115, 0.25)]) },
       quiz: [
-        { q: "A trade shows a 25% chance of profit. What does that mean?", c: "The model estimates it makes money about 1 time in 4", w: ["It is guaranteed to make 25%", "It will lose 75% of its value"], why: "It is an estimate of how often, not how much, and it is not a promise." },
-        { q: "A high chance of profit usually comes with…", c: "Smaller gains and bigger losses when it goes wrong", w: ["No risk at all", "Bigger gains every time"], why: "There is a trade-off between how often you win and how much you win or lose." },
-        { q: "The chance of profit number comes from…", c: "A model using the price and IV", w: ["Other users' opinions", "A guarantee from the exchange"], why: "It is math under assumptions. Real markets can behave differently." }] },
+        { q: "A trade shows a 25% probability of profit. What does that mean?", c: "The model estimates it makes money about 1 time in 4", w: ["It is guaranteed to make 25%", "It will lose 75% of its value"], why: "It is an estimate of how often, not how much, and it is not a promise." },
+        { q: "A high probability of profit usually comes with…", c: "Smaller gains and bigger losses when it goes wrong", w: ["No risk at all", "Bigger gains every time"], why: "There is a trade-off between how often you win and how much you win or lose." },
+        { q: "The probability of profit number comes from…", c: "A model using the price and IV", w: ["Other users' opinions", "A guarantee from the exchange"], why: "It is math under assumptions. Real markets can behave differently." }] },
 
     { id: 'dl-20', tag: 'Reading the chain', title: 'Volume, Open Interest and Liquidity',
       concept: ["Volume is how many contracts traded today. Open interest is how many contracts are still open (not yet closed or expired).",
@@ -24500,7 +25455,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
       quiz: [
         { q: "Who collects the premium?", c: "The seller (writer)", w: ["The buyer", "The exchange"], why: "The buyer pays, the seller receives." },
         { q: "You sold a put and you are assigned. What must you do?", c: "Buy 100 shares at the strike price", w: ["Sell 100 shares at the strike price", "Nothing; it just expires"], why: "A put buyer has the right to sell to you, so you must buy at the strike." },
-        { q: "What is the usual trade-off for sellers?", c: "They win more often, but losses can be much bigger", w: ["They never lose money", "They lose more often but win big"], why: "Sellers collect a small, likely gain in exchange for a smaller chance of a big loss." }] },
+        { q: "What is the usual trade-off for sellers?", c: "They win more often, but losses can be much bigger", w: ["They never lose money", "They lose more often but win big"], why: "Sellers collect a small, likely gain in exchange for a smaller probability of a big loss." }] },
 
     { id: 'dl-22', tag: 'Strategies', title: 'The Covered Call',
       concept: ["A covered call means you own 100 shares and sell one call against them. You collect the premium as extra income.",
@@ -24906,6 +25861,230 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
 })();
 
+/* ---------- Combined Deploy 3 (Worker 5) ----------
+   1) Learn tab: the 4 interactive cards (What would you do?, Assignment & Exercise Simulator, Earnings IV Crush, Market Replay)
+      are moved into ONE equal 4-column row on desktop (2 on tablet, 1 on phone). The tiles keep their own buttons and handlers.
+   2) Strategy Unlock Gate: window.AQStrategyGate (logic in AQStrategyGateCore, learning-core.js). Admins are 100% unlocked by
+      default; an optional "Preview locked member view" toggle in the Administrator panel shows the member experience. */
+(function () {
+  'use strict';
+  var G = window.AQStrategyGateCore; if (!G) return;
+  function $(id) { return document.getElementById(id); }
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ================= 1) Learn 4-column simulator row ================= */
+  var TILE_BTNS = ['i5OpenQuiz', 'i5OpenAssign', 'hlOpenCrush', 'hlOpenReplay'];
+  function arrangeSimRow() {
+    var v = $('view-learn'); if (!v) return;
+    var tiles = TILE_BTNS.map(function (id) { var b = $(id); return b && b.closest ? b.closest('.hl-tile') : null; });
+    if (tiles.some(function (t) { return !t; })) return;
+    var row = $('aqSim4Row');
+    if (!row) {
+      row = mk('div', 'card aq-sim4'); row.id = 'aqSim4Row';
+      row.setAttribute('role', 'region'); row.setAttribute('aria-label', 'Practice What Really Happens');
+      var head = mk('div', 'hl-card-head');
+      head.appendChild(mk('span', 'hl-eyebrow', 'Interactive \u00B7 Quiz \u00B7 Simulators \u00B7 Real History'));
+      var hh = mk('div', 'hl-card-h', 'Practice what really happens'); hh.setAttribute('role', 'heading'); hh.setAttribute('aria-level', '2');
+      head.appendChild(hh);
+      head.appendChild(mk('p', 'hl-card-p', 'Test your read on a real past chart, watch what happens to your shares and cash when an option is used, and practice on real past prices. Fake money only.'));
+      row.appendChild(head);
+      var grid = mk('div', 'aq-sim4-grid'); grid.id = 'aqSim4Grid'; row.appendChild(grid);
+    }
+    var grid2 = row.querySelector('.aq-sim4-grid');
+    var anchor = $('i5LearnCard') || $('hlLearnCard');
+    if (anchor && anchor.parentNode === v && row.nextSibling !== anchor) v.insertBefore(row, anchor);
+    else if (!row.parentNode) { var body = $('learnBody'); v.insertBefore(row, body && body.parentNode === v ? body : null); }
+    tiles.forEach(function (t, i) { if (grid2.children[i] !== t) grid2.insertBefore(t, grid2.children[i] || null); });
+    ['i5LearnCard', 'hlLearnCard'].forEach(function (id) { var c = $(id); if (c && !c.querySelector('.hl-tile')) c.classList.add('aq-sim4-src'); else if (c) c.classList.remove('aq-sim4-src'); });
+  }
+
+  /* ================= 2) Strategy Unlock Gate ================= */
+  var subs = [], ST = loadGate(), lastCourse = '';
+  function loadGate() { try { return G.validate(JSON.parse(localStorage.getItem(G.KEY) || 'null')); } catch (_) { return G.emptyState(); } }
+  function saveGate() { try { localStorage.setItem(G.KEY, JSON.stringify(ST)); } catch (_) {} }
+  function courseState() {
+    /* merge the live in-memory course state with the saved copy (another tab may have passed a module) */
+    var mem = null, ls = null;
+    try { if (window.AQCourse && window.AQCourse.state) mem = window.AQCourse.state(); } catch (_) {}
+    try { ls = JSON.parse(localStorage.getItem('apolloqlabs.course.v1') || 'null'); } catch (_) {}
+    var out = { modules: {} };
+    [mem, ls].forEach(function (cs) { var m = cs && cs.modules; if (!m || typeof m !== 'object') return; Object.keys(m).forEach(function (id) { if (m[id] && m[id].passed === true && !out.modules[id]) out.modules[id] = m[id]; }); });
+    return out;
+  }
+  function emit() { subs.forEach(function (f) { try { f(); } catch (_) {} }); try { window.dispatchEvent(new CustomEvent('aq:strategygate')); } catch (_) {} }
+  /* pull newly passed course modules into the gate record (localStorage + account) */
+  function syncCourse(cloud) {
+    var cs = courseState(), fromC = G.fromCourse(cs), merged = G.merge(ST, fromC);
+    var changed = JSON.stringify(merged) !== JSON.stringify(ST);
+    if (changed) { ST = merged; saveGate(); }
+    if ((changed || cloud) && Object.keys(ST.done).length) ping();
+    return changed;
+  }
+  function ping() { try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {} }
+  function doneMap() { return G.merge(ST, G.fromCourse(courseState())); }
+
+  function authInfo() {
+    var A = window.AQAuth; if (!A) return null;
+    var o = {};
+    try { o.uid = typeof A.uid === 'function' ? A.uid() : ''; } catch (_) {}
+    try { o.isAdmin = typeof A.isAdmin === 'function' ? !!A.isAdmin() : A.isAdmin === true; } catch (_) {}
+    try { o.email = A.email || ''; o.displayName = typeof A.displayName === 'function' ? '' : (A.displayName || ''); o.shownName = typeof A.shownName === 'function' ? A.shownName() : ''; } catch (_) {}
+    try { var hi = typeof A.hubInfo === 'function' ? A.hubInfo() : null; if (hi) { o.email = o.email || hi.email || ''; o.role = hi.role || o.role; if (hi.admin === true) o.admin = true; } } catch (_) {}
+    return o;
+  }
+  function isAdmin() { return G.isAdminInfo(authInfo()); }
+  function previewOn() { try { return localStorage.getItem(G.PREVIEW_KEY) === '1'; } catch (_) { return false; } }
+  function setPreview(on) { try { if (on) localStorage.setItem(G.PREVIEW_KEY, '1'); else localStorage.removeItem(G.PREVIEW_KEY); } catch (_) {} refresh(); }
+  /* admin bypass: admins are unlocked unless they turned on "Preview locked member view" */
+  function isAdminBypass() { return isAdmin() && !previewOn(); }
+  function isUnlocked(key) { if (isAdminBypass()) return true; return G.lessonsDone(key, doneMap()); }
+  function getRequiredLesson(key) {
+    var k = G.norm(key); if (!k) return null;
+    var req = G.required(k), miss = G.missing(k, doneMap()), next = miss[0] || req[req.length - 1];
+    var info = G.lessonInfo(next) || {};
+    return { strategy: k, name: G.NAMES[k], id: next, title: info.title || '', required: req, missing: miss,
+      lessons: req.map(function (id) { return G.lessonInfo(id); }) };
+  }
+  function jumpToLesson(key) {
+    var r = getRequiredLesson(key);
+    var go = function () {
+      try { if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('learn'); } catch (_) {}
+      setTimeout(function () {
+        if (r && r.id && window.AQCourse && window.AQCourse.openModule) { try { window.AQCourse.openModule(r.id); return; } catch (_) {} }
+        var c = document.querySelector('#courseCard, .course-card, #learnCourse'); if (c) c.scrollIntoView({ block: 'start' });
+      }, 120);
+    };
+    var m = $('aqModal'); if (m && window.AQAuth && window.AQAuth.closeModal) { try { window.AQAuth.closeModal(); } catch (_) {} }
+    go();
+    return r;
+  }
+  window.AQStrategyGate = {
+    isUnlocked: isUnlocked, getRequiredLesson: getRequiredLesson, jumpToLesson: jumpToLesson, isAdminBypass: isAdminBypass,
+    isAdmin: isAdmin, previewLockedView: previewOn, setPreviewLockedView: setPreview,
+    strategies: G.strategies, requiredLessons: function (k) { return G.required(k); }, normalize: G.norm,
+    completedLessons: function () { return Object.keys(doneMap().done); }, refresh: function () { refresh(); },
+    on: function (f) { if (typeof f === 'function') subs.push(f); }
+  };
+
+  /* wrap AQLearnStore so completions sync in journals/{uid} json.learn.strategyGate (existing allowed path, no extra reads) */
+  function wrapStore() {
+    var S = window.AQLearnStore; if (!S || S.__aqGateWrapped) return;
+    S.__aqGateWrapped = true;
+    var fc = S.forCloud, ad = S.adopt;
+    if (typeof fc === 'function') S.forCloud = function () {
+      var v = null; try { v = fc.apply(this, arguments); } catch (_) { v = null; }
+      syncCourse(false);
+      if (!Object.keys(ST.done).length) return v;
+      var out = {}; if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { out[k] = v[k]; }); else out.v = 1;
+      out.strategyGate = { v: 1, done: G.validate(ST).done };
+      return out;
+    };
+    if (typeof ad === 'function') S.adopt = function (cloud, uid) {
+      var r = ad.apply(this, arguments);
+      try { if (cloud && cloud.strategyGate) { var m = G.merge(ST, cloud.strategyGate); if (JSON.stringify(m) !== JSON.stringify(ST)) { ST = m; saveGate(); } } } catch (_) {}
+      refresh();
+      return r;
+    };
+  }
+
+  /* ---------- Dashboard preset decoration ---------- */
+  function currentPreset() {
+    var on = document.querySelector('#presets .btn.on[data-p]'); if (on) return on.getAttribute('data-p');
+    try { var s = window.AQApp && window.AQApp.snapshot && window.AQApp.snapshot(); if (s && s.preset) return s.preset; } catch (_) {}
+    return '';
+  }
+  function decoratePresets() {
+    var pb = $('presets'); if (!pb) return;
+    Array.prototype.forEach.call(pb.querySelectorAll('.btn[data-p]'), function (b) {
+      var k = G.norm(b.getAttribute('data-p')); if (!k) return;
+      var locked = !isUnlocked(k), tag = b.querySelector('.aq-sg-lock');
+      b.classList.toggle('aq-sg-locked', locked);
+      if (locked && !tag) {
+        tag = mk('span', 'aq-sg-lock');
+        tag.appendChild(mk('span', 'aq-sg-ic', '\uD83D\uDD12')); tag.appendChild(document.createTextNode(' Unlock'));
+        var jump = function (e) { e.preventDefault(); e.stopPropagation(); jumpToLesson(k); };
+        tag.addEventListener('click', jump);
+        tag.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') jump(e); });
+        b.appendChild(tag);
+      } else if (!locked && tag) tag.remove();
+      if (locked) { var r = getRequiredLesson(k); tag.title = 'Locked: finish the Learn lesson \u201C' + r.title + '\u201D to unlock ' + G.NAMES[k]; tag.setAttribute('aria-label', 'Unlock ' + G.NAMES[k] + ': open the Learn lesson ' + r.title); }
+    });
+  }
+
+  /* ---------- Paper Trade block for locked strategies ---------- */
+  function noteBox() {
+    var n = $('aqSgNote'); if (n) return n;
+    var cta = $('saveTrade'); if (!cta) return null;
+    n = mk('div', 'aq-sg-note'); n.id = 'aqSgNote'; n.setAttribute('role', 'status'); n.hidden = true;
+    var wrap = cta.closest('.ts-cta-wrap') || cta.parentNode;
+    wrap.parentNode.insertBefore(n, wrap.nextSibling);
+    return n;
+  }
+  function showNote(k) {
+    var n = noteBox(); if (!n) return;
+    var r = getRequiredLesson(k);
+    while (n.firstChild) n.removeChild(n.firstChild);
+    n.appendChild(mk('span', 'aq-sg-note-t', '\uD83D\uDD12 ' + G.NAMES[r.strategy] + ' is locked. Finish the Learn lesson \u201C' + r.title + '\u201D to unlock it.'));
+    var b = mk('button', 'btn pri aq-sg-go', 'Go to lesson: ' + r.title); b.type = 'button'; b.id = 'aqSgGoLesson';
+    b.addEventListener('click', function () { jumpToLesson(k); });
+    n.appendChild(b); n.hidden = false;
+  }
+  function hideNote() { var n = $('aqSgNote'); if (n) n.hidden = true; }
+  function blockedPreset() {
+    var k = G.norm(currentPreset());
+    return k && !isUnlocked(k) ? k : '';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#saveTrade') : null; if (!t) return;
+    var k = blockedPreset(); if (!k) { hideNote(); return; }
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    showNote(k);
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target && e.target.id === 'saveTrade' ? e.target : null; if (!t) return;
+    var k = blockedPreset(); if (!k) return;
+    e.preventDefault(); e.stopPropagation(); showNote(k);
+  }, true);
+
+  /* ---------- Administrator: "Preview locked member view" (OFF by default) ---------- */
+  function mountAdminToggle() {
+    var modal = $('aqModal'); if (!modal || modal.getAttribute('data-view') !== 'admin' || !isAdmin()) return;
+    var body = $('aqAdminBody'); if (!body || $('aqSgAdminPreview')) return;
+    var box = mk('div', 'aq-sg-admin'); box.id = 'aqSgAdminPreview';
+    var lab = mk('label', 'aq-sg-admin-l');
+    var cb = mk('input'); cb.type = 'checkbox'; cb.id = 'aqSgPreviewChk'; cb.checked = previewOn();
+    cb.addEventListener('change', function () { setPreview(cb.checked); });
+    lab.appendChild(cb); lab.appendChild(mk('span', 'aq-sg-admin-t', 'Preview locked member view'));
+    box.appendChild(lab);
+    box.appendChild(mk('p', 'note aq-sg-admin-n', 'Off by default: administrators have every strategy unlocked. Turn this on to see the locked \uD83D\uDD12 Unlock view members get before they finish the matching Learn lessons.'));
+    modal.querySelector('.aq-panel') ? modal.querySelector('.aq-panel').insertBefore(box, body) : body.parentNode.insertBefore(box, body);
+  }
+
+  /* ---------- refresh loop ---------- */
+  var queued = false;
+  function refresh() {
+    syncCourse(false);
+    decoratePresets(); mountAdminToggle(); arrangeSimRow();
+    var n = $('aqSgNote'); if (n && !n.hidden && !blockedPreset()) hideNote();
+    emit0();
+  }
+  var lastSig = '';
+  function emit0() {
+    var sig = JSON.stringify([doneMap().done, isAdmin(), previewOn()]);
+    if (sig !== lastSig) { lastSig = sig; emit(); }
+  }
+  function schedule() { if (queued) return; queued = true; setTimeout(function () { queued = false; refresh(); }, 60); }
+  wrapStore();
+  if (window.MutationObserver) new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab', 'data-view', 'class'] });
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === G.KEY || e.key === 'apolloqlabs.course.v1' || e.key === G.PREVIEW_KEY) { ST = loadGate(); schedule(); } });
+  document.addEventListener('click', function () { setTimeout(schedule, 0); }, true);
+  setInterval(function () { wrapStore(); var cs = JSON.stringify(G.fromCourse(courseState()).done); if (cs !== lastCourse) { lastCourse = cs; schedule(); } }, 1500);
+  function boot() { wrapStore(); refresh(); }
+  if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', boot);
+  window.addEventListener('load', function () { setTimeout(boot, 300); });
+})();
+
 /* ---------- Guided first trade: an optional, step-by-step walkthrough of one practice trade ----------
    Highlights the real Dashboard, options chain and Simulator controls and explains each in plain English.
    Skip, pause and pick up later; restart from Learn or Profile. Progress lives in AQLearnStore (this browser, plus the
@@ -25002,7 +26181,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
         var ul = h('ul', { class: 'aqg-list aqg-nums' });
         ul.appendChild(h('li', null, h('span', { class: 'aqg-v', text: be || '\u2014' }), term('Break-even', 'the stock price at expiration where you neither make nor lose money')));
         ul.appendChild(h('li', null, h('span', { class: 'aqg-v neg', text: ml || '\u2014' }), term('Max loss', 'the most you can lose; when you buy an option, it is the premium you pay')));
-        ul.appendChild(h('li', null, h('span', { class: 'aqg-v', text: pop || '\u2014' }), term('Prob. of profit', 'chance of profit: a model estimate of how often this trade makes money, not a promise')));
+        ul.appendChild(h('li', null, h('span', { class: 'aqg-v', text: pop || '\u2014' }), term('Prob. of profit', 'probability of profit: a model estimate of how often this trade makes money, not a promise')));
         card.appendChild(ul);
       }, next: 'Next: set an exit plan' },
     { id: 'exit', name: 'Set an Exit Plan', tab: 'dash',
@@ -25100,7 +26279,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     card.appendChild(h('div', { class: 'aqg-top' }, h('span', { class: 'aqg-eyebrow', text: 'Guided First Trade' }), h('span', { class: 'sp' }), xBtn()));
     card.appendChild(h('div', { class: 'aqg-party', 'aria-hidden': 'true', text: '\uD83C\uDF89' }));
     card.appendChild(h('h2', { class: 'aqg-title', id: 'aqgTitle', text: 'You placed your first practice trade' }));
-    card.appendChild(line('You picked a stock, read the option chain, chose a call or a put, checked the break-even, max loss and chance of profit, set an exit plan and placed it with fake money. That is the whole routine.'));
+    card.appendChild(line('You picked a stock, read the option chain, chose a call or a put, checked the break-even, max loss and probability of profit, set an exit plan and placed it with fake money. That is the whole routine.'));
     card.appendChild(line('Keep learning a little each day: one 2-minute lesson builds your streak (days in a row).'));
     card.appendChild(h('div', { class: 'aqg-btns' }, btn('Close', stop, 'ghost sm', { id: 'aqgClose' }), h('span', { class: 'sp' }), btn('Start today\u2019s 2-minute lesson', function () { stop(); if (window.AQDaily) window.AQDaily.openToday(); }, 'pri', { id: 'aqgLesson' })));
     place(); focusCard();
@@ -25738,7 +26917,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
     ivalue: ['Intrinsic Value', 'Intrinsic value is an estimate of what one share of a business is really worth, based on the cash the company can hand its owners over time, not on what other traders will pay today. The share price moves every second; intrinsic value moves slowly, as the business itself changes. When the price is well below it, investors say there is a margin of safety (a cushion if the estimate is too high). It is an estimate, not a fact: small changes in growth or interest rates move it a lot, so we show a range. Options have their own intrinsic value too: for a call it is the stock price minus the strike, if that is above zero; for a put it is the strike minus the stock price, if above zero. Everything else in an option\u2019s price is time value.', 'A company expected to hand owners $10 a share every year, growing slowly, might be worth about $150 a share today. If the stock trades at $100, it sits below that estimate. Option: stock at $110, a $100 call costs $12. Intrinsic value $10 ($110 \u2212 $100), time value $2.'],
     ivdcf: ['Discounted cash flow (DCF)', 'A way to value a business by adding up the cash it should produce in future years, then shrinking each future dollar back to today\u2019s money, because a dollar later is worth less than a dollar now. The shrink rate is the discount rate (the yearly return an investor wants for taking the risk).', '$100 received in one year, discounted at 9%, is worth about $91.74 today ($100 \u00F7 1.09).'],
     ivpb: ['Justified price-to-book', 'Banks and insurers are valued from their balance sheet instead of cash flow. Book value is what the company owns minus what it owes, per share. A bank that earns a high return on that book value (ROE, return on equity) deserves a price above book; one earning less than investors require deserves less. Value = book value \u00D7 (ROE \u2212 long-run growth) \u00F7 (discount rate \u2212 long-run growth).', 'Book value $100 a share, ROE 14%, discount rate 9%, long-run growth 2.5%: value = $100 \u00D7 11.5 \u00F7 6.5 \u2248 $177.'],
-    ivopt: ['Intrinsic vs time value (options)', 'An option\u2019s price (premium) has two parts. Intrinsic value is what it would be worth if you used it right now: for a call, the stock price minus the strike; for a put, the strike minus the stock price; never below zero. Time value is the rest: what buyers pay for the chance the stock moves further before expiration. Time value melts toward zero as expiration nears (that melting is theta).', 'Stock $105, $100 call at $7.50: intrinsic $5.00, time value $2.50. A $110 call at $1.80 has $0 intrinsic, so all $1.80 is time value.']
+    ivopt: ['Intrinsic vs time value (options)', 'An option\u2019s price (premium) has two parts. Intrinsic value is what it would be worth if you used it right now: for a call, the stock price minus the strike; for a put, the strike minus the stock price; never below zero. Time value is the rest: what buyers pay for the probability the stock moves further before expiration. Time value melts toward zero as expiration nears (that melting is theta).', 'Stock $105, $100 call at $7.50: intrinsic $5.00, time value $2.50. A $110 call at $1.80 has $0 intrinsic, so all $1.80 is time value.']
   };
   if (typeof AQ_TIPS === 'object' && AQ_TIPS) Object.keys(TIPS).forEach(function (k) { if (!AQ_TIPS[k]) AQ_TIPS[k] = TIPS[k]; });
 
@@ -27845,7 +29024,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     g.fillStyle = '#8a97ab'; g.font = '600 16px ' + sans; g.fillText('Stock ' + px(t.S) + '   ' + t.dte + ' days to expiration', W - 48, 98);
     var net = an.netPremium;
     [[net >= 0 ? 'YOU PAY' : 'YOU COLLECT', m0(Math.abs(net)), '#e6edf6'], ['MAX PROFIT', an.unlimitedProfit ? 'Unlimited' : m0(an.maxProfit), '#22c55e'],
-     ['MAX LOSS', an.unlimitedLoss ? 'Unlimited' : m0(-an.maxLoss), '#f43f5e'], ['CHANCE OF PROFIT', Math.round(pp.prob * 100) + '%', '#e6edf6']].forEach(function (row, i) {
+     ['MAX LOSS', an.unlimitedLoss ? 'Unlimited' : m0(-an.maxLoss), '#f43f5e'], ['PROBABILITY OF PROFIT', Math.round(pp.prob * 100) + '%', '#e6edf6']].forEach(function (row, i) {
       var x = 48 + i * 280, y = 128;
       g.fillStyle = 'rgba(15,21,32,.85)'; g.strokeStyle = '#273346'; g.lineWidth = 1.5; roundRect(g, x, y, 264, 86, 14); g.fill(); g.stroke();
       g.textAlign = 'left'; g.fillStyle = '#8a97ab'; g.font = '700 12px ' + sans; g.fillText(row[0], x + 16, y + 28);
@@ -27869,7 +29048,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     g.fillText('Education only, not investment advice. Real prices will differ. ApolloQLabs is not a broker or adviser. Options involve risk.', W / 2, 750);
     g.fillText('ApolloQLabs \u00B7 free beginner options education', W / 2, 772);
   }
-  // Trader summary block: 2-3 plain-English sentences from the trade's own numbers, plus a one-line excerpt of the name or notes.
+  // Trader summary block: 2-3 beginner-friendly sentences from the trade's own numbers, plus a one-line excerpt of the name or notes.
   function summaryOf(t) { var S = window.AQTradeSummary; return S ? S.planned(t) : { lines: [], text: '', excerpt: '' }; }
   function drawSummary(g, t, sans, x, y, w, hh) {
     var S = window.AQTradeSummary, sm = summaryOf(t); if (!S || !sm.text) return;
@@ -28374,16 +29553,37 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     var pxTxt = rec && isFinite(rec.price) ? fmtPrice(rec) : '';
     var pctVal = null;
     if (rec) {
-      if (key === '1H' && rec.rg && rec.rg['1H'] && isFinite(rec.rg['1H'].b) && rec.rg['1H'].b > 0 && Array.isArray(rec.rg['1H'].s) && rec.rg['1H'].s.length) {
-        var s1h = rec.rg['1H'].s;
-        pctVal = (s1h[s1h.length - 1] / rec.rg['1H'].b - 1) * 100;
-      } else if (isFinite(rec.pct)) {
-        pctVal = rec.pct;
+      if (key === '1H') {
+        if (rec.rg && rec.rg['1H'] && isFinite(rec.rg['1H'].b) && rec.rg['1H'].b > 0 && Array.isArray(rec.rg['1H'].s) && rec.rg['1H'].s.length) {
+          var s1h = rec.rg['1H'].s;
+          pctVal = (s1h[s1h.length - 1] / rec.rg['1H'].b - 1) * 100;
+        } else if (Array.isArray(rec.spark) && rec.spark.length >= 2 && rec.sparkFrom && rec.asOf) {
+          var t0 = Date.parse(rec.sparkFrom), t1 = Date.parse(rec.asOf);
+          if (isFinite(t0) && isFinite(t1) && t1 > t0) {
+            var frac = Math.max(0, 1 - (3600000 / (t1 - t0)));
+            var idx0 = Math.min(rec.spark.length - 2, Math.max(0, Math.floor(frac * (rec.spark.length - 1))));
+            var b1h = +rec.spark[idx0], e1h = +rec.spark[rec.spark.length - 1];
+            if (isFinite(b1h) && b1h > 0 && isFinite(e1h)) pctVal = (e1h / b1h - 1) * 100;
+          }
+        }
+      } else if (key !== '1D' && rec.rg) {
+        var rgRec = rec.rg[key];
+        if (!rgRec && key === '3D' && rec.rg['5D'] && Array.isArray(rec.rg['5D'].s) && rec.rg['5D'].s.length >= 3) {
+          var s5 = rec.rg['5D'].s, b3 = +s5[Math.max(0, Math.floor(s5.length * 0.4))], e3 = isFinite(rec.price) ? rec.price : +s5[s5.length - 1];
+          if (isFinite(b3) && b3 > 0 && isFinite(e3)) pctVal = (e3 / b3 - 1) * 100;
+        } else if (!rgRec && key === 'ALL-TIME' && rec.rg['12M']) {
+          rgRec = rec.rg['12M'];
+        }
+        if (pctVal == null && rgRec && isFinite(rgRec.b) && rgRec.b > 0) {
+          var endP = isFinite(rec.price) ? rec.price : (Array.isArray(rgRec.s) && rgRec.s.length ? +rgRec.s[rgRec.s.length - 1] : null);
+          if (isFinite(endP)) pctVal = (endP / rgRec.b - 1) * 100;
+        }
       }
+      if (pctVal == null && isFinite(rec.pct)) pctVal = rec.pct;
     }
     var pctTxt = pctVal != null && isFinite(pctVal) ? ((pctVal > 0 ? '+' : pctVal < 0 ? '\u2212' : '') + Math.abs(pctVal).toFixed(2) + '%') : '';
     var tone = pctVal == null ? '' : pctVal > 0 ? ' up' : pctVal < 0 ? ' dn' : '';
-    return h('div', { class: 'ms-qov', 'data-sym': it.sym, 'aria-hidden': 'true' },
+    return h('div', { class: 'ms-qov', 'data-sym': it.sym, 'data-range': key, 'aria-hidden': 'true' },
       h('span', { class: 'ms-qov-sym', text: symLbl }),
       pxTxt ? h('span', { class: 'ms-qov-px', text: pxTxt }) : null,
       pctTxt ? h('span', { class: 'ms-qov-pct' + tone, text: pctTxt }) : null);
@@ -31474,8 +32674,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
 
   /* ---------- feed UI ---------- */
   function togglePanel(key) {
-    // Practice Community Trades shows the leaderboard in the left column already: the button jumps to it.
-    if (key === 'lb' && openSpot() === 'sim') { var lbEl = document.getElementById('cmLb-sim'); if (lbEl) { lbEl.scrollIntoView({ block: 'start', behavior: 'smooth' }); var tb = lbEl.querySelector('.cm-lb-tab'); if (tb) try { tb.focus({ preventScroll: true }); } catch (_) {} } return; }
     ST.panel = ST.panel === key ? '' : key;
     if (ST.panel !== 'share') { ST.naming = false; ST.namingDraft = null; ST.nameErr = ''; }
     refreshIfOpen();
@@ -31635,6 +32833,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     var countText = rows.length + ' trade' + (rows.length === 1 ? '' : 's') + (all.length !== rows.length ? ' match your filters' : ' shared so far');
     var isSplit = splitOn(spot);
     var host = isSplit ? (body.querySelector('.cm-split-r') || body) : (fsec.parentNode || body);
+    if (!isSplit && spot === 'sim') {
+      var oldP1 = body.querySelector('.cm-cperf');
+      if (oldP1 && oldP1.parentNode) oldP1.parentNode.replaceChild(commPerf(rows, spot), oldP1);
+    }
     if (isSplit) {
       var cnt = body.querySelector('.cm-count');
       if (cnt) cnt.textContent = countText;
@@ -31657,8 +32859,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     if (rows.length > ST.shown) host.appendChild(h('div', { class: 'cm-more' }, btn('Show ' + Math.min(PAGE, rows.length - ST.shown) + ' More', function () { ST.shown += PAGE; refreshIfOpen(); }, '')));
     return true;
   }
+  // Reserve room on the right of each ticker row for the absolutely placed P/L badge (keeps it from dropping below the pills).
+  function aqHeroFitCm(root) {
+    [].forEach.call((root || document).querySelectorAll('.cm-card .cm-tk-row'), function (row) {
+      var hero = row.querySelector(':scope > .cm-hero'); if (!hero) return;
+      var w = Math.ceil(hero.getBoundingClientRect().width);
+      if (w > 0) row.style.setProperty('--aq-hero-w', (w + 8) + 'px');
+    });
+  }
   function paint(body, spot) {
     paintCount();
+    setTimeout(function () { try { aqHeroFitCm(body); } catch (_) {} }, 0);
+    requestAnimationFrame(function () { try { aqHeroFitCm(body); } catch (_) {} });
     var curDrawer = body.querySelector('.cm-drawer'), curPanel = curDrawer ? (curDrawer.getAttribute('data-panel') || '') : '';
     if (ST.rules && !((ST.err && !(ST.list && ST.list.length))) && filterControlsHeld(body) && curPanel === (ST.panel || '')) {
       var allH = ST.list, statsH = C.memberStats(allH.filter(function (t) { return !t.hidden; }));
@@ -31710,7 +32922,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       mid.appendChild(filterSec(all, stats, spot, countEl));
       wrapS.appendChild(left); wrapS.appendChild(mid); wrapS.appendChild(host); body.appendChild(wrapS);
     }
-    if (split) host.appendChild(commPerf(rows, spot));
+    if (split || spot === 'sim') host.appendChild(commPerf(rows, spot));
     if (ST.picked && stats[ST.picked]) host.appendChild(miniProfile(stats[ST.picked], spot));
     if (!split) { host.appendChild(filterSec(all, stats, spot)); host.appendChild(countEl); }
     if (!all.length) { host.appendChild(firstEmpty(spot)); return; }
@@ -31914,8 +33126,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   var cmCurveT = null;
   window.addEventListener('resize', function () { clearTimeout(cmCurveT); cmCurveT = setTimeout(function () { [].forEach.call(document.querySelectorAll('canvas.cm-ccurve'), drawCommCurve); }, 120); });
 
-  // Practice -> Community Trades: leaderboard on the left, Account & Performance + Filter and Sort + shared trades on the right.
-  function splitOn(spot) { return spot === 'sim'; }
+  // Combined Deploy 3 (Joe, ask-oqmycw): Practice -> Community Trades is back to the 7:00 AM CT single-column layout
+  // (Account & Performance, then the full-width horizontal Filter and Sort bar, then the Shared Trades grid).
+  function splitOn(spot) { return false; }
   function leaderboard(all, spot) {
     var lb = C.leaderboard(all, ST.period, nowIso(), uid()), wrap = h('section', { class: 'cm-sec cm-lb', id: 'cmLb-' + spot, 'aria-label': 'Community Leaderboard' });
     var hd = h('div', { class: 'cm-sechd' }, h('h3', { text: 'Community Leaderboard' }), h('span', { class: 'cm-sechint', text: 'Practice results, fake money \u00B7 ' + (ST.period === 'week' ? C.TERMS.thisWeek : ST.period === 'month' ? C.TERMS.thisMonth : C.TERMS.allTime) }), h('span', { class: 'sp' }));
@@ -32156,18 +33369,80 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
   }
   /* POP (probability of profit at entry) badge right after the strategy pill, matching the Practice Trade cards.
      Starts as a dash and fills in from the same inputs the trade details view uses for its POP at entry. */
-  function popBadge(t) {
-    var b = h('span', { class: 'cm-pop na', title: 'POP: probability of profit at entry (a model estimate, not a promise)', text: 'POP \u2014', 'aria-label': 'Probability of profit at entry not available' });
+  var CM_TIP = {
+    pop: 'POP at entry: the model\u2019s probability, on the day it opened, that the trade ends with any profit at expiration (estimate, not a promise).',
+    pmax: 'POMP, Probability of Max Profit: the model\u2019s probability, on the day it opened, that the stock finishes where the trade earns its full maximum profit.'
+  };
+  var cmOpenTip = null;
+  function cmCloseTip() { if (cmOpenTip) { cmOpenTip.classList.remove('tip-open'); cmOpenTip = null; } }
+  document.addEventListener('click', function (e) { if (cmOpenTip && !cmOpenTip.contains(e.target)) cmCloseTip(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cmCloseTip(); });
+  function cmInfoSvg() {
+    var ns = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/'), g = document.createElementNS(ns, 'svg');
+    g.setAttribute('viewBox', '0 0 16 16'); g.setAttribute('width', '12'); g.setAttribute('height', '12'); g.setAttribute('aria-hidden', 'true');
+    var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '8'); c.setAttribute('cy', '8'); c.setAttribute('r', '7'); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'currentColor'); c.setAttribute('stroke-width', '1.5');
+    var d = document.createElementNS(ns, 'circle'); d.setAttribute('cx', '8'); d.setAttribute('cy', '4.6'); d.setAttribute('r', '1'); d.setAttribute('fill', 'currentColor');
+    var l = document.createElementNS(ns, 'path'); l.setAttribute('d', 'M8 7.2v4.4'); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '1.6'); l.setAttribute('stroke-linecap', 'round');
+    g.appendChild(c); g.appendChild(d); g.appendChild(l); return g;
+  }
+  function cmInfo(tipText) {
+    var btn = h('button', { class: 'cm-odds-i', type: 'button', 'aria-label': tipText, title: tipText }, cmInfoSvg());
+    var wrap = h('span', { class: 'cm-odds-iw', 'data-tip': tipText }, btn);
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      var was = wrap.classList.contains('tip-open');
+      cmCloseTip();
+      if (!was) { wrap.classList.add('tip-open'); cmOpenTip = wrap; }
+    });
+    return wrap;
+  }
+  function cmOddsFor(t, cb) {
     var S = window.AQSocialCore, SX = window.AQSocial;
-    var set = function (o) {
+    if (S && S.tradeOdds && SX && SX.exFor && t.source !== 'journal') {
+      try { SX.exFor(t).then(function (ex) { cb(S.tradeOdds(t, ex)); }, function () {}); } catch (e) {}
+    }
+  }
+  function popBadge(t) {
+    var lbl = h('span', { class: 'cm-odds-lbl', text: 'POP \u2014' });
+    var b = h('span', { class: 'cm-pop na', 'aria-label': 'Probability of profit at entry not available' }, lbl, cmInfo(CM_TIP.pop));
+    cmOddsFor(t, function (o) {
       var pop = o && typeof o.pop === 'number' && isFinite(o.pop) ? o.pop : null;
       if (pop == null) return;
-      b.textContent = 'POP ' + Math.round(pop * 100) + '%'; b.classList.remove('na');
+      lbl.textContent = 'POP ' + Math.round(pop * 100) + '%'; b.classList.remove('na');
       b.setAttribute('aria-label', 'Probability of profit at entry ' + Math.round(pop * 100) + ' percent');
-    };
-    if (S && S.tradeOdds && SX && SX.exFor && t.source !== 'journal') {
-      try { SX.exFor(t).then(function (ex) { set(S.tradeOdds(t, ex)); }, function () {}); } catch (e) {}
-    }
+    });
+    return b;
+  }
+  // POMP (Probability of Max Profit) pill right beside POP, same inputs as the trade details view.
+  function pMaxBadge(t) {
+    var lbl = h('span', { class: 'cm-odds-lbl', text: 'POMP \u2014' });
+    var b = h('span', { class: 'cm-pmax na', 'aria-label': 'POMP, Probability of Max Profit not available' }, lbl, cmInfo(CM_TIP.pmax));
+    cmOddsFor(t, function (o) {
+      if (!o) return;
+      if (o.unlimitedProfit) { lbl.textContent = 'POMP No cap'; b.classList.remove('na'); b.setAttribute('aria-label', 'POMP, Probability of Max Profit, no cap'); return; }
+      if (typeof o.pMax === 'number' && isFinite(o.pMax)) { lbl.textContent = 'POMP ' + Math.round(o.pMax * 100) + '%'; b.classList.remove('na'); b.setAttribute('aria-label', 'POMP, Probability of Max Profit ' + Math.round(o.pMax * 100) + ' percent'); }
+    });
+    return b;
+  }
+  function cmToday() { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); } catch (_) { return new Date().toISOString().slice(0, 10); } }
+  function cmExpiry(t) { var e = ''; (t.legs || []).forEach(function (L) { if (L && L.expiry && (!e || L.expiry > e)) e = L.expiry; }); return e; }
+  function cmDaysBetween(a, b) { var x = Date.parse(a + 'T12:00:00Z'), y = Date.parse(b + 'T12:00:00Z'); return isFinite(x) && isFinite(y) ? Math.round((y - x) / 86400000) : null; }
+  // Exit Plan settings: available for the signed-in member's own Practice trades (kept in this browser's practice account).
+  function cmExitPlan(t) {
+    if (!t || t.uid !== uid() || !t.posId) return null;
+    try {
+      var a = readAcct(); if (!a || !Array.isArray(a.positions)) return null;
+      var p = a.positions.filter(function (x) { return x && x.id === t.posId; })[0];
+      return p && p.exitAlerts && typeof p.exitAlerts === 'object' ? p.exitAlerts : null;
+    } catch (_) { return null; }
+  }
+  // CLOSE / HOLD / ROLL recommendation pill for OPEN shared trades only, with an (i) popover explaining why.
+  function actionBadge(t) {
+    var K = window.AQSimCore; if (!K || !K.tradeAdvice || C.isDone(t)) return null;
+    var exp = cmExpiry(t), dte = exp ? cmDaysBetween(cmToday(), exp) : null, adv = null;
+    try { adv = K.tradeAdvice({ pl: Number(t.pnl) || 0, dte: dte, ea: cmExitPlan(t), today: cmToday() }); } catch (_) { adv = null; }
+    if (!adv) return null;
+    var b = h('span', { class: 'cm-act cm-act-' + adv.action.toLowerCase(), 'data-act': adv.action, 'aria-label': 'Recommendation ' + adv.action + '. ' + adv.why }, h('span', { class: 'cm-odds-lbl', text: adv.action }), cmInfo(adv.why));
     return b;
   }
   function card(t, spot) {
@@ -32180,8 +33455,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
       h('span', { class: 'cm-status st-' + t.status, title: C.TERMS[t.status] || '', text: C.statusText(t.status) }),
       h('span', { class: 'cm-src', title: t.source === 'journal' ? C.TERMS.sourceJournal : C.TERMS.sourceSim, text: t.source === 'journal' ? 'Journal' : 'Simulator' })));
     if (t.hidden) c.appendChild(h('p', { class: 'cm-hidnote', text: 'Hidden from the feed by the admin' + (t.hiddenAt ? ' on ' + C.shortDay(t.hiddenAt) : '') + '. Only you (the admin) can see it.' }));
-    var popEl = popBadge(t);
-    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl,
+    var popEl = popBadge(t), pmaxEl = pMaxBadge(t), actEl = done ? null : actionBadge(t);
+    c.appendChild(h('div', { class: 'cm-tk-row' }, h('span', { class: 'cm-ticker', text: t.ticker }), h('span', { class: 'cm-strat', title: C.TERMS.strategy, text: C.labelOf(t.strategy) }), popEl, pmaxEl, actEl,
       h('span', { class: 'cm-hero ' + tone(t.pnl), title: 'P/L: ' + C.TERMS.pnl, 'aria-hidden': 'true' }, h('b', { text: C.money(t.pnl, true) }), h('small', { text: C.pctText(t.pnlPct) }))));
     var legs = h('ul', { class: 'cm-legs', 'aria-label': 'Legs: ' + C.TERMS.legs });
     t.legs.forEach(function (L) { legs.appendChild(h('li', { class: 'cm-leg ' + L.side }, h('span', { class: 'cm-side', text: L.side === 'sell' ? 'SELL' : 'BUY' }), h('span', { text: C.legText(L).replace(/^(Buy|Sell) /, '') }))); });
@@ -33067,9 +34342,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     be: 'Stock price at expiration where the trade neither makes nor loses money.',
     maxP: 'The most the trade can make if held to expiration.',
     maxL: 'The most the trade can lose if held to expiration.',
-    pop: 'Probability of profit: the model\u2019s chance, on the day it opened, that the trade ends with any profit at expiration.',
-    touch: 'Chance the stock reaches this strike at some point before expiration (roughly twice the chance of finishing past it).',
-    pMax: 'Chance the stock ends where the trade earns its full maximum profit.',
+    pop: 'Probability of profit: the model\u2019s probability, on the day it opened, that the trade ends with any profit at expiration.',
+    touch: 'Probability the stock reaches this strike at some point before expiration (roughly twice the probability of finishing past it).',
+    pMax: 'Probability the stock ends where the trade earns its full maximum profit.',
     rr: 'Risk/reward: how many dollars the trade can make for each dollar it can lose. Above 1 means it can make more than it risks.',
     ror: 'Return on risk: the profit or loss compared with the most the trade could have lost.',
     roc: 'Return on capital: the profit or loss compared with the money put in (or the credit received).',
@@ -33085,8 +34360,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var wrap = h('div', { class: 'sx-odds' });
     var item = function (k, v, plain, cls) { wrap.appendChild(h('div', { class: 'sx-o' }, h('div', { class: 'sx-oh' }, h('span', { class: 'sx-ok', text: k }), h('b', { class: 'sx-oval ' + (cls || ''), text: v })), h('p', { class: 'sx-op', text: plain }))); };
     item('POP at entry', pct(o.pop), PLAIN.pop);
-    item('Chance of touch' + (o.keyStrike ? ' ($' + o.keyStrike.strike.toFixed(2) + ' ' + o.keyStrike.type + ')' : ''), pct(o.touch), PLAIN.touch);
-    item('Chance of max profit', o.unlimitedProfit ? 'No cap' : pct(o.pMax), PLAIN.pMax);
+    item('Probability of touch' + (o.keyStrike ? ' ($' + o.keyStrike.strike.toFixed(2) + ' ' + o.keyStrike.type + ')' : ''), pct(o.touch), PLAIN.touch);
+    item('POMP (Probability of Max Profit)', o.unlimitedProfit ? 'No cap' : pct(o.pMax), PLAIN.pMax);
     item('Break-even' + (o.breakevens.length > 1 ? 's' : ''), o.breakevens.length ? o.breakevens.map(function (b) { return '$' + b.toFixed(2); }).join(' and ') : '\u2014', PLAIN.be);
     item('Max Profit', o.unlimitedProfit ? 'Unlimited' : money(o.maxProfit), PLAIN.maxP, 'pos');
     item('Max loss', o.unlimitedLoss ? 'Unlimited' : money(o.maxLoss), PLAIN.maxL, 'neg');
@@ -33465,7 +34740,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSocialCo
     var o0 = S.tradeOdds(t, {});
     // Each cell keeps a short plain-English line under its value (phones have no hover, so the title tip alone is not enough).
     var cell = function (k, v, tip, help) { return h('div', { class: 'cm-oc', title: tip }, h('span', { class: 'cm-ok', text: k }), h('b', { class: 'cm-ov', text: v }), h('span', { class: 'cm-oh', text: help })); };
-    var paint = function (o) { clear(el); if (o.pop == null && o.ev == null && o.rr == null && !o.unlimitedProfit) { el.classList.add('cm-odds-none'); el.appendChild(h('p', { class: 'cm-odds-nx', text: 'No odds for this trade: it was saved without the volatility needed to work them out.' })); return; } el.classList.remove('cm-odds-none'); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Chance it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
+    var paint = function (o) { clear(el); if (o.pop == null && o.ev == null && o.rr == null && !o.unlimitedProfit) { el.classList.add('cm-odds-none'); el.appendChild(h('p', { class: 'cm-odds-nx', text: 'No odds for this trade: it was saved without the volatility needed to work them out.' })); return; } el.classList.remove('cm-odds-none'); el.appendChild(cell('POP at entry', pct(o.pop), PLAIN.pop, 'Probability it ends with any profit')); el.appendChild(cell('Risk/reward', o.rr == null ? (o.unlimitedProfit && o.maxLoss != null ? 'Uncapped' : '\u2014') : '1 : ' + o.rr.toFixed(2), PLAIN.rr, 'What it can make for each $1 it can lose')); el.appendChild(cell('Expected value', money(o.ev, true), PLAIN.ev, 'Average result if repeated many times')); };
     paint(o0);
     // The saved numbers behind the odds (tradeStats, one read each) are fetched when the card is on screen, not for all 24 cards of a page at once.
     if (on() && t.source !== 'journal') whenSeen(el, function () { exFor(t).then(function (ex) { paint(S.tradeOdds(t, ex)); }); });
@@ -35967,7 +37242,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { id: 'g-markets', title: 'Markets Tab', alias: ['markets', 'quote', 'search a ticker', 'look up a stock', 'stock price', 'top gainers', 'losers', 'most active', 'options chain', 'chain'],
       text: ['Markets is the home page: index strips, top gainers, top losers and most active stocks, market news and the ApolloQLabs Trend Gauge.', 'Type a ticker (a stock\u2019s symbol, like AAPL) in the search box and press Quote to see its price. From a quote you can open the options chain, the list of every call and put for each strike (the price in the contract) and expiration date. Click any call or put to add it as a leg on the Trading Dashboard.'], actions: [{ tab: 'markets' }] },
     { id: 'g-planner', title: 'Trade Planner', alias: ['planner', 'trade planner', 'plan a trade', 'exit plan', 'checklist'],
-      text: ['The Trade Planner walks you through a trade in four steps: your target price and win chance, how much you can risk, how long you can hold it, and a side-by-side compare of the choices. It ends with an exit plan and a pre-trade checklist you can save to your Journal.'], actions: [{ tab: 'planner' }] },
+      text: ['The Trade Planner walks you through a trade in four steps: your target price and win probability, how much you can risk, how long you can hold it, and a side-by-side compare of the choices. It ends with an exit plan and a pre-trade checklist you can save to your Journal.'], actions: [{ tab: 'planner' }] },
     { id: 'g-learn', title: 'Learn', alias: ['learn', 'lessons', 'course', 'glossary', 'videos', 'certificate', 'tutorial'],
       text: ['Learn has clear lessons from the basics (what an option is) through the Greeks, all the strategies, risks, calculators and how to read every part of the app, plus an A to Z glossary. Course videos are for members.'], actions: [{ tab: 'learn' }] },
     { id: 'g-trends', title: 'Heatmaps & Trends', alias: ['trends', 'seasonality', 'heatmap', 'heat map', 'performance', 'valuation', 'screener', 'compare'],
@@ -37837,7 +39112,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     out.plain = near ? 'The strike is right at the stock price (' + usd(c.px) + ').'
       : itm ? 'The stock (' + usd(c.px) + ') is ' + (c.side === 'call' ? 'above' : 'below') + ' the strike by ' + usd(d) + ', so this ' + c.side + ' is worth using right now.'
       : 'The stock (' + usd(c.px) + ') is ' + (c.side === 'call' ? 'below' : 'above') + ' the strike by ' + usd(d) + ', so this ' + c.side + ' is not worth using right now; its whole price is time value.';
-    if (p != null) { out.price = p; out.time = Math.max(0, p - intr); out.split = pm.w + ' ' + usd(p) + ' = intrinsic value ' + usd(intr) + ' (worth if used now) + time value ' + usd(out.time) + ' (paid for the chance of more before expiration, which shrinks every day).'; }
+    if (p != null) { out.price = p; out.time = Math.max(0, p - intr); out.split = pm.w + ' ' + usd(p) + ' = intrinsic value ' + usd(intr) + ' (worth if used now) + time value ' + usd(out.time) + ' (paid for the probability of more before expiration, which shrinks every day).'; }
     return out;
   }
   function explain(key, c) {
@@ -37883,8 +39158,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
         break;
       case 'delta':
         o.term = 'Delta (\u0394)'; o.short = 'how much it moves with the stock';
-        o.plain = 'How much the option\u2019s price changes when the stock moves $1. Calls have positive delta, puts negative. It is also a rough chance the option finishes in the money.';
-        if (v != null) o.example = 'If ' + (c.sym || 'the stock') + ' rises $1, this ' + (c.side || 'option') + ' ' + (v >= 0 ? 'gains' : 'loses') + ' about ' + usd(Math.abs(v)) + ' per share (' + usd(Math.abs(v) * 100) + ' per contract). Rough chance of finishing in the money: about ' + Math.round(Math.abs(v) * 100) + '%.';
+        o.plain = 'How much the option\u2019s price changes when the stock moves $1. Calls have positive delta, puts negative. It is also a rough probability the option finishes in the money.';
+        if (v != null) o.example = 'If ' + (c.sym || 'the stock') + ' rises $1, this ' + (c.side || 'option') + ' ' + (v >= 0 ? 'gains' : 'loses') + ' about ' + usd(Math.abs(v)) + ' per share (' + usd(Math.abs(v) * 100) + ' per contract). Rough probability of finishing in the money: about ' + Math.round(Math.abs(v) * 100) + '%.';
         break;
       case 'gamma':
         o.term = 'Gamma (\u0393)'; o.short = 'how fast delta changes';
@@ -38599,13 +39874,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     b.appendChild(ic); b.appendChild(txt); b.appendChild(tk); b.appendChild(arr);
     b.addEventListener('click', function () { show(trendGaugePop(b).d); });
     taBtn.parentNode.insertBefore(b, taBtn.nextSibling);
-    /* Deploy 2: keep the Market Inputs card compact by pairing the two launch buttons side by side on wide screens */
-    if (!$('dashLaunchPair')) {
-      var pair = document.createElement('div');
-      pair.id = 'dashLaunchPair'; pair.className = 'dash-launch-pair';
-      taBtn.parentNode.insertBefore(pair, taBtn);
-      pair.appendChild(taBtn); pair.appendChild(b);
-    }
     function syncTk() { var el = $('openTrendGaugeTk'); if (el) el.textContent = activeTicker(); }
     var ti = $('inTicker');
     if (ti) { ti.addEventListener('input', syncTk); ti.addEventListener('change', syncTk); }

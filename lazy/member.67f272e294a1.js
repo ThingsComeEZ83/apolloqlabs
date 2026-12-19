@@ -42,8 +42,39 @@
     streaks: 'The longest runs of back-to-back winners and losers, and the run happening now.',
     kelly: 'Kelly %: a formula for what share of an account to risk per trade given this win rate and payoff ratio. Capped at 25% here. Caution: it assumes the past repeats exactly, so most traders use half of it or less.',
     sd: 'How widely the trade returns spread out. A smaller number means more steady results.',
-    calib: 'Odds vs reality: the average POP (the model\u2019s chance of profit on the day each trade opened) compared with how often they actually won.'
+    calib: 'Odds vs reality: the average POP (the model\u2019s probability of profit on the day each trade opened) compared with how often they actually won.'
   };
+  /* ---------- Deploy 3 (ask-3h752e): full-viewport 2-column Member Profile command center ---------- */
+  function shellTop(body) {
+    var ov = body.closest ? body.closest('.sx-ov') : document.getElementById('sxOverlay');
+    if (!ov) return;
+    ov.classList.add('md-cc-ov');
+    if (!ov.__mdWatch && window.MutationObserver) {
+      ov.__mdWatch = new MutationObserver(function () { if (ov.getAttribute('data-kind') !== 'member') ov.classList.remove('md-cc-ov'); });
+      ov.__mdWatch.observe(ov, { attributes: true, attributeFilter: ['data-kind'] });
+    }
+  }
+  var TIP = null, TIPBTN = null;
+  function closeTip() { if (TIP && TIP.parentNode) TIP.parentNode.removeChild(TIP); if (TIPBTN) TIPBTN.setAttribute('aria-expanded', 'false'); TIP = null; TIPBTN = null; }
+  function openTip(btn) {
+    var same = TIPBTN === btn; closeTip();
+    if (same) return;
+    TIP = h('div', { class: 'md-tip', role: 'tooltip', text: btn.getAttribute('data-tip') || '' });
+    document.body.appendChild(TIP); TIPBTN = btn; btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect(), z = 1; try { z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; } catch (_) {}
+    var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var w = TIP.offsetWidth, hh = TIP.offsetHeight;
+    var left = Math.min(Math.max(8, r.left / z + r.width / z / 2 - w / 2), vw - w - 8);
+    var top = r.bottom / z + 6; if (top + hh > vh - 8) top = Math.max(8, r.top / z - hh - 6);
+    TIP.style.left = left + 'px'; TIP.style.top = top + 'px';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.md-info') : null;
+    if (b) { e.preventDefault(); e.stopPropagation(); openTip(b); return; }
+    if (TIP && !(e.target.closest && e.target.closest('.md-tip'))) closeTip();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && TIP) { e.stopPropagation(); closeTip(); } }, true);
+  window.addEventListener('resize', closeTip);
   var CUR = null;
   function render(o, uid, f0) {
     var c = cm(); if (!c) return;
@@ -73,9 +104,11 @@
         url: function () { return location.origin + location.pathname + S.memberHash(CUR.uid, {}); },
         text: function () { var tt = S.memberTotals(view(), X.reactions().tally); return 'My ApolloQLabs practice record: ' + C.money(tt.pnl, true) + (tt.winRate == null ? '' : ', ' + tt.winRate + '% win rate') + ', in fake money.'; }
       })) : null));
-    if (!all.length) { body.appendChild(h('div', { class: 'cm-empty' }, h('p', { class: 'cm-empty-t', text: CUR.p.share === false && !CUR.mine ? 'This member keeps their trades private' : 'No shared trades yet' }))); return; }
-    var fbox = h('div', { class: 'md-filters', id: 'mdFilters' }); body.appendChild(fbox);
-    var out = h('div', { class: 'md-out', id: 'mdOut', 'aria-live': 'polite' }); body.appendChild(out);
+    if (!all.length) { shellTop(body); body.appendChild(h('div', { class: 'cm-empty' }, h('p', { class: 'cm-empty-t', text: CUR.p.share === false && !CUR.mine ? 'This member keeps their trades private' : 'No shared trades yet' }))); return; }
+    shellTop(body);
+    var grid = h('div', { class: 'md-cc' }); body.appendChild(grid);
+    var fbox = h('div', { class: 'md-filters', id: 'mdFilters' }); grid.appendChild(fbox);
+    var out = h('div', { class: 'md-out', id: 'mdOut', 'aria-live': 'polite' }); grid.appendChild(out);
     CUR.fbox = fbox; CUR.out = out;
     paintFilters(); paintOut();
   }
@@ -84,7 +117,7 @@
     var list = view(), tot = S.memberTotals(list, X.reactions().tally), run = 0, pts = [0];
     list.filter(function (t) { return C.isDone(t); }).sort(function (a, b) { return String(a.closedAt).localeCompare(String(b.closedAt)); }).forEach(function (t) { run += Number(t.pnl) || 0; pts.push(run); });
     return X.drawCard({ kicker: 'Practice record \u00B7 ' + list.length + ' shared trade' + (list.length === 1 ? '' : 's'), title: CUR.p.name, big: C.money(tot.pnl, true), bigLabel: 'TOTAL P/L', bigSub: tot.n + ' finished', tone: tone(tot.pnl), spark: pts.length > 2 ? pts : null,
-      stats: [['Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%'], ['Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet)], ['Best trade', tot.best ? C.money(tot.best.pnl, true) : '\u2014', tot.best ? tone(tot.best.pnl) : ''], ['Reactions', String(tot.reactions)]],
+      stats: [['Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%'], ['Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet)], ['Best Trade', tot.best ? C.money(tot.best.pnl, true) : '\u2014', tot.best ? tone(tot.best.pnl) : ''], ['Reactions', String(tot.reactions)]],
       who: '' });
   }
   function setF(k, v) { if (v) CUR.f[k] = v; else delete CUR.f[k]; X.replaceHash(S.memberHash(CUR.uid, CUR.f)); paintFilters(k); paintOut(); }
@@ -115,7 +148,7 @@
     var lab = h('span', { class: 'md-rl', id: 'mdRangeLbl', text: C.shortDay(dates[a]) + ' \u2013 ' + C.shortDay(dates[b]) });
     var commit = function () { var x = +rf.value, y = +rt.value; if (x > y) { var t = x; x = y; y = t; } CUR.f.from = x > 0 ? dates[x] : ''; CUR.f.to = y < dates.length - 1 ? dates[y] : ''; if (!CUR.f.from) delete CUR.f.from; if (!CUR.f.to) delete CUR.f.to; X.replaceHash(S.memberHash(CUR.uid, CUR.f)); paintOut(); lab.textContent = C.shortDay(dates[x]) + ' \u2013 ' + C.shortDay(dates[y]); presets.querySelectorAll('.md-pre').forEach(function (bn) { bn.classList.remove('on'); bn.setAttribute('aria-pressed', 'false'); }); };
     rf.addEventListener('input', commit); rt.addEventListener('input', commit);
-    fb.appendChild(h('div', { class: 'md-date' }, h('div', { class: 'md-gl', text: 'Date range' }), presets, h('div', { class: 'md-sliders' }, rf, rt), lab, h('p', { class: 'md-gh', text: 'Drag the two sliders to pick the first and last day. Finished trades count on the day they closed; open trades on the day they opened.' })));
+    fb.appendChild(h('div', { class: 'md-date' }, h('div', { class: 'md-gl', text: 'Date Range' }), presets, h('div', { class: 'md-sliders' }, rf, rt), lab, h('p', { class: 'md-gh', text: 'Drag the two sliders to pick the first and last day. Finished trades count on the day they closed; open trades on the day they opened.' })));
     var n = S.FKEYS.filter(function (k) { return k !== 'from' && k !== 'to' && f[k]; }).length;
     var det = h('details', { class: 'md-slicers', id: 'mdSlicers' }, h('summary', { class: 'md-sum', text: 'Filters' + (n ? ' (' + n + ' on)' : '') }));
     if (window.innerWidth > 760 || CUR.slOpen) det.open = true;
@@ -129,12 +162,15 @@
     inner.appendChild(chips('st', 'Open or closed', [['open', ST.open], ['closed', ST.closed]]));
     inner.appendChild(chips('res', 'Win or loss', [['win', RES.win], ['loss', RES.loss]]));
     inner.appendChild(chips('hold', 'Holding period', S.HOLD.map(function (x) { return [x[0], x[1]]; }), 'How long the trade stayed open.'));
-    if (n || f.from || f.to) inner.appendChild(h('button', { type: 'button', class: 'btn sm ghost md-reset', text: 'Clear all filters', onclick: function () { CUR.f = {}; X.replaceHash(S.memberHash(CUR.uid, {})); paintFilters(); paintOut(); } }));
+    if (n || f.from || f.to) inner.appendChild(h('button', { type: 'button', class: 'btn sm ghost md-reset', text: 'Clear All Filters', onclick: function () { CUR.f = {}; X.replaceHash(S.memberHash(CUR.uid, {})); paintFilters(); paintOut(); } }));
     fb.appendChild(det);
     if (keep) { var el = keep.id ? document.getElementById(keep.id) : fb.querySelector('[data-k="' + keep.k + '"][data-v="' + keep.v + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (_) {} }
   }
   function view() { return S.filterDash(CUR.all, CUR.f, nowIso()); }
-  function tile(k, v, cls, x, id) { return h('div', { class: 'md-tile', id: id || null }, h('span', { class: 'md-tk', text: k }), h('b', { class: 'md-tv ' + (cls || ''), text: v }), h('span', { class: 'md-tx', text: x })); }
+  function infoBtn(label, x) {
+    return h('button', { type: 'button', class: 'md-info', 'aria-label': 'About ' + label, 'aria-expanded': 'false', 'data-tip': x }, h('span', { class: 'md-info-r', 'aria-hidden': 'true', text: 'i' }));
+  }
+  function tile(k, v, cls, x, id) { return h('div', { class: 'md-tile', id: id || null }, h('span', { class: 'md-tk' }, h('span', { class: 'md-tkl', text: k }), infoBtn(k, x)), h('b', { class: 'md-tv ' + (cls || ''), text: v }), h('span', { class: 'md-tx md-sr', text: x })); }
   function paintOut() {
     var out = CUR.out; clear(out);
     var list = view(), RX = X.reactions(), tot = S.memberTotals(list, RX.tally);
@@ -144,8 +180,8 @@
     g.appendChild(tile('Win rate', tot.winRate == null ? '\u2014' : tot.winRate + '%', '', EXPL.winRate, 'mdWin'));
     g.appendChild(tile('Finished trades', String(tot.n), '', EXPL.n, 'mdN'));
     g.appendChild(tile('Average return', tot.avgRet == null ? '\u2014' : C.pctText(tot.avgRet), tone(tot.avgRet), EXPL.avgRet, 'mdAvg'));
-    g.appendChild(tile('Best trade', tot.best ? C.money(tot.best.pnl, true) + ' ' + tot.best.ticker : '\u2014', tot.best ? tone(tot.best.pnl) : '', EXPL.best, 'mdBest'));
-    g.appendChild(tile('Worst trade', tot.worst ? C.money(tot.worst.pnl, true) + ' ' + tot.worst.ticker : '\u2014', tot.worst ? tone(tot.worst.pnl) : '', EXPL.worst, 'mdWorst'));
+    g.appendChild(tile('Best Trade', tot.best ? C.money(tot.best.pnl, true) + ' ' + tot.best.ticker : '\u2014', tot.best ? tone(tot.best.pnl) : '', EXPL.best, 'mdBest'));
+    g.appendChild(tile('Worst Trade', tot.worst ? C.money(tot.worst.pnl, true) + ' ' + tot.worst.ticker : '\u2014', tot.worst ? tone(tot.worst.pnl) : '', EXPL.worst, 'mdWorst'));
     g.appendChild(tile('Average days held', tot.avgDays == null ? '\u2014' : String(tot.avgDays), '', EXPL.days, 'mdDays'));
     g.appendChild(tile('Reactions received', String(tot.reactions), '', EXPL.rx, 'mdRx'));
     g.appendChild(tile('Open trades (unrealized)', tot.open ? C.money(tot.unrealized, true) + ' on ' + tot.open : 'None', tone(tot.unrealized), EXPL.unreal, 'mdOpen'));
@@ -155,13 +191,18 @@
     var tg = h('div', { class: 'md-seg', role: 'group', 'aria-label': 'Group bars by' });
     ['week', 'month'].forEach(function (k) { tg.appendChild(h('button', { type: 'button', class: 'md-chip' + (CUR.by === k ? ' on' : ''), 'aria-pressed': CUR.by === k ? 'true' : 'false', text: k === 'week' ? 'Weekly' : 'Monthly', onclick: function () { CUR.by = k; paintOut(); } })); });
     var bc = card('Profit and loss by ' + CUR.by, 'Green bars made money that ' + CUR.by + ', red bars lost money.', barsSvg(S.bars(list, CUR.by))); bc.insertBefore(tg, bc.children[1]); charts.appendChild(bc);
-    charts.appendChild(card('Wins and losses', 'How the finished trades in view turned out.', donut(tot)));
-    charts.appendChild(card('By strategy', 'Finished trades, profit or loss and win rate for each strategy.', hbars(S.breakdown(list, function (t) { return C.labelOf(t.strategy); }))));
-    charts.appendChild(card('By ticker', 'Finished trades, profit or loss and win rate for each stock.', hbars(S.breakdown(list, function (t) { return t.ticker; }))));
-    out.appendChild(ratiosPanel(list));
-    out.appendChild(tradeList(list));
+    var more = h('details', { class: 'md-more', id: 'mdMore' }, h('summary', { class: 'md-more-s', text: 'More Stats and Trades' }));
+    var moreB = h('div', { class: 'md-more-b' }); more.appendChild(moreB);
+    if (CUR.moreOpen) more.open = true;
+    more.addEventListener('toggle', function () { CUR.moreOpen = more.open; });
+    var extra = h('div', { class: 'md-charts md-extra-charts' });
+    extra.appendChild(card('Wins and losses', 'How the finished trades in view turned out.', donut(tot)));
+    extra.appendChild(card('By Strategy', 'Finished trades, profit or loss and win rate for each strategy.', hbars(S.breakdown(list, function (t) { return C.labelOf(t.strategy); }))));
+    extra.appendChild(card('By ticker', 'Finished trades, profit or loss and win rate for each stock.', hbars(S.breakdown(list, function (t) { return t.ticker; }))));
+    moreB.appendChild(extra); moreB.appendChild(ratiosPanel(list)); moreB.appendChild(tradeList(list));
+    out.appendChild(more);
   }
-  function card(title, x, el) { return h('section', { class: 'md-card' }, h('h3', { text: title }), el, h('p', { class: 'md-gh', text: x })); }
+  function card(title, x, el) { return h('section', { class: 'md-card' }, h('div', { class: 'md-ch' }, h('h3', { text: title }), infoBtn(title, x)), el, h('p', { class: 'md-gh md-sr', text: x })); }
   function svg(w, hh, label) { var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 ' + w + ' ' + hh); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); s.setAttribute('class', 'md-svg'); return s; }
   function mk(s, n, at, txt) { var e = document.createElementNS(NS, n); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); if (txt != null) e.textContent = txt; s.appendChild(e); return e; }
   function equity(list) {
@@ -197,7 +238,7 @@
     return ul;
   }
   function ratiosPanel(list) {
-    var sec = h('section', { class: 'md-card md-ratios', id: 'mdRatios' }, h('h3', { text: 'Probability ratios' }));
+    var sec = h('section', { class: 'md-card md-ratios', id: 'mdRatios' }, h('h3', { text: 'Probability Ratios' }));
     var done = list.filter(S.isDone), riskOf = function (t) { var sh = S.shape(t.legs, t.entry); return sh.maxLoss != null && sh.maxLoss < 0 ? -sh.maxLoss : null; };
     var pops = {};
     var paint = function () {
@@ -208,7 +249,7 @@
       var it = function (k, v, x, cls, id) { g.appendChild(h('div', { class: 'md-r', id: id || null }, h('div', { class: 'md-rh' }, h('span', { class: 'md-rk', text: k }), h('b', { class: 'md-rv ' + (cls || ''), text: v })), h('p', { class: 'md-rx', text: x }))); };
       it('Win rate', pct(r.winRate, 1), RX_EXPL.winRate, '', 'mrWin');
       it('Loss rate', pct(r.lossRate, 1), RX_EXPL.lossRate, '', 'mrLoss');
-      it('Break-even win rate', pct(r.breakEvenWR, 1), RX_EXPL.beWR, r.breakEvenWR != null ? (r.winRate >= r.breakEvenWR ? 'pos' : 'neg') : '', 'mrBe');
+      it('Break-Even Win Rate', pct(r.breakEvenWR, 1), RX_EXPL.beWR, r.breakEvenWR != null ? (r.winRate >= r.breakEvenWR ? 'pos' : 'neg') : '', 'mrBe');
       it('Profit factor', r.profitFactor == null ? (r.avgWin != null ? 'No losses' : '\u2014') : num(r.profitFactor), RX_EXPL.pf, r.profitFactor == null ? '' : r.profitFactor >= 1 ? 'pos' : 'neg', 'mrPf');
       it('Payoff ratio', r.payoff == null ? '\u2014' : num(r.payoff), RX_EXPL.payoff, '', 'mrPay');
       it('Expectancy ($ per trade)', C.money(r.expectancy, true), RX_EXPL.expD, tone(r.expectancy), 'mrExp');
@@ -216,7 +257,7 @@
       it('Sharpe (per trade, yearly)', r.sharpe == null ? '\u2014' : num(r.sharpe), RX_EXPL.sharpe + ' Pace now: about ' + r.tradesPerYear + ' trades a year.', '', 'mrSharpe');
       it('Sortino (per trade, yearly)', r.sortino == null ? (r.lossRate === 0 ? 'No losing trades' : '\u2014') : num(r.sortino), RX_EXPL.sortino, '', 'mrSortino');
       it('Calmar', r.calmar == null ? '\u2014' : num(r.calmar), RX_EXPL.calmar, '', 'mrCalmar');
-      it('Max drawdown', C.money(-r.maxDD) + ' (' + r.maxDDPct.toFixed(2) + '%)', RX_EXPL.dd, r.maxDD ? 'neg' : '', 'mrDD');
+      it('Max Drawdown', C.money(-r.maxDD) + ' (' + r.maxDDPct.toFixed(2) + '%)', RX_EXPL.dd, r.maxDD ? 'neg' : '', 'mrDD');
       it('Recovery factor', r.recovery == null ? '\u2014' : num(r.recovery), RX_EXPL.recov, '', 'mrRec');
       it('Longest drawdown', r.longestDD + ' day' + (r.longestDD === 1 ? '' : 's'), RX_EXPL.ddDays, '', 'mrDDd');
       it('Streaks', 'Best ' + r.longWin + ' wins \u00B7 worst ' + r.longLoss + ' losses \u00B7 now ' + (r.streak.kind === 'none' ? 'none' : r.streak.n + ' ' + (r.streak.kind === 'win' ? 'win' : 'loss') + (r.streak.n === 1 ? '' : r.streak.kind === 'win' ? 's' : 'es')), RX_EXPL.streaks, '', 'mrStreak');
@@ -231,7 +272,7 @@
     return sec;
   }
   function tradeList(list) {
-    var sec = h('section', { class: 'md-card md-trades' }, h('h3', { text: 'Trades in view' }), h('p', { class: 'md-gh', text: 'Tap a trade to see every detail.' }));
+    var sec = h('section', { class: 'md-card md-trades' }, h('h3', { text: 'Trades in View' }), h('p', { class: 'md-gh', text: 'Tap a trade to see every detail.' }));
     var ul = h('ul', { class: 'md-tl' });
     list.slice().sort(function (a, b) { return String(b.closedAt || b.openedAt).localeCompare(String(a.closedAt || a.openedAt)); }).slice(0, 100).forEach(function (t) {
       ul.appendChild(h('li', null, h('button', { type: 'button', class: 'md-ti', onclick: function () { X.openTrade(t.id); } },

@@ -259,7 +259,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
   function s(tag, a) { var e = document.createElementNS(SVGNS, tag); for (var k in a) if (a[k] != null) e.setAttribute(k, a[k]); for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(typeof arguments[i] === 'string' ? document.createTextNode(arguments[i]) : arguments[i]); return e; }
   function clear(e) { while (e && e.firstChild) e.removeChild(e.firstChild); }
   function btn(label, fn, cls, extra) { var a = { type: 'button', class: 'btn ' + (cls || ''), onclick: fn, text: label }; if (extra) for (var k in extra) a[k] = extra[k]; return h('button', a); }
-  // a real term with its plain-English meaning right next to it
+  // a real term with its beginner-friendly meaning right next to it
   function term(word, plain) { return h('span', { class: 'hl-term' }, h('b', { text: word }), h('span', { class: 'hl-plain', text: ' (' + plain + ')' })); }
   function est() { return h('span', { class: 'hl-est', title: 'Past option prices are not free, so ApolloQLabs estimates them from the real stock prices. See \u201CHow this is estimated\u201D.', text: 'Estimated' }); }
   function realTag() { return h('span', { class: 'hl-real', text: 'Real' }); }
@@ -326,7 +326,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
       seg([{ v: 'call', t: 'Call', s: 'bet on up' }, { v: 'put', t: 'Put', s: 'bet on down' }, { v: 'straddle', t: 'Straddle', s: 'bet on a big move' }], CR.kind, function (v) { CR.kind = v; CR.iv = null; paint(); showResult(); }, 'Trade'),
       h('p', { class: 'hl-note' }, term('At-the-money', 'the strike is the stock price rounded to the nearest listed strike'), ' \u00B7 ', term('Straddle', 'one call plus one put at the same strike; it needs a big move either way')),
       h('div', { class: 'hl-h3 hl-mt', text: 'Expires in' }),
-      seg([{ v: 7, t: '1 week', s: 'most crush' }, { v: 30, t: '1 month', s: 'less crush' }], CR.dte, function (v) { CR.dte = v; CR.iv = null; paint(); showResult(); }, 'Expiration'),
+      seg([{ v: 7, t: '1 Week', s: 'most crush' }, { v: 30, t: '1 Month', s: 'less crush' }], CR.dte, function (v) { CR.dte = v; CR.iv = null; paint(); showResult(); }, 'Expiration'),
       h('p', { class: 'hl-note' }, term('Expiration', 'the last day the option exists; the event is a bigger share of a short option\u2019s life'))));
     if (!x) { mid.appendChild(h('p', { class: 'hl-p', text: 'Not enough price history for this report.' })); add(root, [left, mid, right]); return; }
     // verdict + KPIs
@@ -336,16 +336,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
       kpi('Stock move', pct(x.movePct), [usd2(x.Sb) + ' \u2192 ' + usd2(x.Sa), h('br'), shortDate(ev.bDay) + ' close \u2192 ' + shortDate(ev.aDay) + ' close'], tone(x.movePct), realTag()),
       kpi('IV before \u2192 after', x.ivBefore + '% \u2192 ' + x.ivAfter + '%', [term('IV', 'implied volatility: the yearly % move the option price expects'), ' fell ' + x.ivDropPts + ' points'], 'neg', est()),
       kpi('Paid before', usd(x.cost), ['1 contract (100 shares), ' + kindName(CR.kind) + ', $' + x.K + ' strike'], '', est()),
-      kpi('Worth after', usd(x.valueAfterCrush), [h('span', { class: tone(x.plCrush), text: usd(x.plCrush, true) }), ' result'], tone(x.plCrush), est())));
+      kpi('Worth After', usd(x.valueAfterCrush), [h('span', { class: tone(x.plCrush), text: usd(x.plCrush, true) }), ' result'], tone(x.plCrush), est())));
     // price chart around the report
     var from = Math.max(0, ev.b - 30), to = Math.min(D.dates.length - 1, ev.a + 6), C = D.close[CR.sym], pts = [];
     for (var i = from; i <= to; i++) pts.push({ y: C[i], d: D.dates[i] });
     var chartBox = h('div', { class: 'hl-chart', id: 'hlCrushChart' });
     mid.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: CR.sym + ' closing price around the report' }), realTag(), h('span', { class: 'sp' }), h('small', { class: 'hl-mut', text: 'Yahoo Finance daily closes' })), chartBox));
-    draws.push(function () { lineChart(chartBox, [{ pts: pts, cls: 'c-acc', area: true }], { height: 230, label: CR.sym + ' price chart', fmt: function (v) { return '$' + Math.round(v); }, vlines: [{ i: ev.b - from, label: 'Bought (' + shortDate(ev.bDay) + ')', cls: 'v-buy', side: 'left' }, { i: ev.a - from, label: 'After the report', cls: 'v-ev' }], dots: [{ i: ev.b - from, cls: 'd-buy' }, { i: ev.a - from, cls: 'd-ev' }], xlabels: [{ i: 0, t: shortDate(pts[0].d) }, { i: pts.length - 1, t: shortDate(pts[pts.length - 1].d) }] }); });
+    draws.push(function () { lineChart(chartBox, [{ pts: pts, cls: 'c-acc', area: true }], { height: 230, label: CR.sym + ' price chart', fmt: function (v) { return '$' + Math.round(v); }, vlines: [{ i: ev.b - from, label: 'Bought (' + shortDate(ev.bDay) + ')', cls: 'v-buy', side: 'left' }, { i: ev.a - from, label: 'After the Report', cls: 'v-ev' }], dots: [{ i: ev.b - from, cls: 'd-buy' }, { i: ev.a - from, cls: 'd-ev' }], xlabels: [{ i: 0, t: shortDate(pts[0].d) }, { i: pts.length - 1, t: shortDate(pts[pts.length - 1].d) }] }); });
     // waterfall: where the money went
-    var moveTime = x.plNoCrush, ivPart = -x.ivCost, bars = [{ t: 'Paid', v: x.cost, cls: 'b-base' }, { t: 'Stock move + 1 day', v: moveTime, cls: moveTime >= 0 ? 'b-pos' : 'b-neg', d: true }, { t: 'IV drop', v: ivPart, cls: 'b-neg', d: true }, { t: 'Worth after', v: x.valueAfterCrush, cls: 'b-base' }];
-    var wf = h('div', { class: 'hl-wf', role: 'list', 'aria-label': 'Where the money went' }), mx = Math.max(x.cost, x.valueNoCrush, x.valueAfterCrush, 1);
+    var moveTime = x.plNoCrush, ivPart = -x.ivCost, bars = [{ t: 'Paid', v: x.cost, cls: 'b-base' }, { t: 'Stock Move + 1 Day', v: moveTime, cls: moveTime >= 0 ? 'b-pos' : 'b-neg', d: true }, { t: 'IV Drop', v: ivPart, cls: 'b-neg', d: true }, { t: 'Worth After', v: x.valueAfterCrush, cls: 'b-base' }];
+    var wf = h('div', { class: 'hl-wf', role: 'list', 'aria-label': 'Where the Money Went' }), mx = Math.max(x.cost, x.valueNoCrush, x.valueAfterCrush, 1);
     var run = 0;
     bars.forEach(function (b, k) {
       var start, end; if (k === 0) { start = 0; end = b.v; run = b.v; } else if (b.d) { start = run; end = run + b.v; run = end; } else { start = 0; end = b.v; }
@@ -353,7 +353,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
       bar.style.left = (lo / mx * 100) + '%'; bar.style.width = Math.max(0.6, (hi - lo) / mx * 100) + '%';
       wf.appendChild(h('div', { class: 'hl-wfrow', role: 'listitem' }, h('span', { class: 'hl-wft', text: b.t }), h('span', { class: 'hl-wftrack' }, bar), h('span', { class: 'hl-wfv ' + (b.d ? tone(b.v) : ''), text: b.d ? usd(b.v, true) : usd(b.v) })));
     });
-    mid.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Where the money went' }), est()), wf,
+    mid.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Where the Money Went' }), est()), wf,
       h('p', { class: 'hl-note' }, 'The stock\u2019s move (and one day of ', term('time decay', 'the value an option loses as days pass'), ') changed the price by ' + usd(moveTime, true) + '. The IV drop took ' + usd(-ivPart) + ' more. Before the report, the option price expected about a ' + x.impliedMovePct + '% move (', term('expected move', 'the size of move the price already includes'), '); ' + (x.needMovePct != null ? 'it needed about ' + pct(x.needMovePct) + (CR.kind === 'straddle' ? ' (up or down)' : '') + ' the next session just to break even.' : 'it could not break even the next session.'))));
     // right: what-if slider
     var ivNow = x.ivWhatIf, sl = h('input', { type: 'range', id: 'hlIvSlider', min: String(Math.max(1, Math.floor(x.ivAfter * 0.6))), max: String(Math.ceil(x.ivBefore * 1.15)), step: '0.5', value: String(ivNow), 'aria-label': 'IV after the report, in percent', 'aria-describedby': 'hlIvOut' });
@@ -361,8 +361,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
     function paintWI() {
       var y = K.crush(D, ev, CR.kind, CR.dte, Number(sl.value)); clear(out);
       var keep = Math.abs(y.ivWhatIf - y.ivBefore) < 0.6, real = Math.abs(y.ivWhatIf - y.ivAfter) < 0.6;
-      out.appendChild(h('div', { class: 'hl-wi-iv' }, h('span', { class: 'hl-mut', text: 'IV after the report' }), h('b', { text: y.ivWhatIf + '%' }), h('small', { class: 'hl-mut', text: real ? 'what it fell to (estimated)' : keep ? 'no drop at all' : '' })));
-      out.appendChild(h('div', { class: 'hl-wi-row' }, h('span', { text: 'Worth after' }), h('b', { text: usd(y.valueAfter) })));
+      out.appendChild(h('div', { class: 'hl-wi-iv' }, h('span', { class: 'hl-mut', text: 'IV After the Report' }), h('b', { text: y.ivWhatIf + '%' }), h('small', { class: 'hl-mut', text: real ? 'what it fell to (estimated)' : keep ? 'no drop at all' : '' })));
+      out.appendChild(h('div', { class: 'hl-wi-row' }, h('span', { text: 'Worth After' }), h('b', { text: usd(y.valueAfter) })));
       out.appendChild(h('div', { class: 'hl-wi-row big' }, h('span', { text: 'Result' }), h('b', { class: tone(y.pl), id: 'hlWiPL', text: usd(y.pl, true) })));
       out.appendChild(h('p', { class: 'hl-note', text: keep ? 'If IV had stayed at ' + y.ivBefore + '%, the same stock move would have ' + (y.pl >= 0 ? 'made ' + usd(y.pl) : 'lost only ' + usd(-y.pl)) + '. That gap is the IV crush.' : 'Drag right toward ' + y.ivBefore + '% to see the result if IV had not dropped.' }));
       CR.iv = Number(sl.value);
@@ -372,7 +372,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
     right.appendChild(h('div', { class: 'hl-panelc hl-wipanel' }, h('div', { class: 'hl-ph' }, h('b', { text: 'What if IV hadn\u2019t dropped?' }), est()), h('label', { class: 'hl-mut hl-small', for: 'hlIvSlider', text: 'Slide the IV the option had right after the report' }), sl, marks, out,
       h('div', { class: 'hl-btnrow' }, btn('Real drop', function () { sl.value = String(x.ivAfter); paintWI(); }, 'sm', { id: 'hlIvReal' }), btn('No drop', function () { sl.value = String(x.ivBefore); paintWI(); }, 'sm', { id: 'hlIvKeep' }))));
     paintWI();
-    right.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'The lesson' })),
+    right.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'The Lesson' })),
       h('p', { class: 'hl-p' }, 'Before earnings, option prices include the jump everyone expects, so ', term('IV', 'implied volatility'), ' is high. Once the news is out, that uncertainty is gone and IV drops, often overnight. That is ', term('IV crush', 'the fast drop in option prices after a known event'), '. A buyer needs the stock to move more than the price already expected, not just in the right direction.'),
       h('p', { class: 'hl-p' }, 'Sellers are on the other side: they collect that rich price and gain when IV falls, but they lose when the move is bigger than expected.')));
     right.appendChild(assumptions('crush'));
@@ -390,7 +390,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
       'IV for SPY = that day\u2019s real VIX close (Cboe), the market\u2019s own 30-day IV for S&P 500 options. For other symbols: the symbol\u2019s 20-day actual volatility, scaled by how far the VIX sat above or below the S&P 500\u2019s own actual volatility that day (kept between 0.8\u00D7 and 1.6\u00D7).',
       'Options left open at expiration settle at their intrinsic value (what they are worth if used right then). Sold puts are cash-secured: the cash to buy 100 shares per contract is set aside.'
     ];
-    return h('details', { class: 'hl-panelc hl-assume', open: window.innerWidth > 900 ? true : null }, h('summary', {}, h('b', { text: 'How this is estimated' }), est()), h('ul', {}, li.map(function (t) { return h('li', { text: t }); })));
+    return h('details', { class: 'hl-panelc hl-assume', open: window.innerWidth > 900 ? true : null }, h('summary', {}, h('b', { text: 'How This Is Estimated' }), est()), h('ul', {}, li.map(function (t) { return h('li', { text: t }); })));
   }
 
   /* ================= Market replay ================= */
@@ -419,7 +419,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
     draws.push(function () {
       var xl = [{ i: 0, t: shortDate(vis[0].d) }, { i: vis.length - 1, t: shortDate(vis[vis.length - 1].d) }]; if (startAt > 8 && startAt < vis.length - 8) xl.push({ i: startAt, t: 'Start' });
       lineChart(pbox, [{ pts: vis.map(function (x) { return { y: x.c }; }), cls: 'c-acc', area: true }], { height: window.innerWidth < 700 ? 200 : 300, label: st.sym + ' price so far', fmt: function (v) { return '$' + Math.round(v); }, bands: [{ from: startAt, to: vis.length - 1, cls: 'b-replay' }], dots: trades, xlabels: xl });
-      lineChart(ibox, [{ pts: vis.map(function (x) { return { y: x.iv }; }), cls: 'c-amb' }], { height: 110, label: 'IV so far', fmt: function (v) { return Math.round(v) + '%'; }, bands: [{ from: startAt, to: vis.length - 1, cls: 'b-replay' }] });
+      lineChart(ibox, [{ pts: vis.map(function (x) { return { y: x.iv }; }), cls: 'c-amb' }], { height: 110, label: 'IV So Far', fmt: function (v) { return Math.round(v) + '%'; }, bands: [{ from: startAt, to: vis.length - 1, cls: 'b-replay' }] });
     });
     // positions
     var tb = h('div', { class: 'hl-pos', id: 'hlPositions' });
@@ -433,11 +433,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
         h('div', { class: 'hl-pcell' }, h('small', { class: 'hl-mut', text: 'P/L' }), h('b', { class: tone(pl), text: usd(pl, true) })),
         btn('Close', function () { var c = K.close(D, st, x.id, 'closed'); RP.msg = c ? 'Closed for ' + usd(c.pl, true) + '. ' + (c.review ? c.review.text : '') : ''; save(); paint(); }, 'sm', { 'aria-label': 'Close this trade' })));
     });
-    main.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Open trades' }), est(), h('span', { class: 'sp' }), h('small', { class: 'hl-mut' }, term('P/L', 'profit or loss so far'))), tb));
+    main.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Open Trades' }), est(), h('span', { class: 'sp' }), h('small', { class: 'hl-mut' }, term('P/L', 'profit or loss so far'))), tb));
     // side: account + ticket
     side.appendChild(h('div', { class: 'hl-panelc hl-acct' },
-      h('div', { class: 'hl-ph' }, h('b', { text: 'Replay account' }), h('span', { class: 'sp' }), h('small', { class: 'hl-mut', text: 'Separate from Practice' })),
-      h('div', { class: 'hl-kpis k2' }, kpi('Account value', usd(eq), h('span', { class: tone(ret), text: pct(ret) + ' since start' })), kpi('Free cash', usd(K.buyingPower(st)), 'Started with ' + usd(st.start)))));
+      h('div', { class: 'hl-ph' }, h('b', { text: 'Replay Account' }), h('span', { class: 'sp' }), h('small', { class: 'hl-mut', text: 'Separate from Practice' })),
+      h('div', { class: 'hl-kpis k2' }, kpi('Account Value', usd(eq), h('span', { class: tone(ret), text: pct(ret) + ' since start' })), kpi('Free cash', usd(K.buyingPower(st)), 'Started with ' + usd(st.start)))));
     side.appendChild(ticket(st));
     side.appendChild(assumptions('replay'));
     add(root, [main, side]);
@@ -451,10 +451,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
   function ticket(st) {
     var t = RP.ticket, ch = K.chain(D, st), wrap = h('div', { class: 'hl-panelc hl-ticket', id: 'hlTicket' });
     if (t.strike == null || ch.strikes.indexOf(t.strike) < 0) t.strike = ch.atm;
-    wrap.appendChild(h('div', { class: 'hl-ph' }, h('b', { text: 'Practice ticket' }), est(), h('span', { class: 'sp' }), h('small', { class: 'hl-mut', text: st.sym + ' ' + usd2(ch.S) })));
+    wrap.appendChild(h('div', { class: 'hl-ph' }, h('b', { text: 'Practice Ticket' }), est(), h('span', { class: 'sp' }), h('small', { class: 'hl-mut', text: st.sym + ' ' + usd2(ch.S) })));
     var kindV = t.side === 'sell' ? 'sellput' : t.type;
-    wrap.appendChild(seg([{ v: 'call', t: 'Buy call', s: 'profits if it rises' }, { v: 'put', t: 'Buy put', s: 'profits if it falls' }, { v: 'sellput', t: 'Sell put', s: 'collect premium' }], kindV, function (v) { t.side = v === 'sellput' ? 'sell' : 'buy'; t.type = v === 'call' ? 'call' : 'put'; paint(); }, 'Trade type'));
-    wrap.appendChild(h('p', { class: 'hl-note' }, t.side === 'sell' ? [term('Sell put', 'you are paid now and agree to buy 100 shares at the strike if the price ends below it'), ' \u00B7 ', term('Cash-secured', 'the cash to buy those shares is set aside')] : t.type === 'call' ? term('Call', 'the right to buy 100 shares at the strike before expiration') : term('Put', 'the right to sell 100 shares at the strike before expiration')));
+    wrap.appendChild(seg([{ v: 'call', t: 'Buy Call', s: 'profits if it rises' }, { v: 'put', t: 'Buy Put', s: 'profits if it falls' }, { v: 'sellput', t: 'Sell Put', s: 'collect premium' }], kindV, function (v) { t.side = v === 'sellput' ? 'sell' : 'buy'; t.type = v === 'call' ? 'call' : 'put'; paint(); }, 'Trade type'));
+    wrap.appendChild(h('p', { class: 'hl-note' }, t.side === 'sell' ? [term('Sell Put', 'you are paid now and agree to buy 100 shares at the strike if the price ends below it'), ' \u00B7 ', term('Cash-secured', 'the cash to buy those shares is set aside')] : t.type === 'call' ? term('Call', 'the right to buy 100 shares at the strike before expiration') : term('Put', 'the right to sell 100 shares at the strike before expiration')));
     wrap.appendChild(h('div', { class: 'hl-h3', text: 'Strike' }));
     wrap.appendChild(h('div', { class: 'hl-strikes', role: 'radiogroup', 'aria-label': 'Strike' }, ch.strikes.map(function (k) {
       var on = k === t.strike, d = (k / ch.S - 1) * 100;
@@ -492,7 +492,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
         btn('Start this replay', function () { RP.st = K.newReplay(D, p.id, RP.sym); RP.msg = 'Day 1. You can see the 60 trading days before today, never the days after. Place a trade or press Next day.'; RP.ticket.strike = null; save(); paint(); }, 'pri', { 'data-start': p.id })));
     });
     var intro = h('div', { class: 'hl-col hl-rmain' },
-      h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'How the replay works' })),
+      h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'How the Replay Works' })),
         h('ol', { class: 'hl-howto' },
           h('li', {}, 'Pick a real past period and a symbol. You start on day one with ', h('b', { text: '$100,000 of replay money' }), ', separate from your Practice account.'),
           h('li', {}, 'Each day you see only what was known then: real closing prices up to today and today\u2019s ', term('IV', 'implied volatility: how big a move option prices expect'), '.'),
@@ -517,7 +517,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
         h('p', { class: 'hl-review' }, h('b', { text: 'IV review: ' }), t.review ? t.review.text : 'IV for this trade was not available.')));
     });
     main.appendChild(h('div', { class: 'hl-panelc' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Your trades and the IV review' }), est()), list));
-    side.appendChild(h('div', { class: 'hl-panelc hl-lessons', id: 'hlLessons' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Lessons from this replay' })), h('ul', {}, r.lessons.map(function (l) { return h('li', { text: l }); }))));
+    side.appendChild(h('div', { class: 'hl-panelc hl-lessons', id: 'hlLessons' }, h('div', { class: 'hl-ph' }, h('b', { text: 'Lessons From This Replay' })), h('ul', {}, r.lessons.map(function (l) { return h('li', { text: l }); }))));
     side.appendChild(h('div', { class: 'hl-btnrow' }, btn('Replay another period', function () { RP.st = null; RP.msg = ''; save(); paint(); }, 'pri', { id: 'hlAgain' }), btn('Try the IV crush demo', function () { view = 'crush'; paint(); }, '')));
     side.appendChild(assumptions('replay'));
     add(root, [main, side]);
@@ -546,10 +546,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQHistCore
     ov = h('div', { class: 'hl-ov', id: 'hlLab', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'hlTitle' },
       h('div', { class: 'hl-panel', tabindex: '-1' },
         h('div', { class: 'hl-head' },
-          h('div', { class: 'hl-titles' }, h('span', { class: 'hl-eyebrow', text: 'Learn from real history' }), h('h2', { class: 'hl-title', id: 'hlTitle', text: 'Real markets, replayed' })),
+          h('div', { class: 'hl-titles' }, h('span', { class: 'hl-eyebrow', text: 'Learn From Real History' }), h('h2', { class: 'hl-title', id: 'hlTitle', text: 'Real Markets, Replayed' })),
           h('div', { class: 'hl-tabs', role: 'tablist', 'aria-label': 'Lab' },
-            h('button', { type: 'button', role: 'tab', class: 'hl-tab', 'data-view': 'crush', id: 'hlTabCrush', onclick: function () { view = 'crush'; paint(); } }, h('b', { text: 'Earnings IV crush' }), h('small', { text: 'why options lose after news' })),
-            h('button', { type: 'button', role: 'tab', class: 'hl-tab', 'data-view': 'replay', id: 'hlTabReplay', onclick: function () { view = 'replay'; paint(); } }, h('b', { text: 'Market replay' }), h('small', { text: 'trade the past, day by day' }))),
+            h('button', { type: 'button', role: 'tab', class: 'hl-tab', 'data-view': 'crush', id: 'hlTabCrush', onclick: function () { view = 'crush'; paint(); } }, h('b', { text: 'Earnings IV Crush' }), h('small', { text: 'why options lose after news' })),
+            h('button', { type: 'button', role: 'tab', class: 'hl-tab', 'data-view': 'replay', id: 'hlTabReplay', onclick: function () { view = 'replay'; paint(); } }, h('b', { text: 'Market Replay' }), h('small', { text: 'trade the past, day by day' }))),
           h('button', { type: 'button', class: 'hl-x', 'aria-label': 'Close', title: 'Close (Esc)', text: '\u00D7', onclick: close })),
         h('div', { class: 'hl-body' })));
     document.body.appendChild(ov); document.documentElement.classList.add('hl-lock');
