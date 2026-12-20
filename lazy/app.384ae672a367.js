@@ -15751,7 +15751,7 @@ window.AQSocialVideos = {
       });
       var pdf = D && D.get && D.get('storyPdf');
       var a = reader.querySelector('.wt-sr-pdf');
-      if (pdf && a) { try { a.href = URL.createObjectURL(b64ToBlob(pdf)); } catch (_) { a.href = pdf; } }
+      if (pdf && a) a.href = pdf; // data: URI; blob: downloads are blocked by connect-src CSP
     });
     return storyLoading;
   }
@@ -22250,7 +22250,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
 
     var ic = el('span', 'aq-ultra-ic');
     ic.setAttribute('aria-hidden', 'true');
-    ic.appendChild(buildRobotAiSvg());
+    // NB-98: Joe's white/gold Ultra AI robot picture (transparent) replaces the line-art robot icon.
+    var bot = document.createElement('img');
+    bot.className = 'aq-ultra-bot';
+    bot.src = 'store-bot-aq.webp';
+    bot.alt = '';
+    bot.decoding = 'async';
+    bot.draggable = false;
+    ic.appendChild(bot);
 
     var txt = el('span', 'aq-ultra-txt');
     var titleRow = el('span', 'aq-ultra-title-row');
