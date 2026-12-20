@@ -22250,7 +22250,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQExitCore
 
     var ic = el('span', 'aq-ultra-ic');
     ic.setAttribute('aria-hidden', 'true');
-    ic.appendChild(buildRobotAiSvg());
+    // NB-98: Joe's white/gold Ultra AI robot picture (transparent) replaces the line-art robot icon.
+    var bot = document.createElement('img');
+    bot.className = 'aq-ultra-bot';
+    bot.src = /*__AQ_ULTRA_BOT__*/'store-bot-aq.webp'; // NB-98: build.py inlines the transparent robot (brand/png/store-bot-aq.webp) as a data URL; the .webp file is not published
+    bot.alt = '';
+    bot.decoding = 'async';
+    bot.draggable = false;
+    ic.appendChild(bot);
 
     var txt = el('span', 'aq-ultra-txt');
     var titleRow = el('span', 'aq-ultra-title-row');
