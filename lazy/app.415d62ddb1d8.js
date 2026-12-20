@@ -12892,7 +12892,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
         h('span', { text: posLegText(L, p.expiry) })));
     });
     d.appendChild(legsUl);
-    var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
+    var numCell = function (k, v, c, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k' + (k === '% of Max Profit' ? ' cm-num-k-max' : ''), text: k }), h('b', { class: 'cm-num-v ' + (c || ''), text: v })); };
     d.appendChild(h('div', { class: 'cm-nums' },
       numCell('Entry', cmoney(basis), '', 'Money paid to open (negative = credit received)'),
       numCell('Now', cmoney(m.value), staleMark && !over ? 'stale' : '', 'Current marked value'),
@@ -16331,7 +16331,7 @@ window.AQSocialVideos = {
     ));
 
     // Section 3: ApolloQLabs Merch
-    var merchGrid = h('div', { class: 'st-grid3' });
+    var merchGrid = h('div', { class: 'st-merch-grid' });
     MERCH.filter(function (m) { return ST.merchCat === 'ALL' || m.cat === ST.merchCat; }).forEach(function (m) {
       var sizeRow = null;
       if (m.sizes && !ST.sizes[m.key]) ST.sizes[m.key] = m.sizes.indexOf('L') >= 0 ? 'L' : m.sizes[0];
@@ -16352,13 +16352,13 @@ window.AQSocialVideos = {
         sizeRow,
         h('div', { class: 'st-foot' },
           h('b', { class: 'st-sm-price', text: '$' + m.price }),
-          h('button', {
+          h('span', { class: 'st-foot-r' }, merchBadges(), h('button', {
             type: 'button', class: 'btn pri st-sm-btn', text: 'Add to Cart',
             onclick: function () {
               var sz = m.sizes ? ST.sizes[m.key] : '';
               addItem({ key: m.id + (sz ? '-' + sz : ''), title: m.title + (sz ? ' (' + sz + ')' : ''), price: m.price, meta: 'Physical merch' });
             }
-          })
+          }))
         )
       ));
     });
@@ -16408,6 +16408,32 @@ window.AQSocialVideos = {
     }
 
     root.appendChild(wrap);
+  }
+
+  // NB-95: US flag (inline SVG) + ApolloQLabs logo beside Add to Cart on every merch card
+  var STORE_MARK = "data:image/webp;base64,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";
+  function usFlagSvg() {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 38 20'); svg.setAttribute('class', 'st-usflag');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'American flag');
+    function add(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); }
+    add('rect', { width: 38, height: 20, fill: '#fff' });
+    for (var i = 0; i < 7; i++) add('rect', { x: 0, y: (i * 40 / 13).toFixed(3), width: 38, height: (20 / 13).toFixed(3), fill: '#B22234' });
+    add('rect', { x: 0, y: 0, width: 15.2, height: (20 * 7 / 13).toFixed(3), fill: '#3C3B6E' });
+    for (var r = 0; r < 9; r++) {
+      var n = r % 2 === 0 ? 6 : 5;
+      for (var c = 0; c < n; c++) {
+        var cx = r % 2 === 0 ? 1.27 + c * 2.53 : 2.53 + c * 2.53;
+        var cy = 1.2 + r * 1.2;
+        add('circle', { cx: cx.toFixed(2), cy: cy.toFixed(2), r: 0.55, fill: '#fff' });
+      }
+    }
+    return svg;
+  }
+  function merchBadges() {
+    return h('span', { class: 'st-badges' }, usFlagSvg(),
+      h('img', { class: 'st-mark', src: STORE_MARK, alt: 'ApolloQLabs logo', width: '36', height: '30', decoding: 'async' }));
   }
 
   window.AQStore = { show: render, render: render };
@@ -34379,7 +34405,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCommunit
     }
     return c;
   }
-  function num(k, v, cls, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k', text: k }), h('b', { class: 'cm-num-v ' + (cls || ''), text: v })); }
+  function num(k, v, cls, tip) { return h('div', { class: 'cm-num', title: tip || '' }, h('span', { class: 'cm-num-k' + (k === '% of Max Profit' ? ' cm-num-k-max' : ''), text: k }), h('b', { class: 'cm-num-v ' + (cls || ''), text: v })); }
   var detailRefresh = null; // set while the trade details view shows this trade's note editor
   function noteEditor(t) {
     var id = 'cmNote-' + C.safeId(t.posId), ta = h('textarea', { class: 'inp cm-notein', id: id, rows: '3', maxlength: String(C.MAX_NOTE), placeholder: 'What were you thinking? What did you learn? (shared with everyone)' }), msg = h('span', { class: 'cm-err', role: 'alert' });
