@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.500cfea8eac8.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-rDWs9GjmFS4vLsZPRm4fxHB2ZsdGQRLHyK548k8ELZ+k5LlMjjt1YqSIPE03xVMg","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.500cfea8eac8.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-rDWs9GjmFS4vLsZPRm4fxHB2ZsdGQRLHyK548k8ELZ+k5LlMjjt1YqSIPE03xVMg","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -15715,12 +15715,12 @@ window.AQSocialVideos = {
     reader.appendChild(h('div', { class: 'wt-sr-bar' },
       h('h2', { text: 'ApolloQLabs: Power & Controls' }),
       count, prev, next,
-      h('a', { class: 'wt-sr-pdf', href: 'story/ApolloQLabs-Power-and-Controls-Complete.pdf', download: 'ApolloQLabs-Power-and-Controls-Complete.pdf', text: 'Download PDF' }),
+      h('a', { class: 'wt-sr-pdf', href: '#', download: 'ApolloQLabs-Power-and-Controls-Complete.pdf', text: 'Download PDF' }),
       close
     ));
     var pages = h('div', { class: 'wt-sr-pages', id: 'wtSrPages' });
     STORY_PAGES.forEach(function (pg, i) {
-      pages.appendChild(h('img', { class: 'wt-sr-page', src: 'story/' + pg[0] + '.webp', alt: 'ApolloQLabs: Power & Controls · ' + pg[1], 'data-idx': String(i), loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }));
+      pages.appendChild(h('img', { class: 'wt-sr-page', 'data-page': pg[0], alt: 'ApolloQLabs: Power & Controls · ' + pg[1], 'data-idx': String(i), loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }));
     });
     pages.addEventListener('scroll', function () {
       var imgs = pages.querySelectorAll('.wt-sr-page'), best = 0, bd = Infinity;
@@ -15729,7 +15729,31 @@ window.AQSocialVideos = {
     }, { passive: true });
     reader.appendChild(pages);
     document.body.appendChild(reader);
+    loadStoryAssets();
     return reader;
+  }
+  function b64ToBlob(uri) {
+    var i = uri.indexOf(','), mime = (uri.slice(5, i).split(';')[0]) || 'application/octet-stream';
+    var bin = atob(uri.slice(i + 1)), arr = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+    return new Blob([arr], { type: mime });
+  }
+  var storyLoading = null;
+  function loadStoryAssets() {
+    if (storyLoading) return storyLoading;
+    var D = window.AQData;
+    storyLoading = (D && D.load ? D.load('story') : Promise.resolve(false)).then(function () {
+      var P = (D && D.get && D.get('storyPages')) || {};
+      if (!reader) return;
+      reader.querySelectorAll('.wt-sr-page').forEach(function (img) {
+        var u = P[img.getAttribute('data-page')];
+        if (u && !img.getAttribute('src')) img.src = u;
+      });
+      var pdf = D && D.get && D.get('storyPdf');
+      var a = reader.querySelector('.wt-sr-pdf');
+      if (pdf && a) { try { a.href = URL.createObjectURL(b64ToBlob(pdf)); } catch (_) { a.href = pdf; } }
+    });
+    return storyLoading;
   }
   function goPage(i) {
     if (!reader) return;

@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.500cfea8eac8.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-rDWs9GjmFS4vLsZPRm4fxHB2ZsdGQRLHyK548k8ELZ+k5LlMjjt1YqSIPE03xVMg","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.500cfea8eac8.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-rDWs9GjmFS4vLsZPRm4fxHB2ZsdGQRLHyK548k8ELZ+k5LlMjjt1YqSIPE03xVMg","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -15697,6 +15697,104 @@ window.AQSocialVideos = {
       try { if (!document.getElementById('aqModal') || document.getElementById('aqModal').classList.contains('hidden')) window.AQAuth.open('signin'); } catch (_) {}
     }
   }
+
+  /* NB-97: Watch header story strip -> full-page story reader (same tab) */
+  var STORY_PAGES = [
+    ['cover', 'Cover'], ['cast-sheet-page', 'Cast'],
+    ['chapter-01', 'Chapter 1'], ['chapter-02', 'Chapter 2'], ['chapter-03', 'Chapter 3'], ['chapter-04', 'Chapter 4'],
+    ['chapter-05', 'Chapter 5'], ['chapter-06', 'Chapter 6'], ['chapter-07', 'Chapter 7'], ['chapter-08', 'Chapter 8']
+  ];
+  var reader = null, lastFocus = null, savedScroll = 0, savedIdx = 0;
+  function buildReader() {
+    if (reader) return reader;
+    reader = h('div', { class: 'wt-sr', id: 'wtStoryReader', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ApolloQLabs: Power & Controls · Our Story', hidden: true });
+    var count = h('span', { class: 'wt-sr-count', id: 'wtSrCount', text: '1 / ' + STORY_PAGES.length });
+    var prev = h('button', { type: 'button', class: 'wt-sr-nav', 'aria-label': 'Previous page', text: '\u2039', onclick: function () { goPage(savedIdx - 1); } });
+    var next = h('button', { type: 'button', class: 'wt-sr-nav', 'aria-label': 'Next page', text: '\u203a', onclick: function () { goPage(savedIdx + 1); } });
+    var close = h('button', { type: 'button', class: 'wt-sr-close', 'aria-label': 'Close story and return to Watch', onclick: closeReader }, '\u2715 Close');
+    reader.appendChild(h('div', { class: 'wt-sr-bar' },
+      h('h2', { text: 'ApolloQLabs: Power & Controls' }),
+      count, prev, next,
+      h('a', { class: 'wt-sr-pdf', href: '#', download: 'ApolloQLabs-Power-and-Controls-Complete.pdf', text: 'Download PDF' }),
+      close
+    ));
+    var pages = h('div', { class: 'wt-sr-pages', id: 'wtSrPages' });
+    STORY_PAGES.forEach(function (pg, i) {
+      pages.appendChild(h('img', { class: 'wt-sr-page', 'data-page': pg[0], alt: 'ApolloQLabs: Power & Controls · ' + pg[1], 'data-idx': String(i), loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }));
+    });
+    pages.addEventListener('scroll', function () {
+      var imgs = pages.querySelectorAll('.wt-sr-page'), best = 0, bd = Infinity;
+      for (var i = 0; i < imgs.length; i++) { var d = Math.abs(imgs[i].offsetTop - pages.scrollTop - 14); if (d < bd) { bd = d; best = i; } }
+      savedIdx = best; count.textContent = (best + 1) + ' / ' + STORY_PAGES.length;
+    }, { passive: true });
+    reader.appendChild(pages);
+    document.body.appendChild(reader);
+    loadStoryAssets();
+    return reader;
+  }
+  function b64ToBlob(uri) {
+    var i = uri.indexOf(','), mime = (uri.slice(5, i).split(';')[0]) || 'application/octet-stream';
+    var bin = atob(uri.slice(i + 1)), arr = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+    return new Blob([arr], { type: mime });
+  }
+  var storyLoading = null;
+  function loadStoryAssets() {
+    if (storyLoading) return storyLoading;
+    var D = window.AQData;
+    storyLoading = (D && D.load ? D.load('story') : Promise.resolve(false)).then(function () {
+      var P = (D && D.get && D.get('storyPages')) || {};
+      if (!reader) return;
+      reader.querySelectorAll('.wt-sr-page').forEach(function (img) {
+        var u = P[img.getAttribute('data-page')];
+        if (u && !img.getAttribute('src')) img.src = u;
+      });
+      var pdf = D && D.get && D.get('storyPdf');
+      var a = reader.querySelector('.wt-sr-pdf');
+      if (pdf && a) a.href = pdf; // data: URI; blob: downloads are blocked by connect-src CSP
+    });
+    return storyLoading;
+  }
+  function goPage(i) {
+    if (!reader) return;
+    i = Math.max(0, Math.min(STORY_PAGES.length - 1, i));
+    var img = reader.querySelector('.wt-sr-page[data-idx="' + i + '"]');
+    if (img) img.scrollIntoView({ block: 'start' });
+  }
+  function openReader() {
+    var r = buildReader();
+    if (!r.hidden) return;
+    lastFocus = document.activeElement;
+    savedScroll = window.scrollY || window.pageYOffset || 0;
+    r.hidden = false;
+    document.documentElement.classList.add('wt-sr-lock');
+    var pages = r.querySelector('.wt-sr-pages'); if (pages) pages.scrollTop = 0;
+    savedIdx = 0;
+    var c = r.querySelector('.wt-sr-close'); if (c) c.focus();
+  }
+  function closeReader() {
+    if (!reader || reader.hidden) return;
+    reader.hidden = true;
+    document.documentElement.classList.remove('wt-sr-lock');
+    window.scrollTo(0, savedScroll);
+    try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (_) {}
+  }
+  function bindStrip() {
+    var strip = $('wtStoryStrip');
+    if (!strip || strip.getAttribute('data-bound')) return;
+    strip.setAttribute('data-bound', '1');
+    strip.addEventListener('click', function (e) { e.preventDefault(); openReader(); });
+    strip.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReader(); }
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && reader && !reader.hidden) { e.preventDefault(); closeReader(); }
+    else if (reader && !reader.hidden && (e.key === 'ArrowRight' || e.key === 'PageDown')) { e.preventDefault(); goPage(savedIdx + 1); }
+    else if (reader && !reader.hidden && (e.key === 'ArrowLeft' || e.key === 'PageUp')) { e.preventDefault(); goPage(savedIdx - 1); }
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindStrip); else bindStrip();
+  window.AQWatchStory = { open: openReader, close: closeReader };
 
   window.AQWatch = { show: onShow, render: render, authChanged: function () { if (document.body.getAttribute('data-tab') === 'watch') render(); } };
 })();
