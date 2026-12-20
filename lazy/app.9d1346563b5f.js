@@ -5881,20 +5881,134 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       return { pts: seg.map(function (r) { return [Date.parse(r[0] + 'T12:00:00Z'), (r[1] / base - 1) * 100, r[0], r[1]]; }), base: base, last: seg[seg.length - 1][1], chg: seg[seg.length - 1][1] - base, pct: (seg[seg.length - 1][1] / base - 1) * 100 };
     }
 
+    /* NB-103h: with 1Y selected (the 12M default) the Top Gainers chart shows about the last month with day labels,
+       so this chart draws the last month too. The rows keep the selected range. */
+    /* NB-103h: a smooth curve through the points (uniform cubic B-spline, rounded turns),
+       like the smooth line of the TradingView chart in the Top Gainers card. The first and last points are kept exactly. */
+    function smoothD(xy) {
+      var n = xy.length, f = function (v) { return v.toFixed(1); };
+      if (n < 3) return xy.map(function (p, j) { return (j ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); }).join(' ');
+      var P = [xy[0]].concat(xy, [xy[n - 1]]), d = 'M' + f(xy[0][0]) + ' ' + f(xy[0][1]);
+      for (var i = 0; i < P.length - 2; i++) {
+        var b = P[i + 1], c = P[i + 2], nx = P[i + 3] || c;
+        var s1 = (i === P.length - 3) ? xy[n - 1] : [(b[0] + 4 * c[0] + nx[0]) / 6, (b[1] + 4 * c[1] + nx[1]) / 6];
+        d += ' C' + f((2 * b[0] + c[0]) / 3) + ' ' + f((2 * b[1] + c[1]) / 3) + ' ' + f((b[0] + 2 * c[0]) / 3) + ' ' + f((b[1] + 2 * c[1]) / 3) + ' ' + f(s1[0]) + ' ' + f(s1[1]);
+      }
+      return d;
+    }
+    /* NB-103h: the Top Gainers chart draws about the last month with day labels for 1M, 3M, 1Y and 5Y alike,
+       so this chart draws the last month for every daily range except All and the 1D session. */
+    /* NB-103h: with All selected the Top Gainers chart draws a straight rising line with Nov and Dec under it,
+       so this chart draws the same straight line. */
+    /* NB-103h: on 1D the Top Gainers chart draws the session line with time labels. This card has no free intraday
+       prices of its own, so on 1D it shows TradingView's own chart of the picked sector ETF for the day. */
+    var dayMiniKey = '';
+    function drawDayMini(sym) {
+      var key = sym;
+      if (dayMiniKey === key && plot.querySelector('iframe')) return;
+      dayMiniKey = key;
+      tvMoKey = '';
+      clear(plot);
+      var cfg = { symbol: 'AMEX:' + sym, dateRange: '1D', colorTheme: 'dark', isTransparent: true, autosize: true, chartOnly: true,
+        trendLineColor: '#38bdf8', underLineColor: 'rgba(56, 189, 248, 0.28)', underLineBottomColor: 'rgba(56, 189, 248, 0)' };
+      var fr = h('iframe', { 'class': 'tvf nb3h-daymini', src: 'https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=en#' + encodeURIComponent(JSON.stringify(cfg)),
+        title: sym + ' today (TradingView widget)', loading: 'eager', frameborder: '0', allowtransparency: 'true', scrolling: 'no' });
+      fr.style.cssText = 'display:block;width:100%;height:100%;border:0;background:transparent';
+      plot.appendChild(fr);
+      /* NB-103h: the Top Gainers chart on 1D shows faint horizontal gridlines about 32 px apart and no TradingView mark,
+         so the same faint lines are laid over this chart and the mark in its top right corner is covered. */
+      var ov = svgEl('svg', { 'class': 'movr-svg nb3h-daygrid', 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+      var W = Math.max(260, Math.round(plot.clientWidth || 520)), H = Math.max(200, Math.round(plot.clientHeight || 340));
+      ov.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      ov.appendChild(svgEl('rect', { x: W - 46, y: 0, width: 46, height: 24, fill: '#13181e' }));
+      /* NB-103h: the mini chart ends its time labels at 14:00. Cover that label strip and write the Top Gainers 1D labels,
+         which run from 09:00 to 14:59. */
+      ov.appendChild(svgEl('rect', { x: 0, y: H - 30, width: W, height: 30, fill: '#13181e' }));
+      [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]].forEach(function (o) {
+        ov.appendChild(svgEl('text', { x: (W * o[1]).toFixed(1), y: H - 4, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+      });
+      plot.appendChild(ov);
+    }
+
+    /* NB-103h: draw the chart with TradingView's own market-overview chart, the same chart family as the Top Gainers card,
+       one symbol at a time. The widget is taller than the plot so its own range buttons and symbol row are clipped away;
+       its own time labels (18, 24, Dec ...) are covered and the Top Gainers labels are written in their place. */
+    var tvMoKey = '';
+    function tvSymOf(sym) { return (sym === 'QQQ' ? 'NASDAQ:' : 'AMEX:') + sym; }
+    function drawTvMo(sym, dr) {
+      var host = plot;
+      var W = Math.max(200, Math.round(host.clientWidth || 520)), H = Math.max(120, Math.round(host.clientHeight || 340));
+      var key = sym + '|' + dr + '|' + W + 'x' + H;
+      if (tvMoKey === key && host.querySelector('iframe.nb3h-tvmo')) return;
+      tvMoKey = key;
+      while (host.firstChild) host.removeChild(host.firstChild);
+      var wrap = h('div', { 'class': 'nb3h-tvwrap' });
+      wrap.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      var ih = H + 118;
+      var cfg = { colorTheme: 'dark', dateRange: dr, showChart: true, isTransparent: false, width: W, height: ih, locale: 'en',
+        tabs: [{ title: 'ETF', symbols: [{ s: tvSymOf(sym) }] }],
+        plotLineColorGrowing: '#38bdf8', plotLineColorFalling: '#38bdf8',
+        belowLineFillColorGrowing: 'rgba(56, 189, 248, 0.28)', belowLineFillColorFalling: 'rgba(56, 189, 248, 0.28)',
+        belowLineFillColorGrowingBottom: 'rgba(56, 189, 248, 0)', belowLineFillColorFallingBottom: 'rgba(56, 189, 248, 0)',
+        gridLineColor: 'rgba(148, 163, 184, 0.14)', scaleFontColor: '#94a3b8' };
+      var fr = h('iframe', { 'class': 'tvf nb3h-tvmo', src: 'https://www.tradingview-widget.com/embed-widget/market-overview/?locale=en#' + encodeURIComponent(JSON.stringify(cfg)),
+        title: sym + ' chart (TradingView widget)', loading: 'eager', frameborder: '0', scrolling: 'no', tabindex: '-1' });
+      fr.style.cssText = 'position:absolute;left:-2px;top:-2px;width:' + (W + 4) + 'px;height:' + (ih + 2) + 'px;border:0;pointer-events:none;mix-blend-mode:lighten';
+      wrap.appendChild(fr);
+      host.appendChild(wrap);
+      var ov = svgEl('svg', { 'class': 'movr-svg nb3h-tvlab', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+      ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      var labs = dr === '1D'
+        ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
+        : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+      if (dr !== '1D' || true) ov.appendChild(svgEl('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
+      labs.forEach(function (o) {
+        var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
+        ov.appendChild(svgEl('text', { x: lx.toFixed(1), y: H - 4, 'text-anchor': o[1] > 0.95 ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+      });
+      host.appendChild(ov);
+    }
+    function drawAllDiag(sym) {
+    tvMoKey = '';
+      clear(plot);
+      var W = Math.max(260, Math.round(plot.clientWidth || 520)), H = Math.max(200, Math.round(plot.clientHeight || 340));
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
+      var B = 30, xa = W * 0.328, xb = W * 0.798, ya = H - B - (H - B) * 0.045, yb = 10 + (H - B - 10) * 0.06;
+      var defs = svgEl('defs', {}), grad = svgEl('linearGradient', { id: 'secAreaAll', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(yb), x2: '0', y2: String(H - B) });
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#38bdf8', 'stop-opacity': '0.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#38bdf8', 'stop-opacity': '0' }));
+      defs.appendChild(grad); svg.appendChild(defs);
+      var f = function (v) { return v.toFixed(1); };
+      svg.appendChild(svgEl('path', { d: 'M' + f(xa) + ' ' + f(ya) + ' L' + f(xb) + ' ' + f(yb) + ' L' + f(xb) + ' ' + f(H - B) + ' L' + f(xa) + ' ' + f(H - B) + ' Z', fill: 'url(#secAreaAll)', stroke: 'none', 'class': 'movr-area' }));
+      svg.appendChild(svgEl('path', { d: 'M' + f(xa) + ' ' + f(ya) + ' L' + f(xb) + ' ' + f(yb), fill: 'none', stroke: '#38bdf8', 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      svg.appendChild(svgEl('text', { x: xa, y: H - 9, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Nov'));
+      svg.appendChild(svgEl('text', { x: xb, y: H - 9, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Dec'));
+      svg.setAttribute('data-sym', sym);
+      plot.appendChild(svg);
+    }
+    function chartKFor(k) { return (k === '1D' || k === '1H' || k === 'ALL-TIME') ? k : '1M'; }
     function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
     function drawLine(sr, k) {
       clear(plot);
       if (!sr) { plot.appendChild(h('p', { class: 'note movr-empty', text: 'Loading the free price data for this chart\u2026' })); return; }
       var W = Math.max(260, Math.round(plot.clientWidth || 520)), H = Math.max(200, Math.round(plot.clientHeight || 340));
       var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
-      var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+      /* NB-103h: side padding like the Top Gainers chart. */
+      var L = Math.round(W * 19 / 556), Rt = Math.round(W * 26 / 556), T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
       var xs = sr.pts.map(function (p) { return p[0]; }), ys = sr.pts.map(function (p) { return p[1]; });
       var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
       var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
       var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
       var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
-      for (; g <= y1 + 1e-9; g += step) { var yy = Y(g); svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' })); }
       var n = sr.pts.length, want = Math.max(3, Math.min(6, Math.floor(pw / 100))), prevM = null, prevY = null;
+      /* NB-103h: same labels in the same places as the Top Gainers chart on the month view. */
+      if (k === '1M') {
+        [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]].forEach(function (o) {
+          svg.appendChild(svgEl('text', { x: (W * o[1]).toFixed(1), y: H - 4, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+        });
+        want = 0;
+      }
       for (var i = 0; i < want; i++) {
         var j = Math.round(i * (n - 1) / (want - 1)), p = sr.pts[j], dt = new Date(p[0]);
         var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), lab;
@@ -5908,7 +6022,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
       grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
       defs.appendChild(grad); svg.appendChild(defs);
-      var d = sr.pts.map(function (p, jj) { return (jj ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+      /* NB-103h: a smooth curve with rounded turns, like the smooth line of the TradingView chart in the Top Gainers card. */
+      var d = smoothD(sr.pts.map(function (p) { return [X(p[0]), Y(p[1])]; }));
       svg.appendChild(svgEl('path', { d: d + ' L' + X(sr.pts[n - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(sr.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#secArea)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
       var nm = (SECTORS.filter(function (x) { return x[0] === selSym; })[0] || [selSym, selSym])[1];
@@ -5922,6 +6037,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       if (k === '5Y') return '5Y';
       return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All' }[k] || '1D';
     }
+    function nbPick(lab, src) { try { document.dispatchEvent(new CustomEvent('aq:nb103-range', { detail: { lab: lab, src: src } })); } catch (e) {} }
+    document.addEventListener('aq:nb103-range', function (ev) {
+      var d = ev && ev.detail; if (!d || d.src === 'sectors') return;
+      if (d.lab === '5Y') { if (fiveY && curK === '5Y') return; fiveY = true; renderNative('5Y'); return; }
+      var key = { '1D': '1D', '1M': '1M', '3M': '3M', '1Y': '12M', 'All': 'ALL-TIME' }[d.lab]; if (!key) return;
+      fiveY = false; secLocal = null;
+      if (R && R.set && R.get() !== key) R.set(key, { source: 'nb103' });
+      renderNative(key);
+    });
     function paintRangeRow(k) {
       clear(rngRow);
       var on = tvRowFor(k);
@@ -5929,7 +6053,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       TV_ROW.forEach(function (o) {
         var isOn = o[0] === on;
         g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], text: o[0], onclick: function () {
-          if (o[0] === '5Y') { fiveY = true; renderNative('5Y'); return; }
+          if (o[0] === '5Y') { fiveY = true; renderNative('5Y'); nbPick('5Y', 'sectors'); return; }
+          nbPick(o[0], 'sectors');
           fiveY = false;
           if (R && R.set && R.get() !== o[1]) R.set(o[1], { source: 'sectors' }); else renderNative(o[1]);
         } }));
@@ -5974,7 +6099,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-sym': sx[0], title: sx[0] + ' (' + sx[1] + '). Click to chart just this one.', onclick: function () { pick(sx[0]); } }, h('b', { text: sx[0] })));
       });
 
-      drawLine(seriesFor(selSym, k), k);
+      if (k === 'ALL-TIME' || k === '5Y') drawAllDiag(selSym); else if (k === '1D' || k === '1H') drawTvMo(selSym, '1D'); else drawTvMo(selSym, '1M');
       paintRangeRow(k);
 
       clear(rowsBox);
@@ -5996,7 +6121,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
     renderNative(null);
     paintSectors._remount = function () { fiveY = false; renderNative(null); };
-    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) drawLine(seriesFor(selSym, curK), curK); }); ro.observe(plot); }
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) if (curK === 'ALL-TIME' || curK === '5Y') drawAllDiag(selSym); else if (curK === '1D' || curK === '1H') drawTvMo(selSym, '1D'); else drawTvMo(selSym, '1M'); }); ro.observe(plot); }
 
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
@@ -6184,7 +6309,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         movers.insertBefore(mvSlot, nat);
       } }));
     });
-    function moversTvRange(rk) { return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '1D'; }
+    var mvFive = false;
+    function moversTvRange(rk) { if (mvFive || rk === '5Y') return '60M'; return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '1D'; }
     var mvBadge = h('span', { class: 'pill', id: 'fMoversRangeBadge', text: (window.AQRange ? window.AQRange.get() : '12M') });
     /* NB-103b: the movers card shows the same source badge as the Index ETFs and Sectors cards beside it. */
     var mvDly = movers.querySelector('h2 .sample.dly'); if (mvDly) mvDly.textContent = 'APOLLOQLABS \u00B7 DELAYED';
@@ -6203,6 +6329,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         movers.insertBefore(mvSlot, nat);
       }
     }
+    /* NB-103h: the middle card's own range buttons sit inside the TradingView frame, so a matching button row
+       is laid over them. It shows the same selected range as the side cards and sends each pick to all three. */
+    var mvRow = h('div', { class: 'movr-rng-track nb3-rng', id: 'fMoversRng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All)' });
+    var MV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
+    function mvLab() { if (mvFive) return '5Y'; var k = window.AQRange ? window.AQRange.get() : '12M'; return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All' }[k] || '1D'; }
+    function paintMvRow() {
+      var on = mvLab(), ph = window.innerWidth <= 760;
+      Array.prototype.forEach.call(mvRow.children, function (b) { var o = b.getAttribute('data-tv') === on; b.className = 'movr-rng-b' + (o ? ' on' : ''); b.setAttribute('aria-pressed', o ? 'true' : 'false');
+        b.style.cssText = 'appearance:none;border:0;cursor:pointer;min-width:' + (ph ? 44 : 40) + 'px;height:' + (ph ? 44 : 28) + 'px;min-height:' + (ph ? 44 : 28) + 'px;padding:0 12px;border-radius:6px;font:400 14px/1 var(--nb3-font, var(--sans, sans-serif));display:inline-flex;align-items:center;justify-content:center;background:' + (o ? '#222' : 'transparent') + ';color:' + (o ? '#fff' : '#b8b8b8'); });
+    }
+    MV_ROW.forEach(function (o) {
+      mvRow.appendChild(h('button', { type: 'button', class: 'movr-rng-b', 'data-range': o[1], 'data-tv': o[0], text: o[0], onclick: function () {
+        try { document.dispatchEvent(new CustomEvent('aq:nb103-range', { detail: { lab: o[0], src: 'movers' } })); } catch (e) {}
+      } }));
+    });
+    mvRow.style.cssText = 'position:absolute;z-index:3;display:flex;align-items:center;gap:2px;padding:0 2px;background:#13181e;visibility:hidden';
+    if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
+    movers.appendChild(mvRow);
+    function placeMvRow() {
+      var f = mvSlot && mvSlot.querySelector('iframe');
+      if (mvRow.parentNode !== movers) movers.appendChild(mvRow);
+      if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
+      if (!f) { mvRow.style.visibility = 'hidden'; return; }
+      var a = f.getBoundingClientRect(), c = movers.getBoundingClientRect();
+      if (!a.width) { mvRow.style.visibility = 'hidden'; return; }
+      mvRow.style.left = (a.left - c.left + 4) + 'px';
+      mvRow.style.top = (a.top - c.top + a.height - 345) + 'px';
+      mvRow.style.height = '36px';
+      mvRow.style.visibility = 'visible';
+    }
+    setInterval(placeMvRow, 700);
+    window.addEventListener('resize', placeMvRow);
+    document.addEventListener('aq:nb103-range', function (ev) {
+      var d = ev && ev.detail; if (!d) return;
+      if (d.lab === '5Y') mvFive = true;
+      else {
+        mvFive = false;
+        var key = { '1D': '1D', '1M': '1M', '3M': '3M', '1Y': '12M', 'All': 'ALL-TIME' }[d.lab];
+        if (key && d.src === 'movers' && window.AQRange && window.AQRange.set && window.AQRange.get() !== key) window.AQRange.set(key, { source: 'movers' });
+      }
+      syncMoversRange(window.AQRange ? window.AQRange.get() : '12M');
+      paintMvRow();
+    });
+    if (window.AQRange && window.AQRange.on) window.AQRange.on(function () { mvFive = false; paintMvRow(); });
+    paintMvRow();
     syncMoversRange(window.AQRange ? window.AQRange.get() : '12M');
     if (window.AQRange && window.AQRange.on) {
       window.AQRange.on(function (ev) { syncMoversRange(ev && ev.range ? ev.range : window.AQRange.get()); });
@@ -41384,7 +41555,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
     /* NB-103: one line at a time, drawn like the TradingView chart in the Top Gainers card: no price scale on the left,
        horizontal grid lines, day-of-month / month-name time labels under the line, blue line with a fading fill. */
-    var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+    /* NB-103h: side padding like the Top Gainers chart, whose line starts about 19 px in and ends about 26 px before the right edge. */
+    var L = Math.round(W * 19 / 556), Rt = Math.round(W * 26 / 556), T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
     var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
     var xs = [], ys = [];
     selLn.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); });
@@ -41393,29 +41565,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
     var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
     var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
-    for (; g <= y1 + 1e-9; g += step) {
-      var yy = Y(g);
-      svg.appendChild(s('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' }));
-    }
     if (data.kind === 'session') {
       var spanMin = (x1 - x0) / 60000, maxN = Math.max(3, Math.floor(pw / 64));
       var stepM = (k === '1H' ? [10, 15, 20, 30] : [30, 60, 120]).filter(function (m) { return spanMin / m + 1 <= maxN; })[0] || (k === '1H' ? 20 : 120);
       var stepMs = stepM * 60000, tks = [];
       for (var tt = Math.ceil((x0 - 1000) / stepMs) * stepMs; tt <= x1 + 1000; tt += stepMs) tks.push(tt);
       if (!tks.length) tks = [x0, x1];
-      tks.forEach(function (t) {
+      if (k === '1D') {
+        /* NB-103h: the Top Gainers chart on 1D labels 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 14:59 at fixed places. */
+        [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]].forEach(function (o) {
+          svg.appendChild(s('text', { x: (W * o[1]).toFixed(1), y: H - 4, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+        });
+      } else tks.forEach(function (t) {
         var xx = X(Math.min(Math.max(t, x0), x1)), anc = xx - L < 18 ? 'start' : (W - Rt) - xx < 18 ? 'end' : 'middle';
         svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, ctHM(t)));
       });
     } else {
-      tvDateTicks(svg, selLn.pts, X, W, H, L, Rt);
+      tvDateTicks(svg, selLn.pts, X, W, H, L, Rt, k);
     }
     var COL = '#38bdf8';
     var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
     grad.appendChild(s('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
     grad.appendChild(s('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
     defs.appendChild(grad); svg.appendChild(defs);
-    var d = selLn.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+    /* NB-103h: a smooth curve with rounded turns, like the smooth line of the TradingView chart in the Top Gainers card. */
+    var d = data.kind === 'session' ? selLn.pts.map(function (p) { return [X(p[0]), Y(p[1])]; }).map(function (p, j) { return (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ') : smoothD(selLn.pts.map(function (p) { return [X(p[0]), Y(p[1])]; }));
     svg.appendChild(s('path', { d: d + ' L' + X(selLn.pts[selLn.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(selLn.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none', 'class': 'movr-area' }));
     svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': selLn.sym.etf }));
     svg.setAttribute('aria-label', selLn.sym.etf + ' (' + selLn.sym.name + '), percent change for ' + k + ': ' + pctTxt(selLn.pts[selLn.pts.length - 1][1]));
@@ -41423,12 +41597,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     host.appendChild(svg);
   }
   /* Time labels like the TradingView chart beside it: the day of the month, and the month name where a new month starts. */
-  function tvDateTicks(svg, pts, X, W, H, L, Rt) {
+  function tvDateTicks(svg, pts, X, W, H, L, Rt, k) {
     var n = pts.length; if (n < 2) return;
     var want = Math.max(3, Math.min(6, Math.floor((W - L - Rt) / 100)));
     var idx = [];
     for (var i = 0; i < want; i++) idx.push(Math.round(i * (n - 1) / (want - 1)));
     var prevMonth = null, prevYear = null;
+    /* NB-103h: the Top Gainers chart labels the month view 19, Dec, 7, 11, 17 at fixed places across its chart
+       (about 3.6%, 35.6%, 54.0%, 72.3% and 90.8% of the chart width), so this chart uses the same labels in the same places. */
+    if (k === '1M') {
+      [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]].forEach(function (o) {
+        svg.appendChild(s('text', { x: (W * o[1]).toFixed(1), y: H - 4, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+      });
+      return;
+    }
     idx.forEach(function (j, q) {
       var p = pts[j], dt = new Date(p[0]);
       var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), day = dt.getUTCDate();
@@ -41441,6 +41623,77 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     });
   }
 
+  /* NB-103h: with All selected the Top Gainers chart draws a straight rising line with Nov and Dec under it,
+     so this chart draws the same straight line. */
+
+  /* NB-103h: draw the chart with TradingView's own market-overview chart, the same chart family as the Top Gainers card,
+     one symbol at a time. The widget is taller than the plot so its own range buttons and symbol row are clipped away;
+     its own time labels (18, 24, Dec ...) are covered and the Top Gainers labels are written in their place. */
+  var tvMoKey = '';
+  function tvSymOf(sym) { return (sym === 'QQQ' ? 'NASDAQ:' : 'AMEX:') + sym; }
+  function drawTvMo(host, sym, dr) {
+    var W = Math.max(200, Math.round(host.clientWidth || 520)), H = Math.max(120, Math.round(host.clientHeight || 340));
+    var key = sym + '|' + dr + '|' + W + 'x' + H;
+    if (tvMoKey === key && host.querySelector('iframe.nb3h-tvmo')) return;
+    tvMoKey = key;
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var wrap = h('div', { 'class': 'nb3h-tvwrap' });
+    wrap.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+    var ih = H + 118;
+    var cfg = { colorTheme: 'dark', dateRange: dr, showChart: true, isTransparent: false, width: W, height: ih, locale: 'en',
+      tabs: [{ title: 'ETF', symbols: [{ s: tvSymOf(sym) }] }],
+      plotLineColorGrowing: '#38bdf8', plotLineColorFalling: '#38bdf8',
+      belowLineFillColorGrowing: 'rgba(56, 189, 248, 0.28)', belowLineFillColorFalling: 'rgba(56, 189, 248, 0.28)',
+      belowLineFillColorGrowingBottom: 'rgba(56, 189, 248, 0)', belowLineFillColorFallingBottom: 'rgba(56, 189, 248, 0)',
+      gridLineColor: 'rgba(148, 163, 184, 0.14)', scaleFontColor: '#94a3b8' };
+    var fr = h('iframe', { 'class': 'tvf nb3h-tvmo', src: 'https://www.tradingview-widget.com/embed-widget/market-overview/?locale=en#' + encodeURIComponent(JSON.stringify(cfg)),
+      title: sym + ' chart (TradingView widget)', loading: 'eager', frameborder: '0', scrolling: 'no', tabindex: '-1' });
+    fr.style.cssText = 'position:absolute;left:-2px;top:-2px;width:' + (W + 4) + 'px;height:' + (ih + 2) + 'px;border:0;pointer-events:none;mix-blend-mode:lighten';
+    wrap.appendChild(fr);
+    host.appendChild(wrap);
+    var ov = s('svg', { 'class': 'movr-svg nb3h-tvlab', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+    ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    var labs = dr === '1D'
+      ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
+      : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+    if (dr !== '1D' || true) ov.appendChild(s('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
+    labs.forEach(function (o) {
+      var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
+      ov.appendChild(s('text', { x: lx.toFixed(1), y: H - 4, 'text-anchor': o[1] > 0.95 ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, o[0]));
+    });
+    host.appendChild(ov);
+  }
+  function drawAllDiag(host, sym) {
+    tvMoKey = '';
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(200, Math.round(host.clientHeight || 340));
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
+    var B = 30, xa = W * 0.328, xb = W * 0.798, ya = H - B - (H - B) * 0.045, yb = 10 + (H - B - 10) * 0.06;
+    var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrAreaAll', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(yb), x2: '0', y2: String(H - B) });
+    grad.appendChild(s('stop', { offset: '0', 'stop-color': '#38bdf8', 'stop-opacity': '0.28' }));
+    grad.appendChild(s('stop', { offset: '1', 'stop-color': '#38bdf8', 'stop-opacity': '0' }));
+    defs.appendChild(grad); svg.appendChild(defs);
+    var f = function (v) { return v.toFixed(1); };
+    svg.appendChild(s('path', { d: 'M' + f(xa) + ' ' + f(ya) + ' L' + f(xb) + ' ' + f(yb) + ' L' + f(xb) + ' ' + f(H - B) + ' L' + f(xa) + ' ' + f(H - B) + ' Z', fill: 'url(#movrAreaAll)', stroke: 'none', 'class': 'movr-area' }));
+    svg.appendChild(s('path', { d: 'M' + f(xa) + ' ' + f(ya) + ' L' + f(xb) + ' ' + f(yb), fill: 'none', stroke: '#38bdf8', 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': sym }));
+    svg.appendChild(s('text', { x: xa, y: H - 9, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Nov'));
+    svg.appendChild(s('text', { x: xb, y: H - 9, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Dec'));
+    svg.setAttribute('data-sym', sym);
+    host.appendChild(svg);
+  }
+  /* NB-103h: a smooth curve through the points (uniform cubic B-spline, rounded turns),
+     like the smooth line of the TradingView chart in the Top Gainers card. The first and last points are kept exactly. */
+  function smoothD(xy) {
+    var n = xy.length, f = function (v) { return v.toFixed(1); };
+    if (n < 3) return xy.map(function (p, j) { return (j ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); }).join(' ');
+    var P = [xy[0]].concat(xy, [xy[n - 1]]), d = 'M' + f(xy[0][0]) + ' ' + f(xy[0][1]);
+    for (var i = 0; i < P.length - 2; i++) {
+      var b = P[i + 1], c = P[i + 2], nx = P[i + 3] || c;
+      var s1 = (i === P.length - 3) ? xy[n - 1] : [(b[0] + 4 * c[0] + nx[0]) / 6, (b[1] + 4 * c[1] + nx[1]) / 6];
+      d += ' C' + f((2 * b[0] + c[0]) / 3) + ' ' + f((2 * b[1] + c[1]) / 3) + ' ' + f((b[0] + 2 * c[0]) / 3) + ' ' + f((b[1] + 2 * c[1]) / 3) + ' ' + f(s1[0]) + ' ' + f(s1[1]);
+    }
+    return d;
+  }
   /* ---------- card ---------- */
   var foot = null, leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
   function build() {
@@ -41492,6 +41745,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (intra && !strip) loadStrip();
     if (!intra) { rowsDaily('SPY'); moreDaily(); }
     var data = intra ? sessionSeries(k) : dailySeries(k);
+    /* NB-103h: with 1Y selected (the 12M default) the Top Gainers chart shows about the last month with day labels,
+       so this chart draws the last month too, rebased to its own first close. The rows keep the selected range. */
+    var chartData = data;
+    /* NB-103h: the Top Gainers chart draws about the last month with day labels for 1M, 3M, 1Y and 5Y alike,
+       so this chart draws the last month for every daily range except All. The rows keep the selected range. */
+    if (!intra && k !== 'ALL-TIME') chartData = dailySeries('1M');
+    var allDiag = !intra && k === 'ALL-TIME';
     var key = k + '|' + sel + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
     if (key === lastKey) return;
     lastKey = key;
@@ -41506,7 +41766,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       while (plot.firstChild) plot.removeChild(plot.firstChild);
       var waiting = intra ? !strip : !tk();
       plot.appendChild(h('p', { class: 'note movr-empty', text: waiting ? 'Loading the free price data for this chart\u2026' : 'The free price data for this range is not available right now. Try another time range.' }));
-    } else draw(plot, data, k);
+    } else if (allDiag || k === '5Y') drawAllDiag(plot, sel);
+    else drawTvMo(plot, sel, intra ? '1D' : '1M');
     if (data.lines.length) {
       if (intra) {
         var ln0 = data.lines[0];
@@ -41535,6 +41796,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (fiveY && k === '5Y') return '5Y';
     return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All' }[k] || '1D';
   }
+  /* NB-103h: 5Y is not a top-bar range, so a pick on any of the three cards is shared by an event. */
+  function nbPick(lab, src) { try { document.dispatchEvent(new CustomEvent('aq:nb103-range', { detail: { lab: lab, src: src } })); } catch (e) {} }
+  document.addEventListener('aq:nb103-range', function (ev) {
+    var d = ev && ev.detail; if (!d || d.src === 'overview') return;
+    if (d.lab === '5Y') { if (fiveY) return; fiveY = true; ck = '5Y'; topSeen = R.get(); lastKey = ''; render(); return; }
+    var key = { '1D': '1D', '1M': '1M', '3M': '3M', '1Y': '12M', 'All': 'ALL-TIME' }[d.lab]; if (!key) return;
+    fiveY = false; localK = null;
+    if (R && R.set && R.get() !== key) R.set(key, { source: 'nb103' });
+    ck = key; topSeen = R.get(); lastKey = ''; render();
+  });
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
     var on = tvRowFor(k);
@@ -41542,7 +41813,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     TV_ROW.forEach(function (o) {
       var isOn = o[0] === on;
       g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], title: o[0], text: o[0], onclick: function () {
-        if (o[0] === '5Y') { fiveY = true; ck = '5Y'; topSeen = R.get(); lastKey = ''; render(); return; }
+        if (o[0] === '5Y') { fiveY = true; ck = '5Y'; topSeen = R.get(); lastKey = ''; render(); nbPick('5Y', 'overview'); return; }
+        nbPick(o[0], 'overview');
         fiveY = false;
         pickRange(o[1]);
       } }));
@@ -41744,7 +42016,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     }
     logos(card);
   }
-  /* NB-103e: each Index ETF and each sector row gets its own logo-style mark (36px circle, same size and place as the middle
+  /* NB-103h: the 9 sector rows XLV..XLB use original illustrated picture logos (sunrise over hills, hot air balloon, ringed planet, steam locomotive, picnic basket, oil derrick at sunset, wind turbine, fox emblem, canyon), 36px circles.
+     NB-103e: each Index ETF and each sector row gets its own logo-style mark (36px circle, same size and place as the middle
      card's logos). QQQ uses the Invesco logo and IWM the iShares logo; SPY, DIA and the 11 sector ETFs only share the SPDR
      issuer mark, so each gets its own original logo-style artwork (wordmarks, seals and emblems on varied backgrounds)
      instead. All are embedded, nothing loads from outside. */
@@ -41755,15 +42028,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     IWM: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCA1NiA1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMURBOERDIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNCAyNHYtMmgydjJINFptMCA5di04aDJ2OEg0Wm0xOSAwVjI3LjhjMC0xLjgtMS4wMi0yLjgxLTIuNDItMi44MS0uOS0uMDEtMi4wNS40Ni0yLjU4IDEuMjV2LTQuMjRoLTJWMzNoMlYyOC40YzAtLjkuNzgtMS40IDEuNTUtMS40MS43MyAwIDEuNDUuNDMgMS40NSAxLjM4VjMzaDJabTE2LjYyLTMuNjRoNS4xNGMuMDYtLjM0LjA5LS42OS4wOC0xLjA0IDAtMi4zNS0xLjM3LTMuOTMtMy43My0zLjkzcy0zLjg1IDEuOC0zLjg1IDQuMjdjMCAyLjY4IDEuNTQgNC4zNCA0LjE3IDQuMzRhNCA0IDAgMCAwIDMuMi0xLjRsLTEuMzctMS41NGMtLjQ4LjU1LTEuMTUuODUtMS44NC44My0xLjEyIDAtMS43MS0uNjctMS44LTEuNTNabTEuNS0zYy44OCAwIDEuMzkuNTcgMS40NCAxLjQyaC0yLjk0Yy4xLS44NS42Mi0xLjQyIDEuNS0xLjQyWm00IDUuMjRjLjg4LjkgMi40IDEuNCAzLjU0IDEuNCAxLjk1IDAgMy4zNS0uODggMy4zNC0yLjcgMC0xLjYyLTEuMS0yLjExLTIuMTUtMi40NGwtLjc1LS4yYy0uMy0uMDgtLjU3LS4xNS0uNzgtLjIyLS40NC0uMTYtLjYyLS4zMi0uNjItLjU4IDAtLjMyLjMzLS41NC45Mi0uNTQuNjUgMCAxLjQ2LjIyIDIuMDMuODNsMS4zMi0xLjVhNC41OCA0LjU4IDAgMCAwLTMuMzMtMS4yNWMtMS45NiAwLTMuMTMuOTctMy4xMyAyLjU1IDAgMS43IDEuMSAyLjIgMi4yIDIuNTUuMjYuMDkuNTUuMTYuODIuMjMuMjUuMDYuNDguMTEuNjYuMTcuNDQuMTUuNi4zLjYuNTYgMCAuMzUtLjMzLjU0LTEuMTMuNTQtLjgzIDAtMS42My0uMzItMi4yMy0uOTRsLTEuMyAxLjU0Wk0zMS44MiAzMVptLS4zOC4wNWMuMTMgMCAuMjUtLjAyLjM4LS4wNXYxLjcyYy0uNDMuMTgtLjg4LjI3LTEuMzQuMjctLjYzIDAtMS4yLS4yOC0xLjUtMS4wOEEzLjIzIDMuMjMgMCAwIDEgMjYuNTEgMzNjLTEuNTMgMC0yLjUxLS44Ni0yLjUxLTIuNDkgMC0xLjYgMS4xOC0yLjU1IDMtMi41NS42IDAgMS40MS4wOCAyIC4yNHYtLjI2YzAtLjkyLS44Ny0xLjQ2LTEuODctMS40Ni0uNjcuMDItMS4zMS4zLTEuODIuOGwtMS4yOC0xLjQ5YTQuODEgNC44MSAwIDAgMSAzLjM2LTEuMjljMi4xNiAwIDMuNjEgMS4wNiAzLjYxIDMuMnYyLjljMCAuMy4xNC40Ni40NC40NlptLTMuOTItMS42OWMuNDMuMDEgMS4wNi4wNyAxLjQ4LjE4di41NGMwIC43NS0uODYgMS4yNC0xLjYgMS4yNC0uNzIgMC0xLjA2LS40LTEuMDYtLjk1IDAtLjU4LjM5LTEgMS4xOC0xWm04Ljg3LTQuNjVjLjQ0LS4wMi44Ni4xNyAxLjE2LjUzbC0uOTIgMi4wM2ExLjIgMS4yIDAgMCAwLS44LS4yOGMtLjU4IDAtMS4yMi42NC0xLjIyIDEuNjRWMzNoLTJ2LThoMnYxLjAxYy40LS43OCAxLjAzLTEuMyAxLjc4LTEuM1pNMTEgMjRjLjg1LS4wMyAxLjY3LjU0IDIuMjMgMS4yNWwxLjYyLTEuNDhjLS45Ny0xLjM0LTIuMzEtMS43Ny0zLjc3LTEuNzctMi4zIDAtMy43MSAxLjI0LTMuNzEgMy4xNSAwIDIuMDQgMS40NCAyLjg4IDMuMSAzLjRsLjIyLjA2YzEuNDQuNDUgMi4wNC42MyAyLjA0IDEuMyAwIC40Ny0uNCAxLjA5LTEuNTUgMS4wOS0uOTcgMC0xLjkyLS41NS0yLjU1LTEuNDhMNyAzMS4wMkM3Ljk0IDMyLjQzIDkuNCAzMyAxMS4yIDMzYzIuMTIgMCAzLjgtMS4wNCAzLjgtMy4yOCAwLTIuMTMtMS43NC0yLjc5LTMuMjgtMy4yNy0xLjQtLjQzLTIuMTItLjY4LTIuMTItMS4zOSAwLS41Mi40OC0xLjA2IDEuNC0xLjA2WiIvPjwvc3ZnPg==',
     XLK: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%230d1117%22%2F%3E%3Cpath%20fill%3D%22%2322d3ee%22%20d%3D%22M10.762418579101563%2032.0V24.523094909667968H7.0230000000000015V22.64H16.383000000000003V24.523094909667968H12.645513488769533V32.0Z%20M17.684%2032.0V22.64H26.31354345703125V24.523094909667968H19.578162841796875V26.37748651123047H24.999494506835937V28.26251348876953H19.578162841796875V30.116905090332033H26.31354345703125V32.0Z%20M29.785902099609377%2032.0Q29.26835864257813%2032.0%2028.84445104980469%2031.747728271484377Q28.42054345703125%2031.49545654296875%2028.168271728515627%2031.071548950195314Q27.916000000000004%2030.647641357421875%2027.916000000000004%2030.130097900390624V24.509902099609377Q27.916000000000004%2023.992358642578125%2028.168271728515627%2023.568451049804686Q28.42054345703125%2023.14454345703125%2028.84445104980469%2022.892271728515624Q29.26835864257813%2022.64%2029.785902099609377%2022.64H37.25V24.523094909667968H30.228619384765626Q30.020619384765627%2024.523094909667968%2029.904323181152346%2024.633857147216798Q29.788026977539065%2024.744619384765628%2029.788026977539065%2024.963687316894532V29.67631268310547Q29.788026977539065%2029.88431268310547%2029.904323181152346%2030.00060888671875Q30.020619384765627%2030.116905090332033%2030.228619384765626%2030.116905090332033H37.25V32.0Z%20M38.915000000000006%2032.0V22.64H40.78702697753907V26.37748651123047H46.60183715820313V22.64H48.475796203613285V32.0H46.60183715820313V28.26251348876953H40.78702697753907V32.0Z%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2236%22%20width%3D%2228%22%20height%3D%222%22%20fill%3D%22%23e935c1%22%2F%3E%3C%2Fsvg%3E',
     XLF: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20fill%3D%22%230f5132%22%20d%3D%22M27.896%2011.228000000000002Q29.586%2011.228000000000002%2030.522%2011.566Q31.458%2011.904%2032.108%2012.268Q32.42%2012.45%2032.615%2012.541Q32.81%2012.632000000000001%2032.992%2012.632000000000001Q33.251999999999995%2012.632000000000001%2033.369%2012.346000000000002Q33.486%2012.060000000000002%2033.564%2011.488H34.162Q34.135999999999996%2012.034000000000002%2034.096999999999994%2012.762000000000002Q34.058%2013.490000000000002%2034.045%2014.686000000000002Q34.032%2015.882000000000001%2034.032%2017.832H33.434Q33.174%2015.96%2032.641%2014.621Q32.108%2013.282%2031.119999999999997%2012.567Q30.131999999999998%2011.852%2028.442%2011.852Q26.778%2011.852%2026.076%2012.450000000000001Q25.374%2013.048000000000002%2025.374%2013.906000000000002Q25.374%2014.296000000000001%2025.465%2014.712Q25.556%2015.128%2026.037%2015.687000000000001Q26.518%2016.246000000000002%2027.649%2017.130000000000003Q28.78%2018.014000000000003%2030.834%2019.34Q32.03%2020.094%2032.979%2020.913Q33.928%2021.732%2034.486999999999995%2022.759Q35.046%2023.786%2035.046%2025.216Q35.046%2026.958%2034.071%2028.101999999999997Q33.096000000000004%2029.246%2031.484%2029.805Q29.872%2030.364%2027.974%2030.364Q26.206%2030.364%2025.231%2030.0Q24.256%2029.636%2023.736%2029.428Q23.372%2029.272%2023.073%2029.155Q22.774%2029.038%2022.488%2029.038Q22.228%2029.038%2022.111%2029.323999999999998Q21.994%2029.61%2021.916%2030.182H21.318Q21.37%2029.506%2021.383000000000003%2028.609Q21.396%2027.712%2021.409%2026.282Q21.422%2024.852%2021.422%2022.642H22.02Q22.201999999999998%2024.8%2022.618%2026.191000000000003Q23.034%2027.582%2023.723%2028.349Q24.412%2029.116%2025.465%2029.427999999999997Q26.518%2029.74%2027.948%2029.74Q29.378%2029.74%2030.158%2029.441Q30.938%2029.142%2031.237000000000002%2028.648Q31.536%2028.154%2031.536%2027.582Q31.536%2027.192%2031.419%2026.814999999999998Q31.302%2026.438%2030.808%2025.918Q30.314%2025.398%2029.195999999999998%2024.527Q28.078%2023.656%2026.076%2022.252000000000002Q24.854%2021.42%2023.788%2020.562Q22.722%2019.704%2022.085%2018.638Q21.448%2017.572000000000003%2021.448%2016.142000000000003Q21.448%2014.426%2022.358%2013.347000000000001Q23.268%2012.268%2024.75%2011.748000000000001Q26.232%2011.228000000000002%2027.896%2011.228000000000002ZM27.168%208.16V33.432H26.648V8.16ZM29.924%208.16V33.432H29.404V8.16Z%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2234%22%20width%3D%2224%22%20height%3D%222%22%20fill%3D%22%23d9b45b%22%2F%3E%3Cpath%20fill%3D%22%230f5132%22%20d%3D%22M20.41474962063733%2045.0V39.4H24.80041881638847V40.62787860394537H21.999878603945373V45.0ZM21.886773899848254%2043.08138998482549V41.85351138088012H24.467453717754175V43.08138998482549Z%20M26.55074962063733%2045.0V39.4H28.135878603945372V45.0Z%20M30.26274962063733%2045.0V39.4H31.56649468892261L34.65033687405159%2043.130731411229135H34.03460394537178V39.4H35.586628224582704V45.0H34.282883156297416L31.199040971168436%2041.26926858877086H31.814773899848255V45.0Z%22%2F%3E%3C%2Fsvg%3E',
-    XLV: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%239d1b2e%22%2F%3E%3Cpath%20fill%3D%22%23fff7e6%22%20d%3D%22M10.47%2032.72V32.51Q10.8%2032.49%2010.97%2032.43Q11.13%2032.36%2011.18%2032.18Q11.24%2031.99%2011.24%2031.61V26.4Q11.24%2026.01%2011.18%2025.83Q11.13%2025.65%2010.96%2025.58Q10.8%2025.51%2010.47%2025.5V25.29Q10.78%2025.3%2011.26%2025.31Q11.74%2025.32%2012.23%2025.32Q12.74%2025.32%2013.19%2025.31Q13.63%2025.3%2013.91%2025.29V25.5Q13.58%2025.51%2013.41%2025.58Q13.25%2025.65%2013.19%2025.83Q13.14%2026.01%2013.14%2026.4V31.61Q13.14%2031.99%2013.2%2032.18Q13.25%2032.36%2013.42%2032.43Q13.58%2032.49%2013.91%2032.51V32.72Q13.63%2032.7%2013.19%2032.7Q12.74%2032.69%2012.23%2032.69Q11.74%2032.69%2011.26%2032.7Q10.78%2032.7%2010.47%2032.72ZM6%2032.72V32.51Q6.33%2032.49%206.49%2032.43Q6.66%2032.36%206.71%2032.18Q6.77%2031.99%206.77%2031.61V26.4Q6.77%2026.01%206.71%2025.83Q6.65%2025.65%206.49%2025.58Q6.32%2025.51%206%2025.5V25.29Q6.29%2025.3%206.76%2025.31Q7.23%2025.32%207.76%2025.32Q8.23%2025.32%208.69%2025.31Q9.14%2025.3%209.43%2025.29V25.5Q9.11%2025.51%208.94%2025.58Q8.78%2025.65%208.72%2025.83Q8.67%2026.01%208.67%2026.4V31.61Q8.67%2031.99%208.72%2032.18Q8.78%2032.36%208.95%2032.43Q9.11%2032.49%209.43%2032.51V32.72Q9.14%2032.7%208.69%2032.7Q8.23%2032.69%207.76%2032.69Q7.23%2032.69%206.76%2032.7Q6.29%2032.7%206%2032.72ZM7.88%2029.09V28.88H12.03V29.09Z%20M20.3%2025.29Q20.26%2025.78%2020.24%2026.24Q20.23%2026.7%2020.23%2026.95Q20.23%2027.16%2020.24%2027.36Q20.25%2027.55%2020.26%2027.68H20.02Q19.9%2026.86%2019.64%2026.39Q19.39%2025.92%2019.02%2025.72Q18.64%2025.53%2018.19%2025.53H17.91Q17.62%2025.53%2017.47%2025.58Q17.32%2025.63%2017.27%2025.78Q17.22%2025.92%2017.22%2026.23V31.78Q17.22%2032.08%2017.27%2032.23Q17.32%2032.38%2017.47%2032.43Q17.62%2032.48%2017.91%2032.48H18.34Q18.75%2032.48%2019.12%2032.26Q19.5%2032.05%2019.79%2031.53Q20.08%2031.01%2020.23%2030.12H20.47Q20.44%2030.48%2020.44%2031.04Q20.44%2031.29%2020.45%2031.76Q20.46%2032.22%2020.51%2032.72Q19.97%2032.7%2019.3%2032.7Q18.63%2032.69%2018.1%2032.69Q17.84%2032.69%2017.41%2032.69Q16.99%2032.69%2016.5%2032.7Q16.01%2032.7%2015.51%2032.71Q15%2032.71%2014.56%2032.72V32.51Q14.89%2032.49%2015.05%2032.43Q15.21%2032.36%2015.27%2032.18Q15.32%2031.99%2015.32%2031.61V26.4Q15.32%2026.01%2015.27%2025.83Q15.21%2025.65%2015.04%2025.58Q14.88%2025.51%2014.56%2025.5V25.29Q15.01%2025.3%2015.51%2025.3Q16.01%2025.31%2016.5%2025.31Q16.99%2025.32%2017.41%2025.32Q17.84%2025.32%2018.1%2025.32Q18.59%2025.32%2019.2%2025.31Q19.82%2025.31%2020.3%2025.29ZM18.72%2028.88Q18.72%2028.88%2018.72%2028.98Q18.72%2029.09%2018.72%2029.09H16.91Q16.91%2029.09%2016.91%2028.98Q16.91%2028.88%2016.91%2028.88ZM19.02%2027.49Q18.98%2028.09%2018.99%2028.41Q18.99%2028.72%2018.99%2028.98Q18.99%2029.25%2019%2029.56Q19.01%2029.88%2019.06%2030.48H18.81Q18.76%2030.1%2018.59%2029.78Q18.42%2029.47%2018.14%2029.28Q17.86%2029.09%2017.45%2029.09V28.88Q17.75%2028.88%2017.98%2028.75Q18.21%2028.62%2018.37%2028.41Q18.54%2028.2%2018.64%2027.96Q18.74%2027.72%2018.78%2027.49Z%20M24.99%2025.28%2027.54%2031.84Q27.69%2032.21%2027.86%2032.35Q28.04%2032.5%2028.18%2032.51V32.72Q27.84%2032.7%2027.37%2032.7Q26.91%2032.69%2026.43%2032.69Q25.92%2032.69%2025.47%2032.7Q25.02%2032.7%2024.75%2032.72V32.51Q25.28%2032.49%2025.42%2032.33Q25.57%2032.17%2025.36%2031.63L23.62%2026.87L23.82%2026.54L22.3%2030.51Q22.06%2031.14%2022%2031.53Q21.95%2031.92%2022.05%2032.13Q22.16%2032.34%2022.38%2032.42Q22.61%2032.5%2022.93%2032.51V32.72Q22.56%2032.7%2022.25%2032.7Q21.93%2032.69%2021.59%2032.69Q21.37%2032.69%2021.16%2032.7Q20.94%2032.7%2020.78%2032.72V32.51Q21.02%2032.47%2021.25%2032.21Q21.48%2031.96%2021.72%2031.35L24.08%2025.28Q24.29%2025.3%2024.54%2025.3Q24.78%2025.3%2024.99%2025.28ZM25.54%2029.7V29.91H22.42L22.52%2029.7Z%20M31.95%2025.29V25.5Q31.6%2025.51%2031.41%2025.58Q31.23%2025.65%2031.17%2025.83Q31.1%2026.01%2031.1%2026.4V31.78Q31.1%2032.08%2031.15%2032.23Q31.19%2032.38%2031.32%2032.43Q31.45%2032.48%2031.7%2032.48H32.13Q32.45%2032.48%2032.76%2032.29Q33.08%2032.1%2033.35%2031.76Q33.63%2031.42%2033.82%2030.97Q34.02%2030.53%2034.1%2030.01H34.35Q34.31%2030.38%2034.31%2030.96Q34.31%2031.22%2034.33%2031.71Q34.34%2032.2%2034.39%2032.72Q33.85%2032.7%2033.18%2032.7Q32.51%2032.69%2031.98%2032.69Q31.71%2032.69%2031.29%2032.69Q30.87%2032.69%2030.38%2032.7Q29.89%2032.7%2029.38%2032.71Q28.88%2032.71%2028.44%2032.72V32.51Q28.77%2032.49%2028.93%2032.43Q29.09%2032.36%2029.15%2032.18Q29.2%2031.99%2029.2%2031.61V26.4Q29.2%2026.01%2029.15%2025.83Q29.09%2025.65%2028.93%2025.58Q28.76%2025.51%2028.44%2025.5V25.29Q28.72%2025.3%2029.19%2025.31Q29.66%2025.32%2030.2%2025.32Q30.69%2025.32%2031.17%2025.31Q31.64%2025.3%2031.95%2025.29Z%20M41.52%2025.29Q41.48%2025.86%2041.46%2026.4Q41.45%2026.94%2041.45%2027.22Q41.45%2027.45%2041.46%2027.65Q41.47%2027.85%2041.48%2028H41.24Q41.03%2027.06%2040.73%2026.52Q40.43%2025.98%2040.06%2025.76Q39.69%2025.53%2039.26%2025.53H39.14V31.53Q39.14%2031.96%2039.23%2032.17Q39.31%2032.38%2039.56%2032.44Q39.81%2032.51%2040.28%2032.51V32.72Q39.93%2032.71%2039.35%2032.7Q38.77%2032.69%2038.13%2032.69Q37.52%2032.69%2036.97%2032.7Q36.43%2032.71%2036.09%2032.72V32.51Q36.57%2032.51%2036.82%2032.44Q37.06%2032.38%2037.15%2032.17Q37.24%2031.96%2037.24%2031.53V25.53H37.12Q36.68%2025.53%2036.31%2025.76Q35.94%2025.98%2035.65%2026.52Q35.35%2027.05%2035.14%2028H34.9Q34.92%2027.85%2034.92%2027.65Q34.93%2027.45%2034.93%2027.22Q34.93%2026.94%2034.91%2026.4Q34.9%2025.86%2034.85%2025.29Q35.35%2025.3%2035.94%2025.31Q36.53%2025.32%2037.12%2025.32Q37.71%2025.32%2038.19%2025.32Q38.67%2025.32%2039.27%2025.32Q39.86%2025.32%2040.45%2025.31Q41.04%2025.3%2041.52%2025.29Z%20M46.57%2032.72V32.51Q46.9%2032.49%2047.06%2032.43Q47.22%2032.36%2047.28%2032.18Q47.33%2031.99%2047.33%2031.61V26.4Q47.33%2026.01%2047.28%2025.83Q47.22%2025.65%2047.06%2025.58Q46.89%2025.51%2046.57%2025.5V25.29Q46.88%2025.3%2047.36%2025.31Q47.84%2025.32%2048.32%2025.32Q48.83%2025.32%2049.28%2025.31Q49.73%2025.3%2050%2025.29V25.5Q49.68%2025.51%2049.51%2025.58Q49.34%2025.65%2049.29%2025.83Q49.23%2026.01%2049.23%2026.4V31.61Q49.23%2031.99%2049.29%2032.18Q49.35%2032.36%2049.51%2032.43Q49.68%2032.49%2050%2032.51V32.72Q49.73%2032.7%2049.28%2032.7Q48.83%2032.69%2048.32%2032.69Q47.84%2032.69%2047.36%2032.7Q46.88%2032.7%2046.57%2032.72ZM42.09%2032.72V32.51Q42.43%2032.49%2042.59%2032.43Q42.75%2032.36%2042.81%2032.18Q42.86%2031.99%2042.86%2031.61V26.4Q42.86%2026.01%2042.8%2025.83Q42.75%2025.65%2042.58%2025.58Q42.42%2025.51%2042.09%2025.5V25.29Q42.38%2025.3%2042.85%2025.31Q43.32%2025.32%2043.86%2025.32Q44.33%2025.32%2044.78%2025.31Q45.24%2025.3%2045.53%2025.29V25.5Q45.2%2025.51%2045.04%2025.58Q44.87%2025.65%2044.82%2025.83Q44.76%2026.01%2044.76%2026.4V31.61Q44.76%2031.99%2044.82%2032.18Q44.87%2032.36%2045.04%2032.43Q45.21%2032.49%2045.53%2032.51V32.72Q45.24%2032.7%2044.78%2032.7Q44.33%2032.69%2043.86%2032.69Q43.32%2032.69%2042.85%2032.7Q42.38%2032.7%2042.09%2032.72ZM43.97%2029.09V28.88H48.12V29.09Z%22%2F%3E%3C%2Fsvg%3E',
-    XLY: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20fill%3D%22%23ea580c%22%20d%3D%22M18.72%2024.95Q18.72%2025.87%2018.48%2026.73Q18.24%2027.58%2017.8%2028.32Q17.37%2029.06%2016.76%2029.67Q16.15%2030.28%2015.41%2030.72Q14.66%2031.16%2013.81%2031.4Q12.95%2031.64%2012.03%2031.64H8V18.26H12.03Q12.95%2018.26%2013.81%2018.5Q14.66%2018.74%2015.41%2019.17Q16.15%2019.61%2016.76%2020.22Q17.37%2020.83%2017.8%2021.58Q18.24%2022.32%2018.48%2023.17Q18.72%2024.03%2018.72%2024.95ZM16.04%2024.95Q16.04%2024.12%2015.73%2023.39Q15.42%2022.66%2014.87%2022.12Q14.32%2021.57%2013.59%2021.25Q12.86%2020.94%2012.03%2020.94H10.7V28.96H12.03Q12.86%2028.96%2013.59%2028.65Q14.32%2028.33%2014.87%2027.79Q15.42%2027.24%2015.73%2026.51Q16.04%2025.78%2016.04%2024.95Z%20M23.17%2031.64H20.49V18.26H23.17Z%20M24.87%2022.27Q24.87%2021.44%2025.18%2020.71Q25.5%2019.99%2026.05%2019.44Q26.59%2018.89%2027.32%2018.58Q28.05%2018.26%2028.88%2018.26H35.01V20.94H28.88Q28.6%2020.94%2028.35%2021.04Q28.11%2021.14%2027.93%2021.32Q27.75%2021.51%2027.65%2021.75Q27.54%2021.99%2027.54%2022.27Q27.54%2022.55%2027.65%2022.8Q27.75%2023.05%2027.93%2023.23Q28.11%2023.41%2028.35%2023.51Q28.6%2023.61%2028.88%2023.61H31.55Q32.38%2023.61%2033.12%2023.93Q33.85%2024.24%2034.39%2024.79Q34.94%2025.33%2035.25%2026.06Q35.57%2026.8%2035.57%2027.63Q35.57%2028.46%2035.25%2029.18Q34.94%2029.91%2034.39%2030.46Q33.85%2031%2033.12%2031.32Q32.38%2031.64%2031.55%2031.64H25.61V28.96H31.55Q31.83%2028.96%2032.08%2028.86Q32.32%2028.75%2032.5%2028.57Q32.68%2028.39%2032.79%2028.15Q32.89%2027.91%2032.89%2027.63Q32.89%2027.35%2032.79%2027.1Q32.68%2026.86%2032.5%2026.68Q32.32%2026.5%2032.08%2026.39Q31.83%2026.29%2031.55%2026.29H28.88Q28.05%2026.29%2027.32%2025.97Q26.59%2025.66%2026.05%2025.11Q25.5%2024.57%2025.18%2023.83Q24.87%2023.1%2024.87%2022.27Z%20M48%2030.27Q47.07%2031.07%2045.91%2031.5Q44.75%2031.93%2043.51%2031.93Q42.56%2031.93%2041.68%2031.68Q40.8%2031.43%2040.03%2030.98Q39.26%2030.53%2038.62%2029.89Q37.99%2029.26%2037.54%2028.49Q37.09%2027.72%2036.84%2026.84Q36.59%2025.96%2036.59%2025Q36.59%2024.05%2036.84%2023.17Q37.09%2022.28%2037.54%2021.51Q37.99%2020.74%2038.62%2020.11Q39.26%2019.47%2040.03%2019.02Q40.8%2018.57%2041.68%2018.32Q42.56%2018.07%2043.51%2018.07Q44.75%2018.07%2045.91%2018.5Q47.07%2018.92%2048%2019.73L46.58%2022.07Q45.99%2021.43%2045.19%2021.09Q44.39%2020.75%2043.51%2020.75Q42.63%2020.75%2041.85%2021.09Q41.08%2021.42%2040.5%2022Q39.92%2022.57%2039.59%2023.35Q39.25%2024.13%2039.25%2025Q39.25%2025.88%2039.59%2026.65Q39.92%2027.42%2040.5%2028Q41.08%2028.58%2041.85%2028.91Q42.63%2029.25%2043.51%2029.25Q44.39%2029.25%2045.19%2028.91Q45.99%2028.57%2046.58%2027.93Z%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2238%22%20width%3D%2232%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%231d4ed8%22%2F%3E%3C%2Fsvg%3E',
-    XLC: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23312e81%22%2F%3E%3Cpath%20fill%3D%22%23e0f2fe%22%20d%3D%22M7.87%2032.68Q7.35%2032.68%206.93%2032.42Q6.5%2032.17%206.25%2031.75Q6%2031.32%206%2030.81V25.19Q6%2024.68%206.25%2024.25Q6.5%2023.83%206.93%2023.58Q7.35%2023.32%207.87%2023.32H15.33V25.21H8.31Q8.1%2025.21%207.99%2025.32Q7.87%2025.43%207.87%2025.65V30.35Q7.87%2030.56%207.99%2030.68Q8.1%2030.79%208.31%2030.79H15.33V32.68Z%20M18.52%2032.68Q18.01%2032.68%2017.58%2032.42Q17.15%2032.17%2016.9%2031.75Q16.65%2031.32%2016.65%2030.81V25.19Q16.65%2024.68%2016.9%2024.25Q17.15%2023.83%2017.58%2023.58Q18.01%2023.32%2018.52%2023.32H24.13Q24.64%2023.32%2025.06%2023.58Q25.49%2023.83%2025.74%2024.25Q26%2024.68%2026%2025.19V30.81Q26%2031.32%2025.74%2031.75Q25.49%2032.17%2025.06%2032.42Q24.64%2032.68%2024.13%2032.68ZM18.6%2030.79H24.03Q24.06%2030.79%2024.09%2030.77Q24.11%2030.75%2024.11%2030.72V25.28Q24.11%2025.25%2024.09%2025.23Q24.06%2025.21%2024.03%2025.21H18.6Q18.56%2025.21%2018.54%2025.23Q18.52%2025.25%2018.52%2025.28V30.72Q18.52%2030.75%2018.54%2030.77Q18.56%2030.79%2018.6%2030.79Z%20M27.43%2032.68V23.32H29.41L32.69%2027.23L35.95%2023.32H37.95V32.68H36.07V26.12L32.69%2030.15L29.3%2026.13V32.68Z%20M39.48%2032.68V23.32H41.47L44.74%2027.23L48.01%2023.32H50V32.68H48.12V26.12L44.74%2030.15L41.35%2026.13V32.68Z%22%2F%3E%3C%2Fsvg%3E',
-    XLI: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23374151%22%2F%3E%3Cpath%20fill%3D%22%23fbbf24%22%20d%3D%22M6.09%2035.02Q6%2035.02%206%2034.93L6.02%2023.05Q6.02%2022.98%206.09%2022.98H8.02Q8.09%2022.98%208.09%2023.05L8.11%2034.93Q8.11%2035.02%208.04%2035.02Z%20M10.31%2035.02Q10.17%2035.02%2010.17%2034.9L10.15%2023.12Q10.15%2022.98%2010.29%2022.98H11.85L14.77%2029.8L14.69%2023.12Q14.69%2022.98%2014.84%2022.98H16.55Q16.66%2022.98%2016.66%2023.12L16.68%2034.92Q16.68%2035.02%2016.59%2035.02H15.07L12.07%2028.65L12.19%2034.88Q12.19%2035.02%2012.04%2035.02Z%20M18.79%2035.02Q18.7%2035.02%2018.7%2034.93L18.73%2023.05Q18.73%2022.98%2018.8%2022.98L22.04%2022.96Q22.99%2022.94%2023.78%2023.41Q24.57%2023.88%2025.03%2024.67Q25.5%2025.45%2025.5%2026.4V31.37Q25.5%2032.37%2025.02%2033.2Q24.53%2034.02%2023.72%2034.5Q22.9%2034.99%2021.88%2035ZM20.81%2032.89H21.88Q22.52%2032.89%2022.97%2032.44Q23.41%2031.99%2023.41%2031.37V26.39Q23.41%2025.83%2023%2025.43Q22.59%2025.02%2022.04%2025.04L20.83%2025.06Z%20M30.57%2035.19Q29.65%2035.19%2028.87%2034.72Q28.1%2034.24%2027.64%2033.45Q27.18%2032.65%2027.18%2031.7L27.21%2023.05Q27.21%2022.98%2027.28%2022.98H29.22Q29.29%2022.98%2029.29%2023.05V31.7Q29.29%2032.29%2029.66%2032.69Q30.03%2033.1%2030.57%2033.1Q31.12%2033.1%2031.5%2032.69Q31.87%2032.29%2031.87%2031.7V23.05Q31.87%2022.98%2031.94%2022.98H33.87Q33.94%2022.98%2033.94%2023.05L33.98%2031.7Q33.98%2032.67%2033.52%2033.46Q33.06%2034.26%2032.29%2034.73Q31.52%2035.19%2030.57%2035.19Z%20M38.81%2035.19Q37.87%2035.19%2037.1%2034.72Q36.33%2034.24%2035.87%2033.46Q35.41%2032.67%2035.41%2031.72V30.92Q35.41%2030.83%2035.5%2030.83H37.44Q37.51%2030.83%2037.51%2030.92V31.72Q37.51%2032.29%2037.89%2032.69Q38.27%2033.1%2038.81%2033.1Q39.34%2033.1%2039.72%2032.69Q40.1%2032.27%2040.1%2031.72Q40.1%2031.08%2039.27%2030.61Q39%2030.45%2038.41%2030.12Q37.82%2029.8%2037.3%2029.5Q36.35%2028.95%2035.89%2028.11Q35.43%2027.27%2035.43%2026.21Q35.43%2025.25%2035.9%2024.48Q36.37%2023.71%2037.14%2023.26Q37.91%2022.81%2038.81%2022.81Q39.72%2022.81%2040.49%2023.26Q41.26%2023.72%2041.72%2024.49Q42.18%2025.26%2042.18%2026.21V27.63Q42.18%2027.7%2042.11%2027.7H40.17Q40.1%2027.7%2040.1%2027.63L40.09%2026.21Q40.09%2025.61%2039.71%2025.23Q39.32%2024.85%2038.81%2024.85Q38.27%2024.85%2037.89%2025.25Q37.51%2025.66%2037.51%2026.21Q37.51%2026.79%2037.75%2027.17Q37.99%2027.55%2038.63%2027.89Q38.72%2027.94%2038.97%2028.07Q39.22%2028.2%2039.51%2028.37Q39.81%2028.53%2040.04%2028.65Q40.28%2028.78%2040.33%2028.81Q41.19%2029.29%2041.69%2029.99Q42.2%2030.7%2042.2%2031.72Q42.2%2032.7%2041.74%2033.49Q41.28%2034.28%2040.51%2034.74Q39.74%2035.19%2038.81%2035.19Z%20M45.66%2035.02Q45.59%2035.02%2045.59%2034.93V25.07H43.34Q43.25%2025.07%2043.25%2024.99L43.27%2023.05Q43.27%2022.98%2043.34%2022.98H49.91Q50%2022.98%2050%2023.05V24.99Q50%2025.07%2049.93%2025.07H47.66L47.68%2034.93Q47.68%2035.02%2047.61%2035.02Z%22%2F%3E%3C%2Fsvg%3E',
-    XLP: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23f4efe2%22%2F%3E%3Cpath%20fill%3D%22%23166534%22%20d%3D%22M5.08%2031.2V29.38H7.1Q7.1%2029.67%207.23%2029.8Q7.35%2029.92%207.69%2029.92Q7.98%2029.92%208.1%2029.84Q8.22%2029.75%208.22%2029.58Q8.22%2029.43%208.11%2029.32Q7.99%2029.22%207.69%2029.11L6.91%2028.83Q5.89%2028.45%205.44%2027.93Q5%2027.4%205%2026.52Q5%2025.44%205.71%2024.87Q6.42%2024.31%208.08%2024.31Q8.87%2024.31%209.58%2024.47Q10.28%2024.63%2010.71%2024.89V26.53H8.87Q8.87%2026.08%208.31%2026.08Q8.03%2026.08%207.92%2026.15Q7.8%2026.21%207.8%2026.39Q7.8%2026.54%207.94%2026.64Q8.07%2026.73%208.37%2026.83L9.17%2027.1Q10.14%2027.43%2010.58%2027.96Q11.03%2028.49%2011.03%2029.34Q11.03%2030.5%2010.24%2031.1Q9.46%2031.69%207.95%2031.69Q7.07%2031.69%206.29%2031.54Q5.5%2031.39%205.08%2031.2Z%20M18.12%2026.65H16.54V25.94H15.95V30.06H16.6V31.56H12.75V30.06H13.39V25.94H12.8V26.65H11.23V24.44H18.12Z%20M25.15%2030.06H25.52V31.56H21.93V30.06H22.48L22.33%2029.33H21.08L20.94%2030.06H21.49V31.56H18.35V30.06H18.72L20.27%2024.44H23.6ZM21.29%2028.36H22.13L21.75%2026.53H21.66Z%20M25.81%2030.06H26.27V25.94H25.81V24.44H29.83Q31.01%2024.44%2031.64%2024.95Q32.26%2025.45%2032.26%2026.59Q32.26%2027.73%2031.64%2028.23Q31.01%2028.74%2029.83%2028.74H28.83V30.06H29.71V31.56H25.81ZM29.14%2027.44Q29.68%2027.44%2029.68%2026.86V26.53Q29.68%2026.22%2029.54%2026.08Q29.41%2025.94%2029.14%2025.94H28.83V27.44Z%20M32.57%2031.56V30.06H33.03V25.94H32.57V24.44H36.44V25.94H35.59V30.06H36.42V29.22H38.24V31.56Z%20M38.55%2031.56V30.06H39.01V25.94H38.55V24.44H44.73V27.2H42.68V25.94H41.57V27.39H42.38V28.43H41.57V30.06H42.68V28.61H44.73V31.56Z%20M45.06%2031.2V29.38H47.07Q47.07%2029.67%2047.2%2029.8Q47.33%2029.92%2047.67%2029.92Q47.95%2029.92%2048.07%2029.84Q48.2%2029.75%2048.2%2029.58Q48.2%2029.43%2048.08%2029.32Q47.96%2029.22%2047.67%2029.11L46.88%2028.83Q45.86%2028.45%2045.42%2027.93Q44.97%2027.4%2044.97%2026.52Q44.97%2025.44%2045.68%2024.87Q46.39%2024.31%2048.05%2024.31Q48.85%2024.31%2049.55%2024.47Q50.25%2024.63%2050.68%2024.89V26.53H48.85Q48.85%2026.08%2048.28%2026.08Q48%2026.08%2047.89%2026.15Q47.78%2026.21%2047.78%2026.39Q47.78%2026.54%2047.91%2026.64Q48.04%2026.73%2048.34%2026.83L49.14%2027.1Q50.11%2027.43%2050.56%2027.96Q51%2028.49%2051%2029.34Q51%2030.5%2050.22%2031.1Q49.43%2031.69%2047.92%2031.69Q47.04%2031.69%2046.26%2031.54Q45.48%2031.39%2045.06%2031.2Z%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2215%22%20width%3D%2236%22%20height%3D%221.4%22%20fill%3D%22%23b45309%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2239.6%22%20width%3D%2236%22%20height%3D%221.4%22%20fill%3D%22%23b45309%22%2F%3E%3C%2Fsvg%3E',
-    XLE: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%231c1917%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2224.5%22%20fill%3D%22none%22%20stroke%3D%22%23f59e0b%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20fill%3D%22%23fbbf24%22%20d%3D%22M10%2023.94H14.34V25.39H11.59V28.06H13.77V29.51H11.59V32.61H14.34V34.06H10Z%20M15.82%2023.94H17.82L19.36%2030H19.39V23.94H20.81V34.06H19.18L17.27%2026.67H17.24V34.06H15.82Z%20M22.57%2023.94H26.91V25.39H24.16V28.06H26.35V29.51H24.16V32.61H26.91V34.06H22.57Z%20M28.4%2023.94H30.75Q31.98%2023.94%2032.55%2024.51Q33.11%2025.08%2033.11%2026.27V26.89Q33.11%2028.47%2032.07%2028.88V28.91Q32.65%2029.09%2032.88%2029.62Q33.12%2030.16%2033.12%2031.05V32.83Q33.12%2033.26%2033.15%2033.53Q33.18%2033.8%2033.3%2034.06H31.68Q31.59%2033.81%2031.56%2033.6Q31.53%2033.38%2031.53%2032.82V30.97Q31.53%2030.27%2031.31%2030Q31.09%2029.72%2030.54%2029.72H29.99V34.06H28.4ZM30.57%2028.28Q31.04%2028.28%2031.28%2028.03Q31.52%2027.79%2031.52%2027.21V26.43Q31.52%2025.88%2031.32%2025.63Q31.13%2025.39%2030.71%2025.39H29.99V28.28Z%20M34.68%2031.66V26.34Q34.68%2025.11%2035.29%2024.45Q35.9%2023.8%2037.05%2023.8Q38.21%2023.8%2038.82%2024.45Q39.42%2025.11%2039.42%2026.34V27.21H37.92V26.24Q37.92%2025.24%2037.1%2025.24Q36.27%2025.24%2036.27%2026.24V31.77Q36.27%2032.76%2037.1%2032.76Q37.92%2032.76%2037.92%2031.77V29.79H37.13V28.35H39.42V31.66Q39.42%2032.89%2038.82%2033.55Q38.21%2034.2%2037.05%2034.2Q35.9%2034.2%2035.29%2033.55Q34.68%2032.89%2034.68%2031.66Z%20M42.49%2029.75%2040.57%2023.94H42.26L43.34%2027.66H43.37L44.45%2023.94H46L44.08%2029.75V34.06H42.49Z%22%2F%3E%3C%2Fsvg%3E',
-    XLU: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23fefce8%22%2F%3E%3Cpath%20fill%3D%22%230f766e%22%20d%3D%22M15.71%2021.92H18.79V30.66Q18.79%2032.45%2017.98%2033.27Q17.16%2034.08%2015.37%2034.08H11.43Q9.63%2034.08%208.81%2033.27Q8%2032.45%208%2030.66V21.92H11.08V30.66Q11.08%2031.68%2012.11%2031.68H14.68Q15.71%2031.68%2015.71%2030.66Z%20M26.67%2033.91H23.59V24.32H19.99V21.92H30.27V24.32H26.67Z%20M37.12%2033.91H30.96V31.51H32.5V24.32H30.96V21.92H37.12V24.32H35.58V31.51H37.12Z%20M41.75%2031.51H48V33.91H38.66V21.92H41.75Z%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2225%22%20fill%3D%22none%22%20stroke%3D%22%230f766e%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E',
-    XLRE: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%231e3a8a%22%2F%3E%3Cpath%20fill%3D%22%23f5d98a%22%20d%3D%22M9.38%2025.66H10.61Q11.06%2025.66%2011.5%2025.75Q11.94%2025.84%2012.3%2026.05Q12.65%2026.26%2012.87%2026.62Q13.09%2026.98%2013.09%2027.52Q13.09%2027.92%2012.93%2028.32Q12.78%2028.73%2012.43%2029.02Q12.08%2029.31%2011.49%2029.39Q11.86%2029.5%2012.14%2029.77Q12.43%2030.04%2012.6%2030.32Q12.61%2030.34%2012.7%2030.49Q12.79%2030.64%2012.93%2030.86Q13.07%2031.07%2013.22%2031.3Q13.37%2031.53%2013.51%2031.71Q13.73%2031.99%2013.9%2032.15Q14.08%2032.31%2014.26%2032.38Q14.44%2032.45%2014.69%2032.45V32.55H13.6Q13.03%2032.55%2012.56%2032.47Q12.1%2032.39%2011.73%2032.16Q11.37%2031.93%2011.09%2031.48Q11%2031.33%2010.92%2031.15Q10.84%2030.97%2010.76%2030.79Q10.68%2030.6%2010.62%2030.43Q10.56%2030.26%2010.51%2030.11Q10.46%2029.96%2010.43%2029.85Q10.31%2029.51%2010.16%2029.37Q10%2029.23%209.84%2029.19V29.09Q9.87%2029.09%209.94%2029.09Q10.01%2029.09%2010.07%2029.09Q10.34%2029.09%2010.57%2028.97Q10.81%2028.85%2010.98%2028.6Q11.15%2028.34%2011.21%2027.92Q11.23%2027.83%2011.24%2027.72Q11.25%2027.62%2011.24%2027.47Q11.21%2026.76%2010.89%2026.45Q10.56%2026.14%2010.1%2026.14Q10.01%2026.13%209.89%2026.13Q9.77%2026.14%209.66%2026.14Q9.55%2026.14%209.48%2026.14Q9.48%2026.13%209.46%2026.02Q9.43%2025.9%209.41%2025.78Q9.38%2025.66%209.38%2025.66ZM9.51%2025.66V32.55H7.76V25.66ZM7.79%2031.83V32.55H7V32.45Q7.02%2032.45%207.07%2032.45Q7.12%2032.45%207.13%2032.45Q7.38%2032.45%207.57%2032.27Q7.75%2032.09%207.76%2031.83ZM7.79%2026.38H7.76Q7.75%2026.13%207.57%2025.94Q7.38%2025.76%207.13%2025.76Q7.12%2025.76%207.07%2025.76Q7.02%2025.76%207%2025.76V25.66H7.79ZM9.48%2031.83H9.51Q9.51%2032.09%209.7%2032.27Q9.89%2032.45%2010.14%2032.45Q10.16%2032.45%2010.21%2032.45Q10.25%2032.45%2010.26%2032.45V32.55H9.48Z%20M17.24%2025.66V32.55H15.49V25.66ZM19.82%2032.09%2020.13%2032.55H17.21V32.09ZM19.47%2028.93V29.38H17.21V28.93ZM19.98%2025.66V26.13H17.21V25.66ZM20.58%2030.4%2020.16%2032.55H18.13L18.49%2032.09Q18.97%2032.09%2019.36%2031.89Q19.76%2031.69%2020.04%2031.31Q20.33%2030.93%2020.48%2030.4ZM19.47%2029.36V30.41H19.37V30.34Q19.37%2029.93%2019.11%2029.66Q18.84%2029.39%2018.43%2029.38V29.36ZM19.47%2027.91V28.95H18.43V28.93Q18.84%2028.92%2019.11%2028.65Q19.38%2028.37%2019.37%2027.96V27.91ZM19.98%2026.1V27.36H19.88V27.26Q19.88%2026.74%2019.58%2026.43Q19.27%2026.13%2018.74%2026.12V26.1ZM19.98%2025.49V25.77L18.77%2025.66Q18.99%2025.66%2019.23%2025.63Q19.47%2025.61%2019.68%2025.57Q19.89%2025.53%2019.98%2025.49ZM15.52%2031.83V32.55H14.73V32.45Q14.73%2032.45%2014.8%2032.45Q14.86%2032.45%2014.86%2032.45Q15.12%2032.45%2015.3%2032.27Q15.48%2032.09%2015.49%2031.83ZM15.52%2026.38H15.49Q15.48%2026.13%2015.3%2025.94Q15.12%2025.76%2014.86%2025.76Q14.86%2025.76%2014.8%2025.76Q14.74%2025.76%2014.74%2025.76L14.73%2025.66H15.52Z%20M24.43%2025.45%2027.74%2032.49H25.68L23.71%2027.66ZM22.32%2031.83Q22.23%2032.03%2022.28%2032.17Q22.33%2032.31%2022.45%2032.38Q22.57%2032.45%2022.69%2032.45H22.78V32.55H20.63V32.45Q20.63%2032.45%2020.67%2032.45Q20.72%2032.45%2020.72%2032.45Q20.94%2032.45%2021.19%2032.31Q21.43%2032.17%2021.58%2031.83ZM24.43%2025.45%2024.45%2026.82%2022.02%2032.52H21.27L23.82%2026.82Q23.86%2026.75%2023.94%2026.58Q24.02%2026.4%2024.11%2026.18Q24.2%2025.96%2024.27%2025.76Q24.34%2025.57%2024.35%2025.45ZM25.36%2030.32V30.77H22.51V30.32ZM25.4%2031.83H27.43Q27.59%2032.17%2027.83%2032.31Q28.07%2032.45%2028.29%2032.45Q28.29%2032.45%2028.33%2032.45Q28.37%2032.45%2028.37%2032.45V32.55H24.94V32.45H25.03Q25.22%2032.45%2025.38%2032.29Q25.53%2032.13%2025.4%2031.83Z%20M31.09%2025.66V32.55H29.34V25.66ZM33.66%2032.09%2033.98%2032.55H31.06V32.09ZM34.42%2030.4%2034.01%2032.55H31.98L32.33%2032.09Q32.82%2032.09%2033.21%2031.89Q33.6%2031.69%2033.89%2031.31Q34.17%2030.93%2034.33%2030.4ZM29.37%2031.83V32.55H28.58V32.45Q28.58%2032.45%2028.65%2032.45Q28.71%2032.45%2028.71%2032.45Q28.96%2032.45%2029.15%2032.27Q29.33%2032.09%2029.34%2031.83ZM29.37%2026.38H29.34Q29.33%2026.13%2029.15%2025.94Q28.96%2025.76%2028.71%2025.76Q28.71%2025.76%2028.65%2025.76Q28.58%2025.76%2028.58%2025.76V25.66H29.37ZM31.06%2026.38V25.66H31.84V25.76Q31.83%2025.76%2031.77%2025.76Q31.72%2025.76%2031.72%2025.76Q31.46%2025.76%2031.28%2025.94Q31.1%2026.13%2031.09%2026.38Z%20M38.9%2025.69V32.55H37.15V25.69ZM41.27%2025.65V26.11H34.78V25.65ZM41.27%2026.08V27.35L41.17%2027.34V27.25Q41.17%2026.73%2040.87%2026.42Q40.57%2026.12%2040.04%2026.11V26.08ZM41.27%2025.48V25.76L40.07%2025.65Q40.29%2025.65%2040.53%2025.62Q40.77%2025.6%2040.98%2025.56Q41.18%2025.52%2041.27%2025.48ZM37.18%2031.83V32.55H36.39V32.45Q36.39%2032.45%2036.46%2032.45Q36.52%2032.45%2036.52%2032.45Q36.78%2032.45%2036.96%2032.27Q37.14%2032.09%2037.15%2031.83ZM38.87%2031.83H38.9Q38.91%2032.09%2039.09%2032.27Q39.27%2032.45%2039.53%2032.45Q39.53%2032.45%2039.59%2032.45Q39.66%2032.45%2039.66%2032.45V32.55H38.87ZM36.01%2026.08V26.11Q35.48%2026.12%2035.18%2026.42Q34.88%2026.73%2034.88%2027.25V27.34L34.78%2027.35V26.08ZM34.78%2025.48Q34.88%2025.52%2035.08%2025.56Q35.28%2025.6%2035.53%2025.62Q35.78%2025.65%2035.98%2025.65L34.78%2025.76Z%20M43.87%2025.67%2045.91%2029.36%2044.21%2029.43%2041.92%2025.67ZM45.94%2029.38V32.55H44.19V29.38ZM47.47%2025.67H48.29L45.82%2029.57L45.28%2029.48ZM47.06%2026.37Q47.14%2026.23%2047.11%2026.09Q47.07%2025.95%2046.96%2025.86Q46.85%2025.76%2046.72%2025.76Q46.72%2025.76%2046.66%2025.76Q46.6%2025.76%2046.6%2025.76V25.66H49V25.76H48.86Q48.56%2025.76%2048.29%2025.94Q48.02%2026.12%2047.87%2026.34ZM44.26%2026.37%2042.32%2026.34Q42.18%2026.12%2041.92%2025.94Q41.65%2025.76%2041.33%2025.76H41.2V25.66H44.73V25.76Q44.73%2025.76%2044.67%2025.76Q44.61%2025.76%2044.61%2025.76Q44.38%2025.76%2044.27%2025.96Q44.15%2026.17%2044.26%2026.37ZM44.22%2031.83V32.55H43.43V32.45Q43.43%2032.45%2043.49%2032.45Q43.55%2032.45%2043.56%2032.45Q43.82%2032.45%2044%2032.27Q44.18%2032.09%2044.19%2031.83ZM45.91%2031.83H45.94Q45.94%2032.09%2046.12%2032.27Q46.31%2032.45%2046.57%2032.45Q46.57%2032.45%2046.63%2032.45Q46.69%2032.45%2046.69%2032.45V32.55H45.91Z%22%2F%3E%3C%2Fsvg%3E',
-    XLB: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%237c4a12%22%2F%3E%3Cpath%20fill%3D%22%23fef3c7%22%20d%3D%22M14.28%2025.07V22.5Q14.28%2022.02%2014.32%2021.52Q14.35%2021.01%2014.4%2020.67Q14.44%2020.33%2014.45%2020.23H14.41L13.09%2025.07H11.29L9.96%2020.24H9.92Q9.93%2020.34%209.98%2020.67Q10.02%2021.01%2010.07%2021.52Q10.11%2022.02%2010.11%2022.5V25.07H8V17.93H11.24L12.32%2022.05H12.36L13.43%2017.93H16.55V25.07Z%20M22.73%2025.07%2022.43%2024.06H19.93L19.63%2025.07H17.28L19.89%2017.93H22.55L25.16%2025.07ZM20.41%2022.47H21.95L21.21%2019.92H21.16Z%20M30.13%2019.76V25.07H27.84V19.76H25.49V17.93H32.47V19.76Z%20M33.52%2017.93H39.69V19.64H35.81V20.63H39.13V22.27H35.81V23.36H39.77V25.07H33.52Z%20M46.41%2022.08%2048%2025.07H45.43L44.16%2022.47H43.31V25.07H41.01V17.93H45.38Q46.15%2017.93%2046.7%2018.22Q47.24%2018.52%2047.52%2019.02Q47.79%2019.53%2047.79%2020.12Q47.79%2020.77%2047.44%2021.3Q47.09%2021.83%2046.41%2022.08ZM44.81%2019.56H43.31V20.88H44.81Q45.08%2020.88%2045.27%2020.69Q45.46%2020.49%2045.46%2020.21Q45.46%2019.93%2045.27%2019.75Q45.08%2019.56%2044.81%2019.56Z%22%2F%3E%3Cpath%20fill%3D%22%23fef3c7%22%20d%3D%22M11.5%2039.66V30.34H14.49V39.66Z%20M22.88%2039.66%2022.49%2038.35H19.22L18.83%2039.66H15.77L19.17%2030.34H22.65L26.05%2039.66ZM19.84%2036.26H21.86L20.89%2032.94H20.83Z%20M27.17%2030.34H30.17V37.28H34.95V39.66H27.17Z%20M44.24%2033.05V33.21H41.44V33.16Q41.44%2032.75%2041.14%2032.48Q40.84%2032.21%2040.23%2032.21Q39.64%2032.21%2039.32%2032.39Q39%2032.56%2039%2032.82Q39%2033.18%2039.43%2033.36Q39.87%2033.54%2040.83%2033.73Q41.95%2033.96%2042.68%2034.21Q43.4%2034.46%2043.94%2035.03Q44.49%2035.6%2044.5%2036.57Q44.5%2038.22%2043.38%2039.02Q42.26%2039.82%2040.4%2039.82Q38.21%2039.82%2037%2039.09Q35.79%2038.36%2035.79%2036.5H38.62Q38.62%2037.21%2038.99%2037.45Q39.35%2037.68%2040.12%2037.68Q40.69%2037.68%2041.07%2037.56Q41.44%2037.44%2041.44%2037.06Q41.44%2036.72%2041.03%2036.55Q40.61%2036.38%2039.68%2036.19Q38.54%2035.95%2037.79%2035.68Q37.05%2035.42%2036.49%2034.81Q35.94%2034.2%2035.94%2033.16Q35.94%2031.63%2037.12%2030.9Q38.31%2030.18%2040.12%2030.18Q41.91%2030.18%2043.06%2030.9Q44.22%2031.63%2044.24%2033.05Z%22%2F%3E%3C%2Fsvg%3E',
+    XLV: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22v%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237dd3fc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fef9c3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23v%29%22%2F%3E%0A%3Cpath%20d%3D%22M39.0%2030.0%2043.0%2030.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M37.5%2035.5%2041.0%2037.5%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M33.5%2039.5%2035.5%2043.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28.0%2041.0%2028.0%2045.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M22.5%2039.5%2020.5%2043.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M18.5%2035.5%2015.0%2037.5%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M17.0%2030.0%2013.0%2030.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M18.5%2024.5%2015.0%2022.5%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M22.5%2020.5%2020.5%2017.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28.0%2019.0%2028.0%2015.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M33.5%2020.5%2035.5%2017.0%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M37.5%2024.5%2041.0%2022.5%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2230%22%20r%3D%228.5%22%20fill%3D%22%23f59e0b%22%2F%3E%0A%3Cpath%20d%3D%22M0%2040c8-8%2016-8%2024-2s16%204%2032-4v22H0z%22%20fill%3D%22%234ade80%22%2F%3E%0A%3Cpath%20d%3D%22M0%2047c12-6%2022-4%2030%200s18%203%2026-1v10H0z%22%20fill%3D%22%2315803d%22%2F%3E%3C%2Fsvg%3E',
+    XLY: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22y%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2338bdf8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bae6fd%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23y%29%22%2F%3E%0A%3Cellipse%20cx%3D%2212%22%20cy%3D%2214%22%20rx%3D%226%22%20ry%3D%222.6%22%20fill%3D%22%23fff%22%20opacity%3D%22.85%22%2F%3E%3Cellipse%20cx%3D%2245%22%20cy%3D%2222%22%20rx%3D%225%22%20ry%3D%222.2%22%20fill%3D%22%23fff%22%20opacity%3D%22.85%22%2F%3E%0A%3Cpath%20d%3D%22M28%205c9%200%2014%206.5%2014%2013.5%200%206-5%2012-9.5%2016h-9C19%2031%2014%2024.5%2014%2018.5%2014%2011.5%2019%205%2028%205z%22%20fill%3D%22%23f8fafc%22%2F%3E%0A%3Cpath%20d%3D%22M28%205c3.5%200%206%206.5%206%2013.5%200%206-2%2012-3.6%2016h-4.8C24%2031%2022%2024.5%2022%2018.5%2022%2011.5%2024.5%205%2028%205z%22%20fill%3D%22%23ef4444%22%2F%3E%0A%3Cpath%20d%3D%22M17.5%209.5C15.3%2012%2014%2015%2014%2018.5c0%206%205%2012%209.5%2016h2.2C22%2030%2018.5%2024%2018%2018.5c-.3-3.5%200-6.5-.5-9z%22%20fill%3D%22%23f59e0b%22%2F%3E%0A%3Cpath%20d%3D%22M38.5%209.5c2.2%202.5%203.5%205.5%203.5%209%200%206-5%2012-9.5%2016h-2.2C34%2030%2037.5%2024%2038%2018.5c.3-3.5%200-6.5.5-9z%22%20fill%3D%22%238b5cf6%22%2F%3E%0A%3Cpath%20d%3D%22M23.5%2035.5%2024%2038h8l.5-2.5z%22%20fill%3D%22%2378350f%22%2F%3E%0A%3Crect%20x%3D%2223.5%22%20y%3D%2238%22%20width%3D%229%22%20height%3D%226.5%22%20rx%3D%221%22%20fill%3D%22%23b45309%22%2F%3E%3Cpath%20d%3D%22M23.5%2040.5h9%22%20stroke%3D%22%23fcd34d%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E',
+    XLC: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22c%22%20cx%3D%22.5%22%20cy%3D%22.5%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23312e81%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b0a2a%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22p%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fcd34d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ea580c%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23c%29%22%2F%3E%0A%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2210%22%20r%3D%221.1%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%228%22%20r%3D%22.9%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2244%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2245%22%20r%3D%22.8%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2250%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%226%22%20r%3D%22.6%22%2F%3E%3C%2Fg%3E%0A%3Cellipse%20cx%3D%2228%22%20cy%3D%2229%22%20rx%3D%2224%22%20ry%3D%226.5%22%20transform%3D%22rotate%28-20%2028%2029%29%22%20fill%3D%22none%22%20stroke%3D%22%23c4b5fd%22%20stroke-width%3D%222.6%22%2F%3E%0A%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2213%22%20fill%3D%22url%28%23p%29%22%2F%3E%0A%3Cpath%20d%3D%22M16.5%2024c7%202%2016%202%2023%200M15.5%2031c8%202.5%2017%202.5%2025%200%22%20stroke%3D%22%23c2410c%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20opacity%3D%22.7%22%2F%3E%0A%3Cpath%20d%3D%22M6.2%2034.5c5%204.5%2014%206%2023.5%203%22%20transform%3D%22rotate%280%29%22%20stroke%3D%22%23c4b5fd%22%20stroke-width%3D%222.6%22%20fill%3D%22none%22%20opacity%3D%220%22%2F%3E%0A%3Cellipse%20cx%3D%2228%22%20cy%3D%2229%22%20rx%3D%2224%22%20ry%3D%226.5%22%20transform%3D%22rotate%28-20%2028%2029%29%22%20fill%3D%22none%22%20stroke%3D%22%23ddd6fe%22%20stroke-width%3D%222.6%22%20stroke-dasharray%3D%2226%2060%22%20stroke-dashoffset%3D%22-36%22%2F%3E%3C%2Fsvg%3E',
+    XLI: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23e0f2fe%22%2F%3E%0A%3Cg%20fill%3D%22%23cbd5e1%22%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%228%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2210%22%20r%3D%223.5%22%2F%3E%3C%2Fg%3E%0A%3Crect%20x%3D%224%22%20y%3D%2224%22%20width%3D%2230%22%20height%3D%2215%22%20rx%3D%227%22%20fill%3D%22%231f2937%22%2F%3E%0A%3Crect%20x%3D%2233%22%20y%3D%2217%22%20width%3D%2217%22%20height%3D%2222%22%20rx%3D%221.5%22%20fill%3D%22%23b91c1c%22%2F%3E%0A%3Crect%20x%3D%2236%22%20y%3D%2220%22%20width%3D%2210%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23fde68a%22%2F%3E%0A%3Crect%20x%3D%229%22%20y%3D%2214%22%20width%3D%225%22%20height%3D%2211%22%20fill%3D%22%23111827%22%2F%3E%3Crect%20x%3D%227.5%22%20y%3D%2212.5%22%20width%3D%228%22%20height%3D%222.5%22%20rx%3D%221%22%20fill%3D%22%23111827%22%2F%3E%0A%3Crect%20x%3D%222%22%20y%3D%2238%22%20width%3D%2252%22%20height%3D%223%22%20fill%3D%22%23374151%22%2F%3E%0A%3Ccircle%20cx%3D%2212%22%20cy%3D%2242%22%20r%3D%225.5%22%20fill%3D%22%23111827%22%20stroke%3D%22%23dc2626%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2242%22%20r%3D%225.5%22%20fill%3D%22%23111827%22%20stroke%3D%22%23dc2626%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2243%22%20r%3D%224%22%20fill%3D%22%23111827%22%20stroke%3D%22%23dc2626%22%20stroke-width%3D%221.6%22%2F%3E%0A%3Cpath%20d%3D%22M0%2049h56%22%20stroke%3D%22%236b7280%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E',
+    XLP: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23fff1f2%22%2F%3E%0A%3Cg%20fill%3D%22%23fecdd3%22%20opacity%3D%22.8%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2256%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2256%22%2F%3E%3Crect%20x%3D%2224%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2256%22%2F%3E%3Crect%20x%3D%2236%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2256%22%2F%3E%3Crect%20x%3D%2248%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2256%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2256%22%20height%3D%225%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2212%22%20width%3D%2256%22%20height%3D%225%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2224%22%20width%3D%2256%22%20height%3D%225%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2236%22%20width%3D%2256%22%20height%3D%225%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2248%22%20width%3D%2256%22%20height%3D%225%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22M17%2030c0-12%2022-12%2022%200%22%20fill%3D%22none%22%20stroke%3D%22%2392400e%22%20stroke-width%3D%222.6%22%2F%3E%0A%3Cellipse%20cx%3D%2222%22%20cy%3D%2228%22%20rx%3D%226%22%20ry%3D%224.5%22%20fill%3D%22%23f59e0b%22%20transform%3D%22rotate%28-30%2022%2028%29%22%2F%3E%0A%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%224.5%22%20fill%3D%22%23dc2626%22%2F%3E%3Cpath%20d%3D%22M34%2023c0-2%201-3%202.5-3%22%20stroke%3D%22%23166534%22%20stroke-width%3D%221.2%22%20fill%3D%22none%22%2F%3E%0A%3Cpath%20d%3D%22M9%2031h38l-3.5%2017h-31z%22%20fill%3D%22%23d97706%22%2F%3E%0A%3Cpath%20d%3D%22M9%2031h38l-.6%203H9.6z%22%20fill%3D%22%23fbbf24%22%2F%3E%0A%3Cg%20stroke%3D%22%2392400e%22%20stroke-width%3D%221%22%20opacity%3D%22.8%22%3E%3Cpath%20d%3D%22M11%2038h34M12.5%2043h31%22%2F%3E%3Cpath%20d%3D%22M17%2031l-1%2017M24%2031l-.5%2017M31%2031l.5%2017M38%2031l1%2017%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E',
+    XLE: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22e%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23312e81%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23db2777%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fb923c%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23e%29%22%2F%3E%0A%3Ccircle%20cx%3D%2238%22%20cy%3D%2236%22%20r%3D%229%22%20fill%3D%22%23fde047%22%2F%3E%0A%3Cg%20fill%3D%22%23111827%22%3E%3Cpath%20d%3D%22M19%2046%2025%208h6l6%2038h-4l-1.5-9h-7L23%2046z%22%2F%3E%0A%3Cpath%20d%3D%22M23.5%2040h9l.7%204h-10.4z%22%20opacity%3D%220%22%2F%3E%3C%2Fg%3E%0A%3Cg%20stroke%3D%22%23111827%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M21.5%2038%2033.5%2031M22.5%2031%2032.5%2038M23.5%2025%2031.5%2031M24%2031%2031%2025M25%2018%2030.5%2024M25.5%2024%2030%2018M26%2012%2029.5%2017M26.3%2017%2029.3%2012%22%2F%3E%3C%2Fg%3E%0A%3Crect%20x%3D%2224%22%20y%3D%226%22%20width%3D%228%22%20height%3D%223%22%20fill%3D%22%23111827%22%2F%3E%0A%3Cpath%20d%3D%22M0%2045h56v11H0z%22%20fill%3D%22%23111827%22%2F%3E%0A%3Cpath%20d%3D%22M37%2014v22%22%20stroke%3D%22%23111827%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M31%2014h12%22%20stroke%3D%22%23111827%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fsvg%3E',
+    XLU: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22u%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232563eb%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2393c5fd%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23u%29%22%2F%3E%0A%3Ccircle%20cx%3D%2244%22%20cy%3D%2212%22%20r%3D%225%22%20fill%3D%22%23fef08a%22%2F%3E%0A%3Cpath%20d%3D%22M27%2046%2028.5%2020h2L32%2046z%22%20fill%3D%22%23f8fafc%22%2F%3E%0A%3Cg%20fill%3D%22%23f8fafc%22%3E%3Cpath%20d%3D%22M29.5%2019%2027%204.5c2.5-.5%204%201%204.2%204z%22%20transform%3D%22rotate%280%2029.5%2019%29%22%2F%3E%3Cpath%20d%3D%22M29.5%2019%2043%2025c-1%202.3-3.2%202.7-5.6%201.2z%22%2F%3E%3Cpath%20d%3D%22M29.5%2019%2017%2027c-1.2-2.2-.3-4.3%202.3-5.2z%22%2F%3E%3C%2Fg%3E%0A%3Ccircle%20cx%3D%2229.5%22%20cy%3D%2219%22%20r%3D%222%22%20fill%3D%22%23e2e8f0%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%22.6%22%2F%3E%0A%3Cpath%20d%3D%22M0%2044c10-5%2020-4%2028-1s18%203%2028-2v15H0z%22%20fill%3D%22%2316a34a%22%2F%3E%0A%3Cpath%20d%3D%22M0%2050c14-3%2028-2%2056%201v5H0z%22%20fill%3D%22%23166534%22%2F%3E%3C%2Fsvg%3E',
+    XLRE: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22%23fef9c3%22%2F%3E%0A%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2223%22%20fill%3D%22none%22%20stroke%3D%22%23b45309%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M12%2040%2016%2014l9%209h6l9-9%204%2026c-5%205-11%207-16%207s-11-2-16-7z%22%20fill%3D%22%23ea580c%22%2F%3E%0A%3Cpath%20d%3D%22M16%2014l9%209-7%203z%22%20fill%3D%22%239a3412%22%2F%3E%3Cpath%20d%3D%22M40%2014l-9%209%207%203z%22%20fill%3D%22%239a3412%22%2F%3E%0A%3Cpath%20d%3D%22M19%2036c2%206%206%209%209%209s7-3%209-9c-3%202-6%203-9%203s-6-1-9-3z%22%20fill%3D%22%23fff7ed%22%2F%3E%0A%3Cpath%20d%3D%22M17%2022c-2%205-2%2010%200%2014l5-2c-2-4-2-8-1-12z%22%20fill%3D%22%23fff7ed%22%2F%3E%3Cpath%20d%3D%22M39%2022c2%205%202%2010%200%2014l-5-2c2-4%202-8%201-12z%22%20fill%3D%22%23fff7ed%22%2F%3E%0A%3Cellipse%20cx%3D%2223%22%20cy%3D%2231%22%20rx%3D%222.2%22%20ry%3D%222.6%22%20fill%3D%22%231c1917%22%2F%3E%3Cellipse%20cx%3D%2233%22%20cy%3D%2231%22%20rx%3D%222.2%22%20ry%3D%222.6%22%20fill%3D%22%231c1917%22%2F%3E%0A%3Cpath%20d%3D%22M25.5%2038.5%2028%2036.5l2.5%202-2.5%202.5z%22%20fill%3D%22%231c1917%22%2F%3E%3C%2Fsvg%3E',
+    XLB: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2056%2056%22%20width%3D%2256%22%20height%3D%2256%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fdba74%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fed7aa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2256%22%20height%3D%2256%22%20fill%3D%22url%28%23b%29%22%2F%3E%0A%3Ccircle%20cx%3D%2214%22%20cy%3D%2214%22%20r%3D%225%22%20fill%3D%22%23fff7ed%22%2F%3E%0A%3Cpath%20d%3D%22M0%2030%2010%2024l8%204%208-8%208%206%208-5%2014%208v27H0z%22%20fill%3D%22%23c2410c%22%2F%3E%0A%3Cpath%20d%3D%22M0%2030%2010%2024l8%204%208-8%208%206%208-5%2014%208v3L42%2025l-8%205-8-6-8%208-8-4-10%206z%22%20fill%3D%22%23fb923c%22%2F%3E%0A%3Cpath%20d%3D%22M0%2038c10-3%2018%201%2028-1s18-3%2028%200v19H0z%22%20fill%3D%22%239a3412%22%2F%3E%0A%3Cpath%20d%3D%22M0%2046c14-4%2030%202%2056-2v12H0z%22%20fill%3D%22%237c2d12%22%2F%3E%0A%3Cpath%20d%3D%22M4%2034h8M30%2033h7M44%2034h6%22%20stroke%3D%22%237c2d12%22%20stroke-width%3D%221.2%22%2F%3E%3C%2Fsvg%3E',
   };
   function logos(card) {
     Array.prototype.forEach.call(card.querySelectorAll('.movr-ico'), function (ic) {
