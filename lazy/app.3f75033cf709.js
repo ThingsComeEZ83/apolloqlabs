@@ -4687,7 +4687,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (window.AQWheelGuard) window.AQWheelGuard.maybeGuardTv(wrap);
     return wrap;
   }
-  function tvBadge() { return h('span', { class: 'sample dly', title: 'Data licensed and served by TradingView inside the widget. US stock data in widgets is delayed.', text: 'APOLLOQLABS \u00B7 DELAYED' }); }
+  function tvBadge() { return h('span', { class: 'sample dly', title: 'Data licensed and served by TradingView inside the widget. US stock data in widgets is delayed.', text: 'TRADINGVIEW \u00B7 DELAYED' }); }
 
   /* ---------- Lazy / queued TradingView mounts (one attach at a time) ---------- */
   var TAPE_STOCKS = [
@@ -6186,6 +6186,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     });
     function moversTvRange(rk) { return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '12M', '12M': '12M', 'YTD': '12M', 'ALL-TIME': 'ALL' }[rk] || '1D'; }
     var mvBadge = h('span', { class: 'pill', id: 'fMoversRangeBadge', text: (window.AQRange ? window.AQRange.get() : '12M') });
+    /* NB-103b: the movers card shows the same source badge as the Index ETFs and Sectors cards beside it. */
+    var mvDly = movers.querySelector('h2 .sample.dly'); if (mvDly) mvDly.textContent = 'APOLLOQLABS \u00B7 DELAYED';
     var mvH2 = movers.querySelector('h2');
     if (mvH2) { var mvSp = mvH2.querySelector('.sp'); if (mvSp && mvSp.nextSibling) mvH2.insertBefore(mvBadge, mvSp.nextSibling); else mvH2.appendChild(mvBadge); }
     function syncMoversRange(k) {
@@ -41646,7 +41648,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
    - Header: the same info icon after the title and the same Today / Past Month switch after the range pill.
      Today shows the last session (1D) and Past Month the last month (1M) on that card, like the middle card's switch, which
      changes only its own card. The choice lasts until the global Time slicer changes.
-   - Rows: the issuer logos TradingView shows for these ETFs (State Street SPDR, Invesco, iShares), inlined as data URLs.
+   - Rows: NB-103c gives each ETF/sector its own colored ticker badge (the issuer logos repeated across rows).
    - Footer: the same "Track All Markets on TradingView" link as under the middle card's list. */
 (function () {
   'use strict';
@@ -41742,16 +41744,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     }
     logos(card);
   }
+  /* NB-103c: each Index ETF and each sector gets its own ticker badge (36px circle, same size and place as the middle
+     card's logos) in its own color, instead of the repeated issuer logos. */
+  var MARK = { SPY: 1, QQQ: 1, DIA: 1, IWM: 1, XLK: 1, XLF: 1, XLV: 1, XLY: 1, XLC: 1, XLI: 1, XLP: 1, XLE: 1, XLU: 1, XLRE: 1, XLB: 1 };
   function logos(card) {
     Array.prototype.forEach.call(card.querySelectorAll('.movr-ico'), function (ic) {
       var row = ic.closest('[data-sym]'), sym = row && row.getAttribute('data-sym');
-      var lg = sym && LOGO_OF[sym]; if (!lg) return;
-      if (ic.getAttribute('data-logo') === lg) return;
-      ic.setAttribute('data-logo', lg);
-      ic.textContent = '';
-      ic.classList.add('nb3b-logo');
-      var img = h('img', { src: LOGOS[lg], alt: '', width: '36', height: '36', decoding: 'async' });
-      ic.appendChild(img);
+      if (!sym || !MARK[sym]) return;
+      if (ic.getAttribute('data-mark') === sym && !ic.querySelector('img')) return;
+      ic.setAttribute('data-mark', sym);
+      ic.removeAttribute('data-logo');
+      ic.classList.remove('nb3b-logo');
+      ic.classList.add('nb3c-mark', 'nb3c-' + sym.toLowerCase());
+      ic.textContent = sym;
     });
   }
   var t = 0;
