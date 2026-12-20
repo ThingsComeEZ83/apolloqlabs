@@ -4687,7 +4687,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (window.AQWheelGuard) window.AQWheelGuard.maybeGuardTv(wrap);
     return wrap;
   }
-  function tvBadge() { return h('span', { class: 'sample dly', title: 'Data licensed and served by TradingView inside the widget. US stock data in widgets is delayed.', text: 'TRADINGVIEW \u00B7 DELAYED' }); }
+  function tvBadge() { return h('span', { class: 'sample dly', title: 'Data licensed and served by TradingView inside the widget. US stock data in widgets is delayed.', text: 'APOLLOQLABS \u00B7 DELAYED' }); }
 
   /* ---------- Lazy / queued TradingView mounts (one attach at a time) ---------- */
   var TAPE_STOCKS = [
@@ -4971,7 +4971,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var label = watchOpts.label || '';
     slot.appendChild(h('p', { class: 'note tv-wait', role: 'status', text: label ? 'Loading ' + label + '\u2026' : 'Loading\u2026' }));
     parent.appendChild(slot);
-    var urgent = !!(watchOpts.urgent || tickerUrgent);
+    var urgent = !!(watchOpts.urgent || watchOpts.eager || tickerUrgent);
     function mount() {
       return tvEnqueue(function () {
         if (!slot.isConnected) return;
@@ -4984,7 +4984,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         return tvWatch(w, Object.assign({ onRetry: function () { while (slot.firstChild) slot.removeChild(slot.firstChild); mount(); } }, watchOpts));
       }, gap, urgent);
     }
-    whenVisible(watchOpts.visibleEl || slot, mount);   // visibleEl: a scroll strip's tiles load together once the strip itself is on screen
+    if (watchOpts.eager) mount(); else whenVisible(watchOpts.visibleEl || slot, mount);   // eager: load on page open, even below the fold (NB-103b). visibleEl: a scroll strip's tiles load together once the strip itself is on screen
     return slot;
   }
   function tickerTape(symbols, title) {
@@ -5898,7 +5898,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       for (var i = 0; i < want; i++) {
         var j = Math.round(i * (n - 1) / (want - 1)), p = sr.pts[j], dt = new Date(p[0]);
         var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), lab;
-        if (i > 0 && m !== prevM) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + (prevY !== null && y !== prevY ? ' ' + y : '');
+        if (i > 0 && m !== prevM) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
         else lab = String(dt.getUTCDate());
         prevM = m; prevY = y;
         svg.appendChild(svgEl('text', { x: X(p[0]), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === want - 1 ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
@@ -5937,8 +5937,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       rngRow.appendChild(g);
     }
 
+    /* NB-103b: the header's Today / Past Month switch shows 1D / 1M on this card only, like the middle card's switch. */
+    var secLocal = null;
+    document.addEventListener('aq:nb103b-period', function (ev) {
+      var d = ev && ev.detail; if (!d || d.card !== 'fSectors' || (d.k !== '1D' && d.k !== '1M')) return;
+      fiveY = false; secLocal = d.k; renderNative(d.k);
+    });
     function renderNative(rk) {
       var top = R ? R.get() : '12M';
+      if (rk != null && rk !== secLocal) secLocal = null;
+      if (rk == null && secLocal && top === lastTop) rk = secLocal; else if (rk == null) secLocal = null;
       var k = rk || top;
       if (rk !== '5Y') { if (fiveY && rk == null && curK === '5Y' && top === lastTop) k = '5Y'; else if (rk == null && top !== lastTop) fiveY = false; }
       if (rk == null) lastTop = top;
@@ -6162,7 +6170,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var mvSeg = h('div', { class: 'seg', id: 'fMoversRange', role: 'group', 'aria-label': 'Time period for top movers' });
     var movers = h('div', { class: 'card', id: 'fMovers' }, h('h2', null, 'Top Gainers, Losers & Most Active ', A.info('movers'), h('span', { class: 'sp' }), mvSeg, tvBadge()));
     function moversSlot() {
-      return deferTv(movers, 560, function () { return tv('hotlists', { colorTheme: 'dark', dateRange: mvRange, exchange: 'US', showChart: true, largeChartUrl: '', isTransparent: true, showSymbolLogo: true, showFloatingTooltip: false, plotLineColorGrowing: '#38bdf8', plotLineColorFalling: '#38bdf8', belowLineFillColorGrowing: 'rgba(56, 189, 248, 0.28)', belowLineFillColorFalling: 'rgba(56, 189, 248, 0.28)', belowLineFillColorGrowingBottom: 'rgba(56, 189, 248, 0)', belowLineFillColorFallingBottom: 'rgba(56, 189, 248, 0)', gridLineColor: 'rgba(148, 163, 184, 0.14)', scaleFontColor: '#94a3b8', symbolActiveColor: 'rgba(56, 189, 248, 0.16)' }, 560, mvRange === '1M' ? 'US stock movers over the past month' : 'US stock hotlists'); });
+      return deferTv(movers, 560, function () { return tv('hotlists', { colorTheme: 'dark', dateRange: mvRange, exchange: 'US', showChart: true, largeChartUrl: '', isTransparent: true, showSymbolLogo: true, showFloatingTooltip: false, plotLineColorGrowing: '#38bdf8', plotLineColorFalling: '#38bdf8', belowLineFillColorGrowing: 'rgba(56, 189, 248, 0.28)', belowLineFillColorFalling: 'rgba(56, 189, 248, 0.28)', belowLineFillColorGrowingBottom: 'rgba(56, 189, 248, 0)', belowLineFillColorFallingBottom: 'rgba(56, 189, 248, 0)', gridLineColor: 'rgba(148, 163, 184, 0.14)', scaleFontColor: '#94a3b8', symbolActiveColor: 'rgba(56, 189, 248, 0.16)' }, 560, mvRange === '1M' ? 'US stock movers over the past month' : 'US stock hotlists'); }, 400, { eager: true });
     }
     var mvSlot = moversSlot();
     var nat = h('div', { class: 'adslot', id: 'fNative' }); movers.appendChild(nat);
@@ -10165,7 +10173,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var tm = h('div', { id: 'tMarket', class: 'mt-trends-more' });
     root.appendChild(tm);
     var ovSlot = slot(440, 'Loading the index ETF chart\u2026'); ovSlot.id = 'mOverviewSlot';
-    var ovCard = wcard('mOverview', 'Index ETFs: Multi-Period Performance', null, 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H through ALL-TIME). Each line shows the percent change since the start of that range, so the four can be compared on one scale.', ovSlot);
+    var ovCard = wcard('mOverview', 'Index ETFs', null, 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H through ALL-TIME). Each line shows the percent change since the start of that range, so the four can be compared on one scale.', ovSlot);
     var strip = $('fMoodStrip');
     if (strip) strip.appendChild(ovCard);
     else root.appendChild(ovCard);
@@ -41224,9 +41232,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   };
   var ck = null, topSeen = null;
   function mapTop(k) { return CARD_RANGES.indexOf(k) >= 0 ? k : '12M'; }
-  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); fiveY = false; } return ck; }
+  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); fiveY = false; } if (localK && top === localTop) return localK; localK = null; return ck; }
+  /* NB-103b: the header's Today / Past Month switch shows 1D / 1M on this card only, like the middle card's switch. */
+  var localK = null, localTop = null;
+  document.addEventListener('aq:nb103b-period', function (ev) {
+    var d = ev && ev.detail; if (!d || d.card !== 'mOverview' || (d.k !== '1D' && d.k !== '1M')) return;
+    localK = d.k; localTop = R.get(); fiveY = false; lastKey = ''; render();
+  });
   function pickRange(k) {
     if (CARD_RANGES.indexOf(k) < 0) return;
+    localK = null;
     ck = k; topSeen = k; lastKey = ''; fiveY = false;
     if (R && R.set && R.get() !== k) R.set(k, { source: 'overview' });
     render();
@@ -41624,6 +41639,131 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.AQMarketsRange = { render: render, ranges: CARD_RANGES.slice(), get: cardRange, set: pickRange };
+})();
+
+/* NB-103b: Index ETFs (left) and Sectors (right) match the Top Gainers, Losers & Most Active card (middle) in the header,
+   the row icons and the footer.
+   - Header: the same info icon after the title and the same Today / Past Month switch after the range pill.
+     Today shows the last session (1D) and Past Month the last month (1M) on that card, like the middle card's switch, which
+     changes only its own card. The choice lasts until the global Time slicer changes.
+   - Rows: the issuer logos TradingView shows for these ETFs (State Street SPDR, Invesco, iShares), inlined as data URLs.
+   - Footer: the same "Track All Markets on TradingView" link as under the middle card's list. */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var A = window.AQApp, R = window.AQRange;
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+    return e;
+  }
+  var LOGOS = {
+    spdr: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZmlsbD0iI0YwRjNGQSIgZD0iTTAgMGg1NnY1NkgweiIvPjxwYXRoIGQ9Ik0xNC44MzQgMjYuOTRjMS40MDQgMS4zMjUgMi43NTUgMi40MzggMi43NTUgNC43NjkgMCAyLjU0My0xLjI5NyA0LjI5MS00LjI2OCA0LjI5MS0yLjEwNiAwLTQuMTA1LS44NDgtNC4yNjctNC4xMzNMOSAzMWgyLjg2M2MwIDEuMDI2LjIyIDIuMTkyIDEuNDU4IDIuMTkyLjY0OSAwIC45NzMtLjM3Ljk3My0xLjE2NiAwLTEuMDYtMS4xODktMi4wMTMtMi4zNzctMi45NjYtMS43MjktMS40ODQtMi43LTIuNzU1LTIuNy00Ljk4IDAtMi4yNzkgMS4zNS00LjA4IDQuMTU4LTQuMDggMi4xNjEgMCAzLjgzNS45NTQgMy45OTggNC4wOGwuMDU0LjkyaC0yLjc1NXYtLjY1NmMwLS45NTMtLjMyNC0xLjY0Mi0xLjE4OS0xLjY0Mi0uNDg2IDAtLjk3Mi4zMTgtLjk3MiAxLjExMy0uMDU0IDEuMTY1LjU5NCAxLjU4OSAyLjMyMyAzLjEyNVpNNDIgMjNoMS4xOTNjLjU5NCAwIDEuMTM0LjIzMiAxLjEzNCAyLjI0NSAwIDEuOTYtLjY0OCAyLjI3OC0xLjI0MiAyLjI3OEg0MlYyM1ptNiAxMy0xLjgzNy03LjI1OGMxLjA4LS43OTUgMS43MjktMi4yMjUgMS43MjktMy45NzQgMC0yLjkxNC0xLjYyLTQuNzY4LTQuMTA1LTQuNzY4SDM5djE2aDN2LTYuNDY0aDEuMDNMNDQuNDM2IDM2SDQ4Wm0tMTMuNjEyLTcuOTQ3YzAgNC4yOTEtLjU5NCA1LjE5Mi0xLjYyIDUuMTkySDMyVjIzaC43NjdjMS4wMjcgMCAxLjYyLjc2MiAxLjYyIDUuMDUzWk0yOSAzNmg0LjJjMy4xODYgMCA0LjgwNy0yLjcwMiA0LjgwNy03Ljk0N1MzNi4zODcgMjAgMzMuMTk5IDIwSDI5djE2Wm0tNC45My0xMC41OTZjMCAyLjE3Mi0uNTkzIDIuNTQzLTEuMTM0IDIuNTQzSDIyVjIzaC45MzZjLjU0IDAgMS4xMzUuMjg1IDEuMTM1IDIuNDA0Wm0tLjg2NCA1LjA4NmMyLjgxIDAgNC40My0xLjU5IDQuNDMtNS4wODYgMC0zLjYwMy0xLjYyLTUuNDA0LTQuMTYtNS40MDRIMTl2MTZoM3YtNS41MWgxLjIwNloiIGZpbGw9IiMyNzNGMzMiLz48L3N2Zz4=',
+    invesco: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCA1NiA1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMDAwQUQyIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZD0ibTM0LjYzIDM3LjAyLTEuNDggMS40OC0xLjQ1LTEuNDctLjc3LTIuMjgtMi4yLS43Ni0uMDEtMS40MmgtMS40NGwtLjc2IDMuNjEuNzggMi4zNEwyMy45MiA0MGwtMS4wMy0xLjQ3LjcxLTEuNDd2LTEuNThsLTIuMi4wMS0yLjkyIDMuMDYtMi4yLS43LS4wMi0zLjA1LTMuODQtLjYtMi43NyAxLjQ4LTEuNjQtLjctLjAxLTMuMSAxLjQ4LS43MiA1LjktMi45MS44Ni43IDIuMi0yLjE4di0xLjQzbDIuOTEtMi45IDEuNDgtMy4xIDIuMTktMy42MSAzLjY0LS43MiAxLjQ5LS4wMXYxLjQybDIuOTMgMi44OS4wMSAzLjEgNC41OCA0LjMgNC40MiAyLjkyIDIuMi43Ljc4IDIuMTlMNDggMzMuOTNsLTEuNDggMS40OGgtMS40NHYtMS40N2wtMi4yMS0uNy0zLjctMy42LTIuOTMtMS40Ni0zLjE0LTQuMzUtMS40NC0xLjQyLjctMi4zNC0yLjItMi4xOC0xLjQ5IDEuNDMuMDEgMy4xLTEuNDMgMS40MiAyLjkzIDIuODktMS40OCAxLjQ3IDIuOTkgMi44OXYxLjQ3bDEuNDUgMi45IDEuNDgtLjAxIDEuNjQtMS40OC0uNzctLjctLjg4LTIuMTloMS42NGwxLjQ0IDIuODggMS41IDEuNDctNC41NiAxLjU5WiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==',
+    ishares: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHZpZXdCb3g9IjAgMCA1NiA1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBmaWxsPSIjMURBOERDIiBkPSJNMCAwaDU2djU2SDB6Ii8+PHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNCAyNHYtMmgydjJINFptMCA5di04aDJ2OEg0Wm0xOSAwVjI3LjhjMC0xLjgtMS4wMi0yLjgxLTIuNDItMi44MS0uOS0uMDEtMi4wNS40Ni0yLjU4IDEuMjV2LTQuMjRoLTJWMzNoMlYyOC40YzAtLjkuNzgtMS40IDEuNTUtMS40MS43MyAwIDEuNDUuNDMgMS40NSAxLjM4VjMzaDJabTE2LjYyLTMuNjRoNS4xNGMuMDYtLjM0LjA5LS42OS4wOC0xLjA0IDAtMi4zNS0xLjM3LTMuOTMtMy43My0zLjkzcy0zLjg1IDEuOC0zLjg1IDQuMjdjMCAyLjY4IDEuNTQgNC4zNCA0LjE3IDQuMzRhNCA0IDAgMCAwIDMuMi0xLjRsLTEuMzctMS41NGMtLjQ4LjU1LTEuMTUuODUtMS44NC44My0xLjEyIDAtMS43MS0uNjctMS44LTEuNTNabTEuNS0zYy44OCAwIDEuMzkuNTcgMS40NCAxLjQyaC0yLjk0Yy4xLS44NS42Mi0xLjQyIDEuNS0xLjQyWm00IDUuMjRjLjg4LjkgMi40IDEuNCAzLjU0IDEuNCAxLjk1IDAgMy4zNS0uODggMy4zNC0yLjcgMC0xLjYyLTEuMS0yLjExLTIuMTUtMi40NGwtLjc1LS4yYy0uMy0uMDgtLjU3LS4xNS0uNzgtLjIyLS40NC0uMTYtLjYyLS4zMi0uNjItLjU4IDAtLjMyLjMzLS41NC45Mi0uNTQuNjUgMCAxLjQ2LjIyIDIuMDMuODNsMS4zMi0xLjVhNC41OCA0LjU4IDAgMCAwLTMuMzMtMS4yNWMtMS45NiAwLTMuMTMuOTctMy4xMyAyLjU1IDAgMS43IDEuMSAyLjIgMi4yIDIuNTUuMjYuMDkuNTUuMTYuODIuMjMuMjUuMDYuNDguMTEuNjYuMTcuNDQuMTUuNi4zLjYuNTYgMCAuMzUtLjMzLjU0LTEuMTMuNTQtLjgzIDAtMS42My0uMzItMi4yMy0uOTRsLTEuMyAxLjU0Wk0zMS44MiAzMVptLS4zOC4wNWMuMTMgMCAuMjUtLjAyLjM4LS4wNXYxLjcyYy0uNDMuMTgtLjg4LjI3LTEuMzQuMjctLjYzIDAtMS4yLS4yOC0xLjUtMS4wOEEzLjIzIDMuMjMgMCAwIDEgMjYuNTEgMzNjLTEuNTMgMC0yLjUxLS44Ni0yLjUxLTIuNDkgMC0xLjYgMS4xOC0yLjU1IDMtMi41NS42IDAgMS40MS4wOCAyIC4yNHYtLjI2YzAtLjkyLS44Ny0xLjQ2LTEuODctMS40Ni0uNjcuMDItMS4zMS4zLTEuODIuOGwtMS4yOC0xLjQ5YTQuODEgNC44MSAwIDAgMSAzLjM2LTEuMjljMi4xNiAwIDMuNjEgMS4wNiAzLjYxIDMuMnYyLjljMCAuMy4xNC40Ni40NC40NlptLTMuOTItMS42OWMuNDMuMDEgMS4wNi4wNyAxLjQ4LjE4di41NGMwIC43NS0uODYgMS4yNC0xLjYgMS4yNC0uNzIgMC0xLjA2LS40LTEuMDYtLjk1IDAtLjU4LjM5LTEgMS4xOC0xWm04Ljg3LTQuNjVjLjQ0LS4wMi44Ni4xNyAxLjE2LjUzbC0uOTIgMi4wM2ExLjIgMS4yIDAgMCAwLS44LS4yOGMtLjU4IDAtMS4yMi42NC0xLjIyIDEuNjRWMzNoLTJ2LThoMnYxLjAxYy40LS43OCAxLjAzLTEuMyAxLjc4LTEuM1pNMTEgMjRjLjg1LS4wMyAxLjY3LjU0IDIuMjMgMS4yNWwxLjYyLTEuNDhjLS45Ny0xLjM0LTIuMzEtMS43Ny0zLjc3LTEuNzctMi4zIDAtMy43MSAxLjI0LTMuNzEgMy4xNSAwIDIuMDQgMS40NCAyLjg4IDMuMSAzLjRsLjIyLjA2YzEuNDQuNDUgMi4wNC42MyAyLjA0IDEuMyAwIC40Ny0uNCAxLjA5LTEuNTUgMS4wOS0uOTcgMC0xLjkyLS41NS0yLjU1LTEuNDhMNyAzMS4wMkM3Ljk0IDMyLjQzIDkuNCAzMyAxMS4yIDMzYzIuMTIgMCAzLjgtMS4wNCAzLjgtMy4yOCAwLTIuMTMtMS43NC0yLjc5LTMuMjgtMy4yNy0xLjQtLjQzLTIuMTItLjY4LTIuMTItMS4zOSAwLS41Mi40OC0xLjA2IDEuNC0xLjA2WiIvPjwvc3ZnPg=='
+  };
+  var LOGO_OF = { SPY: 'spdr', DIA: 'spdr', QQQ: 'invesco', IWM: 'ishares', XLK: 'spdr', XLF: 'spdr', XLV: 'spdr', XLY: 'spdr', XLC: 'spdr', XLI: 'spdr', XLP: 'spdr', XLE: 'spdr', XLU: 'spdr', XLRE: 'spdr', XLB: 'spdr' };
+  var TIPS = {
+    nb103bIdx: ['Index ETFs', 'Index ETFs: funds that follow a whole stock index. SPY follows the S&P 500, QQQ the Nasdaq-100, DIA the Dow 30 and IWM the Russell 2000. This card charts the percent change of the picked ETF over the chosen time range.'],
+    nb103bSec: ['Sectors', 'Sectors: the 11 SPDR Select Sector ETFs, each holding the S&P 500 companies from one part of the economy, such as Technology (XLK) or Financials (XLF). This card charts the percent change of the picked sector ETF over the chosen time range.']
+  };
+  try { if (typeof AQ_TIPS === 'object' && AQ_TIPS) Object.keys(TIPS).forEach(function (k) { if (!AQ_TIPS[k]) AQ_TIPS[k] = TIPS[k]; }); } catch (_) {}
+
+  var CARDS = [
+    { id: 'mOverview', tip: 'nb103bIdx', label: 'Time period for the Index ETFs chart', head: function (c) { return c.querySelector(':scope > .qhead'); } },
+    { id: 'fSectors', tip: 'nb103bSec', label: 'Time period for the Sectors chart', head: function (c) { return c.querySelector(':scope > .qhead.sec-head'); } }
+  ];
+
+  function infoBtn(key) {
+    if (A && A.info) { var b = A.info(key); if (b && b.nodeType === 1) return b; }
+    return null;
+  }
+  function tvLink() {
+    var host = location.hostname || '';
+    var a = h('a', { href: 'https://www.tradingview.com/?utm_source=' + encodeURIComponent(host) + '&utm_medium=widget_new&utm_campaign=hotlists', rel: 'noopener nofollow', target: '_blank' });
+    a.appendChild(h('span', { class: 'blue-text' }, 'Track All Markets on TradingView'));
+    return h('div', { class: 'tradingview-widget-copyright nb3-tvfoot' }, a);
+  }
+  function curRange(id) {
+    var root = $(id === 'mOverview' ? 'mOverviewRange' : 'fSectorsRange');
+    var k = root && root.getAttribute('data-range');
+    return k || (R ? R.get() : '12M');
+  }
+  function paintSeg(seg, id) {
+    var k = curRange(id);
+    Array.prototype.forEach.call(seg.children, function (b) {
+      var on = b.getAttribute('data-v') === k;
+      b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function decorate(spec) {
+    var card = $(spec.id); if (!card) return;
+    var qh = spec.head(card); if (!qh) return;
+    var h2 = qh.querySelector('h2'); if (!h2) return;
+    if (!h2.querySelector(':scope > .info')) {
+      var ib = infoBtn(spec.tip);
+      if (ib) {
+        ib.classList.add('nb3b-info');
+        var first = h2.firstChild;
+        /* after the title text */
+        var after = first && first.nextSibling;
+        if (after) h2.insertBefore(ib, after); else h2.appendChild(ib);
+      }
+    }
+    var badge = h2.querySelector('.pill') || qh.querySelector('.pill');
+    if (badge && badge.parentNode !== h2) h2.appendChild(badge);
+    /* keep the order title, info, spacer, range pill, Today / Past Month (the range badge can be added after this runs) */
+    var ib0 = h2.querySelector(':scope > .info'), sg0 = h2.querySelector(':scope > .seg.nb3b-seg');
+    if (badge && sg0 && (badge.compareDocumentPosition(sg0) & Node.DOCUMENT_POSITION_PRECEDING)) h2.insertBefore(badge, sg0);
+    if (badge && ib0 && !h2.querySelector(':scope > .sp')) h2.insertBefore(h('span', { class: 'sp' }), badge);
+    if (badge && !h2.querySelector(':scope > .nb3b-break')) h2.insertBefore(h('span', { class: 'nb3b-break', 'aria-hidden': 'true' }), badge);
+    if (!h2.querySelector(':scope > .seg.nb3b-seg')) {
+      var seg = h('div', { class: 'seg nb3b-seg', id: spec.id + 'Period', role: 'group', 'aria-label': spec.label });
+      [['1D', 'Today'], ['1M', 'Past Month']].forEach(function (o) {
+        seg.appendChild(h('button', { type: 'button', 'data-v': o[0], 'aria-pressed': 'false' }, o[1]));
+        seg.lastChild.addEventListener('click', function () {
+          document.dispatchEvent(new CustomEvent('aq:nb103b-period', { detail: { card: spec.id, k: o[0] } }));
+          setTimeout(function () { paintSeg(seg, spec.id); }, 120);
+        });
+      });
+      var dly = h2.querySelector('.sample.dly');
+      if (badge && badge.nextSibling) h2.insertBefore(seg, badge.nextSibling); else if (dly) h2.insertBefore(seg, dly); else h2.appendChild(seg);
+    }
+    /* DELAYED badge: direct child of the header line, like the others */
+    var seg2 = h2.querySelector(':scope > .seg.nb3b-seg');
+    if (seg2) paintSeg(seg2, spec.id);
+    var foot = card.querySelector('.nb3-foot');
+    if (foot && !foot.querySelector('.nb3-tvfoot') && !foot.classList.contains('tradingview-widget-copyright')) {
+      foot.className = 'nb3-foot tradingview-widget-copyright nb3-tvfoot';
+      foot.removeAttribute('aria-hidden');
+      foot.appendChild(tvLink().firstChild);
+    }
+    logos(card);
+  }
+  function logos(card) {
+    Array.prototype.forEach.call(card.querySelectorAll('.movr-ico'), function (ic) {
+      var row = ic.closest('[data-sym]'), sym = row && row.getAttribute('data-sym');
+      var lg = sym && LOGO_OF[sym]; if (!lg) return;
+      if (ic.getAttribute('data-logo') === lg) return;
+      ic.setAttribute('data-logo', lg);
+      ic.textContent = '';
+      ic.classList.add('nb3b-logo');
+      var img = h('img', { src: LOGOS[lg], alt: '', width: '36', height: '36', decoding: 'async' });
+      ic.appendChild(img);
+    });
+  }
+  var t = 0;
+  function run() { CARDS.forEach(decorate); }
+  function soon() { clearTimeout(t); t = setTimeout(run, 50); }
+  function boot() {
+    run();
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+    if (R && R.on) R.on(function () { setTimeout(run, 150); });
+    [500, 1500, 3000, 6000].forEach(function (ms) { setTimeout(run, ms); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
