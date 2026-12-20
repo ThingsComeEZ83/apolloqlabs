@@ -5801,6 +5801,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     ['XLRE', 'Real Estate', 'Real estate investment trusts (REITs): companies that own offices, apartments, warehouses and cell towers.'],
     ['XLB', 'Materials', 'Chemicals, metals and mining, packaging and building materials.']
   ];
+  /* NB-103: the Sectors card uses the same layout as the Top Gainers, Losers & Most Active card:
+     header (title, range pill, DELAYED badge on its own line), a tab row, one line chart of the picked sector,
+     a 1D 1M 3M 1Y 5Y All range row that follows the global Time slicer, and rows in the movers list style. */
   function paintSectors() {
     var card = $('fSectors'); if (!card) return;
     if (card.getAttribute('data-tvsec')) return;
@@ -5808,10 +5811,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     clear(card);
 
     var R = window.AQRange;
-    var CARD_RANGES = ['1H', '1D', '3D', '5D', '1W', '1M', '3M', '6M', '12M', 'YTD', 'ALL-TIME'];
-    var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All-Time' };
-    var SEC_COLORS = { XLK: '#38bdf8', XLF: '#60a5fa', XLV: '#34d399', XLY: '#f59e0b', XLC: '#a78bfa', XLI: '#94a3b8', XLP: '#2dd4bf', XLE: '#fb923c', XLU: '#facc15', XLRE: '#e879f9', XLB: '#4ade80' };
     var SV = 'http://www.w3.org/2000/svg';
+    var AXIS_FONT = '"Trebuchet MS", -apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif';
     function svgEl(tag, attrs, text) {
       var e = document.createElementNS(SV, tag);
       Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
@@ -5823,108 +5824,171 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       try { var d = JSON.parse(el ? el.textContent : 'null'); if (d && Array.isArray(d.items)) return d; } catch (_) {}
       return { items: [] };
     }
-    function fmtPct(v) { return isFinite(v) ? ((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%') : '—'; }
-    function fmtPx(v) { return isFinite(v) ? '$' + Number(v).toFixed(2) : '—'; }
+    function fmtPct(v) { return isFinite(v) ? ((v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + '%') : '\u2014'; }
+    function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
+    function signed(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2); }
+    function monthsBackYmd(ymd, n) { var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7) - 1, d = +ymd.slice(8, 10); var last = new Date(Date.UTC(y, m - n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - n, Math.min(d, last))).toISOString().slice(0, 10); }
 
-    var selSym = 'XLK';
+    var selSym = 'XLK', fiveY = false, curK = null;
     var badge = h('span', { class: 'pill', id: 'fSectorsRangeBadge', text: R ? R.get() : '12M' });
     card.appendChild(h('div', { class: 'qhead sec-head' },
-      h('h2', null, 'Sectors', h('span', { class: 'sp' }), badge, h('span', { class: 'pill', text: 'APOLLOQLABS' }))));
-    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'All 11 S&P 500 Select Sector ETFs. Click a row to highlight on the chart or compare.' }));
+      h('h2', null, 'Sectors', h('span', { class: 'sp' }), badge, h('span', { class: 'sample dly', title: 'Daily closes from ApolloQLabs Data (about 15 minutes delayed).', text: 'APOLLOQLABS \u00B7 DELAYED' }))));
 
-    var slot = h('div', { class: 'sec-native-slot', id: 'fSectorsSlot' });
-    var plot = h('div', { class: 'movr-plot sec-plot', id: 'fSectorsPlot', 'aria-label': 'Sector ETF performance chart' });
+    var root = h('div', { class: 'movr nb3-sec', id: 'fSectorsRange' });
+    var tabs = h('div', { class: 'movr-legend nb3-tabs', id: 'fSectorsTabs', role: 'group', 'aria-label': 'Sector to chart' });
+    var plot = h('div', { class: 'movr-plot sec-plot', id: 'fSectorsPlot', 'aria-label': 'Sector ETF line chart' });
     var rngRow = h('div', { class: 'movr-rng sec-rng', id: 'fSectorsRng' });
     var rowsBox = h('div', { class: 'movr-rows sec-list sec-native-rows', id: 'fSectorList' });
-    var note = h('p', { class: 'note movr-note sec-foot', id: 'secFoot' });
-    slot.appendChild(plot);
-    slot.appendChild(rngRow);
-    slot.appendChild(rowsBox);
-    slot.appendChild(note);
+    var foot = h('div', { class: 'nb3-foot', 'aria-hidden': 'true' });
+    root.appendChild(tabs); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(foot);
+    var slot = h('div', { class: 'sec-native-slot', id: 'fSectorsSlot' });
+    slot.appendChild(root);
     card.appendChild(slot);
 
-    function renderNative(rk) {
-      var k = CARD_RANGES.indexOf(rk) >= 0 ? rk : (R ? R.get() : '12M');
-      if (CARD_RANGES.indexOf(k) < 0) k = '12M';
-      card.setAttribute('data-app-range', k);
-      badge.textContent = k;
-      var data = readSectors();
-      var bySym = {};
-      (data.items || []).forEach(function (it) { if (it && it.sym) bySym[it.sym] = it; });
-      var tf = PERF_MAP[k] || '1Y';
-      var rows = SECTORS.map(function (s) {
-        var it = bySym[s[0]] || null;
-        var pct = it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null;
-        var px = it && typeof it.price === 'number' ? it.price : null;
-        return { sym: s[0], name: s[1], desc: s[2], px: px, pct: pct, color: SEC_COLORS[s[0]] || '#38bdf8' };
-      });
+    /* daily closes for the sector ETFs from ApolloQLabs Data (the same free history the Charts use) */
+    var hist = {}, asked = {};
+    function loadHist(sym) {
+      if (asked[sym]) return; asked[sym] = 1;
+      var done = function (rows) {
+        if (!Array.isArray(rows) || rows.length < 2) return;
+        hist[sym] = rows.filter(function (r) { return r && r[0] && isFinite(r[4]); }).map(function (r) { return [String(r[0]).slice(0, 10), +r[4]]; });
+        renderNative(curK);
+      };
+      var AD = window.ApolloQLabsData;
+      if (AD && AD.reachable && AD.reachable() && AD.series) {
+        Promise.resolve(AD.series(sym)).then(function (sr) { if (sr && sr.d) done(sr.d); }).catch(fallback);
+      } else fallback();
+      function fallback() { /* ApolloQLabs Data is only reachable on the published site; elsewhere the rows still show sectors.json prices. */ }
+    }
 
-      // Draw native SVG bar chart matching Index ETFs chart height (~200px)
+    function seriesFor(sym, k) {
+      var rows = hist[sym]; if (!rows || rows.length < 2) return null;
+      var endD = rows[rows.length - 1][0], want = null, i0 = 0;
+      if (k === '3D') i0 = Math.max(0, rows.length - 1 - 3);
+      else if (k === '5D' || k === '1D' || k === '1H') i0 = Math.max(0, rows.length - 1 - (k === '5D' ? 5 : 1));
+      else {
+        if (k === '1W') want = new Date(Date.parse(endD + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+        else if (k === '1M') want = monthsBackYmd(endD, 1);
+        else if (k === '3M') want = monthsBackYmd(endD, 3);
+        else if (k === '6M') want = monthsBackYmd(endD, 6);
+        else if (k === '12M') want = monthsBackYmd(endD, 12);
+        else if (k === 'YTD') want = endD.slice(0, 4) + '-01-01';
+        else if (k === '5Y') want = monthsBackYmd(endD, 60);
+        if (want) { i0 = -1; for (var q = 0; q < rows.length; q++) { if (rows[q][0] < want) i0 = q; else break; } if (i0 < 0) i0 = 0; }
+      }
+      var seg = rows.slice(i0); if (seg.length < 2) return null;
+      var base = seg[0][1];
+      return { pts: seg.map(function (r) { return [Date.parse(r[0] + 'T12:00:00Z'), (r[1] / base - 1) * 100, r[0], r[1]]; }), base: base, last: seg[seg.length - 1][1], chg: seg[seg.length - 1][1] - base, pct: (seg[seg.length - 1][1] / base - 1) * 100 };
+    }
+
+    function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+    function drawLine(sr, k) {
       clear(plot);
-      var W = 440, H = 196, padL = 10, padR = 44, padT = 16, padB = 26;
-      var cw = W - padL - padR, ch = H - padT - padB;
-      var vals = rows.map(function (r) { return r.pct; }).filter(function (v) { return isFinite(v); });
-      var maxV = Math.max(1, Math.max.apply(null, vals.concat([0])));
-      var minV = Math.min(-1, Math.min.apply(null, vals.concat([0])));
-      var span = (maxV - minV) || 1;
-      function yOf(v) { return padT + ((maxV - v) / span) * ch; }
-      var y0 = yOf(0);
-      var sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'sec-svg', role: 'img', 'aria-label': '11 SPDR Sector ETF returns over ' + k });
-      [maxV, 0, minV].forEach(function (gv) {
-        var yy = yOf(gv);
-        sv.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: yy.toFixed(1), y2: yy.toFixed(1), stroke: gv === 0 ? 'rgba(148,163,184,0.38)' : 'rgba(148,163,184,0.14)', 'stroke-width': gv === 0 ? '1.2' : '1', 'stroke-dasharray': gv === 0 ? '' : '3 3' }));
-        sv.appendChild(svgEl('text', { x: W - padR + 4, y: (yy + 3.5).toFixed(1), fill: '#94a3b8', 'font-size': '10', 'font-family': 'ui-monospace, monospace' }, (gv > 0 ? '+' : '') + gv.toFixed(gv === 0 ? 0 : 1) + '%'));
-      });
-      var step = cw / rows.length, bw = Math.max(12, step * 0.62);
-      rows.forEach(function (r, idx) {
-        var x = padL + idx * step + (step - bw) / 2;
-        var v = isFinite(r.pct) ? r.pct : 0;
-        var yTop = v >= 0 ? yOf(v) : y0;
-        var bh = Math.max(2, Math.abs(yOf(v) - y0));
-        var isSel = r.sym === selSym;
-        var fill = v >= 0 ? (isSel ? '#34d399' : 'rgba(8,153,129,0.78)') : (isSel ? '#fb7185' : 'rgba(242,54,69,0.78)');
-        var g = svgEl('g', { class: 'sec-bar-g' + (isSel ? ' on' : ''), 'data-sym': r.sym });
-        g.appendChild(svgEl('rect', { x: x.toFixed(1), y: yTop.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1), rx: '3', fill: fill, stroke: isSel ? '#f8fafc' : 'none', 'stroke-width': isSel ? '1.2' : '0' }));
-        g.appendChild(svgEl('text', { x: (x + bw / 2).toFixed(1), y: (H - 8).toFixed(1), 'text-anchor': 'middle', fill: isSel ? '#f8fafc' : '#94a3b8', 'font-size': '9.5', 'font-weight': isSel ? '700' : '600', 'font-family': 'ui-monospace, monospace' }, r.sym.replace('XL', '')));
-        g.appendChild(svgEl('title', null, r.sym + ' (' + r.name + '): ' + fmtPct(r.pct) + ' over ' + k));
-        g.addEventListener('click', function () { selSym = r.sym; renderNative(k); });
-        sv.appendChild(g);
-      });
-      plot.appendChild(sv);
+      if (!sr) { plot.appendChild(h('p', { class: 'note movr-empty', text: 'Loading the free price data for this chart\u2026' })); return; }
+      var W = Math.max(260, Math.round(plot.clientWidth || 520)), H = Math.max(200, Math.round(plot.clientHeight || 340));
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
+      var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+      var xs = sr.pts.map(function (p) { return p[0]; }), ys = sr.pts.map(function (p) { return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
+      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+      var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+      var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
+      for (; g <= y1 + 1e-9; g += step) { var yy = Y(g); svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' })); }
+      var n = sr.pts.length, want = Math.max(3, Math.min(6, Math.floor(pw / 100))), prevM = null, prevY = null;
+      for (var i = 0; i < want; i++) {
+        var j = Math.round(i * (n - 1) / (want - 1)), p = sr.pts[j], dt = new Date(p[0]);
+        var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), lab;
+        if (i > 0 && m !== prevM) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + (prevY !== null && y !== prevY ? ' ' + y : '');
+        else lab = String(dt.getUTCDate());
+        prevM = m; prevY = y;
+        svg.appendChild(svgEl('text', { x: X(p[0]), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === want - 1 ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
+      }
+      var COL = '#38bdf8';
+      var defs = svgEl('defs', {}), grad = svgEl('linearGradient', { id: 'secArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
+      defs.appendChild(grad); svg.appendChild(defs);
+      var d = sr.pts.map(function (p, jj) { return (jj ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+      svg.appendChild(svgEl('path', { d: d + ' L' + X(sr.pts[n - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(sr.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#secArea)', stroke: 'none', 'class': 'movr-area' }));
+      svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var nm = (SECTORS.filter(function (x) { return x[0] === selSym; })[0] || [selSym, selSym])[1];
+      svg.setAttribute('aria-label', selSym + ' (' + nm + '), percent change for ' + k + ': ' + fmtPct(sr.pct));
+      svg.setAttribute('data-sym', selSym);
+      plot.appendChild(svg);
+    }
 
-      // 11-pill range row synced 1:1 with global AQRange
+    var TV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
+    function tvRowFor(k) {
+      if (k === '5Y') return '5Y';
+      return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All' }[k] || '1D';
+    }
+    function paintRangeRow(k) {
       clear(rngRow);
-      var track = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range for Sectors' });
-      CARD_RANGES.forEach(function (rkBtn) {
-        var on = rkBtn === k;
-        track.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rkBtn, text: rkBtn, onclick: function () {
-          if (R && R.set && R.get() !== rkBtn) R.set(rkBtn, { source: 'sectors' });
-          else renderNative(rkBtn);
+      var on = tvRowFor(k);
+      var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
+      TV_ROW.forEach(function (o) {
+        var isOn = o[0] === on;
+        g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], text: o[0], onclick: function () {
+          if (o[0] === '5Y') { fiveY = true; renderNative('5Y'); return; }
+          fiveY = false;
+          if (R && R.set && R.get() !== o[1]) R.set(o[1], { source: 'sectors' }); else renderNative(o[1]);
         } }));
       });
-      rngRow.appendChild(track);
+      rngRow.appendChild(g);
+    }
 
-      // Compact 11-sector table (all 11 visible, zero More button, zero clipping)
+    function renderNative(rk) {
+      var top = R ? R.get() : '12M';
+      var k = rk || top;
+      if (rk !== '5Y') { if (fiveY && rk == null && curK === '5Y' && top === lastTop) k = '5Y'; else if (rk == null && top !== lastTop) fiveY = false; }
+      if (rk == null) lastTop = top;
+      if (!fiveY && k === '5Y') k = top;
+      curK = k;
+      card.setAttribute('data-app-range', k);
+      badge.textContent = top;
+      root.setAttribute('data-range', k);
+      var data = readSectors(), bySym = {};
+      (data.items || []).forEach(function (it) { if (it && it.sym) bySym[it.sym] = it; });
+      SECTORS.forEach(function (sx) { loadHist(sx[0]); });
+      var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All-Time' };
+      var tf = PERF_MAP[k] || '1Y';
+      var rows = SECTORS.map(function (sx) {
+        var it = bySym[sx[0]] || null, sr = seriesFor(sx[0], k);
+        var pct = sr ? sr.pct : (it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null);
+        var px = sr ? sr.last : (it && typeof it.price === 'number' ? it.price : null);
+        var chg = sr ? sr.chg : (px != null && pct != null ? px - px / (1 + pct / 100) : null);
+        return { sym: sx[0], name: sx[1], px: px, pct: pct, chg: chg };
+      });
+
+      clear(tabs);
+      SECTORS.forEach(function (sx) {
+        var on = sx[0] === selSym;
+        tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-sym': sx[0], title: sx[0] + ' (' + sx[1] + '). Click to chart just this one.', onclick: function () { pick(sx[0]); } }, h('b', { text: sx[0] })));
+      });
+
+      drawLine(seriesFor(selSym, k), k);
+      paintRangeRow(k);
+
       clear(rowsBox);
       rows.forEach(function (r) {
         var tone = r.pct == null ? '' : (r.pct > 0 ? ' up' : r.pct < 0 ? ' dn' : '');
         var on = r.sym === selSym;
-        var btn = h('button', { type: 'button', class: 'movr-row sec-row sec-native-row' + (on ? ' on' : ''), 'data-sym': r.sym, 'aria-pressed': on ? 'true' : 'false', title: r.sym + ' — ' + r.name + '. Click to highlight; double-click to compare in Practice.',
-          onclick: function () { selSym = r.sym; renderNative(k); },
-          ondblclick: function () { setCmp([r.sym], r.sym); jumpToCompare(); } },
-          h('span', { class: 'sec-badge sec-c-' + r.sym.toLowerCase(), text: r.sym }),
-          h('span', { class: 'movr-name sec-nname', text: r.name }),
-          h('span', { class: 'movr-px sec-npx', text: fmtPx(r.px) }),
-          h('span', { class: 'movr-chg sec-npct' + tone, text: fmtPct(r.pct) }));
+        var btn = h('div', { class: 'movr-row sec-row sec-native-row' + (on ? ' on' : ''), 'data-sym': r.sym, role: 'button', tabindex: '0', 'aria-pressed': on ? 'true' : 'false', title: r.sym + ' (' + r.name + '). Click to chart just this one.',
+          onclick: function () { pick(r.sym); },
+          onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.sym); } } },
+          h('span', { class: 'movr-ico sec-ico sec-c-' + r.sym.toLowerCase(), 'aria-hidden': 'true', text: r.sym.charAt(2) || r.sym.charAt(0) }),
+          h('span', { class: 'movr-name' }, h('b', null, r.sym, h('sup', { class: 'movr-d', title: 'Delayed: prices are about 15 minutes behind', text: 'D' })), h('span', { class: 'movr-sub', text: r.name })),
+          h('span', { class: 'movr-px sec-npx', text: r.px == null ? '\u2014' : fmtPx(r.px) }),
+          h('span', { class: 'movr-chg sec-npct' + tone }, h('span', { text: r.pct == null ? '\u2014' : fmtPct(r.pct) }), h('span', { class: 'movr-chg-abs', text: r.chg == null || !isFinite(r.chg) ? '' : signed(r.chg) })));
         rowsBox.appendChild(btn);
       });
-
-      var selRow = rows.filter(function (r) { return r.sym === selSym; })[0];
-      note.textContent = (selRow ? selRow.sym + ' (' + selRow.name + '): ' + fmtPct(selRow.pct) + ' over ' + k + '. ' : '') + '11 SPDR Select Sector ETFs. Double-click any sector to open it in Practice → Compare Markets.';
     }
+    var lastTop = R ? R.get() : '12M';
+    function pick(sym) { if (selSym === sym) return; selSym = sym; renderNative(curK); }
 
-    renderNative(R ? R.get() : '12M');
-    paintSectors._remount = function (k) { renderNative(k); };
+    renderNative(null);
+    paintSectors._remount = function () { fiveY = false; renderNative(null); };
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) drawLine(seriesFor(selSym, curK), curK); }); ro.observe(plot); }
 
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
@@ -5938,10 +6002,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }
     if (!paintSectors._rngWired && R && R.on) {
       paintSectors._rngWired = true;
-      R.on(function (ev) {
-        var k = ev && ev.range ? ev.range : R.get();
-        if (paintSectors._remount) paintSectors._remount(k);
-        else { var c = $('fSectors'); if (c) c.setAttribute('data-app-range', k); }
+      R.on(function () {
+        fiveY = false;
+        if (paintSectors._remount) paintSectors._remount();
       });
     }
   }
@@ -41161,10 +41224,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   };
   var ck = null, topSeen = null;
   function mapTop(k) { return CARD_RANGES.indexOf(k) >= 0 ? k : '12M'; }
-  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); } return ck; }
+  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); fiveY = false; } return ck; }
   function pickRange(k) {
     if (CARD_RANGES.indexOf(k) < 0) return;
-    ck = k; topSeen = k; lastKey = '';
+    ck = k; topSeen = k; lastKey = ''; fiveY = false;
     if (R && R.set && R.get() !== k) R.set(k, { source: 'overview' });
     render();
   }
@@ -41300,64 +41363,69 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
   function draw(host, data, k) {
     while (host.firstChild) host.removeChild(host.firstChild);
-    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(240, Math.round(host.clientHeight || 420));
+    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(200, Math.round(host.clientHeight || 340));
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
-    var L = 52, Rt = 14, T = 12, B = 30, pw = W - L - Rt, ph = H - T - B;
-    var xs = [], ys = [0];
-    data.lines.forEach(function (ln) { ln.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    /* NB-103: one line at a time, drawn like the TradingView chart in the Top Gainers card: no price scale on the left,
+       horizontal grid lines, day-of-month / month-name time labels under the line, blue line with a fading fill. */
+    var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+    var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
+    var xs = [], ys = [];
+    selLn.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); });
+    if (!xs.length) { host.appendChild(svg); return; }
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
     var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
     var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
     var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
     for (; g <= y1 + 1e-9; g += step) {
-      var yy = Y(g), zero = Math.abs(g) < 1e-9;
-      svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: yy, y2: yy, stroke: zero ? 'rgba(226,232,240,.45)' : 'rgba(148,163,184,.14)', 'stroke-dasharray': zero ? '4 4' : '', 'vector-effect': 'non-scaling-stroke' }));
-      svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
+      var yy = Y(g);
+      svg.appendChild(s('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' }));
     }
-    var labels = [], tks = [];
     if (data.kind === 'session') {
-      /* clean round Central Time ticks (every 30 or 60 minutes), like the movers card: never evenly split odd times */
       var spanMin = (x1 - x0) / 60000, maxN = Math.max(3, Math.floor(pw / 64));
       var stepM = (k === '1H' ? [10, 15, 20, 30] : [30, 60, 120]).filter(function (m) { return spanMin / m + 1 <= maxN; })[0] || (k === '1H' ? 20 : 120);
-      var stepMs = stepM * 60000;
-      /* CT is a whole-hour offset from UTC, so UTC-aligned half hours are CT-aligned too */
+      var stepMs = stepM * 60000, tks = [];
       for (var tt = Math.ceil((x0 - 1000) / stepMs) * stepMs; tt <= x1 + 1000; tt += stepMs) tks.push(tt);
       if (!tks.length) tks = [x0, x1];
       tks.forEach(function (t) {
-        var lab = ctHM(t); labels.push(lab);
         var xx = X(Math.min(Math.max(t, x0), x1)), anc = xx - L < 18 ? 'start' : (W - Rt) - xx < 18 ? 'end' : 'middle';
-        svg.appendChild(s('line', { x1: xx, x2: xx, y1: T + ph, y2: T + ph + 4, stroke: 'rgba(148,163,184,.35)', 'vector-effect': 'non-scaling-stroke' }));
-        svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, lab));
+        svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, ctHM(t)));
       });
     } else {
-      var ticks = 4, longSpan = (x1 - x0) > 400 * 864e5;
-      for (var i = 0; i <= ticks; i++) {
-        var t = x0 + (x1 - x0) * i / ticks;
-        var lab = new Date(t).toLocaleDateString('en-US', longSpan ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' });
-        labels.push(lab);
-        svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
-      }
+      tvDateTicks(svg, selLn.pts, X, W, H, L, Rt);
     }
-    var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
+    var COL = '#38bdf8';
     var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
-    grad.appendChild(s('stop', { offset: '0', 'stop-color': selLn.sym.color, 'stop-opacity': '0.28' }));
-    grad.appendChild(s('stop', { offset: '1', 'stop-color': selLn.sym.color, 'stop-opacity': '0' }));
+    grad.appendChild(s('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+    grad.appendChild(s('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
     defs.appendChild(grad); svg.appendChild(defs);
-    var order = data.lines.filter(function (l) { return l !== selLn; }); order.push(selLn);
-    order.forEach(function (ln) {
-      var d = ln.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
-      var on = ln === selLn;
-      if (on) svg.appendChild(s('path', { d: d + ' L' + X(ln.pts[ln.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(ln.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none' }));
-      svg.appendChild(s('path', { d: d, fill: 'none', stroke: ln.sym.color, 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-opacity': on ? '1' : '0.55', 'vector-effect': 'non-scaling-stroke' }));
-      var last = ln.pts[ln.pts.length - 1];
-      svg.appendChild(s('circle', { cx: X(last[0]), cy: Y(last[1]), r: 3, fill: ln.sym.color, 'fill-opacity': on ? '1' : '0.7' }));
-    });
-    svg.setAttribute('aria-label', 'Index ETFs, percent change for ' + k + ': ' + data.lines.map(function (ln) { return ln.sym.etf + ' ' + pctTxt(ln.pts[ln.pts.length - 1][1]); }).join(', '));
+    var d = selLn.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+    svg.appendChild(s('path', { d: d + ' L' + X(selLn.pts[selLn.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(selLn.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none', 'class': 'movr-area' }));
+    svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': selLn.sym.etf }));
+    svg.setAttribute('aria-label', selLn.sym.etf + ' (' + selLn.sym.name + '), percent change for ' + k + ': ' + pctTxt(selLn.pts[selLn.pts.length - 1][1]));
+    svg.setAttribute('data-sym', selLn.sym.etf);
     host.appendChild(svg);
+  }
+  /* Time labels like the TradingView chart beside it: the day of the month, and the month name where a new month starts. */
+  function tvDateTicks(svg, pts, X, W, H, L, Rt) {
+    var n = pts.length; if (n < 2) return;
+    var want = Math.max(3, Math.min(6, Math.floor((W - L - Rt) / 100)));
+    var idx = [];
+    for (var i = 0; i < want; i++) idx.push(Math.round(i * (n - 1) / (want - 1)));
+    var prevMonth = null, prevYear = null;
+    idx.forEach(function (j, q) {
+      var p = pts[j], dt = new Date(p[0]);
+      var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), day = dt.getUTCDate();
+      var lab;
+      if (q > 0 && (m !== prevMonth)) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+      else lab = String(day);
+      prevMonth = m; prevYear = y;
+      var xx = X(p[0]), anc = q === 0 ? 'start' : q === idx.length - 1 ? 'end' : 'middle';
+      svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
+    });
   }
 
   /* ---------- card ---------- */
-  var leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
+  var foot = null, leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
   function build() {
     var card = $('mOverview'), slot = $('mOverviewSlot');
     if (!card || !slot) return false;
@@ -41370,8 +41438,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     rngRow = h('div', { class: 'movr-rng', id: 'mOverviewRng', role: 'status', 'aria-live': 'polite' });
     rowsBox = h('div', { class: 'movr-rows', id: 'mOverviewRows' });
     note = h('p', { class: 'note movr-note', id: 'mOverviewNote', role: 'status' });
-    root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(note);
-    if (lead) { lead.classList.add('movr-lead'); root.appendChild(lead); } /* same words, now under the list like the movers card's footer line, so both charts start at the same height */
+    root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox);
+    /* NB-103: no explanatory paragraphs under the list (the Top Gainers card has none); the notes stay in the DOM, hidden, for the range checks. */
+    note.hidden = true; root.appendChild(note);
+    if (lead) { lead.classList.add('movr-lead'); lead.hidden = true; root.appendChild(lead); }
+    foot = h('div', { class: 'nb3-foot', 'aria-hidden': 'true' });
+    root.appendChild(foot);
+    var qh = card.querySelector('.qhead');
+    if (qh && !$('mOverviewRangeBadge')) {
+      var rb = h('span', { class: 'pill', id: 'mOverviewRangeBadge', text: R.get() });
+      var h2 = qh.querySelector('h2'), dl = qh.querySelector('.sample.dly');
+      if (h2) { var sp = h2.querySelector('.sp'); if (sp) h2.insertBefore(rb, sp.nextSibling); else h2.appendChild(rb); }
+      else if (dl) qh.insertBefore(rb, dl); else qh.appendChild(rb);
+    }
     while (slot.firstChild) slot.removeChild(slot.firstChild);
     slot.classList.add('movr-slot');
     slot.appendChild(root);
@@ -41403,7 +41482,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     while (legend.firstChild) legend.removeChild(legend.firstChild);
     data.lines.forEach(function (ln) {
       var v = ln.pts[ln.pts.length - 1][1];
-      legend.appendChild(h('button', { type: 'button', class: 'movr-tab' + (ln.sym.etf === sel ? ' on' : ''), 'aria-pressed': ln.sym.etf === sel ? 'true' : 'false', 'data-etf': ln.sym.etf, title: ln.sym.etf + ' (' + ln.sym.name + '). Click to show this one with the filled area.', onclick: function () { pick(ln.sym.etf); } }, h('i', { class: 'movr-c-' + ln.sym.etf.toLowerCase() }), h('b', { text: ln.sym.etf }), h('span', { class: 'movr-pct ' + (v > 0 ? 'up' : v < 0 ? 'dn' : ''), text: pctTxt(v) })));
+      legend.appendChild(h('button', { type: 'button', class: 'movr-tab' + (ln.sym.etf === sel ? ' on' : ''), 'aria-pressed': ln.sym.etf === sel ? 'true' : 'false', 'data-etf': ln.sym.etf, title: ln.sym.etf + ' (' + ln.sym.name + '). Click to chart just this one.', onclick: function () { pick(ln.sym.etf); } }, h('b', { text: ln.sym.etf })));
     });
     var txt = '';
     if (!data.lines.length) {
@@ -41430,14 +41509,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     align();
   }
   /* Range row under the chart: the chosen Time range is highlighted, like the range row under the movers chart. */
+  /* NB-103: the range row under the chart matches the Top Gainers chart's row (1D 1M 3M 1Y 5Y All) and follows the
+     global Time slicer in the top bar; clicking one of these sets the global slicer too. 5Y is not a top-bar choice, so it
+     shows the last 5 years of the available history on this card only. */
+  var TV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
+  var fiveY = false;
+  function tvRowFor(k) {
+    if (fiveY && k === '5Y') return '5Y';
+    return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All' }[k] || '1D';
+  }
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
-    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time interval shown in this chart (1D, 1M, 3M, 1Y, 5Y, All, the same intervals as the Top Gainers, Losers & Most Active card)' });
-    CARD_RANGES.forEach(function (rk) {
-      var on = rk === k, info = { tip: CARD_TIP[rk] || rk };
-      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rk, title: info.tip, text: rk, onclick: function () { pickRange(rk); } }));
+    var on = tvRowFor(k);
+    var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
+    TV_ROW.forEach(function (o) {
+      var isOn = o[0] === on;
+      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], title: o[0], text: o[0], onclick: function () {
+        if (o[0] === '5Y') { fiveY = true; ck = '5Y'; topSeen = R.get(); lastKey = ''; render(); return; }
+        fiveY = false;
+        pickRange(o[1]);
+      } }));
     });
     rngRow.appendChild(g);
+    var rb = $('mOverviewRangeBadge'); if (rb) rb.textContent = R.get();
   }
   function pick(etf) { if (sel === etf) return; sel = etf; lastKey = ''; render(); }
   function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }

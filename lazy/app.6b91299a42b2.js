@@ -5801,6 +5801,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     ['XLRE', 'Real Estate', 'Real estate investment trusts (REITs): companies that own offices, apartments, warehouses and cell towers.'],
     ['XLB', 'Materials', 'Chemicals, metals and mining, packaging and building materials.']
   ];
+  /* NB-103: the Sectors card uses the same layout as the Top Gainers, Losers & Most Active card:
+     header (title, range pill, DELAYED badge on its own line), a tab row, one line chart of the picked sector,
+     a 1D 1M 3M 1Y 5Y All range row that follows the global Time slicer, and rows in the movers list style. */
   function paintSectors() {
     var card = $('fSectors'); if (!card) return;
     if (card.getAttribute('data-tvsec')) return;
@@ -5808,10 +5811,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     clear(card);
 
     var R = window.AQRange;
-    var CARD_RANGES = ['1H', '1D', '3D', '5D', '1W', '1M', '3M', '6M', '12M', 'YTD', 'ALL-TIME'];
-    var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All-Time' };
-    var SEC_COLORS = { XLK: '#38bdf8', XLF: '#60a5fa', XLV: '#34d399', XLY: '#f59e0b', XLC: '#a78bfa', XLI: '#94a3b8', XLP: '#2dd4bf', XLE: '#fb923c', XLU: '#facc15', XLRE: '#e879f9', XLB: '#4ade80' };
     var SV = 'http://www.w3.org/2000/svg';
+    var AXIS_FONT = '"Trebuchet MS", -apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif';
     function svgEl(tag, attrs, text) {
       var e = document.createElementNS(SV, tag);
       Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
@@ -5823,108 +5824,171 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       try { var d = JSON.parse(el ? el.textContent : 'null'); if (d && Array.isArray(d.items)) return d; } catch (_) {}
       return { items: [] };
     }
-    function fmtPct(v) { return isFinite(v) ? ((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%') : '—'; }
-    function fmtPx(v) { return isFinite(v) ? '$' + Number(v).toFixed(2) : '—'; }
+    function fmtPct(v) { return isFinite(v) ? ((v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + '%') : '\u2014'; }
+    function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
+    function signed(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2); }
+    function monthsBackYmd(ymd, n) { var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7) - 1, d = +ymd.slice(8, 10); var last = new Date(Date.UTC(y, m - n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - n, Math.min(d, last))).toISOString().slice(0, 10); }
 
-    var selSym = 'XLK';
+    var selSym = 'XLK', fiveY = false, curK = null;
     var badge = h('span', { class: 'pill', id: 'fSectorsRangeBadge', text: R ? R.get() : '12M' });
     card.appendChild(h('div', { class: 'qhead sec-head' },
-      h('h2', null, 'Sectors', h('span', { class: 'sp' }), badge, h('span', { class: 'pill', text: 'APOLLOQLABS' }))));
-    card.appendChild(h('p', { class: 'note sec-inline-note sec-lead', text: 'All 11 S&P 500 Select Sector ETFs. Click a row to highlight on the chart or compare.' }));
+      h('h2', null, 'Sectors', h('span', { class: 'sp' }), badge, h('span', { class: 'sample dly', title: 'Daily closes from ApolloQLabs Data (about 15 minutes delayed).', text: 'APOLLOQLABS \u00B7 DELAYED' }))));
 
-    var slot = h('div', { class: 'sec-native-slot', id: 'fSectorsSlot' });
-    var plot = h('div', { class: 'movr-plot sec-plot', id: 'fSectorsPlot', 'aria-label': 'Sector ETF performance chart' });
+    var root = h('div', { class: 'movr nb3-sec', id: 'fSectorsRange' });
+    var tabs = h('div', { class: 'movr-legend nb3-tabs', id: 'fSectorsTabs', role: 'group', 'aria-label': 'Sector to chart' });
+    var plot = h('div', { class: 'movr-plot sec-plot', id: 'fSectorsPlot', 'aria-label': 'Sector ETF line chart' });
     var rngRow = h('div', { class: 'movr-rng sec-rng', id: 'fSectorsRng' });
     var rowsBox = h('div', { class: 'movr-rows sec-list sec-native-rows', id: 'fSectorList' });
-    var note = h('p', { class: 'note movr-note sec-foot', id: 'secFoot' });
-    slot.appendChild(plot);
-    slot.appendChild(rngRow);
-    slot.appendChild(rowsBox);
-    slot.appendChild(note);
+    var foot = h('div', { class: 'nb3-foot', 'aria-hidden': 'true' });
+    root.appendChild(tabs); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(foot);
+    var slot = h('div', { class: 'sec-native-slot', id: 'fSectorsSlot' });
+    slot.appendChild(root);
     card.appendChild(slot);
 
-    function renderNative(rk) {
-      var k = CARD_RANGES.indexOf(rk) >= 0 ? rk : (R ? R.get() : '12M');
-      if (CARD_RANGES.indexOf(k) < 0) k = '12M';
-      card.setAttribute('data-app-range', k);
-      badge.textContent = k;
-      var data = readSectors();
-      var bySym = {};
-      (data.items || []).forEach(function (it) { if (it && it.sym) bySym[it.sym] = it; });
-      var tf = PERF_MAP[k] || '1Y';
-      var rows = SECTORS.map(function (s) {
-        var it = bySym[s[0]] || null;
-        var pct = it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null;
-        var px = it && typeof it.price === 'number' ? it.price : null;
-        return { sym: s[0], name: s[1], desc: s[2], px: px, pct: pct, color: SEC_COLORS[s[0]] || '#38bdf8' };
-      });
+    /* daily closes for the sector ETFs from ApolloQLabs Data (the same free history the Charts use) */
+    var hist = {}, asked = {};
+    function loadHist(sym) {
+      if (asked[sym]) return; asked[sym] = 1;
+      var done = function (rows) {
+        if (!Array.isArray(rows) || rows.length < 2) return;
+        hist[sym] = rows.filter(function (r) { return r && r[0] && isFinite(r[4]); }).map(function (r) { return [String(r[0]).slice(0, 10), +r[4]]; });
+        renderNative(curK);
+      };
+      var AD = window.ApolloQLabsData;
+      if (AD && AD.reachable && AD.reachable() && AD.series) {
+        Promise.resolve(AD.series(sym)).then(function (sr) { if (sr && sr.d) done(sr.d); }).catch(fallback);
+      } else fallback();
+      function fallback() { /* ApolloQLabs Data is only reachable on the published site; elsewhere the rows still show sectors.json prices. */ }
+    }
 
-      // Draw native SVG bar chart matching Index ETFs chart height (~200px)
+    function seriesFor(sym, k) {
+      var rows = hist[sym]; if (!rows || rows.length < 2) return null;
+      var endD = rows[rows.length - 1][0], want = null, i0 = 0;
+      if (k === '3D') i0 = Math.max(0, rows.length - 1 - 3);
+      else if (k === '5D' || k === '1D' || k === '1H') i0 = Math.max(0, rows.length - 1 - (k === '5D' ? 5 : 1));
+      else {
+        if (k === '1W') want = new Date(Date.parse(endD + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+        else if (k === '1M') want = monthsBackYmd(endD, 1);
+        else if (k === '3M') want = monthsBackYmd(endD, 3);
+        else if (k === '6M') want = monthsBackYmd(endD, 6);
+        else if (k === '12M') want = monthsBackYmd(endD, 12);
+        else if (k === 'YTD') want = endD.slice(0, 4) + '-01-01';
+        else if (k === '5Y') want = monthsBackYmd(endD, 60);
+        if (want) { i0 = -1; for (var q = 0; q < rows.length; q++) { if (rows[q][0] < want) i0 = q; else break; } if (i0 < 0) i0 = 0; }
+      }
+      var seg = rows.slice(i0); if (seg.length < 2) return null;
+      var base = seg[0][1];
+      return { pts: seg.map(function (r) { return [Date.parse(r[0] + 'T12:00:00Z'), (r[1] / base - 1) * 100, r[0], r[1]]; }), base: base, last: seg[seg.length - 1][1], chg: seg[seg.length - 1][1] - base, pct: (seg[seg.length - 1][1] / base - 1) * 100 };
+    }
+
+    function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+    function drawLine(sr, k) {
       clear(plot);
-      var W = 440, H = 196, padL = 10, padR = 44, padT = 16, padB = 26;
-      var cw = W - padL - padR, ch = H - padT - padB;
-      var vals = rows.map(function (r) { return r.pct; }).filter(function (v) { return isFinite(v); });
-      var maxV = Math.max(1, Math.max.apply(null, vals.concat([0])));
-      var minV = Math.min(-1, Math.min.apply(null, vals.concat([0])));
-      var span = (maxV - minV) || 1;
-      function yOf(v) { return padT + ((maxV - v) / span) * ch; }
-      var y0 = yOf(0);
-      var sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'sec-svg', role: 'img', 'aria-label': '11 SPDR Sector ETF returns over ' + k });
-      [maxV, 0, minV].forEach(function (gv) {
-        var yy = yOf(gv);
-        sv.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: yy.toFixed(1), y2: yy.toFixed(1), stroke: gv === 0 ? 'rgba(148,163,184,0.38)' : 'rgba(148,163,184,0.14)', 'stroke-width': gv === 0 ? '1.2' : '1', 'stroke-dasharray': gv === 0 ? '' : '3 3' }));
-        sv.appendChild(svgEl('text', { x: W - padR + 4, y: (yy + 3.5).toFixed(1), fill: '#94a3b8', 'font-size': '10', 'font-family': 'ui-monospace, monospace' }, (gv > 0 ? '+' : '') + gv.toFixed(gv === 0 ? 0 : 1) + '%'));
-      });
-      var step = cw / rows.length, bw = Math.max(12, step * 0.62);
-      rows.forEach(function (r, idx) {
-        var x = padL + idx * step + (step - bw) / 2;
-        var v = isFinite(r.pct) ? r.pct : 0;
-        var yTop = v >= 0 ? yOf(v) : y0;
-        var bh = Math.max(2, Math.abs(yOf(v) - y0));
-        var isSel = r.sym === selSym;
-        var fill = v >= 0 ? (isSel ? '#34d399' : 'rgba(8,153,129,0.78)') : (isSel ? '#fb7185' : 'rgba(242,54,69,0.78)');
-        var g = svgEl('g', { class: 'sec-bar-g' + (isSel ? ' on' : ''), 'data-sym': r.sym });
-        g.appendChild(svgEl('rect', { x: x.toFixed(1), y: yTop.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1), rx: '3', fill: fill, stroke: isSel ? '#f8fafc' : 'none', 'stroke-width': isSel ? '1.2' : '0' }));
-        g.appendChild(svgEl('text', { x: (x + bw / 2).toFixed(1), y: (H - 8).toFixed(1), 'text-anchor': 'middle', fill: isSel ? '#f8fafc' : '#94a3b8', 'font-size': '9.5', 'font-weight': isSel ? '700' : '600', 'font-family': 'ui-monospace, monospace' }, r.sym.replace('XL', '')));
-        g.appendChild(svgEl('title', null, r.sym + ' (' + r.name + '): ' + fmtPct(r.pct) + ' over ' + k));
-        g.addEventListener('click', function () { selSym = r.sym; renderNative(k); });
-        sv.appendChild(g);
-      });
-      plot.appendChild(sv);
+      if (!sr) { plot.appendChild(h('p', { class: 'note movr-empty', text: 'Loading the free price data for this chart\u2026' })); return; }
+      var W = Math.max(260, Math.round(plot.clientWidth || 520)), H = Math.max(200, Math.round(plot.clientHeight || 340));
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
+      var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+      var xs = sr.pts.map(function (p) { return p[0]; }), ys = sr.pts.map(function (p) { return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
+      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+      var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+      var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
+      for (; g <= y1 + 1e-9; g += step) { var yy = Y(g); svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' })); }
+      var n = sr.pts.length, want = Math.max(3, Math.min(6, Math.floor(pw / 100))), prevM = null, prevY = null;
+      for (var i = 0; i < want; i++) {
+        var j = Math.round(i * (n - 1) / (want - 1)), p = sr.pts[j], dt = new Date(p[0]);
+        var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), lab;
+        if (i > 0 && m !== prevM) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+        else lab = String(dt.getUTCDate());
+        prevM = m; prevY = y;
+        svg.appendChild(svgEl('text', { x: X(p[0]), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === want - 1 ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
+      }
+      var COL = '#38bdf8';
+      var defs = svgEl('defs', {}), grad = svgEl('linearGradient', { id: 'secArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
+      defs.appendChild(grad); svg.appendChild(defs);
+      var d = sr.pts.map(function (p, jj) { return (jj ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+      svg.appendChild(svgEl('path', { d: d + ' L' + X(sr.pts[n - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(sr.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#secArea)', stroke: 'none', 'class': 'movr-area' }));
+      svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var nm = (SECTORS.filter(function (x) { return x[0] === selSym; })[0] || [selSym, selSym])[1];
+      svg.setAttribute('aria-label', selSym + ' (' + nm + '), percent change for ' + k + ': ' + fmtPct(sr.pct));
+      svg.setAttribute('data-sym', selSym);
+      plot.appendChild(svg);
+    }
 
-      // 11-pill range row synced 1:1 with global AQRange
+    var TV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
+    function tvRowFor(k) {
+      if (k === '5Y') return '5Y';
+      return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All' }[k] || '1D';
+    }
+    function paintRangeRow(k) {
       clear(rngRow);
-      var track = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time range for Sectors' });
-      CARD_RANGES.forEach(function (rkBtn) {
-        var on = rkBtn === k;
-        track.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rkBtn, text: rkBtn, onclick: function () {
-          if (R && R.set && R.get() !== rkBtn) R.set(rkBtn, { source: 'sectors' });
-          else renderNative(rkBtn);
+      var on = tvRowFor(k);
+      var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
+      TV_ROW.forEach(function (o) {
+        var isOn = o[0] === on;
+        g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], text: o[0], onclick: function () {
+          if (o[0] === '5Y') { fiveY = true; renderNative('5Y'); return; }
+          fiveY = false;
+          if (R && R.set && R.get() !== o[1]) R.set(o[1], { source: 'sectors' }); else renderNative(o[1]);
         } }));
       });
-      rngRow.appendChild(track);
+      rngRow.appendChild(g);
+    }
 
-      // Compact 11-sector table (all 11 visible, zero More button, zero clipping)
+    function renderNative(rk) {
+      var top = R ? R.get() : '12M';
+      var k = rk || top;
+      if (rk !== '5Y') { if (fiveY && rk == null && curK === '5Y' && top === lastTop) k = '5Y'; else if (rk == null && top !== lastTop) fiveY = false; }
+      if (rk == null) lastTop = top;
+      if (!fiveY && k === '5Y') k = top;
+      curK = k;
+      card.setAttribute('data-app-range', k);
+      badge.textContent = top;
+      root.setAttribute('data-range', k);
+      var data = readSectors(), bySym = {};
+      (data.items || []).forEach(function (it) { if (it && it.sym) bySym[it.sym] = it; });
+      SECTORS.forEach(function (sx) { loadHist(sx[0]); });
+      var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All-Time' };
+      var tf = PERF_MAP[k] || '1Y';
+      var rows = SECTORS.map(function (sx) {
+        var it = bySym[sx[0]] || null, sr = seriesFor(sx[0], k);
+        var pct = sr ? sr.pct : (it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null);
+        var px = sr ? sr.last : (it && typeof it.price === 'number' ? it.price : null);
+        var chg = sr ? sr.chg : (px != null && pct != null ? px - px / (1 + pct / 100) : null);
+        return { sym: sx[0], name: sx[1], px: px, pct: pct, chg: chg };
+      });
+
+      clear(tabs);
+      SECTORS.forEach(function (sx) {
+        var on = sx[0] === selSym;
+        tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-sym': sx[0], title: sx[0] + ' (' + sx[1] + '). Click to chart just this one.', onclick: function () { pick(sx[0]); } }, h('b', { text: sx[0] })));
+      });
+
+      drawLine(seriesFor(selSym, k), k);
+      paintRangeRow(k);
+
       clear(rowsBox);
       rows.forEach(function (r) {
         var tone = r.pct == null ? '' : (r.pct > 0 ? ' up' : r.pct < 0 ? ' dn' : '');
         var on = r.sym === selSym;
-        var btn = h('button', { type: 'button', class: 'movr-row sec-row sec-native-row' + (on ? ' on' : ''), 'data-sym': r.sym, 'aria-pressed': on ? 'true' : 'false', title: r.sym + ' — ' + r.name + '. Click to highlight; double-click to compare in Practice.',
-          onclick: function () { selSym = r.sym; renderNative(k); },
-          ondblclick: function () { setCmp([r.sym], r.sym); jumpToCompare(); } },
-          h('span', { class: 'sec-badge sec-c-' + r.sym.toLowerCase(), text: r.sym }),
-          h('span', { class: 'movr-name sec-nname', text: r.name }),
-          h('span', { class: 'movr-px sec-npx', text: fmtPx(r.px) }),
-          h('span', { class: 'movr-chg sec-npct' + tone, text: fmtPct(r.pct) }));
+        var btn = h('div', { class: 'movr-row sec-row sec-native-row' + (on ? ' on' : ''), 'data-sym': r.sym, role: 'button', tabindex: '0', 'aria-pressed': on ? 'true' : 'false', title: r.sym + ' (' + r.name + '). Click to chart just this one.',
+          onclick: function () { pick(r.sym); },
+          onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.sym); } } },
+          h('span', { class: 'movr-ico sec-ico sec-c-' + r.sym.toLowerCase(), 'aria-hidden': 'true', text: r.sym.charAt(2) || r.sym.charAt(0) }),
+          h('span', { class: 'movr-name' }, h('b', null, r.sym, h('sup', { class: 'movr-d', title: 'Delayed: prices are about 15 minutes behind', text: 'D' })), h('span', { class: 'movr-sub', text: r.name })),
+          h('span', { class: 'movr-px sec-npx', text: r.px == null ? '\u2014' : fmtPx(r.px) }),
+          h('span', { class: 'movr-chg sec-npct' + tone }, h('span', { text: r.pct == null ? '\u2014' : fmtPct(r.pct) }), h('span', { class: 'movr-chg-abs', text: r.chg == null || !isFinite(r.chg) ? '' : signed(r.chg) })));
         rowsBox.appendChild(btn);
       });
-
-      var selRow = rows.filter(function (r) { return r.sym === selSym; })[0];
-      note.textContent = (selRow ? selRow.sym + ' (' + selRow.name + '): ' + fmtPct(selRow.pct) + ' over ' + k + '. ' : '') + '11 SPDR Select Sector ETFs. Double-click any sector to open it in Practice → Compare Markets.';
     }
+    var lastTop = R ? R.get() : '12M';
+    function pick(sym) { if (selSym === sym) return; selSym = sym; renderNative(curK); }
 
-    renderNative(R ? R.get() : '12M');
-    paintSectors._remount = function (k) { renderNative(k); };
+    renderNative(null);
+    paintSectors._remount = function () { fiveY = false; renderNative(null); };
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) drawLine(seriesFor(selSym, curK), curK); }); ro.observe(plot); }
 
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
@@ -5938,10 +6002,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }
     if (!paintSectors._rngWired && R && R.on) {
       paintSectors._rngWired = true;
-      R.on(function (ev) {
-        var k = ev && ev.range ? ev.range : R.get();
-        if (paintSectors._remount) paintSectors._remount(k);
-        else { var c = $('fSectors'); if (c) c.setAttribute('data-app-range', k); }
+      R.on(function () {
+        fiveY = false;
+        if (paintSectors._remount) paintSectors._remount();
       });
     }
   }
@@ -38114,8 +38177,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
      same posts in the same order, right after the pinned "Welcome to ApolloQLabs!" post. Nothing is written to Firestore,
      so reloads and redeploys never duplicate them and real member posts are never touched. Stable ids aqs-*. ---- */
   var STARTERS = [
+    { id: 'aqs-welcome', flair: 'question', title: 'Welcome to ApolloQLabs!', body: 'There will be much more information to come later. I want to thank every one of you that have been kind enough to join us on this journey to making smarter trades.', name: 'ThingsComeEZ83', welcome: true },
     { id: 'aqs-intro', flair: 'question', title: 'Introduce yourself', body: 'Tell us your first name or handle, what you want to learn, and whether you are brand new or have traded before. We are glad you are here.' },
-    { id: 'aqs-signup', flair: 'strategy', title: 'How-to video: How to Sign Up on ApolloQLabs', body: 'A quick step-by-step walkthrough of creating your free account.', poster: 'data:image/webp;base64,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' },
+    { id: 'aqs-signup', flair: 'strategy', title: 'How-to video: How to Sign Up on ApolloQLabs', body: 'A quick step-by-step walkthrough of creating your free account.', vid: 'signup-walkthrough', poster: 'data:image/webp;base64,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' },
     { id: 'aqs-l1-intro', flair: 'strategy', title: 'Learn video: Level 1 Intro, Foundations (1:13)', body: 'Start the Learn course here: what an option is, how it is priced, and how to read the dashboard.', vid: 'l1-intro' },
     { id: 'aqs-l1m1', flair: 'strategy', title: 'Learn video: What an Option Is (2:04)', body: 'Calls, puts, the contract multiplier, and what happens at expiration.', vid: 'l1m1' },
     { id: 'aqs-l1m4', flair: 'strategy', title: 'Learn video: Reading the Dashboard (2:34)', body: 'Net debit or credit, max profit and loss, break-even, probability of profit, and the payout chart.', vid: 'l1m4' },
@@ -38123,16 +38187,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     { id: 'aqs-l3-intro', flair: 'strategy', title: 'Learn video: Level 3 Intro, Risk & Volatility (1:01)', body: 'The Greeks, time decay, IV crush, assignment, and the limits of any model.', vid: 'l3-intro' },
     { id: 'aqs-l4-intro', flair: 'strategy', title: 'Learn video: Level 4 Intro, Trading Plan (1:00)', body: 'Sizing, exits, event risk, and a written plan you practice with fake money first.', vid: 'l4-intro' }
   ].map(function (s, i) {
-    return { id: s.id, uid: 'apolloqlabs', name: 'ApolloQLabs', icon: '', title: s.title, body: s.body, flair: s.flair, gif: '', up: 0, down: 0, score: 0, replies: 0, removed: false, removedBy: '',
-      createdAt: new Date(Date.UTC(2026, 11, 19, 12, 0, 0) - i * 1000).toISOString(), starter: true, vid: s.vid || '', poster: s.poster || (s.vid ? 'videos/' + s.vid + '-poster.jpg' : '') };
+    return { id: s.id, uid: 'apolloqlabs', name: s.name || 'ApolloQLabs', icon: '', title: s.title, body: s.body, flair: s.flair, gif: '', up: 0, down: 0, score: 0, replies: 0, removed: false, removedBy: '',
+      createdAt: new Date(Date.UTC(2026, 11, 19, 12, 0, 0) - i * 1000).toISOString(), starter: true, welcome: !!s.welcome, vid: s.vid || '', poster: s.poster || (s.vid ? 'videos/' + s.vid + '-poster.jpg' : '') };
   });
   function starterById(id) { for (var i = 0; i < STARTERS.length; i++) if (STARTERS[i].id === id) return STARTERS[i]; return null; }
   function isWelcome(p) { return /^\s*welcome to apolloqlabs!?\s*$/i.test(String(p && p.title || '')); }
   // Starter posts that are not already on the board as real posts (same id or same title are skipped, never duplicated).
   function starterList(existing) {
     var ids = {}, titles = {};
-    (existing || []).forEach(function (p) { ids[p.id] = 1; titles[String(p.title || '').trim().toLowerCase()] = 1; });
-    return STARTERS.filter(function (s) { return !ids[s.id] && !titles[s.title.toLowerCase()]; }).map(function (s) { return Object.assign({}, s); });
+    var welcome = false;
+    (existing || []).forEach(function (p) { ids[p.id] = 1; titles[String(p.title || '').trim().toLowerCase()] = 1; if (isWelcome(p)) welcome = true; });
+    // The built-in Welcome is only used when the database copy is not on the board (guests cannot read it); when the
+    // database copy is loaded, that one is shown instead, so Welcome appears exactly once.
+    return STARTERS.filter(function (s) { return !ids[s.id] && !titles[s.title.toLowerCase()] && !(s.welcome && welcome); }).map(function (s) { return Object.assign({}, s); });
   }
   function videoThumb(p, big) {
     if (!p.poster) return null;
@@ -41157,10 +41224,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   };
   var ck = null, topSeen = null;
   function mapTop(k) { return CARD_RANGES.indexOf(k) >= 0 ? k : '12M'; }
-  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); } return ck; }
+  function cardRange() { var top = R.get(); if (ck == null || top !== topSeen) { topSeen = top; ck = mapTop(top); fiveY = false; } return ck; }
   function pickRange(k) {
     if (CARD_RANGES.indexOf(k) < 0) return;
-    ck = k; topSeen = k; lastKey = '';
+    ck = k; topSeen = k; lastKey = ''; fiveY = false;
     if (R && R.set && R.get() !== k) R.set(k, { source: 'overview' });
     render();
   }
@@ -41296,64 +41363,69 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
   function draw(host, data, k) {
     while (host.firstChild) host.removeChild(host.firstChild);
-    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(240, Math.round(host.clientHeight || 420));
+    var W = Math.max(260, Math.round(host.clientWidth || 520)), H = Math.max(200, Math.round(host.clientHeight || 340));
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg', preserveAspectRatio: 'none' });
-    var L = 52, Rt = 14, T = 12, B = 30, pw = W - L - Rt, ph = H - T - B;
-    var xs = [], ys = [0];
-    data.lines.forEach(function (ln) { ln.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    /* NB-103: one line at a time, drawn like the TradingView chart in the Top Gainers card: no price scale on the left,
+       horizontal grid lines, day-of-month / month-name time labels under the line, blue line with a fading fill. */
+    var L = 8, Rt = 8, T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+    var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
+    var xs = [], ys = [];
+    selLn.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); });
+    if (!xs.length) { host.appendChild(svg); return; }
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 <= x0) x1 = x0 + 1;
     var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(0.2, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
     var X = function (t) { return L + (t - x0) / (x1 - x0) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
     var step = niceStep(y1 - y0), g = Math.ceil(y0 / step) * step;
     for (; g <= y1 + 1e-9; g += step) {
-      var yy = Y(g), zero = Math.abs(g) < 1e-9;
-      svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: yy, y2: yy, stroke: zero ? 'rgba(226,232,240,.45)' : 'rgba(148,163,184,.14)', 'stroke-dasharray': zero ? '4 4' : '', 'vector-effect': 'non-scaling-stroke' }));
-      svg.appendChild(s('text', { x: L - 6, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT }, (g > 0 ? '+' : g < 0 ? '\u2212' : '') + Math.abs(g).toFixed(step < 1 ? 1 : 0) + '%'));
+      var yy = Y(g);
+      svg.appendChild(s('line', { x1: 0, x2: W, y1: yy, y2: yy, stroke: 'rgba(148,163,184,.14)', 'vector-effect': 'non-scaling-stroke' }));
     }
-    var labels = [], tks = [];
     if (data.kind === 'session') {
-      /* clean round Central Time ticks (every 30 or 60 minutes), like the movers card: never evenly split odd times */
       var spanMin = (x1 - x0) / 60000, maxN = Math.max(3, Math.floor(pw / 64));
       var stepM = (k === '1H' ? [10, 15, 20, 30] : [30, 60, 120]).filter(function (m) { return spanMin / m + 1 <= maxN; })[0] || (k === '1H' ? 20 : 120);
-      var stepMs = stepM * 60000;
-      /* CT is a whole-hour offset from UTC, so UTC-aligned half hours are CT-aligned too */
+      var stepMs = stepM * 60000, tks = [];
       for (var tt = Math.ceil((x0 - 1000) / stepMs) * stepMs; tt <= x1 + 1000; tt += stepMs) tks.push(tt);
       if (!tks.length) tks = [x0, x1];
       tks.forEach(function (t) {
-        var lab = ctHM(t); labels.push(lab);
         var xx = X(Math.min(Math.max(t, x0), x1)), anc = xx - L < 18 ? 'start' : (W - Rt) - xx < 18 ? 'end' : 'middle';
-        svg.appendChild(s('line', { x1: xx, x2: xx, y1: T + ph, y2: T + ph + 4, stroke: 'rgba(148,163,184,.35)', 'vector-effect': 'non-scaling-stroke' }));
-        svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, lab));
+        svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt', 'data-t': String(t) }, ctHM(t)));
       });
     } else {
-      var ticks = 4, longSpan = (x1 - x0) > 400 * 864e5;
-      for (var i = 0; i <= ticks; i++) {
-        var t = x0 + (x1 - x0) * i / ticks;
-        var lab = new Date(t).toLocaleDateString('en-US', longSpan ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' });
-        labels.push(lab);
-        svg.appendChild(s('text', { x: X(t), y: H - 9, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', fill: '#94a3b8', 'font-size': '11', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
-      }
+      tvDateTicks(svg, selLn.pts, X, W, H, L, Rt);
     }
-    var selLn = data.lines.filter(function (l) { return l.sym.etf === sel; })[0] || data.lines[0];
+    var COL = '#38bdf8';
     var defs = s('defs', {}), grad = s('linearGradient', { id: 'movrArea', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
-    grad.appendChild(s('stop', { offset: '0', 'stop-color': selLn.sym.color, 'stop-opacity': '0.28' }));
-    grad.appendChild(s('stop', { offset: '1', 'stop-color': selLn.sym.color, 'stop-opacity': '0' }));
+    grad.appendChild(s('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+    grad.appendChild(s('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
     defs.appendChild(grad); svg.appendChild(defs);
-    var order = data.lines.filter(function (l) { return l !== selLn; }); order.push(selLn);
-    order.forEach(function (ln) {
-      var d = ln.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
-      var on = ln === selLn;
-      if (on) svg.appendChild(s('path', { d: d + ' L' + X(ln.pts[ln.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(ln.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none' }));
-      svg.appendChild(s('path', { d: d, fill: 'none', stroke: ln.sym.color, 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-opacity': on ? '1' : '0.55', 'vector-effect': 'non-scaling-stroke' }));
-      var last = ln.pts[ln.pts.length - 1];
-      svg.appendChild(s('circle', { cx: X(last[0]), cy: Y(last[1]), r: 3, fill: ln.sym.color, 'fill-opacity': on ? '1' : '0.7' }));
-    });
-    svg.setAttribute('aria-label', 'Index ETFs, percent change for ' + k + ': ' + data.lines.map(function (ln) { return ln.sym.etf + ' ' + pctTxt(ln.pts[ln.pts.length - 1][1]); }).join(', '));
+    var d = selLn.pts.map(function (p, j) { return (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
+    svg.appendChild(s('path', { d: d + ' L' + X(selLn.pts[selLn.pts.length - 1][0]).toFixed(1) + ' ' + (T + ph) + ' L' + X(selLn.pts[0][0]).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#movrArea)', stroke: 'none', 'class': 'movr-area' }));
+    svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': selLn.sym.etf }));
+    svg.setAttribute('aria-label', selLn.sym.etf + ' (' + selLn.sym.name + '), percent change for ' + k + ': ' + pctTxt(selLn.pts[selLn.pts.length - 1][1]));
+    svg.setAttribute('data-sym', selLn.sym.etf);
     host.appendChild(svg);
+  }
+  /* Time labels like the TradingView chart beside it: the day of the month, and the month name where a new month starts. */
+  function tvDateTicks(svg, pts, X, W, H, L, Rt) {
+    var n = pts.length; if (n < 2) return;
+    var want = Math.max(3, Math.min(6, Math.floor((W - L - Rt) / 100)));
+    var idx = [];
+    for (var i = 0; i < want; i++) idx.push(Math.round(i * (n - 1) / (want - 1)));
+    var prevMonth = null, prevYear = null;
+    idx.forEach(function (j, q) {
+      var p = pts[j], dt = new Date(p[0]);
+      var m = dt.getUTCMonth(), y = dt.getUTCFullYear(), day = dt.getUTCDate();
+      var lab;
+      if (q > 0 && (m !== prevMonth)) lab = dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+      else lab = String(day);
+      prevMonth = m; prevYear = y;
+      var xx = X(p[0]), anc = q === 0 ? 'start' : q === idx.length - 1 ? 'end' : 'middle';
+      svg.appendChild(s('text', { x: xx, y: H - 9, 'text-anchor': anc, fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, lab));
+    });
   }
 
   /* ---------- card ---------- */
-  var leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
+  var foot = null, leadEl = null, root = null, plot = null, legend = null, note = null, rngRow = null, rowsBox = null, lastKey = '';
   function build() {
     var card = $('mOverview'), slot = $('mOverviewSlot');
     if (!card || !slot) return false;
@@ -41366,8 +41438,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     rngRow = h('div', { class: 'movr-rng', id: 'mOverviewRng', role: 'status', 'aria-live': 'polite' });
     rowsBox = h('div', { class: 'movr-rows', id: 'mOverviewRows' });
     note = h('p', { class: 'note movr-note', id: 'mOverviewNote', role: 'status' });
-    root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox); root.appendChild(note);
-    if (lead) { lead.classList.add('movr-lead'); root.appendChild(lead); } /* same words, now under the list like the movers card's footer line, so both charts start at the same height */
+    root.appendChild(legend); root.appendChild(plot); root.appendChild(rngRow); root.appendChild(rowsBox);
+    /* NB-103: no explanatory paragraphs under the list (the Top Gainers card has none); the notes stay in the DOM, hidden, for the range checks. */
+    note.hidden = true; root.appendChild(note);
+    if (lead) { lead.classList.add('movr-lead'); lead.hidden = true; root.appendChild(lead); }
+    foot = h('div', { class: 'nb3-foot', 'aria-hidden': 'true' });
+    root.appendChild(foot);
+    var qh = card.querySelector('.qhead');
+    if (qh && !$('mOverviewRangeBadge')) {
+      var rb = h('span', { class: 'pill', id: 'mOverviewRangeBadge', text: R.get() });
+      var h2 = qh.querySelector('h2'), dl = qh.querySelector('.sample.dly');
+      if (h2) { var sp = h2.querySelector('.sp'); if (sp) h2.insertBefore(rb, sp.nextSibling); else h2.appendChild(rb); }
+      else if (dl) qh.insertBefore(rb, dl); else qh.appendChild(rb);
+    }
     while (slot.firstChild) slot.removeChild(slot.firstChild);
     slot.classList.add('movr-slot');
     slot.appendChild(root);
@@ -41399,7 +41482,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     while (legend.firstChild) legend.removeChild(legend.firstChild);
     data.lines.forEach(function (ln) {
       var v = ln.pts[ln.pts.length - 1][1];
-      legend.appendChild(h('button', { type: 'button', class: 'movr-tab' + (ln.sym.etf === sel ? ' on' : ''), 'aria-pressed': ln.sym.etf === sel ? 'true' : 'false', 'data-etf': ln.sym.etf, title: ln.sym.etf + ' (' + ln.sym.name + '). Click to show this one with the filled area.', onclick: function () { pick(ln.sym.etf); } }, h('i', { class: 'movr-c-' + ln.sym.etf.toLowerCase() }), h('b', { text: ln.sym.etf }), h('span', { class: 'movr-pct ' + (v > 0 ? 'up' : v < 0 ? 'dn' : ''), text: pctTxt(v) })));
+      legend.appendChild(h('button', { type: 'button', class: 'movr-tab' + (ln.sym.etf === sel ? ' on' : ''), 'aria-pressed': ln.sym.etf === sel ? 'true' : 'false', 'data-etf': ln.sym.etf, title: ln.sym.etf + ' (' + ln.sym.name + '). Click to chart just this one.', onclick: function () { pick(ln.sym.etf); } }, h('b', { text: ln.sym.etf })));
     });
     var txt = '';
     if (!data.lines.length) {
@@ -41426,14 +41509,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     align();
   }
   /* Range row under the chart: the chosen Time range is highlighted, like the range row under the movers chart. */
+  /* NB-103: the range row under the chart matches the Top Gainers chart's row (1D 1M 3M 1Y 5Y All) and follows the
+     global Time slicer in the top bar; clicking one of these sets the global slicer too. 5Y is not a top-bar choice, so it
+     shows the last 5 years of the available history on this card only. */
+  var TV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
+  var fiveY = false;
+  function tvRowFor(k) {
+    if (fiveY && k === '5Y') return '5Y';
+    return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All' }[k] || '1D';
+  }
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
-    var g = h('div', { class: 'movr-rng-track', role: 'group', 'aria-label': 'Time interval shown in this chart (1D, 1M, 3M, 1Y, 5Y, All, the same intervals as the Top Gainers, Losers & Most Active card)' });
-    CARD_RANGES.forEach(function (rk) {
-      var on = rk === k, info = { tip: CARD_TIP[rk] || rk };
-      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-range': rk, title: info.tip, text: rk, onclick: function () { pickRange(rk); } }));
+    var on = tvRowFor(k);
+    var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
+    TV_ROW.forEach(function (o) {
+      var isOn = o[0] === on;
+      g.appendChild(h('button', { type: 'button', class: 'movr-rng-b' + (isOn ? ' on' : ''), 'aria-pressed': isOn ? 'true' : 'false', 'data-range': o[1], 'data-tv': o[0], title: o[0], text: o[0], onclick: function () {
+        if (o[0] === '5Y') { fiveY = true; ck = '5Y'; topSeen = R.get(); lastKey = ''; render(); return; }
+        fiveY = false;
+        pickRange(o[1]);
+      } }));
     });
     rngRow.appendChild(g);
+    var rb = $('mOverviewRangeBadge'); if (rb) rb.textContent = R.get();
   }
   function pick(etf) { if (sel === etf) return; sel = etf; lastKey = ''; render(); }
   function fmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
