@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.df8c381685d6.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-YJGeCgTR9M6dkoRJ+YtLBndsvxQ77SBjJHgw9XzjOloU/CMSpGWW9z1He1cr430s","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.e41c6a44f29c.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-HB6q76RqViRRybcuH4ahKI3Ilomo9JwPRcm/ClSfW9rLVV1ECMmBJWXsoJJ8b/vk","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -16369,14 +16369,14 @@ window.AQSocialVideos = {
       ));
     });
 
-    wrap.appendChild(h('section', { class: 'st-sec', id: 'stPlans', 'aria-label': 'Memberships and Plans' },
+    var plansSec = h('section', { class: 'st-sec', id: 'stPlans', 'aria-label': 'Memberships and Plans' },
       h('div', { class: 'st-sec-hd' },
         h('div', null, h('h2', { class: 'st-h2', text: 'Memberships & Plans' }), h('p', { class: 'st-sec-sub', text: 'Transparent tiers built for options learners and active traders.' })),
         billToggle
       ),
       plansGrid,
       h('p', { class: 'st-fn', id: 'stAiFootnote', text: '*Top-tier standalone AI subscriptions cost $200/month on their own. With ApolloQLabs Ultra, you save $200 minus your subscription every month\u2014and still get built-in AI, all 66 ApolloQLabs productivity & creative apps, plus the full options analytics platform.' })
-    ));
+    );
 
     // Section 1b: 66 ApolloQLabs Apps Suite
     var q = ST.appQ.trim().toLowerCase();
@@ -16403,7 +16403,6 @@ window.AQSocialVideos = {
         q ? null : h('button', { type: 'button', class: 'btn ghost st-apps-toggle', id: 'stAppsToggle', 'aria-expanded': ST.appsAll ? 'true' : 'false', 'aria-controls': 'stAppsGrid', text: ST.appsAll ? 'Show fewer apps' : 'View all 66 apps', onclick: function () { ST.appsAll = !ST.appsAll; render(); var b = document.getElementById('stAppsToggle'); if (b) b.focus(); } })
       )
     );
-    wrap.appendChild(appsSec);
 
     // Section 2: Add-Ons & Digital Tools
     var addonsGrid = h('div', { class: 'st-grid3' });
@@ -16421,12 +16420,15 @@ window.AQSocialVideos = {
         )
       ));
     });
-    wrap.appendChild(h('section', { class: 'st-sec', id: 'stAddons', 'aria-label': 'Add-Ons and Digital Tools' },
+    var addonsSec = h('section', { class: 'st-sec', id: 'stAddons', 'aria-label': 'Add-Ons and Digital Tools' },
       h('div', { class: 'st-sec-hd' },
         h('div', null, h('h2', { class: 'st-h2', text: 'Add-Ons & Digital Tools' }), h('p', { class: 'st-sec-sub', text: 'Standalone strategy packs, historical datasets, and live onboarding.' }))
       ),
       addonsGrid
-    ));
+    );
+
+    // NB-101: top row = Memberships (left) | 66 Apps Suite + Add-Ons (right); Merch and the rest follow below.
+    wrap.appendChild(h('div', { class: 'st-top', id: 'stTop' }, plansSec, h('div', { class: 'st-top-right' }, appsSec, addonsSec)));
 
     // Section 3: ApolloQLabs Merch
     var merchGrid = h('div', { class: 'st-merch-grid' });
