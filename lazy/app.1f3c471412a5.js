@@ -6337,14 +6337,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     function paintMvRow() {
       var on = mvLab(), ph = window.innerWidth <= 760;
       Array.prototype.forEach.call(mvRow.children, function (b) { var o = b.getAttribute('data-tv') === on; b.className = 'movr-rng-b' + (o ? ' on' : ''); b.setAttribute('aria-pressed', o ? 'true' : 'false');
-        b.style.cssText = 'appearance:none;border:0;cursor:pointer;min-width:' + (ph ? 44 : 40) + 'px;height:' + (ph ? 44 : 28) + 'px;min-height:' + (ph ? 44 : 28) + 'px;padding:0 12px;border-radius:6px;font:400 14px/1 var(--nb3-font, var(--sans, sans-serif));display:inline-flex;align-items:center;justify-content:center;background:' + (o ? '#222' : 'transparent') + ';color:' + (o ? '#fff' : '#b8b8b8'); });
+        /* NB-103j: the look comes from the shared .nb3-rng pill-bar styles in nb103-markets.css. */ });
     }
     MV_ROW.forEach(function (o) {
       mvRow.appendChild(h('button', { type: 'button', class: 'movr-rng-b', 'data-range': o[1], 'data-tv': o[0], text: o[0], onclick: function () {
         try { document.dispatchEvent(new CustomEvent('aq:nb103-range', { detail: { lab: o[0], src: 'movers' } })); } catch (e) {}
       } }));
     });
-    mvRow.style.cssText = 'position:absolute;z-index:3;display:flex;align-items:center;gap:2px;padding:0 2px;background:#13181e;visibility:hidden';
+    mvRow.style.cssText = 'position:absolute;z-index:3;display:flex;align-items:center;visibility:hidden';
     if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
     movers.appendChild(mvRow);
     function placeMvRow() {
@@ -6354,9 +6354,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       if (!f) { mvRow.style.visibility = 'hidden'; return; }
       var a = f.getBoundingClientRect(), c = movers.getBoundingClientRect();
       if (!a.width) { mvRow.style.visibility = 'hidden'; return; }
-      mvRow.style.left = (a.left - c.left + 4) + 'px';
-      mvRow.style.top = (a.top - c.top + a.height - 345) + 'px';
-      mvRow.style.height = '36px';
+      /* NB-103j: span the chart width like the side cards' bars, centred on the same line as before. */
+      var ph2 = window.innerWidth <= 760, bh = ph2 ? 48 : 36;
+      mvRow.style.left = (a.left - c.left) + 'px';
+      mvRow.style.setProperty('width', a.width + 'px', 'important');
+      mvRow.style.top = (a.top - c.top + a.height - 345 + 18 - bh / 2) + 'px';
+      mvRow.style.height = bh + 'px';
       mvRow.style.visibility = 'visible';
     }
     setInterval(placeMvRow, 700);
