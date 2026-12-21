@@ -37164,6 +37164,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       hdrRight.insertBefore(barEl, hdrRight.firstChild);
     }
     while (barEl.firstChild) barEl.removeChild(barEl.firstChild);
+    /* NB-110: drop a 66 Apps button that was moved out of the tier bar, so a re-render never leaves a duplicate. */
+    Array.prototype.forEach.call(hdrRight.parentNode.querySelectorAll(':scope > #aqAppsLauncherBtn'), function (b) { b.remove(); });
 
     var t = currentTier;
     var wrap = el('div', 'aq-tier-wrap');
@@ -37224,14 +37226,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       appsBtn.title = 'Open the 66 ApolloQLabs Apps quick-launcher';
       appsBtn.addEventListener('click', function () { openAppsDrawer(true); });
       barEl.appendChild(appsBtn);
-
-      var pd = el('span', 'aq-tier-prio');
-      pd.id = 'aqPriorityDataDot';
-      pd.title = 'Ultra Priority Data Refresh Active';
-      pd.appendChild(el('i', 'aq-prio-dot'));
-      pd.appendChild(el('span', 'aq-prio-txt', 'Priority Data'));
-      barEl.appendChild(pd);
+      /* NB-110: the "Priority Data" pill is removed from the header (Joe, Dec 20, 2026). */
     }
+    syncUltraWrap(hdrRight);
+  }
+
+  /* NB-110: on Ultra, the ULTRA · VIP pill becomes one rounded container around the header controls
+     (streak, alerts bell, Practice $ balance, profile). The 66 Apps button moves out of the tier bar to sit
+     just before that container, so it stays beside the tier controls but outside the wrap. */
+  function syncUltraWrap(hdrRight) {
+    if (!hdrRight || !barEl) return;
+    var apps = document.getElementById('aqAppsLauncherBtn');
+    var ultra = currentTier === 'ultra';
+    if (ultra && apps && apps.parentNode !== hdrRight.parentNode) hdrRight.parentNode.insertBefore(apps, hdrRight);
+    if (apps) apps.classList.toggle('aq-apps-out', ultra);
+    hdrRight.classList.toggle('aq-ultra-wrap', ultra);
+    if (barEl) barEl.classList.toggle('aq-tier-bar-ultra', ultra);
   }
 
   /* ---------- Free-tier compact Dashboard sponsor banner ---------- */
