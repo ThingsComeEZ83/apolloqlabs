@@ -6038,9 +6038,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.appendChild(svgEl('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaSec)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
       var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
-      if (k === 'ALL-TIME' && r.from) START['ALL-TIME'] = String(r.from).slice(0, 4);
+    var nb112AllEndS = null; function nb112AllLabS(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
+      if (k === 'ALL-TIME' && r.from) { var als = nb112AllLabS(r.from, ex.asOf); if (als) { START['ALL-TIME'] = als[0]; nb112AllEndS = als[1]; } }
       svg.appendChild(svgEl('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
-      svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+      svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEndS ? nb112AllEndS : 'Latest'));
       svg.setAttribute('data-sym', sym);
       plot.appendChild(svg);
       var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
@@ -6496,9 +6497,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.appendChild(mvSvg('line', { x1: L, x2: W - Rt, y1: Y(0).toFixed(1), y2: Y(0).toFixed(1), stroke: 'rgba(148,163,184,0.25)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke' }));
       svg.appendChild(mvSvg('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaMv)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(mvSvg('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var nb112AllEndM = null; function nb112AllLabM(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
       var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+      if (k === 'ALL-TIME' && cur.from) { var alm = nb112AllLabM(cur.from, mvData && mvData.asOf); if (alm) { START['ALL-TIME'] = alm[0]; nb112AllEndM = alm[1]; } }
       svg.appendChild(mvSvg('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, START[k] || k));
-      svg.appendChild(mvSvg('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, 'Latest'));
+      svg.appendChild(mvSvg('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEndM ? nb112AllEndM : 'Latest'));
       svg.setAttribute('aria-label', sym + ', ' + k + ' line: ' + mvFmtPct(pcts[n - 1]));
       plot.appendChild(svg);
       var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
@@ -17587,7 +17590,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCourseCo
    blob: URLs, and the files are left out of the public site. When empty, members play the same-origin files. */
 var AQ_VIDEOS = {
   base: 'videos/',
-  items: {},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
+  items: {"l1-intro":{"dur":74,"mp4":"l1-intro.mp4","poster":"l1-intro-poster.jpg","vtt":"l1-intro.en.vtt"},"l1m1":{"dur":124,"mp4":"l1m1.mp4","poster":"l1m1-poster.jpg","vtt":"l1m1.en.vtt"},"l1m2":{"dur":119,"mp4":"l1m2.mp4","poster":"l1m2-poster.jpg","vtt":"l1m2.en.vtt"},"l1m3":{"dur":122,"mp4":"l1m3.mp4","poster":"l1m3-poster.jpg","vtt":"l1m3.en.vtt"},"l1m4":{"dur":154,"mp4":"l1m4.mp4","poster":"l1m4-poster.jpg","vtt":"l1m4.en.vtt"},"l2-intro":{"dur":56,"mp4":"l2-intro.mp4","poster":"l2-intro-poster.jpg","vtt":"l2-intro.en.vtt"},"l2m1":{"dur":132,"mp4":"l2m1.mp4","poster":"l2m1-poster.jpg","vtt":"l2m1.en.vtt"},"l2m2":{"dur":180,"mp4":"l2m2.mp4","poster":"l2m2-poster.jpg","vtt":"l2m2.en.vtt"},"l2m3":{"dur":166,"mp4":"l2m3.mp4","poster":"l2m3-poster.jpg","vtt":"l2m3.en.vtt"},"l2m4":{"dur":169,"mp4":"l2m4.mp4","poster":"l2m4-poster.jpg","vtt":"l2m4.en.vtt"},"l3-intro":{"dur":61,"mp4":"l3-intro.mp4","poster":"l3-intro-poster.jpg","vtt":"l3-intro.en.vtt"},"l3m1":{"dur":153,"mp4":"l3m1.mp4","poster":"l3m1-poster.jpg","vtt":"l3m1.en.vtt"},"l3m2":{"dur":160,"mp4":"l3m2.mp4","poster":"l3m2-poster.jpg","vtt":"l3m2.en.vtt"},"l3m3":{"dur":105,"mp4":"l3m3.mp4","poster":"l3m3-poster.jpg","vtt":"l3m3.en.vtt"},"l3m4":{"dur":203,"mp4":"l3m4.mp4","poster":"l3m4-poster.jpg","vtt":"l3m4.en.vtt"},"l4-intro":{"dur":60,"mp4":"l4-intro.mp4","poster":"l4-intro-poster.jpg","vtt":"l4-intro.en.vtt"},"l4m1":{"dur":167,"mp4":"l4m1.mp4","poster":"l4m1-poster.jpg","vtt":"l4m1.en.vtt"},"l4m2":{"dur":131,"mp4":"l4m2.mp4","poster":"l4m2-poster.jpg","vtt":"l4m2.en.vtt"},"l4m3":{"dur":122,"mp4":"l4m3.mp4","poster":"l4m3-poster.jpg","vtt":"l4m3.en.vtt"},"l4m4":{"dur":106,"mp4":"l4m4.mp4","poster":"l4m4-poster.jpg","vtt":"l4m4.en.vtt"}},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
   lock: {"bucket":"","members":true,"path":"course/"}     // filled by build.py: { members: bool, bucket: '', path: 'course/' }
 };
 (function () {
@@ -31405,8 +31408,26 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     }
     return out;
   }
-  function axisStrip(range) {
-    var h = A.h, ticks = axisTicks(range), n = ticks.length;
+  /* NB-112: ALL-TIME axis from the tile's own saved full history: first label = rg['ALL-TIME'].from (first monthly close),
+     last label = the tile's asOf date. Middle labels are years spaced evenly between those two real dates. */
+  function allTimeTicks(sym) {
+    var rec = stripItem(sym), r = rec && rec.rg && rec.rg['ALL-TIME'];
+    var f = r && r.from ? String(r.from).slice(0, 10) : '', e = rec && rec.asOf ? String(rec.asOf) : '';
+    var fm = /^(\d{4})-(\d{2})-(\d{2})/.exec(f); if (!fm) return null;
+    var ems = e ? Date.parse(e.length === 10 ? e + 'T21:00:00Z' : e) : NaN;
+    var ep = isFinite(ems) ? ctParts(ems) : ctParts(Date.now());
+    var y0 = +fm[1], m0 = +fm[2], y1 = ep.year, out = [], n = 4, i;
+    var startS = MON[m0 - 1] + ' ' + yy(y0), startL = MON[m0 - 1] + ' ' + (+fm[3]) + ', ' + y0;
+    var endS = MON[ep.month - 1] + ' ' + ep.day + ' ' + yy(y1), endL = MON[ep.month - 1] + ' ' + ep.day + ', ' + y1;
+    out.push({ s: startS, l: startL });
+    for (i = 1; i < n - 1; i++) { var y = Math.round(y0 + (y1 - y0) * i / (n - 1)); out.push({ s: String(y), l: String(y) }); }
+    out.push({ s: endS, l: endL });
+    return out;
+  }
+  function axisStrip(range, sym) {
+    var h = A.h, at = range === 'ALL-TIME' && sym ? allTimeTicks(sym) : null, ticks = at || axisTicks(range === 'ALL-TIME' && !at ? '12M' : range), n = ticks.length;
+    if (range === 'ALL-TIME' && !at) ticks = [{ s: 'ALL-TIME', l: 'ALL-TIME' }];
+    n = ticks.length;
     var el = h('div', { class: 'ms-xax', 'data-range': range, role: 'img', 'aria-label': 'Time axis, ' + (TV_RANGE_TEXT[range] || range) + ': ' + ticks.map(function (t) { return t.l; }).join(', ') });
     ticks.forEach(function (t, i) {
       var pos = i === 0 ? ' ms-xt-first' : i === n - 1 ? ' ms-xt-last' : '';
@@ -31439,7 +31460,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
       el.appendChild(quoteOverlay(it, appKey));
     } else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
-    el.appendChild(axisStrip(isNative(appKey) ? appKey : range));
+    el.appendChild(axisStrip(isNative(appKey) ? appKey : range, it.sym));
     var foot = h('div', { class: 'ms-foot' },
       h('span', { class: 'ms-foot-txt', text: it.foot }),
       h('span', { class: 'ms-rbadge' + (range !== '1D' || appKey === '1H' ? ' is-split' : ''), title: range !== '1D' ? 'TradingView\u2019s chart shows ' + range + '; overlay shows latest quote %' : 'Intraday curve', text: badgeText(appKey, range) }));
@@ -31519,6 +31540,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       state.data = n;
       refreshOverlays();
       syncNative();
+      if (rangeKey() === 'ALL-TIME' && state.host) Array.prototype.forEach.call(state.host.querySelectorAll('.ms-tile'), function (t) { var x = t.querySelector('.ms-xax'); if (x && x.parentNode) x.parentNode.replaceChild(axisStrip('ALL-TIME', t.getAttribute('data-sym')), x); }); /* NB-112: ALL-TIME axis dates come from the saved data */
       try { document.dispatchEvent(new CustomEvent('aq:mstrip', { detail: n })); } catch (_) {}
     }).catch(function () { /* the tiles do not depend on this file */ });
   }
@@ -31543,7 +31565,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
           var rb = t.querySelector('.ms-rbadge');
           if (rb) { rb.textContent = badgeText(k, r); rb.classList.toggle('is-split', r !== '1D' || k === '1H'); }
           var xax = t.querySelector('.ms-xax');
-          if (xax && xax.parentNode) xax.parentNode.replaceChild(axisStrip(k === '1H' ? '1H' : r), xax);
+          if (xax && xax.parentNode) xax.parentNode.replaceChild(axisStrip(k === '1H' || k === 'ALL-TIME' ? k : r, t.getAttribute('data-sym')), xax);
         });
         refreshOverlays();
         var s = state.host.querySelector('.ms-src'); if (s) s.childNodes[0].nodeValue = noteText(k, r) + ' ';
@@ -42557,7 +42579,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var vals = r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; });
     if (vals.length < 2) return null;
     var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
-    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || '', from: r.from || '' };
+    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || (strip && strip.built) || '', from: r.from || '' };
   }
   function nb112DrawOwn(host, sym, k) {
     tvMoKey = '';
@@ -42586,9 +42608,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     svg.appendChild(s('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaOv)', stroke: 'none', 'class': 'movr-area' }));
     svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': sym }));
     var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
-    if (k === 'ALL-TIME' && ser.from) START['ALL-TIME'] = String(ser.from).slice(0, 4);
+  var nb112AllEnd = null; function nb112AllLab(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
+    if (k === 'ALL-TIME' && ser.from) { var al = nb112AllLab(ser.from, ser.asOf); if (al) { START['ALL-TIME'] = al[0]; nb112AllEnd = al[1]; } }
     svg.appendChild(s('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
-    svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+    svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEnd ? nb112AllEnd : 'Latest'));
     svg.setAttribute('aria-label', sym + ', ' + k + ' line from saved market data: ' + pctTxt(pcts[n - 1]));
     svg.setAttribute('data-sym', sym);
     host.appendChild(svg);
