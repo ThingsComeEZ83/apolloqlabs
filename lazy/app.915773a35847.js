@@ -18216,7 +18216,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function deviceOn() { return typeof S.device === 'boolean' ? S.device : (supportsN && Notification.permission === 'granted'); }
   function deviceNotify(e) {
     if (!supportsN || !deviceOn() || Notification.permission !== 'granted') return;
-    try { new Notification('ApolloQLabs alert: ' + e.title, { body: (e.body || '') + ' Education only, not advice.', tag: 'aq-' + K.itemKey(e), icon: 'icon-192.png' }); } catch (_) {}
+    var key = K.itemKey(e), title = 'ApolloQLabs alert: ' + e.title;
+    var opts = { body: (e.body || '') + ' Education only, not advice.', tag: 'aq-' + key, icon: 'icon-192.png', data: { aqAlert: key } };
+    function pageNote() {
+      try {
+        var n = new Notification(title, opts);
+        n.onclick = function () { try { n.close(); } catch (_) {} try { window.focus(); } catch (_) {} openFromDevice(key); };
+      } catch (_) {}
+    }
+    /* Phones (Android Chrome) and the installed app only allow notifications through the service worker, and a click on those
+       reaches the worker's notificationclick handler, which messages this page. Desktop browsers use the page Notification. */
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && reg.active && typeof reg.showNotification === 'function') return reg.showNotification(title, opts).catch(pageNote);
+          pageNote();
+        }, pageNote);
+        return;
+      }
+    } catch (_) {}
+    pageNote();
+  }
+  /* ---------- clicking a device notification ----------
+     Brings ApolloQLabs forward and does what that alert's View Trade / Open button does (jumpTo, which marks it read and
+     syncs through Firestore). With no target (or an alert no longer in the list) it marks the alert read and opens the Alerts panel. */
+  function openFromDevice(key) {
+    key = String(key || '').replace(/[^\w.:-]/g, '').slice(0, 160);
+    try { window.focus(); } catch (_) {}
+    var e = key ? S.log.filter(function (x) { return K.itemKey(x) === key; })[0] : null;
+    if (e && hasJump(e)) { jumpTo(e); return 'jump'; }
+    if (e && e.read !== true) { e.read = true; save(); }
+    if (!panel) openCenter();
+    paint();
+    return 'panel';
+  }
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.addEventListener('message', function (ev) { var d = ev && ev.data; if (d && d.type === 'aq-alert-click') openFromDevice(d.key || ''); }); } catch (_) {}
+  }
+  function takeAlertParam() {
+    try {
+      var u = new URL(location.href); if (!u.searchParams.has('aqAlert')) return;
+      var key = u.searchParams.get('aqAlert') || '';
+      u.searchParams.delete('aqAlert');
+      try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) {}
+      setTimeout(function () { openFromDevice(key); }, 600);
+    } catch (_) {}
   }
   function isIOS() { var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function isStandalone() { try { return navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (_) { return false; } }
@@ -18260,6 +18304,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
       return;
     }
     if (t.postId && window.AQBoard && typeof window.AQBoard.openPost === 'function') { try { A.showTab('forum'); } catch (_) {} setTimeout(function () { try { window.AQBoard.openPost(t.postId); } catch (_) {} }, 60); return; }
+    if (t.tab === 'adminchat' && window.AQAdminChat && typeof window.AQAdminChat.open === 'function') { window.AQAdminChat.open(); return; }
     if (t.tab === 'chat' && window.AQChat && typeof window.AQChat.open === 'function') { window.AQChat.open(); return; }
     if (t.hash) { try { location.hash = t.hash; } catch (_) {} }
     if (t.tab) { try { A.showTab(t.tab === 'practice' ? 'sim' : t.tab); } catch (_) {} }
@@ -18494,6 +18539,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     paintBell();
   }
   mount(); if (!bell.parentNode) document.addEventListener('DOMContentLoaded', mount);
+  takeAlertParam();
   if (window.AQTickerState) window.AQTickerState.on(function (ev) { var t = $('alTicker'); if (t && document.activeElement !== t) t.value = ev.sym; }); // new alerts default to the app-wide ticker
   setTimeout(function () { check(false); }, 2500);
   setInterval(function () { if (!document.hidden) check(false); }, TICK);
@@ -18501,7 +18547,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   window.addEventListener('online', function () { if (curUid()) syncNow(); });
   window.addEventListener('storage', function (ev) { if (ev.key === scopedKey(syncUid)) { S = loadFor(syncUid); paint(); } });
   window.AQAlerts = { open: openCenter, close: closeCenter, isOpen: function () { return !!panel; }, check: check, state: function () { return S; },
-    push: pushAlert, syncNow: syncNow, ingestCloud: ingestCloud, jump: jumpTo, unread: function () { return K.unread(S); }, deviceNotifications: function () { return !!(supportsN && Notification.permission === 'granted' && deviceOn()); } };
+    push: pushAlert, syncNow: syncNow, ingestCloud: ingestCloud, jump: jumpTo, unread: function () { return K.unread(S); }, deviceNotifications: function () { return !!(supportsN && Notification.permission === 'granted' && deviceOn()); }, openFromDevice: openFromDevice };
   ['aq-alert', 'aq-alerts-push'].forEach(function (nm) { document.addEventListener(nm, function (ev) { try { pushAlert(ev.detail); } catch (_) {} }); });
   document.addEventListener('aq-alerts-sync', function () { syncNow(); });
 })();
@@ -38968,6 +39014,363 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
 
   window.AQBoard = { open: open, close: close, isOpen: function () { return ST.open; }, mode: mode, setMode: setMode, toggle: function () { ST.open ? close() : open(); }, openPost: function (id) { return open({ post: id }); },
     _state: function () { return { view: ST.view, sort: ST.sort, n: ST.posts.length, replies: ST.replies.length, ban: !!(ST.ban && C.banActive(ST.ban)), warnings: ST.warnings.length, mod: ST.mod ? { reports: ST.mod.reports.length, bans: ST.mod.bans.length } : null }; } };
+})();
+
+/* ---------- NB-108 (PREVIEW): private "Admins" tab inside the Community chat drawer ----------
+   A private conversation between the two admin accounts (users/{uid}.role == 'admin', the same check as AQAuth.isAdmin).
+   The third switch "Admins" is added to the Board | Live Chat switch of the chat drawer and of the Board drawer, only while
+   the signed-in account is an admin. Non-admins and guests never get the button, and the Firestore / Storage rules refuse
+   them the data even if they call it directly.
+   Data: adminChat/main/messages/{id}. Pictures and videos: Firebase Storage adminChat/{uid}/{file} when a bucket is
+   configured; otherwise (Storage not set up on this project) the fallback keeps the file, split into pieces, in
+   adminChat/main/files/{fileId}/chunks (admin-only rules). Reads use the same small polling as the member chat (REST, no SDK).
+   New messages from the other admin go to the notification bell through AQAlerts.push, which syncs across devices. */
+(function () {
+  'use strict';
+  var C = window.AQChatCore;
+  if (!C || !document.body || window.AQAdminChat) return;
+  var MAX = 1000, PAGE = 50, POLL_OPEN = 8000, POLL_BG = 30000;
+  var IMG_MAX = 8 * 1024 * 1024, VID_MAX = 50 * 1024 * 1024, CHUNK = 600 * 1024;
+  var IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  var VID_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; (Array.isArray(c) ? c : [c]).forEach(function (x) { if (x != null) e.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); }); }
+    return e;
+  }
+  var cfg = {}; try { var ce = $('fbCfg'); cfg = ce ? JSON.parse(ce.textContent || '{}') : {}; } catch (_) { cfg = {}; }
+  var PID = typeof cfg.projectId === 'string' && /^[a-z0-9-]{4,40}$/.test(cfg.projectId) ? cfg.projectId : '';
+  var BASE = 'projects/' + PID + '/databases/(default)/documents/';
+  var FS = 'https://firestore.googleapis.com/v1/' + BASE;
+  var BUCKET = typeof cfg.storageBucket === 'string' && /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(cfg.storageBucket) ? cfg.storageBucket : '';
+  var PREVIEW = null; // sample data, only on a local preview copy (see bottom)
+
+  function au() { var a = window.AQAuth; return a && a.configured && (PID || PREVIEW) ? a : (PREVIEW ? a : null); }
+  function isAdmin() { if (PREVIEW) return PREVIEW.role === 'admin'; var a = window.AQAuth; return !!(a && a.isSignedIn && a.isSignedIn() && a.isAdmin && a.isAdmin()); }
+  function me() { if (PREVIEW) return PREVIEW.uid; var a = window.AQAuth; return a && a.uid ? a.uid() : ''; }
+  function myName() { if (PREVIEW) return PREVIEW.name; var a = window.AQAuth; try { return (a && a.shownName && a.shownName()) || 'Admin'; } catch (_) { return 'Admin'; } }
+
+  /* ---- network ---- */
+  function req(url, body, method) {
+    var a = window.AQAuth; if (!a) return Promise.reject(new Error('NOT_CONFIGURED'));
+    return a.idToken().then(function (tok) {
+      return fetch(url, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined, credentials: 'omit', referrerPolicy: 'strict-origin' });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (_) { j = null; }
+        if (!r.ok) { var e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; e.code = (j && j.error && j.error.status) || ''; throw e; }
+        return j;
+      });
+    });
+  }
+  function runQuery(parent, sq) {
+    return req((parent ? FS + parent : FS.slice(0, -1)) + ':runQuery', { structuredQuery: sq }, 'POST').then(function (arr) {
+      return (Array.isArray(arr) ? arr : []).filter(function (x) { return x && x.document; }).map(function (x) { return C.fromDoc(x.document); });
+    });
+  }
+  function qNewest() { return { from: [{ collectionId: 'messages' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: PAGE }; }
+  function qAfter(ts) { return { from: [{ collectionId: 'messages' }], where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'GREATER_THAN', value: { timestampValue: ts } } }, orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }], limit: PAGE }; }
+
+  var ST = { on: false, list: [], newest: '', loaded: false, timer: 0, bgTimer: 0, pending: null, sending: false, menuFor: '', seenAt: 0, urls: {} };
+  var SEEN_K = 'apolloqlabs.adminchat.seen.v1';
+  try { ST.seenAt = Number(localStorage.getItem(SEEN_K) || 0) || 0; } catch (_) {}
+
+  /* ---- panel ---- */
+  var note = h('p', { class: 'ac-note', role: 'note', text: 'Private: only the admin accounts can see this conversation.' });
+  var sampleTag = h('p', { class: 'ac-sample hidden', id: 'acSample', text: 'SAMPLE DATA: preview only, not real messages.' });
+  var list = h('ol', { class: 'ac-list', id: 'acList', 'aria-label': 'Admin chat messages' });
+  var scroller = h('div', { class: 'ac-scroll', id: 'acScroll', tabindex: '0', role: 'log', 'aria-live': 'polite' }, list);
+  var status = h('p', { class: 'ac-status', id: 'acStatus', role: 'status', 'aria-live': 'polite' });
+  var preview = h('div', { class: 'ac-preview hidden', id: 'acPreview', 'aria-label': 'Attachment preview' });
+  var fileIn = h('input', { type: 'file', id: 'acFile', class: 'ac-file', accept: IMG_TYPES.concat(VID_TYPES).join(','), 'aria-hidden': 'true', tabindex: '-1' });
+  var attachBtn = h('button', { type: 'button', class: 'btn sm ghost ac-attach', id: 'acAttach', 'aria-label': 'Attach a picture or video', title: 'Attach a picture or video', text: '\uD83D\uDCCE Attach' });
+  var ta = h('textarea', { class: 'inp ac-inp', id: 'acInput', rows: '2', maxlength: String(MAX), 'aria-label': 'Write a message to the other admin', placeholder: 'Message, or paste / drop a picture or video\u2026', autocomplete: 'off' });
+  var sendBtn = h('button', { type: 'button', class: 'btn pri ac-send', id: 'acSend', text: 'Send' });
+  var composer = h('form', { class: 'ac-compose', id: 'acCompose' }, preview, h('div', { class: 'ac-crow' }, attachBtn, ta, sendBtn), fileIn);
+  var panel = h('section', { class: 'ac-panel hidden', id: 'acPanel', 'aria-label': 'Admins chat' }, sampleTag, note, scroller, status, composer);
+  var dropHint = h('div', { class: 'ac-drop hidden', 'aria-hidden': 'true', text: 'Drop the picture or video to attach it' });
+  panel.appendChild(dropHint);
+
+  var sayT = 0;
+  function say(t) { status.textContent = t || ''; clearTimeout(sayT); if (t) sayT = setTimeout(function () { status.textContent = ''; }, 6000); }
+  function errText(e, what) {
+    if (e && (e.status === 403 || e.code === 'PERMISSION_DENIED')) return 'Not allowed. Only admin accounts can use the Admins chat.';
+    if (e && (e.status === 429 || e.code === 'RESOURCE_EXHAUSTED')) return 'The site hit its free daily limit. Try again later.';
+    return 'Could not ' + (what || 'load the Admins chat') + '. Check your connection and try again.';
+  }
+
+  /* ---- switches: add "Admins" to Board | Live Chat, admins only ---- */
+  function addSwitch(group, id) {
+    if (!group) return null;
+    var b = $(id);
+    if (!b) {
+      b = h('button', { type: 'button', class: 'bd-sw ac-sw', id: id, 'aria-pressed': 'false', text: 'Admins', onclick: function (ev) { ev.preventDefault(); openAdmins(); } });
+      group.appendChild(b);
+      group.setAttribute('aria-label', 'Board, live chat or admins chat');
+    }
+    return b;
+  }
+  function syncSwitches() {
+    var admin = isAdmin();
+    var chSw = document.querySelector('#chDrawer .ch-head .bd-switch'), bdSw = document.querySelector('#bdDrawer .bd-head .bd-switch');
+    if (admin) { addSwitch(chSw, 'chSwAdmins'); addSwitch(bdSw, 'bdSwAdmins'); }
+    else {
+      ['chSwAdmins', 'bdSwAdmins'].forEach(function (id) { var b = $(id); if (b) { var g = b.parentNode; b.remove(); if (g) g.setAttribute('aria-label', 'Board or live chat'); } });
+      if (ST.on) leaveAdmins();
+    }
+    var chatOpen = window.AQChat && window.AQChat.isOpen && window.AQChat.isOpen();
+    if (ST.on && !chatOpen) hideAdmins();
+    [['chSwAdmins', ST.on], ['chSwBoard', false], ['chSwChat', !ST.on]].forEach(function (x) { var b = $(x[0]); if (b) { b.classList.toggle('on', !!x[1]); b.setAttribute('aria-pressed', x[1] ? 'true' : 'false'); } });
+  }
+  function chatParts() { var d = $('chDrawer'); return d ? ['.ch-pin', '.ch-reports', '.ch-body', '#chStatus', '#chGate', '#chCompose'].map(function (s) { return d.querySelector(s); }).filter(Boolean) : []; }
+  function showAdmins() {
+    var d = $('chDrawer'); if (!d) return;
+    if (!panel.parentNode) d.appendChild(panel);
+    chatParts().forEach(function (e) { e.classList.add('ac-hide'); });
+    panel.classList.remove('hidden'); ST.on = true;
+    var t = $('chTitle'), s = d.querySelector('.ch-sub');
+    if (t && !t.dataset.acWas) { t.dataset.acWas = t.textContent; t.textContent = 'Admins Chat'; }
+    if (s && !s.dataset.acWas) { s.dataset.acWas = s.textContent; s.textContent = 'Private chat between the admins.'; }
+    markSeen();
+    loadFirst().then(schedule, schedule);
+    syncSwitches();
+    setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (_) {} }, 30);
+  }
+  function hideAdmins() {
+    if (!ST.on) return;
+    ST.on = false; clearTimeout(ST.timer); ST.timer = 0;
+    panel.classList.add('hidden');
+    chatParts().forEach(function (e) { e.classList.remove('ac-hide'); });
+    var d = $('chDrawer'), t = $('chTitle'), s = d && d.querySelector('.ch-sub');
+    if (t && t.dataset.acWas) { t.textContent = t.dataset.acWas; delete t.dataset.acWas; }
+    if (s && s.dataset.acWas) { s.textContent = s.dataset.acWas; delete s.dataset.acWas; }
+  }
+  function leaveAdmins() { hideAdmins(); clearPending(); ST.list = []; ST.loaded = false; paint(); }
+  function openAdmins() {
+    if (!isAdmin()) return;
+    var B = window.AQBoard; if (B && B.isOpen && B.isOpen()) B.close();
+    if (window.AQChat && !window.AQChat.isOpen()) window.AQChat.open();
+    setTimeout(showAdmins, 0);
+  }
+
+  /* ---- links: clickable, new tab, rel noopener noreferrer ---- */
+  var URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
+  function linkify(p, text) {
+    var s = String(text || ''), last = 0, m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(s))) {
+      var url = m[0].replace(/[),.;:!?]+$/, '');
+      if (m.index > last) p.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var a = h('a', { class: 'ac-link', href: url, target: '_blank', rel: 'noopener noreferrer', text: url });
+      p.appendChild(a);
+      last = m.index + url.length;
+    }
+    if (last < s.length) p.appendChild(document.createTextNode(s.slice(last)));
+  }
+
+  /* ---- attachments ---- */
+  function kindOf(type) { type = String(type || '').toLowerCase(); return IMG_TYPES.indexOf(type) >= 0 ? 'image' : VID_TYPES.indexOf(type) >= 0 ? 'video' : ''; }
+  function fmtSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function pickFile(f) {
+    if (!f) return;
+    var k = kindOf(f.type);
+    if (!k) { say('Only pictures (JPG, PNG, WebP, GIF) and videos (MP4, WebM, MOV) can be attached.'); return; }
+    if (k === 'image' && f.size > IMG_MAX) { say('That picture is too large (limit ' + fmtSize(IMG_MAX) + ').'); return; }
+    if (k === 'video' && f.size > VID_MAX) { say('That video is too large (limit ' + fmtSize(VID_MAX) + ').'); return; }
+    clearPending();
+    ST.pending = { file: f, kind: k, url: URL.createObjectURL(f) };
+    preview.textContent = '';
+    var media = k === 'image' ? h('img', { class: 'ac-pv-img', src: ST.pending.url, alt: 'Picture to send' }) : h('video', { class: 'ac-pv-vid', src: ST.pending.url, controls: true, preload: 'metadata', playsinline: true });
+    preview.appendChild(media);
+    preview.appendChild(h('div', { class: 'ac-pv-meta' }, h('span', { text: (f.name || k) + ' \u00B7 ' + fmtSize(f.size) }),
+      h('button', { type: 'button', class: 'btn sm ghost ac-pv-x', id: 'acPreviewRemove', text: 'Remove', onclick: clearPending })));
+    preview.classList.remove('hidden');
+  }
+  function clearPending() {
+    if (ST.pending) { try { URL.revokeObjectURL(ST.pending.url); } catch (_) {} }
+    ST.pending = null; preview.textContent = ''; preview.classList.add('hidden'); fileIn.value = '';
+  }
+  attachBtn.addEventListener('click', function () { fileIn.click(); });
+  fileIn.addEventListener('change', function () { pickFile(fileIn.files && fileIn.files[0]); });
+  function filesFrom(dt) { if (!dt) return null; if (dt.files && dt.files.length) return dt.files[0]; var it = dt.items || []; for (var i = 0; i < it.length; i++) if (it[i].kind === 'file') return it[i].getAsFile(); return null; }
+  panel.addEventListener('paste', function (e) { var f = filesFrom(e.clipboardData); if (f) { e.preventDefault(); pickFile(f); } });
+  var dragN = 0;
+  panel.addEventListener('dragenter', function (e) { e.preventDefault(); dragN++; dropHint.classList.remove('hidden'); });
+  panel.addEventListener('dragover', function (e) { e.preventDefault(); });
+  panel.addEventListener('dragleave', function () { if (--dragN <= 0) { dragN = 0; dropHint.classList.add('hidden'); } });
+  panel.addEventListener('drop', function (e) { e.preventDefault(); dragN = 0; dropHint.classList.add('hidden'); pickFile(filesFrom(e.dataTransfer)); });
+
+  function blobToB64(blob) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { var s = String(r.result || ''); res(s.slice(s.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(blob); });
+  }
+  function b64ToBlob(parts, type) {
+    var arrs = parts.map(function (b) { var bin = atob(b), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; });
+    return new Blob(arrs, { type: type });
+  }
+  // Upload: Storage when a bucket is configured, else the Firestore chunk fallback.
+  function upload(file, kind) {
+    var uid = me(), fid = C.newId();
+    if (BUCKET && !PREVIEW) {
+      var path = 'adminChat/' + uid + '/' + fid;
+      return window.AQAuth.idToken().then(function (tok) {
+        return fetch('https://firebasestorage.googleapis.com/v0/b/' + encodeURIComponent(BUCKET) + '/o?name=' + encodeURIComponent(path), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': file.type }, body: file, credentials: 'omit' });
+      }).then(function (r) { if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return { store: 'storage', path: path }; });
+    }
+    if (PREVIEW) return Promise.resolve({ store: 'preview', path: fid });
+    var n = Math.ceil(file.size / CHUNK) || 1, writes = [];
+    var chain = Promise.resolve();
+    for (var i = 0; i < n; i++) (function (i) {
+      chain = chain.then(function () { return blobToB64(file.slice(i * CHUNK, (i + 1) * CHUNK)); }).then(function (b64) {
+        writes.push({ update: { name: BASE + 'adminChat/main/files/' + fid + '/chunks/' + ('0000' + i).slice(-4), fields: C.fields({ i: i, data: b64 }) }, currentDocument: { exists: false } });
+      });
+    })(i);
+    return chain.then(function () {
+      writes.unshift({ update: { name: BASE + 'adminChat/main/files/' + fid, fields: C.fields({ uid: uid, kind: kind, type: file.type, size: file.size, name: String(file.name || '').slice(0, 120), chunks: n }) },
+        updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } });
+      // one commit per ~8 pieces keeps each request small
+      var groups = []; for (var g = 0; g < writes.length; g += 8) groups.push(writes.slice(g, g + 8));
+      return groups.reduce(function (p, w) { return p.then(function () { return req(FS.slice(0, -1) + ':commit', { writes: w }, 'POST'); }); }, Promise.resolve());
+    }).then(function () { return { store: 'firestore', path: fid }; });
+  }
+  function mediaUrl(m) {
+    if (ST.urls[m.id]) return Promise.resolve(ST.urls[m.id]);
+    var p;
+    if (m.store === 'preview' || PREVIEW) p = Promise.resolve(m.previewUrl || '');
+    else if (m.store === 'storage') p = window.AQAuth.idToken().then(function (tok) {
+      return fetch('https://firebasestorage.googleapis.com/v0/b/' + encodeURIComponent(BUCKET) + '/o/' + encodeURIComponent(m.path) + '?alt=media', { headers: { Authorization: 'Bearer ' + tok }, credentials: 'omit' });
+    }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); });
+    else p = runQuery('adminChat/main/files/' + encodeURIComponent(m.path), { from: [{ collectionId: 'chunks' }], orderBy: [{ field: { fieldPath: 'i' }, direction: 'ASCENDING' }], limit: 200 })
+      .then(function (rows) { rows.sort(function (a, b) { return a.i - b.i; }); return URL.createObjectURL(b64ToBlob(rows.map(function (r) { return r.data || ''; }), m.mediaType || 'application/octet-stream')); });
+    return p.then(function (u) { ST.urls[m.id] = u; return u; });
+  }
+
+  /* ---- rendering ---- */
+  function row(m) {
+    var mine = m.uid === me(), name = C.cleanName(m.name) || 'Admin';
+    var li = h('li', { class: 'ac-msg' + (mine ? ' mine' : ''), 'data-id': m.id });
+    var top = h('div', { class: 'ac-top' }, h('b', { class: 'ac-name', text: mine ? 'You (' + name + ')' : name }),
+      h('time', { class: 'ac-time', datetime: m.createdAt || '', title: C.fullTime(m.createdAt), text: C.rel(m.createdAt) }),
+      h('button', { type: 'button', class: 'ac-dots', 'aria-label': 'Message options', 'aria-expanded': ST.menuFor === m.id ? 'true' : 'false', text: '\u22EF', onclick: function () { ST.menuFor = ST.menuFor === m.id ? '' : m.id; paint(); } }));
+    var main = h('div', { class: 'ac-main' }, top);
+    if (m.text) { var p = h('p', { class: 'ac-text' }); linkify(p, m.text); main.appendChild(p); }
+    if (m.kind === 'image' || m.kind === 'video') {
+      var slot = h('div', { class: 'ac-media', 'data-kind': m.kind }, h('span', { class: 'ac-media-wait', text: 'Loading ' + m.kind + '\u2026' }));
+      main.appendChild(slot);
+      mediaUrl(m).then(function (u) {
+        slot.textContent = '';
+        if (m.kind === 'image') slot.appendChild(h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open picture full size' }, h('img', { class: 'ac-img', src: u, alt: m.mediaName ? 'Picture: ' + m.mediaName : 'Shared picture', loading: 'lazy' })));
+        else slot.appendChild(h('video', { class: 'ac-vid', src: u, controls: true, preload: 'metadata', playsinline: true, 'aria-label': m.mediaName ? 'Video: ' + m.mediaName : 'Shared video' }));
+      }, function () { slot.textContent = ''; slot.appendChild(h('span', { class: 'ac-media-wait', text: 'Could not load this ' + m.kind + '.' })); });
+    }
+    if (ST.menuFor === m.id) {
+      main.appendChild(h('div', { class: 'ac-acts', role: 'group', 'aria-label': 'Message options' },
+        h('button', { type: 'button', class: 'btn sm ghost ac-del', text: 'Delete', onclick: function () { remove(m); } }),
+        h('button', { type: 'button', class: 'btn sm ghost', text: 'Cancel', onclick: function () { ST.menuFor = ''; paint(); } })));
+    }
+    li.appendChild(main);
+    return li;
+  }
+  function paint() {
+    list.textContent = '';
+    if (!ST.list.length && ST.loaded) list.appendChild(h('li', { class: 'ac-empty', text: 'No messages yet. Say hello, or share a picture, video or link.' }));
+    ST.list.forEach(function (m) { list.appendChild(row(m)); });
+    scroller.scrollTop = scroller.scrollHeight;
+  }
+  function mergeRows(rows) {
+    var by = {}; ST.list.forEach(function (m) { by[m.id] = m; });
+    (rows || []).forEach(function (m) { if (m && m.id) by[m.id] = m; });
+    ST.list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; });
+    if (ST.list.length) ST.newest = ST.list[ST.list.length - 1].createdAt;
+  }
+
+  /* ---- loading / polling ---- */
+  function fetchNewest() { if (PREVIEW) return Promise.resolve(PREVIEW.messages.slice()); return runQuery('adminChat/main/messages', qNewest()); }
+  function fetchNew() { if (PREVIEW) return Promise.resolve([]); return ST.newest ? runQuery('adminChat/main/messages', qAfter(ST.newest)) : fetchNewest(); }
+  function loadFirst() {
+    if (!isAdmin()) return Promise.resolve();
+    return fetchNewest().then(function (rows) { ST.list = []; mergeRows(rows); ST.loaded = true; paint(); markSeen(); }, function (e) { say(errText(e, 'load the Admins chat')); });
+  }
+  function poll() {
+    if (!ST.on || document.hidden || !isAdmin()) return Promise.resolve();
+    return fetchNew().then(function (rows) { if (rows.length) { mergeRows(rows); paint(); markSeen(); } });
+  }
+  function schedule() { clearTimeout(ST.timer); if (ST.on) ST.timer = setTimeout(function () { poll().then(schedule, schedule); }, POLL_OPEN); }
+
+  /* ---- send / delete ---- */
+  function send() {
+    if (ST.sending || !isAdmin()) return;
+    var text = C.clean(ta.value).slice(0, MAX), pend = ST.pending;
+    if (!text && !pend) return;
+    ST.sending = true; sendBtn.disabled = true;
+    var id = C.newId(), uid = me();
+    (pend ? upload(pend.file, pend.kind) : Promise.resolve(null)).then(function (up) {
+      var msg = { uid: uid, name: C.cleanName(myName()) || 'Admin', text: text, kind: pend ? pend.kind : 'text' };
+      if (pend) { msg.store = up.store; msg.path = up.path; msg.mediaType = pend.file.type; msg.mediaSize = pend.file.size; msg.mediaName = String(pend.file.name || '').slice(0, 120); }
+      if (PREVIEW) { msg.id = id; msg.createdAt = new Date().toISOString(); if (pend) msg.previewUrl = pend.url; ST.pending = pend ? { file: pend.file, kind: pend.kind, url: '' } : null; PREVIEW.messages.push(msg); mergeRows([msg]); return; }
+      var w = { update: { name: BASE + 'adminChat/main/messages/' + id, fields: C.fields(msg) }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } };
+      return req(FS.slice(0, -1) + ':commit', { writes: [w] }, 'POST').then(function () { return poll(); });
+    }).then(function () { ta.value = ''; clearPending(); paint(); }, function (e) { say(errText(e, 'send that')); }).then(function () { ST.sending = false; sendBtn.disabled = false; });
+  }
+  function remove(m) {
+    ST.menuFor = '';
+    var done = function () { ST.list = ST.list.filter(function (x) { return x.id !== m.id; }); if (PREVIEW) PREVIEW.messages = PREVIEW.messages.filter(function (x) { return x.id !== m.id; }); paint(); };
+    if (PREVIEW) { done(); return; }
+    req(FS + 'adminChat/main/messages/' + encodeURIComponent(m.id), null, 'DELETE').then(function () {
+      if (m.store === 'firestore' && m.path) runQuery('adminChat/main/files/' + encodeURIComponent(m.path), { from: [{ collectionId: 'chunks' }], limit: 200 }).then(function (rows) {
+        var ws = rows.map(function (r) { return { delete: BASE + 'adminChat/main/files/' + m.path + '/chunks/' + r.id }; }); ws.push({ delete: BASE + 'adminChat/main/files/' + m.path });
+        return req(FS.slice(0, -1) + ':commit', { writes: ws }, 'POST');
+      }).catch(function () {});
+      done();
+    }, function (e) { say(errText(e, 'delete that')); paint(); });
+  }
+  composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+  sendBtn.addEventListener('click', send);
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+
+  /* ---- notification bell ---- */
+  function markSeen() {
+    var t = ST.newest ? Date.parse(ST.newest) || 0 : 0;
+    ST.seenAt = Math.max(ST.seenAt, t, Date.now() - 1000);
+    try { localStorage.setItem(SEEN_K, String(ST.seenAt)); } catch (_) {}
+  }
+  function notifyNew(rows) {
+    if (!isAdmin() || ST.on || !Array.isArray(rows)) return;
+    var uid = me(), fresh = rows.filter(function (r) { return r.uid !== uid && (Date.parse(r.createdAt || '') || 0) > ST.seenAt; });
+    if (!fresh.length || !window.AQAlerts || typeof window.AQAlerts.push !== 'function') return;
+    fresh.forEach(function (r) {
+      var body = r.text ? String(r.text).slice(0, 120) : r.kind === 'image' ? 'Shared a picture' : r.kind === 'video' ? 'Shared a video' : 'New message';
+      try { window.AQAlerts.push({ id: 'admin-chat-' + r.id, title: 'Admins chat: new message from ' + (C.cleanName(r.name) || 'Admin'), body: body, at: Date.parse(r.createdAt) || Date.now(), target: { tab: 'adminchat' } }); } catch (_) {}
+    });
+  }
+  function bgCheck() {
+    clearTimeout(ST.bgTimer);
+    if (isAdmin() && !document.hidden) {
+      (PREVIEW ? Promise.resolve(ST.bgDone ? [] : (ST.bgDone = true, PREVIEW.messages.slice())) : runQuery('adminChat/main/messages', qNewest())).then(notifyNew).catch(function () {});
+    }
+    ST.bgTimer = setTimeout(bgCheck, POLL_BG);
+  }
+
+  /* ---- wiring ---- */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#chSwChat, #chSwBoard, #bdSwChat, #bdSwBoard');
+    if (b && ST.on) hideAdmins();
+  }, true);
+  // Leaving the chat drawer (Live Chat switch from Board, close) hides the Admins view.
+  if (window.MutationObserver) new MutationObserver(function () { syncSwitches(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  setInterval(syncSwitches, 1500);
+  // Local preview only: a sample-data copy served from this computer can preload clearly marked sample messages.
+  try { if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && window.AQ_NB108_PREVIEW) { PREVIEW = window.AQ_NB108_PREVIEW; sampleTag.classList.remove('hidden'); } } catch (_) {}
+  syncSwitches();
+  setTimeout(bgCheck, 5000);
+
+  window.AQAdminChat = { open: openAdmins, isOn: function () { return ST.on; }, _state: function () { return { n: ST.list.length, on: ST.on, admin: isAdmin(), bucket: BUCKET }; } };
 })();
 
 /* ---------- APOLLOQLabs AI Assistant: answer engine (no network, no LLM). ----------
