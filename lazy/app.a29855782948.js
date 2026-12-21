@@ -5978,6 +5978,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var labs = dr === '1D'
         ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
         : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+    if (dr === '3M' || dr === '12M') labs = [[dr === '3M' ? '3 months ago' : '12 months ago', 0.012], ['Latest', 0.988]]; /* NB-112: the 3M / 12M chart had the 1M month-view date labels */
       if (dr !== '1D' || true) ov.appendChild(svgEl('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
       labs.forEach(function (o) {
         var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
@@ -6107,6 +6108,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     function paintRangeRow(k) {
       clear(rngRow);
       var on = tvRowFor(k);
+      if (['1H', '3D', '5D', '1W', '6M', 'YTD'].indexOf(k) >= 0) on = ''; /* NB-112: this bar has no 1H/3D/5D/1W/6M/YTD button, so it marks none instead of a different period; the badge names the period */
       var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
       TV_ROW.forEach(function (o) {
         var isOn = o[0] === on;
@@ -6398,7 +6400,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var MV_ROW = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['1Y', '12M'], ['5Y', '5Y'], ['All', 'ALL-TIME']];
     function mvLab() { if (mvFive) return '5Y'; var k = window.AQRange ? window.AQRange.get() : '12M'; return { '1H': '1D', '1D': '1D', '3D': '1M', '5D': '1M', '1W': '1M', '1M': '1M', '3M': '3M', '6M': '1Y', '12M': '1Y', 'YTD': '1Y', 'ALL-TIME': 'All' }[k] || '1D'; }
     function paintMvRow() {
-      var on = mvLab(), ph = window.innerWidth <= 760;
+      var on = mvLab(), mvTop = window.AQRange ? window.AQRange.get() : '12M'; if (!mvFive && ['1H', '3D', '5D', '1W', '6M', 'YTD'].indexOf(mvTop) >= 0) on = ''; /* NB-112: no button for this period, mark none */
+      var ph = window.innerWidth <= 760;
       Array.prototype.forEach.call(mvRow.children, function (b) { var o = b.getAttribute('data-tv') === on; b.className = 'movr-rng-b' + (o ? ' on' : ''); b.setAttribute('aria-pressed', o ? 'true' : 'false');
         /* NB-103j: the look comes from the shared .nb3-rng pill-bar styles in nb103-markets.css. */ });
     }
@@ -42622,6 +42625,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var labs = dr === '1D'
       ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
       : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+    if (dr === '3M' || dr === '12M') labs = [[dr === '3M' ? '3 months ago' : '12 months ago', 0.012], ['Latest', 0.988]]; /* NB-112: the 3M / 12M chart had the 1M month-view date labels */
     if (dr !== '1D' || true) ov.appendChild(s('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
     labs.forEach(function (o) {
       var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
@@ -42776,6 +42780,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function paintRangeRow(k) {
     while (rngRow.firstChild) rngRow.removeChild(rngRow.firstChild);
     var on = tvRowFor(k);
+    if (!fiveY && ['1H', '3D', '5D', '1W', '6M', 'YTD'].indexOf(k) >= 0) on = ''; /* NB-112: this bar has no 1H/3D/5D/1W/6M/YTD button, so it marks none instead of a different period; the badge names the period */
     var g = h('div', { class: 'movr-rng-track nb3-rng', role: 'group', 'aria-label': 'Time range shown in this chart (1D, 1M, 3M, 1Y, 5Y, All), following the Time range in the top bar' });
     TV_ROW.forEach(function (o) {
       var isOn = o[0] === on;
