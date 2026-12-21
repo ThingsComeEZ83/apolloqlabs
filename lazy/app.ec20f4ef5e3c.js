@@ -6357,7 +6357,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       /* NB-103j: span the chart width like the side cards' bars, centred on the same line as before. */
       var ph2 = window.innerWidth <= 760, bh = ph2 ? 48 : 36;
       mvRow.style.left = (a.left - c.left) + 'px';
-      mvRow.style.width = a.width + 'px';
+      mvRow.style.setProperty('width', a.width + 'px', 'important');
       mvRow.style.top = (a.top - c.top + a.height - 345 + 18 - bh / 2) + 'px';
       mvRow.style.height = bh + 'px';
       mvRow.style.visibility = 'visible';
@@ -18216,7 +18216,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   function deviceOn() { return typeof S.device === 'boolean' ? S.device : (supportsN && Notification.permission === 'granted'); }
   function deviceNotify(e) {
     if (!supportsN || !deviceOn() || Notification.permission !== 'granted') return;
-    try { new Notification('ApolloQLabs alert: ' + e.title, { body: (e.body || '') + ' Education only, not advice.', tag: 'aq-' + K.itemKey(e), icon: 'icon-192.png' }); } catch (_) {}
+    var key = K.itemKey(e), title = 'ApolloQLabs alert: ' + e.title;
+    var opts = { body: (e.body || '') + ' Education only, not advice.', tag: 'aq-' + key, icon: 'icon-192.png', data: { aqAlert: key } };
+    function pageNote() {
+      try {
+        var n = new Notification(title, opts);
+        n.onclick = function () { try { n.close(); } catch (_) {} try { window.focus(); } catch (_) {} openFromDevice(key); };
+      } catch (_) {}
+    }
+    /* Phones (Android Chrome) and the installed app only allow notifications through the service worker, and a click on those
+       reaches the worker's notificationclick handler, which messages this page. Desktop browsers use the page Notification. */
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && reg.active && typeof reg.showNotification === 'function') return reg.showNotification(title, opts).catch(pageNote);
+          pageNote();
+        }, pageNote);
+        return;
+      }
+    } catch (_) {}
+    pageNote();
+  }
+  /* ---------- clicking a device notification ----------
+     Brings ApolloQLabs forward and does what that alert's View Trade / Open button does (jumpTo, which marks it read and
+     syncs through Firestore). With no target (or an alert no longer in the list) it marks the alert read and opens the Alerts panel. */
+  function openFromDevice(key) {
+    key = String(key || '').replace(/[^\w.:-]/g, '').slice(0, 160);
+    try { window.focus(); } catch (_) {}
+    var e = key ? S.log.filter(function (x) { return K.itemKey(x) === key; })[0] : null;
+    if (e && hasJump(e)) { jumpTo(e); return 'jump'; }
+    if (e && e.read !== true) { e.read = true; save(); }
+    if (!panel) openCenter();
+    paint();
+    return 'panel';
+  }
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.addEventListener('message', function (ev) { var d = ev && ev.data; if (d && d.type === 'aq-alert-click') openFromDevice(d.key || ''); }); } catch (_) {}
+  }
+  function takeAlertParam() {
+    try {
+      var u = new URL(location.href); if (!u.searchParams.has('aqAlert')) return;
+      var key = u.searchParams.get('aqAlert') || '';
+      u.searchParams.delete('aqAlert');
+      try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (_) {}
+      setTimeout(function () { openFromDevice(key); }, 600);
+    } catch (_) {}
   }
   function isIOS() { var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function isStandalone() { try { return navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (_) { return false; } }
@@ -18494,6 +18538,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
     paintBell();
   }
   mount(); if (!bell.parentNode) document.addEventListener('DOMContentLoaded', mount);
+  takeAlertParam();
   if (window.AQTickerState) window.AQTickerState.on(function (ev) { var t = $('alTicker'); if (t && document.activeElement !== t) t.value = ev.sym; }); // new alerts default to the app-wide ticker
   setTimeout(function () { check(false); }, 2500);
   setInterval(function () { if (!document.hidden) check(false); }, TICK);
@@ -18501,7 +18546,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAlertsCo
   window.addEventListener('online', function () { if (curUid()) syncNow(); });
   window.addEventListener('storage', function (ev) { if (ev.key === scopedKey(syncUid)) { S = loadFor(syncUid); paint(); } });
   window.AQAlerts = { open: openCenter, close: closeCenter, isOpen: function () { return !!panel; }, check: check, state: function () { return S; },
-    push: pushAlert, syncNow: syncNow, ingestCloud: ingestCloud, jump: jumpTo, unread: function () { return K.unread(S); }, deviceNotifications: function () { return !!(supportsN && Notification.permission === 'granted' && deviceOn()); } };
+    push: pushAlert, syncNow: syncNow, ingestCloud: ingestCloud, jump: jumpTo, unread: function () { return K.unread(S); }, deviceNotifications: function () { return !!(supportsN && Notification.permission === 'granted' && deviceOn()); }, openFromDevice: openFromDevice };
   ['aq-alert', 'aq-alerts-push'].forEach(function (nm) { document.addEventListener(nm, function (ev) { try { pushAlert(ev.detail); } catch (_) {} }); });
   document.addEventListener('aq-alerts-sync', function () { syncNow(); });
 })();
