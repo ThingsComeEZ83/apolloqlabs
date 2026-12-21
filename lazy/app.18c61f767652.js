@@ -5978,6 +5978,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var labs = dr === '1D'
         ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
         : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+    if (dr === '3M' || dr === '12M') labs = [[dr === '3M' ? '3 months ago' : '12 months ago', 0.012], ['Latest', 0.988]]; /* NB-112: the 3M / 12M chart had the 1M month-view date labels */
       if (dr !== '1D' || true) ov.appendChild(svgEl('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
       labs.forEach(function (o) {
         var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
@@ -17586,7 +17587,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCourseCo
    blob: URLs, and the files are left out of the public site. When empty, members play the same-origin files. */
 var AQ_VIDEOS = {
   base: 'videos/',
-  items: {"l1-intro":{"dur":74,"mp4":"l1-intro.mp4","poster":"l1-intro-poster.jpg","vtt":"l1-intro.en.vtt"},"l1m1":{"dur":124,"mp4":"l1m1.mp4","poster":"l1m1-poster.jpg","vtt":"l1m1.en.vtt"},"l1m2":{"dur":119,"mp4":"l1m2.mp4","poster":"l1m2-poster.jpg","vtt":"l1m2.en.vtt"},"l1m3":{"dur":122,"mp4":"l1m3.mp4","poster":"l1m3-poster.jpg","vtt":"l1m3.en.vtt"},"l1m4":{"dur":154,"mp4":"l1m4.mp4","poster":"l1m4-poster.jpg","vtt":"l1m4.en.vtt"},"l2-intro":{"dur":56,"mp4":"l2-intro.mp4","poster":"l2-intro-poster.jpg","vtt":"l2-intro.en.vtt"},"l2m1":{"dur":132,"mp4":"l2m1.mp4","poster":"l2m1-poster.jpg","vtt":"l2m1.en.vtt"},"l2m2":{"dur":180,"mp4":"l2m2.mp4","poster":"l2m2-poster.jpg","vtt":"l2m2.en.vtt"},"l2m3":{"dur":166,"mp4":"l2m3.mp4","poster":"l2m3-poster.jpg","vtt":"l2m3.en.vtt"},"l2m4":{"dur":169,"mp4":"l2m4.mp4","poster":"l2m4-poster.jpg","vtt":"l2m4.en.vtt"},"l3-intro":{"dur":61,"mp4":"l3-intro.mp4","poster":"l3-intro-poster.jpg","vtt":"l3-intro.en.vtt"},"l3m1":{"dur":153,"mp4":"l3m1.mp4","poster":"l3m1-poster.jpg","vtt":"l3m1.en.vtt"},"l3m2":{"dur":160,"mp4":"l3m2.mp4","poster":"l3m2-poster.jpg","vtt":"l3m2.en.vtt"},"l3m3":{"dur":105,"mp4":"l3m3.mp4","poster":"l3m3-poster.jpg","vtt":"l3m3.en.vtt"},"l3m4":{"dur":203,"mp4":"l3m4.mp4","poster":"l3m4-poster.jpg","vtt":"l3m4.en.vtt"},"l4-intro":{"dur":60,"mp4":"l4-intro.mp4","poster":"l4-intro-poster.jpg","vtt":"l4-intro.en.vtt"},"l4m1":{"dur":167,"mp4":"l4m1.mp4","poster":"l4m1-poster.jpg","vtt":"l4m1.en.vtt"},"l4m2":{"dur":131,"mp4":"l4m2.mp4","poster":"l4m2-poster.jpg","vtt":"l4m2.en.vtt"},"l4m3":{"dur":122,"mp4":"l4m3.mp4","poster":"l4m3-poster.jpg","vtt":"l4m3.en.vtt"},"l4m4":{"dur":106,"mp4":"l4m4.mp4","poster":"l4m4-poster.jpg","vtt":"l4m4.en.vtt"}},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
+  items: {},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
   lock: {"bucket":"","members":true,"path":"course/"}     // filled by build.py: { members: bool, bucket: '', path: 'course/' }
 };
 (function () {
@@ -42624,6 +42625,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var labs = dr === '1D'
       ? (W < 420 ? [['09:00', 0.094], ['12:00', 0.530], ['14:00', 0.819]] : [['09:00', 0.117], ['10:00', 0.264], ['11:00', 0.414], ['12:00', 0.563], ['13:00', 0.711], ['14:00', 0.858], ['14:59', 0.991]])
       : (W < 420 ? [['19', 0.045], ['Dec', 0.354], ['9', 0.619], ['17', 0.896]] : [['19', 0.036], ['Dec', 0.356], ['7', 0.540], ['11', 0.723], ['17', 0.908]]);
+    if (dr === '3M' || dr === '12M') labs = [[dr === '3M' ? '3 months ago' : '12 months ago', 0.012], ['Latest', 0.988]]; /* NB-112: the 3M / 12M chart had the 1M month-view date labels */
     if (dr !== '1D' || true) ov.appendChild(s('rect', { x: 0, y: H - 34, width: W, height: 34, fill: '#13181e', 'class': 'nb3h-tvcover' }));
     labs.forEach(function (o) {
       var lx = W * o[1]; if (o[1] > 0.95) lx = Math.min(lx, W - 4);
@@ -43033,6 +43035,282 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     [500, 1500, 3000, 6000].forEach(function (ms) { setTimeout(run, ms); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* NB-111 follow-up (Joe, Dec 20 2026, 11:21 PM and 11:24 PM CT, phone):
+   - Phone (<=760px): the Markets controls block (Market-Moving Reports / Upcoming Events / New Market Data, T-Bill rates,
+     quote search) folds behind one toggle, so US Markets and the heatmaps start higher. The controls stay reachable.
+   - Phone (<=760px): long explanatory paragraphs on Markets move behind info (i) popups with the same wording.
+     Cards that already have an info button use it; the others get a small i button (44px tap target).
+   Desktop is unchanged. Slicer behavior is unchanged. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(max-width:760px)');
+  var mqp = window.matchMedia('(max-width:1199px)');
+  function phone() { return mqp.matches; }
+  function $(s, r) { return (r || document).querySelector(s); }
+
+  /* ---------- controls fold ---------- */
+  function setupFold() {
+    var bar = $('#view-markets .mbar');
+    if (!bar || bar.querySelector('.nb111-ctl-tog')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nb111-ctl-tog';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'calOpenWrap mRates mSearchForm');
+    var lab = document.createElement('span');
+    lab.className = 'nb111-ctl-lab';
+    var chev = document.createElement('span');
+    chev.className = 'nb111-chev';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '\u25BE';
+    btn.appendChild(lab);
+    btn.appendChild(chev);
+    var row = bar.querySelector('.row');
+    if (row && row.nextSibling) bar.insertBefore(btn, row.nextSibling); else bar.appendChild(btn);
+    function label() {
+      var names = [];
+      ['#calOpenBtn', '#evOpenBtn', '#aqdpOpenBtn'].forEach(function (s) {
+        var b = $(s, bar); if (!b) return;
+        var l = b.querySelector('.pill-btn-lab');
+        names.push((l ? l.textContent : b.textContent).trim());
+      });
+      if ($('#mRates', bar)) names.push('T-Bill Rates');
+      var q = $('#mSearchForm button[type=submit]', bar);
+      if (q) names.push(q.textContent.trim());
+      lab.textContent = names.join(' \u00B7 ');
+    }
+    label();
+    btn.addEventListener('click', function () {
+      var open = bar.classList.toggle('nb111-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    bar.classList.add('nb111-folded');
+  }
+
+  /* ---------- paragraph popups ---------- */
+  var pop = null, back = null, opener = null;
+  function closePop() {
+    if (pop) pop.remove(); if (back) back.remove();
+    pop = back = null;
+    if (opener) { try { opener.setAttribute('aria-expanded', 'false'); opener.focus(); } catch (_) {} }
+    opener = null;
+  }
+  function openPop(btn, title, srcEl) {
+    closePop();
+    opener = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    back = document.createElement('div'); back.id = 'nb111Back';
+    back.addEventListener('click', closePop);
+    pop = document.createElement('div'); pop.id = 'nb111Pop';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', title);
+    var hd = document.createElement('div'); hd.className = 'nb111-pop-h';
+    var b = document.createElement('b'); b.textContent = title;
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'nb111-pop-x'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00D7';
+    x.addEventListener('click', closePop);
+    hd.appendChild(b); hd.appendChild(x);
+    pop.appendChild(hd);
+    var srcs = typeof srcEl === 'function' ? srcEl() : [].concat(srcEl);
+    var body = null;
+    srcs.forEach(function (se) {
+      if (!se) return;
+      var bp = document.createElement('p'); bp.className = 'nb111-pop-b' + (body ? ' nb111-pop-b2' : '');
+      Array.prototype.forEach.call(se.childNodes, function (n) { if (n.nodeType === 1 && n.classList.contains('nb111-i')) return; bp.appendChild(n.cloneNode(true)); });
+      pop.appendChild(bp); if (!body) body = bp;
+    });
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'nb111-pop-ok'; ok.textContent = 'Got it';
+    ok.addEventListener('click', closePop);
+    pop.appendChild(ok);
+    document.body.appendChild(back); document.body.appendChild(pop);
+    try { x.focus(); } catch (_) {}
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) closePop(); });
+
+  function makeI(title, srcEl) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'nb111-i';
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-label', 'About ' + title);
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (pop && opener === b) closePop(); else openPop(b, title, b._nb111srcs || srcEl); });
+    return b;
+  }
+  function useExisting(btn, title, srcEl) {
+    if (!btn || btn._nb111) return;
+    btn._nb111 = true;
+    btn.addEventListener('click', function (e) {
+      if (!phone()) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      try { if (window.AQApp && window.AQApp.closeInfoPop) window.AQApp.closeInfoPop(); } catch (_) {}
+      if (pop && opener === btn) closePop(); else openPop(btn, title, srcEl);
+    }, true);
+  }
+  function cardTitle(card, fallback) {
+    var h2 = card && card.querySelector('h2');
+    if (!h2) return fallback;
+    var t = '';
+    Array.prototype.forEach.call(h2.childNodes, function (n) { if (n.nodeType === 3) t += n.textContent; });
+    return t.trim() || fallback;
+  }
+
+  function setupParagraphs() {
+    var vm = $('#view-markets');
+    if (!vm || vm.getAttribute('data-nb111-p')) return;
+    if (!$('#fMStrip .ms-src') || !$('#mHeat') || !$('#mFree > p.note.mt10') || !$('#fTrends .mt-idea-blurb')) return;
+    vm.setAttribute('data-nb111-p', '1');
+    /* US Markets attribution: keep the TradingView link visible, move the sentences behind an i */
+    var src = $('#fMStrip .ms-src');
+    if (src) {
+      src.classList.add('nb111-src');
+      var link = src.querySelector('a');
+      var ib = makeI('US Markets', src);
+      ib.classList.add('nb111-src-i');
+      src.appendChild(ib);
+      src._link = link;
+      /* Phone: the link row sat under the floating buttons. The header's "TradingView · quote % ..." text becomes the
+         tap target that opens the same popup, which holds the attribution sentences and the TradingView link. */
+      var asof = $('#fMStrip .ms-head .ms-asof');
+      if (asof && !asof._nb111) {
+        asof._nb111 = true;
+        asof.setAttribute('role', 'button'); asof.setAttribute('tabindex', '0');
+        asof.classList.add('nb111-asof-btn');
+        var openIt = function (e) { if (!phone()) return; e.preventDefault(); e.stopPropagation(); if (pop && opener === ib) closePop(); else openPop(ib, 'US Markets', ib._nb111srcs || src); };
+        asof.addEventListener('click', openIt);
+        asof.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') openIt(e); });
+      }
+    }
+    /* Heatmaps & Trends intro */
+    var idea = $('#fTrends .mt-idea');
+    var blurb = idea && idea.querySelector('.mt-idea-blurb');
+    if (blurb) {
+      blurb.classList.add('nb111-blurb');
+      var t = ($('#mTrendsHead') || {}).textContent || 'Heatmaps & Trends';
+      idea.appendChild(makeI(t.trim(), blurb));
+    }
+    /* Heatmap card descriptions (and the ticker lens "Whole Market" caption, which can be inserted later):
+       use the card's own info button */
+    ['mHeat', 'mEtf'].forEach(function (id) {
+      var card = document.getElementById(id); if (!card) return;
+      var get = function () { return Array.prototype.filter.call(card.children, function (c) { return c.tagName === 'P' && c.classList.contains('note'); }); };
+      if (!get().length) return;
+      var info = card.querySelector('.qhead button.info, h2 button.info');
+      var title = cardTitle(card, id === 'mHeat' ? 'S&P 500 Heatmap By Sector' : 'ETF Heatmap');
+      if (info) useExisting(info, title, get);
+      else { var h2 = card.querySelector('h2'); if (h2) h2.appendChild(makeI(title, get)); }
+      card.setAttribute('data-nb111-heat', '1');
+    });
+    markHeatParas();
+    /* Other Markets "Whole Market" ticker captions (tape, US Markets, Index ETFs, movers, Sectors): behind the card's info button, or a small i */
+    [['fTape', 'Popular Stocks'], ['fMStrip', 'US Markets'], ['mOverview', 'Index ETFs'], ['fMovers', 'Top Gainers, Losers & Most Active'], ['fSectors', 'Sectors']].forEach(function (pair) {
+      var card = document.getElementById(pair[0]); if (!card) return;
+      card.setAttribute('data-nb111-scope', '1');
+      var info = card.querySelector(':scope > .qhead button.info, :scope > h2 button.info, :scope > .qhead .info');
+      var title = cardTitle(card, pair[1]);
+      if (pair[0] === 'fMStrip') {
+        var si = src && src.querySelector('.nb111-src-i');
+        if (si) { si._nb111srcs = function () { return [card.querySelector(':scope > p.tl-scope'), src].filter(Boolean); }; }
+        return;
+      }
+      var get = function () {
+        var list = [card.querySelector(':scope > p.tl-scope')];
+        return list.filter(Boolean);
+      };
+      if (info) useExisting(info, title, get);
+      else if (!card.querySelector('.nb111-scope-i')) {
+        var b = makeI(title, get); b.classList.add('nb111-scope-i');
+        var hd = card.querySelector(':scope > .qhead, :scope > h2');
+        if (pair[0] === 'fTape') {
+          /* The tape's caption is only the small "Whole Market" chip; on phone the chip itself opens the popup (tap area extended to 44px). */
+          b.classList.add('nb111-tape-proxy');
+          card.appendChild(b);
+          if (!card._nb111tape) {
+            card._nb111tape = true;
+            card.addEventListener('click', function (e) {
+              if (!phone()) return;
+              var chip = e.target.closest && e.target.closest('p.tl-scope');
+              if (!chip) return;
+              e.preventDefault(); e.stopPropagation();
+              b.click();
+            }, true);
+          }
+        } else if (hd) hd.appendChild(b); else card.insertBefore(b, card.firstChild);
+      }
+    });
+    /* Footer sources note */
+    var foot = $('#mFree > p.note.mt10');
+    if (foot) {
+      foot.classList.add('nb111-foot');
+      foot.appendChild(makeI('Markets', foot));
+    }
+    applyPhone();
+  }
+  function placeGauges() {
+    var idea = $('#fTrends .mt-idea'), g = $('#mToGauges'), row = $('#fTrends .mt-heat-row');
+    if (!idea || !g || !row) return;
+    var narrow = window.matchMedia('(max-width:760px)').matches;
+    if (narrow && g.parentNode !== row.parentNode) row.parentNode.insertBefore(g, row.nextSibling);
+    else if (!narrow && g.parentNode !== idea) idea.appendChild(g);
+  }
+  function markHeatParas() {
+    document.querySelectorAll('#view-markets .card[data-nb111-heat]').forEach(function (card) {
+      Array.prototype.forEach.call(card.children, function (c) { if (c.tagName === 'P' && c.classList.contains('note')) c.classList.add('nb111-heat-desc'); });
+    });
+  }
+  function applyPhone() {
+    try { placeGauges(); } catch (_) {}
+    var on = phone();
+    markHeatParas();
+    document.querySelectorAll('#view-markets [data-nb111-scope] > p.tl-scope').forEach(function (p) { p.classList.add('nb111-heat-desc'); });
+    document.querySelectorAll('#view-markets .nb111-blurb, #view-markets .nb111-heat-desc').forEach(function (p) { p.classList.toggle('nb111-ph-hide', on); });
+    var src = $('#fMStrip .ms-src');
+    if (src) {
+      src.classList.toggle('nb111-src-min', on);
+      Array.prototype.forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 1 && (n.tagName === 'A' || n.classList.contains('nb111-src-i'))) return;
+        if (n.nodeType === 1) n.classList.toggle('nb111-ph-hide', on);
+        else if (n.nodeType === 3 && on && n.textContent.trim()) {
+          /* text nodes can't be classed: wrap once */
+          var sp = document.createElement('span'); sp.className = 'nb111-src-txt nb111-ph-hide';
+          n.parentNode.insertBefore(sp, n); sp.appendChild(n);
+        }
+      });
+      src.querySelectorAll('.nb111-src-txt').forEach(function (sp) { sp.classList.toggle('nb111-ph-hide', on); });
+    }
+    var foot = $('#mFree > p.note.mt10');
+    if (foot) {
+      foot.classList.toggle('nb111-foot-min', on);
+      Array.prototype.forEach.call(foot.childNodes, function (n) {
+        if (n.nodeType === 1 && n.classList.contains('nb111-i')) return;
+        if (n.nodeType === 1) n.classList.toggle('nb111-ph-hide', on);
+        else if (n.nodeType === 3 && on && n.textContent.trim()) {
+          var sp = document.createElement('span'); sp.className = 'nb111-foot-txt';
+          n.parentNode.insertBefore(sp, n); sp.appendChild(n);
+        }
+      });
+      foot.querySelectorAll('.nb111-foot-txt').forEach(function (sp) { sp.classList.toggle('nb111-ph-hide', on); });
+    }
+    if (!on) closePop();
+  }
+
+  function init() {
+    try { setupFold(); } catch (e) {}
+    try { setupParagraphs(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 0); });
+  else setTimeout(init, 0);
+  /* Markets content can be built lazily; retry a few times until the cards exist. */
+  var tries = 0;
+  var iv = setInterval(function () { tries++; init(); if (($('#fMStrip .ms-src') && $('#mFree > p.note.mt10') && $('#mHeat')) || tries > 40) clearInterval(iv); }, 500);
+  /* The ticker lens inserts its "Whole Market" captions after a pick; hide them on phone too. */
+  try {
+    var vm0 = document.getElementById('view-markets');
+    if (vm0 && window.MutationObserver) new MutationObserver(function (ms) {
+      var hit = ms.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains('tl-scope') || n.querySelector && n.querySelector('.tl-scope')); }); });
+      if (hit) applyPhone();
+    }).observe(vm0, { childList: true, subtree: true });
+  } catch (_) {}
+  if (mq.addEventListener) mq.addEventListener('change', function () { applyPhone(); });
+  if (mqp.addEventListener) mqp.addEventListener('change', function () { applyPhone(); }); else if (mqp.addListener) mqp.addListener(function () { applyPhone(); });
 })();
 
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
