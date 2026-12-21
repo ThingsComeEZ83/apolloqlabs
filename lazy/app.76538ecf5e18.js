@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1fb1eaeba46.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.e41c6a44f29c.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-ZXbQZp9OQ32l9Nw8CACOGB7AwO3Y0/NHgGTxnjkfQBEB2I43Nv0TCSwRyxsCQjBf","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-HB6q76RqViRRybcuH4ahKI3Ilomo9JwPRcm/ClSfW9rLVV1ECMmBJWXsoJJ8b/vk","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.b962373a22e0.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.e41c6a44f29c.js","historylab":"lazy/historylab.f817da51f04d.js","mystats":"lazy/mystats.359734802c9c.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-5+VIKoHEdJlbxF18FyTUEbFfeu+GJD0p6e2hRmmDk9oV0rWBMKCnZeUWRhviwWDK","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-HB6q76RqViRRybcuH4ahKI3Ilomo9JwPRcm/ClSfW9rLVV1ECMmBJWXsoJJ8b/vk","historylab":"sha384-01evt62WAWkmxsCMCNnA1bOTOnNy07UPbN5lk6zkqWBaQXEbSIRsnIm9nmGcBQnt","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -5861,6 +5861,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       function fallback() { /* ApolloQLabs Data is only reachable on the published site; elsewhere the rows still show sectors.json prices. */ }
     }
 
+    var secStrip = null, secStripAsked = 0;
+    function sectorHour(sym, key) {
+      if (!secStrip) {
+        if (Date.now() - secStripAsked > 60000) {
+          secStripAsked = Date.now();
+          fetch('markets-strip.json?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            if (j && j.extra) { secStrip = j.extra; renderNative(curK); }
+          }).catch(function () {});
+        }
+        return null;
+      }
+      var x = secStrip[sym], r = x && x.rg && x.rg[key || '1H'];
+      if (!r || !isFinite(+r.b) || +r.b <= 0 || !Array.isArray(r.s) || !r.s.length) return null;
+      var last = isFinite(+x.price) ? +x.price : +r.s[r.s.length - 1];
+      return { pct: (last / +r.b - 1) * 100, chg: last - +r.b };
+    }
     function seriesFor(sym, k) {
       var rows = hist[sym]; if (!rows || rows.length < 2) return null;
       var endD = rows[rows.length - 1][0], want = null, i0 = 0;
@@ -5987,6 +6003,46 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.setAttribute('data-sym', sym);
       plot.appendChild(svg);
     }
+    /* NB-112: for 1H, 3D, 5D, 1W, 6M and YTD (periods TradingView's chart cannot show) the Sectors chart draws the
+       selected sector ETF's own line for that period from markets-strip.json extra[ETF].rg[range]. */
+    var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1 };
+    function nb112DrawOwn(sym, k) {
+      tvMoKey = '';
+      clear(plot);
+      if (!secStrip) { sectorHour(sym); }
+      var ex = secStrip && secStrip[sym], r = ex && ex.rg && ex.rg[k];
+      var vals = r && Array.isArray(r.s) ? r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; }) : [];
+      if (vals.length < 2) {
+        plot.appendChild(h('p', { class: 'note movr-empty', text: secStrip ? 'No ' + k + ' data for ' + sym + ' right now.' : 'Loading ' + k + ' data\u2026' }));
+        plot.setAttribute('data-nb112', k + ':none');
+        return;
+      }
+      var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
+      vals = [b].concat(vals);
+      var W = Math.max(200, Math.round(plot.clientWidth || 520)), H = Math.max(120, Math.round(plot.clientHeight || 340));
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg nb112-own', preserveAspectRatio: 'none' });
+      var L = Math.round(W * 19 / 556), Rt = Math.round(W * 26 / 556), T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+      var pcts = vals.map(function (v) { return (v / b - 1) * 100; });
+      var y0 = Math.min.apply(null, pcts), y1 = Math.max.apply(null, pcts), pad = Math.max(0.05, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+      var n = pcts.length;
+      var X = function (i) { return L + i / (n - 1) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+      var d = pcts.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+      var COL = '#38bdf8';
+      var defs = svgEl('defs', {}), grad = svgEl('linearGradient', { id: 'nb112AreaSec', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
+      defs.appendChild(grad); svg.appendChild(defs);
+      svg.appendChild(svgEl('line', { x1: L, x2: W - Rt, y1: Y(0).toFixed(1), y2: Y(0).toFixed(1), stroke: 'rgba(148,163,184,0.25)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke' }));
+      svg.appendChild(svgEl('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaSec)', stroke: 'none', 'class': 'movr-area' }));
+      svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+      svg.appendChild(svgEl('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
+      svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+      svg.setAttribute('data-sym', sym);
+      plot.appendChild(svg);
+      var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
+      plot.setAttribute('data-nb112', k + ':extra.' + sym + '.rg.' + k + ':' + (n - 1) + ':' + hh.toString(36));
+    }
     function chartKFor(k) { return (k === '1D' || k === '1H' || k === 'ALL-TIME') ? k : '1M'; }
     function niceStep(span) { var raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
     function drawLine(sr, k) {
@@ -6086,10 +6142,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       var PERF_MAP = { '1H': '1H', '1D': '1D', '3D': '5D', '5D': '5D', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '1Y', 'YTD': '1Y', '5Y': '5Y', 'ALL-TIME': 'All-Time' };
       var tf = PERF_MAP[k] || '1Y';
       var rows = SECTORS.map(function (sx) {
-        var it = bySym[sx[0]] || null, sr = seriesFor(sx[0], k);
-        var pct = sr ? sr.pct : (it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null);
+        var it = bySym[sx[0]] || null, sr = k === '1H' ? null : seriesFor(sx[0], k);
+        /* NB-112: 1H rows show the sector ETF's own last-hour move from markets-strip.json (extra[ETF].rg['1H']),
+           not the 1-day move the daily history gives. If that hour is missing the row shows no percent rather than 1D. */
+        var h1 = (k === '1H' || (!sr && !hist[sx[0]] && k !== '1D' && k !== 'ALL-TIME' && k !== '5Y')) ? sectorHour(sx[0], k) : null;
+        /* NB-112: when the daily history is not loaded (ApolloQLabs Data is only reachable on the published site), the rows use the sector ETF's own saved range
+           from markets-strip.json extra[ETF].rg[range] instead of sectors.json, whose 3D column is the 5-day figure. */
+        var pct = k === '1H' ? (h1 ? h1.pct : null) : (sr ? sr.pct : (h1 ? h1.pct : (it && it.perf && typeof it.perf[tf] === 'number' ? it.perf[tf] : null)));
         var px = sr ? sr.last : (it && typeof it.price === 'number' ? it.price : null);
-        var chg = sr ? sr.chg : (px != null && pct != null ? px - px / (1 + pct / 100) : null);
+        var chg = k === '1H' ? (h1 ? h1.chg : null) : (sr ? sr.chg : (h1 ? h1.chg : (px != null && pct != null ? px - px / (1 + pct / 100) : null)));
         return { sym: sx[0], name: sx[1], px: px, pct: pct, chg: chg };
       });
 
@@ -6099,7 +6160,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-sym': sx[0], title: sx[0] + ' (' + sx[1] + '). Click to chart just this one.', onclick: function () { pick(sx[0]); } }, h('b', { text: sx[0] })));
       });
 
-      if (k === 'ALL-TIME' || k === '5Y') drawAllDiag(selSym); else if (k === '1D' || k === '1H') drawTvMo(selSym, '1D'); else drawTvMo(selSym, '1M');
+      if (k === 'ALL-TIME' || k === '5Y') drawAllDiag(selSym); else if (NB112_OWN[k]) nb112DrawOwn(selSym, k); else if (k === '1D') drawTvMo(selSym, '1D'); else if (k === '3M') drawTvMo(selSym, '3M'); else if (k === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); /* NB-112: 3M and 12M draw TradingView's own 3M / 12M chart */
       paintRangeRow(k);
 
       clear(rowsBox);
@@ -6121,7 +6182,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
     renderNative(null);
     paintSectors._remount = function () { fiveY = false; renderNative(null); };
-    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) if (curK === 'ALL-TIME' || curK === '5Y') drawAllDiag(selSym); else if (curK === '1D' || curK === '1H') drawTvMo(selSym, '1D'); else drawTvMo(selSym, '1M'); }); ro.observe(plot); }
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) if (curK === 'ALL-TIME' || curK === '5Y') drawAllDiag(selSym); else if (NB112_OWN[curK]) nb112DrawOwn(selSym, curK); else if (curK === '1D') drawTvMo(selSym, '1D'); else if (curK === '3M') drawTvMo(selSym, '3M'); else if (curK === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); }); ro.observe(plot); }
 
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
@@ -6344,10 +6405,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         try { document.dispatchEvent(new CustomEvent('aq:nb103-range', { detail: { lab: o[0], src: 'movers' } })); } catch (e) {}
       } }));
     });
-    mvRow.style.cssText = 'position:absolute;z-index:3;display:flex;align-items:center;visibility:hidden';
+    mvRow.style.position = 'absolute'; mvRow.style.zIndex = '3'; mvRow.style.display = 'flex'; mvRow.style.alignItems = 'center'; mvRow.style.visibility = 'hidden';
     if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
     movers.appendChild(mvRow);
     function placeMvRow() {
+      var rr = mvNat && mvNat.style.display !== 'none' ? mvNat.querySelector('.nb112-mv-rowslot') : null;
+      if (rr) {
+        if (mvRow.parentNode !== movers) movers.appendChild(mvRow);
+        if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
+        var q = rr.getBoundingClientRect(), c0 = movers.getBoundingClientRect();
+        var bh0 = window.innerWidth <= 760 ? 48 : 36;
+        mvRow.style.left = (q.left - c0.left) + 'px';
+        mvRow.style.setProperty('width', q.width + 'px', 'important');
+        mvRow.style.top = (q.top - c0.top + (q.height - bh0) / 2) + 'px';
+        mvRow.style.height = bh0 + 'px';
+        mvRow.style.visibility = q.width ? 'visible' : 'hidden';
+        return;
+      }
       var f = mvSlot && mvSlot.querySelector('iframe');
       if (mvRow.parentNode !== movers) movers.appendChild(mvRow);
       if (getComputedStyle(movers).position === 'static') movers.style.position = 'relative';
@@ -6381,6 +6455,113 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (window.AQRange && window.AQRange.on) {
       window.AQRange.on(function (ev) { syncMoversRange(ev && ev.range ? ev.range : window.AQRange.get()); });
     }
+    /* NB-112: 1H, 3D, 5D, 1W, 6M and YTD are periods TradingView's movers widget cannot show (it offers 1D, 1M, 3M, 1Y, 5Y and All),
+       so for those the card draws its own Active / Gainers / Losers lists and the selected stock's line for that period,
+       from markets-strip.json movers (real prices: ApolloQLabs Data daily closes, Yahoo 5-minute bars for 1H). */
+    var MV_OWN = { '1H': 1, '1D': 1, '3D': 1, '5D': 1, '1W': 1, '1M': 1, '3M': 1, '6M': 1, '12M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: every period's list from saved per-period movers (TradingView's Active tab showed the same 1-day list for 1D, 1M, 3M and 12M) */
+    var mvData = null, mvAsked = 0, mvTab = 'active', mvSel = {}, mvNat = null;
+    function mvLoad() {
+      if (mvData || Date.now() - mvAsked < 60000) return;
+      mvAsked = Date.now();
+      fetch('markets-strip.json?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.movers && j.movers.r) { mvData = j.movers; mvSyncOwn(window.AQRange ? window.AQRange.get() : '12M'); }
+      }).catch(function () {});
+    }
+    function mvFmtPct(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + '%'; }
+    function mvFmtPx(v) { return isFinite(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '\u2014'; }
+    function mvSvg(tag, attrs, text) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(function (a) { e.setAttribute(a, attrs[a]); }); if (text != null) e.textContent = text; return e; }
+    function mvDrawChart(plot, sym, k, cur) {
+      while (plot.firstChild) plot.removeChild(plot.firstChild);
+      if (!cur || !Array.isArray(cur.s) || cur.s.length < 2) { plot.appendChild(h('p', { class: 'note movr-empty', text: 'No ' + k + ' line for ' + sym + '.' })); plot.setAttribute('data-nb112', k + ':none'); return; }
+      var b = +cur.b > 0 ? +cur.b : +cur.s[0];
+      var vals = [b].concat(cur.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; }));
+      var W = Math.max(200, Math.round(plot.clientWidth || 520)), H = Math.max(120, Math.round(plot.clientHeight || 260));
+      var svg = mvSvg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg nb112-own', preserveAspectRatio: 'none' });
+      var L = Math.round(W * 19 / 556), Rt = Math.round(W * 26 / 556), T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+      var pcts = vals.map(function (v) { return (v / b - 1) * 100; });
+      var y0 = Math.min.apply(null, pcts), y1 = Math.max.apply(null, pcts), pad = Math.max(0.05, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+      var n = pcts.length;
+      var X = function (i) { return L + i / (n - 1) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+      var d = pcts.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+      var COL = '#38bdf8';
+      var defs = mvSvg('defs', {}), grad = mvSvg('linearGradient', { id: 'nb112AreaMv', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+      grad.appendChild(mvSvg('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+      grad.appendChild(mvSvg('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
+      defs.appendChild(grad); svg.appendChild(defs);
+      svg.appendChild(mvSvg('line', { x1: L, x2: W - Rt, y1: Y(0).toFixed(1), y2: Y(0).toFixed(1), stroke: 'rgba(148,163,184,0.25)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke' }));
+      svg.appendChild(mvSvg('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaMv)', stroke: 'none', 'class': 'movr-area' }));
+      svg.appendChild(mvSvg('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+      svg.appendChild(mvSvg('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, START[k] || k));
+      svg.appendChild(mvSvg('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, 'Latest'));
+      svg.setAttribute('aria-label', sym + ', ' + k + ' line: ' + mvFmtPct(pcts[n - 1]));
+      plot.appendChild(svg);
+      var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
+      plot.setAttribute('data-nb112', k + ':movers.' + k + '.' + sym + ':' + (n - 1) + ':' + hh.toString(36));
+    }
+    function mvRenderOwn(k) {
+      if (!mvNat) {
+        mvNat = h('div', { class: 'movr nb112-mv', id: 'fMoversNative' });
+        mvNat.style.display = 'flex'; mvNat.style.flexDirection = 'column';
+      }
+      if (mvSlot && mvSlot.parentNode === movers) movers.insertBefore(mvNat, mvSlot.nextSibling);
+      else if (mvNat.parentNode !== movers) movers.appendChild(mvNat);
+      while (mvNat.firstChild) mvNat.removeChild(mvNat.firstChild);
+      var R = mvData && mvData.r && mvData.r[k];
+      mvNat.setAttribute('data-range', k);
+      if (!R) {
+        mvNat.removeAttribute('data-nb112-list');
+        mvNat.appendChild(h('p', { class: 'note movr-empty', text: mvData ? 'No ' + k + ' movers data right now.' : 'Loading ' + k + ' movers\u2026' }));
+        mvLoad();
+        return;
+      }
+      var tabs = h('div', { class: 'movr-legend nb3-tabs nb112-mv-tabs', role: 'group', 'aria-label': 'Active, Gainers or Losers' });
+      [['active', 'Active'], ['gainers', 'Gainers'], ['losers', 'Losers']].forEach(function (o) {
+        tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (mvTab === o[0] ? ' on' : ''), 'aria-pressed': mvTab === o[0] ? 'true' : 'false', 'data-tab': o[0], text: o[1], onclick: function () { mvTab = o[0]; mvRenderOwn(k); } }));
+      });
+      var plot = h('div', { class: 'movr-plot nb112-mv-plot', id: 'fMoversNativePlot' });
+      plot.style.position = 'relative'; plot.style.height = (window.innerWidth <= 760 ? 220 : 250) + 'px'; plot.style.flex = 'none';
+      var rowsBox = h('div', { class: 'movr-rows', id: 'fMoversNativeRows' });
+      mvNat.appendChild(tabs); mvNat.appendChild(plot); mvNat.appendChild(rowsBox);
+      var list = R[mvTab] || [];
+      var selKey = k + '|' + mvTab;
+      var sel = mvSel[selKey];
+      if (!sel || !list.some(function (r) { return r[0] === sel; })) sel = list.length ? list[0][0] : null;
+      mvSel[selKey] = sel;
+      list.forEach(function (r) {
+        var sym = r[0], pct = +r[3], px = +r[2], chg = null;
+        var c = R.curves && R.curves[sym]; if (c && +c.b > 0) chg = px - +c.b;
+        var tone = pct > 0 ? ' up' : pct < 0 ? ' dn' : '';
+        rowsBox.appendChild(h('div', { class: 'movr-row' + (sym === sel ? ' on' : ''), 'data-sym': sym, role: 'button', tabindex: '0', 'aria-pressed': sym === sel ? 'true' : 'false', title: sym + ' (' + r[1] + '). Click to chart it.', onclick: function () { mvSel[selKey] = sym; mvRenderOwn(k); }, onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mvSel[selKey] = sym; mvRenderOwn(k); } } },
+          h('span', { class: 'movr-ico', 'aria-hidden': 'true', text: sym.charAt(0) }),
+          h('span', { class: 'movr-name' }, h('b', null, sym, h('sup', { class: 'movr-d', title: 'Delayed: prices are about 15 minutes behind', text: 'D' })), h('span', { class: 'movr-sub', text: r[1] })),
+          h('span', { class: 'movr-px', text: mvFmtPx(px) }),
+          h('span', { class: 'movr-chg' + tone }, h('span', { text: mvFmtPct(pct) }), h('span', { class: 'movr-chg-abs', text: chg == null || !isFinite(chg) ? '' : (chg > 0 ? '+' : chg < 0 ? '\u2212' : '') + Math.abs(chg).toFixed(2) }))));
+      });
+      mvNat.setAttribute('data-nb112-list', k + ':' + mvTab + ':' + list.map(function (r) { return r[0] + ' ' + mvFmtPct(+r[3]); }).join(', '));
+      mvDrawChart(plot, sel, k, sel && R.curves ? R.curves[sel] : null);
+      /* the shared range row sits under the chart, where TradingView draws its own */
+      var rr = h('div', { class: 'nb112-mv-rowslot', 'aria-hidden': 'true' }); rr.style.height = (window.innerWidth <= 760 ? 52 : 40) + 'px'; rr.style.flex = 'none';
+      mvNat.appendChild(rr);
+    }
+    function mvSyncOwn(k) {
+      k = mvFive ? '5Y' : k;
+      var own = !!MV_OWN[k];
+      movers.classList.toggle('nb112-mv-on', own);
+      if (own) {
+        if (mvSlot) mvSlot.style.display = 'none';
+        mvRenderOwn(k);
+        if (mvNat) mvNat.style.display = 'flex';
+        mvBadge.textContent = k;
+      } else {
+        if (mvSlot) mvSlot.style.display = '';
+        if (mvNat) mvNat.style.display = 'none';
+      }
+      movers.setAttribute('data-nb112-mode', own ? 'native' : 'tradingview');
+    }
+    if (window.AQRange && window.AQRange.on) window.AQRange.on(function () { mvSyncOwn(window.AQRange.get()); });
+    mvLoad();
+    mvSyncOwn(window.AQRange ? window.AQRange.get() : '12M');
     var calCard = renderCal();
     // A newer calendar.json fetched at run time (src/cal-live.js) redraws this card in place, keeping its spot in the reports overlay.
     document.addEventListener('aq:callive', function () {
@@ -10201,12 +10382,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     return wrap;
   }
   function heatRangeKey() { return (window.AQRange && window.AQRange.get) ? window.AQRange.get() : '12M'; }
-  function heatBlockColor(rk) { return { '1H': 'change', '1D': 'change', '3D': 'Perf.W', '5D': 'Perf.W', '1W': 'Perf.W', '1M': 'Perf.1M', '3M': 'Perf.3M', '6M': 'Perf.6M', '12M': 'Perf.Y', 'YTD': 'Perf.YTD', 'ALL-TIME': 'Perf.5Y' }[rk] || 'change'; }
-  function heatBadgeText(rk) { return { '1H': '1H · 1D map', '1D': '1D', '3D': '3D · 1W map', '5D': '5D · 1W map', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '12M', 'YTD': 'YTD', 'ALL-TIME': 'ALL-TIME · 5Y map' }[rk] || rk; }
+  /* NB-112: TradingView's S&P 500 heatmap offers 'Change 1h' (change|60), so 1H colors by the last hour. Its ETF heatmap has no 1-hour option, so it keeps the 1D change. */
+  function heatBlockColor(rk, name) { if (rk === '1H' && name === 'etf') return 'change'; return { '1H': 'change|60', '1D': 'change', '3D': 'Perf.W', '5D': 'Perf.W', '1W': 'Perf.W', '1M': 'Perf.1M', '3M': 'Perf.3M', '6M': 'Perf.6M', '12M': 'Perf.Y', 'YTD': 'Perf.YTD', 'ALL-TIME': 'Perf.5Y' }[rk] || 'change'; }
+  function heatBadgeText(rk, name) { if (rk === '1H' && name === 'heat') return '1H'; if ((name === 'heat' && (rk === '3D' || rk === '5D' || rk === 'ALL-TIME')) || (name === 'etf' && (rk === '1H' || rk === '3D' || rk === '5D' || rk === 'ALL-TIME'))) return rk; /* NB-112: drawn natively for this period */ return { '1H': '1H · 1D map', '1D': '1D', '3D': '3D · 1W map', '5D': '5D · 1W map', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '12M', 'YTD': 'YTD', 'ALL-TIME': 'ALL-TIME · 5Y map' }[rk] || rk; }
   function factory(name) {
-    var tv = window.AQFree.tv, bc = heatBlockColor(heatRangeKey());
-    if (name === 'heat') return function () { var w = eagerTv(tv('stock-heatmap', Object.assign({}, TV_HEAT_SP, { blockColor: bc }), 520, 'S&P 500 stock heatmap')); w._bc = bc; return w; };
-    if (name === 'etf') return function () { var w = eagerTv(tv('etf-heatmap', Object.assign({}, TV_HEAT_ETF, { blockColor: bc }), 440, 'ETF Heatmap')); w._bc = bc; return w; };
+    var tv = window.AQFree.tv;
+    if (name === 'heat') return function () { var bc = heatBlockColor(heatRangeKey(), 'heat'); var w = eagerTv(tv('stock-heatmap', Object.assign({}, TV_HEAT_SP, { blockColor: bc }), 520, 'S&P 500 stock heatmap')); w._bc = bc; return w; };
+    if (name === 'etf') return function () { var bc = heatBlockColor(heatRangeKey(), 'etf'); var w = eagerTv(tv('etf-heatmap', Object.assign({}, TV_HEAT_ETF, { blockColor: bc }), 440, 'ETF Heatmap')); w._bc = bc; return w; };
     if (name === 'overview') return function () { return eagerTv(tv('market-overview', TV_OVERVIEW, 440, 'Index ETF performance')); };
     if (name === 'marketsTape') return function () { return eagerTv(window.AQFree.tickerTape(window.AQFree.tapeMarkets, 'Commodities, FX, rates and indexes tape')); };
     return null;
@@ -10362,9 +10544,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* NBHF-163: the Index ETFs chart is our own and follows the top-bar Time range (src/markets-range.js); the fixed 3-month TradingView overview is no longer mounted here. */
     renderMarket(tm);
     function syncHeatRange() {
-      var rk = heatRangeKey(), bc = heatBlockColor(rk), lbl = heatBadgeText(rk);
+      var rk = heatRangeKey();
       [['mHeat', 'heat', 'mHeatSlot'], ['mEtf', 'etf', 'mEtfSlot']].forEach(function (row) {
         var c = $(row[0]); if (!c) return;
+        var bc = heatBlockColor(rk, row[1]), lbl = heatBadgeText(rk, row[1]); /* NB-112: per heatmap (the S&P 500 map has a 1-hour color, the ETF map does not) */
         c.setAttribute('data-app-range', rk);
         c.setAttribute('data-block-color', bc);
         var bid = row[0] + 'RangeBadge', b = $(bid);
@@ -10375,8 +10558,149 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         if (live[row[1]] && live[row[1]]._bc !== bc) retryPlace(row[1], $(row[2]));
       });
     }
+    /* NB-112: periods TradingView's heatmap widget cannot color by are drawn as our own heatmap from real data:
+       S&P 500 map 3D and 5D, ETF map 1H, 3D and 5D, and both maps ALL-TIME.
+       3D/5D: daily closes saved in markets-strip.json heatmaps (close 3 / 5 trading days earlier).
+       ETF 1H: TradingView's free scanner change over the last hour (change|60). ALL-TIME: the scanner's all-time performance (Perf.All).
+       Same layout idea as the widget: boxes grouped (sector / asset class), sized by market value (S&P 500) or assets (ETFs), green up, red down. */
+    var NH_OWN = { heat: { '3D': 1, '5D': 1, 'ALL-TIME': 1 }, etf: { '1H': 1, '3D': 1, '5D': 1, 'ALL-TIME': 1 } };
+    var NH_LABEL = { '1H': 'Change 1h, %', '3D': 'Change 3D, %', '5D': 'Change 5D, %', 'ALL-TIME': 'Change all time, %' };
+    var nhStrip = null, nhScan = {}, nhSeq = { heat: 0, etf: 0 };
+    function nhLoadStrip() {
+      if (nhStrip) return nhStrip;
+      nhStrip = fetch('markets-strip.json?t=' + Math.floor(Date.now() / 180000), { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      return nhStrip;
+    }
+    function nhLoadScan(name, k) {
+      var key = name + k; if (nhScan[key]) return nhScan[key];
+      var col = k === '1H' ? 'change|60' : 'Perf.All';
+      var body = name === 'heat'
+        ? { columns: ['name', 'market_cap_basic', 'sector', col], symbols: { symbolset: ['SYML:SP;SPX'] }, range: [0, 700] }
+        : { columns: ['name', 'aum', 'asset_class.tr', col], filter: [{ left: 'typespecs', operation: 'has', right: ['etf'] }, { left: 'aum', operation: 'nempty' }], sort: { sortBy: 'aum', sortOrder: 'desc' }, range: [0, 300] };
+      nhScan[key] = fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.data) return null;
+          return j.data.map(function (r) { return [r.d[0], r.d[2] || 'Other', r.d[1], r.d[3]]; }).filter(function (x) { return x[2] > 0 && typeof x[3] === 'number' && isFinite(x[3]); });
+        }).catch(function () { nhScan[key] = null; return null; });
+      return nhScan[key];
+    }
+    function nhRows(name, k) {
+      if (k === 'ALL-TIME' || (k === '1H' && name === 'etf')) return nhLoadScan(name, k).then(function (rows) { return rows ? { rows: rows, src: 'scanner.' + (k === '1H' ? 'change|60' : 'Perf.All') } : null; });
+      return nhLoadStrip().then(function (d) {
+        var hm = d && d.heatmaps, list = hm && (name === 'heat' ? hm.sp : hm.etf);
+        if (!list || !list.length) return null;
+        var i = k === '3D' ? 3 : 4;
+        return { rows: list.filter(function (r) { return typeof r[i] === 'number'; }).map(function (r) { return [r[0], r[1], r[2], r[i]]; }), src: 'markets-strip.heatmaps.' + (name === 'heat' ? 'sp' : 'etf') + '.' + k, asOf: hm.asOf };
+      });
+    }
+    function nhColor(p, k) {
+      var t;
+      if (k === 'ALL-TIME') t = Math.log(1 + Math.abs(p) / 10) / Math.log(1 + 1000);
+      else t = Math.abs(p) / (k === '1H' ? 1 : 5);
+      t = Math.max(0, Math.min(1, t));
+      var base = [42, 46, 57], to = p >= 0 ? [8, 153, 129] : [242, 54, 69];
+      var c = base.map(function (b, i) { return Math.round(b + (to[i] - b) * (0.15 + 0.85 * t)); });
+      return 'rgb(' + c.join(',') + ')';
+    }
+    function nhPct(p) { var a = Math.abs(p); var s = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a >= 100 ? a.toFixed(0) : a.toFixed(2); return (p > 0 ? '+' : p < 0 ? '\u2212' : '') + s + '%'; }
+    /* squarified treemap: items [{v}], returns [{x,y,w,h,it}] */
+    function nhSquarify(items, x, y, w, h) {
+      var out = [], total = items.reduce(function (a, b) { return a + b.v; }, 0);
+      if (!(total > 0) || w <= 0 || h <= 0) return out;
+      var scale = (w * h) / total, list = items.map(function (it) { return { it: it, a: it.v * scale }; });
+      var rx = x, ry = y, rw = w, rh = h, row = [];
+      function worst(r, side) { var s = r.reduce(function (a, b) { return a + b.a; }, 0), mx = Math.max.apply(null, r.map(function (b) { return b.a; })), mn = Math.min.apply(null, r.map(function (b) { return b.a; })); return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn)); }
+      function flush() {
+        var s = row.reduce(function (a, b) { return a + b.a; }, 0);
+        if (rw >= rh) { var cw = s / rh, oy = ry; row.forEach(function (b) { var bh = b.a / cw; out.push({ x: rx, y: oy, w: cw, h: bh, it: b.it }); oy += bh; }); rx += cw; rw -= cw; }
+        else { var ch = s / rw, ox = rx; row.forEach(function (b) { var bw = b.a / ch; out.push({ x: ox, y: ry, w: bw, h: ch, it: b.it }); ox += bw; }); ry += ch; rh -= ch; }
+        row = [];
+      }
+      list.forEach(function (b) {
+        var side = Math.min(rw, rh);
+        if (!row.length || worst(row.concat([b]), side) <= worst(row, side)) row.push(b);
+        else { flush(); row.push(b); }
+      });
+      if (row.length) flush();
+      return out;
+    }
+    function nhDraw(box, name, k, data) {
+      var W = box.clientWidth, H = box.clientHeight;
+      box.textContent = '';
+      if (!data) { var m = document.createElement('div'); m.className = 'nb112-nh-msg'; m.textContent = 'Real ' + k + ' data for this heatmap could not be loaded right now.'; box.appendChild(m); box.setAttribute('data-nb112-heat', 'nodata'); return; }
+      var groups = {};
+      data.rows.forEach(function (r) { (groups[r[1]] = groups[r[1]] || []).push(r); });
+      var gl = Object.keys(groups).map(function (g) { return { g: g, v: groups[g].reduce(function (a, r) { return a + r[2]; }, 0), rows: groups[g].sort(function (a, b) { return b[2] - a[2]; }) }; }).sort(function (a, b) { return b.v - a.v; });
+      var frag = document.createDocumentFragment(), n = 0;
+      nhSquarify(gl, 0, 0, W, H).forEach(function (cell) {
+        var G = cell.it, head = (cell.w > 46 && cell.h > 30) ? 14 : 0;
+        var gd = document.createElement('div'); gd.className = 'nb112-nh-g';
+        gd.style.left = cell.x + 'px'; gd.style.top = cell.y + 'px'; gd.style.width = cell.w + 'px'; gd.style.height = cell.h + 'px';
+        if (head) { var gt = document.createElement('div'); gt.className = 'nb112-nh-gt'; gt.textContent = G.g; gd.appendChild(gt); }
+        nhSquarify(G.rows.map(function (r) { return { v: r[2], r: r }; }), 1, head, Math.max(0, cell.w - 2), Math.max(0, cell.h - head - 1)).forEach(function (c) {
+          var r = c.it.r, b = document.createElement('div'); b.className = 'nb112-nh-b';
+          b.style.left = c.x + 'px'; b.style.top = c.y + 'px'; b.style.width = Math.max(0, c.w - 1) + 'px'; b.style.height = Math.max(0, c.h - 1) + 'px'; b.style.background = nhColor(r[3], k);
+          b.title = r[0] + ' \u00b7 ' + G.g + ' \u00b7 ' + NH_LABEL[k] + ' ' + nhPct(r[3]);
+          b.setAttribute('data-sym', r[0]); b.setAttribute('data-pct', r[3]);
+          if (c.w >= 30 && c.h >= 22) {
+            var fs = Math.max(8, Math.min(16, Math.floor(Math.min(c.w / (r[0].length * 0.75), c.h / 2.6))));
+            var t = document.createElement('span'); t.style.fontSize = fs + 'px'; t.textContent = r[0]; b.appendChild(t);
+            if (c.h >= 34 && c.w >= 36) { var p = document.createElement('span'); p.style.fontSize = Math.max(7, fs - 2) + 'px'; p.textContent = nhPct(r[3]); b.appendChild(p); }
+          }
+          gd.appendChild(b); n++;
+        });
+        frag.appendChild(gd);
+      });
+      var lg = document.createElement('div'); lg.className = 'nb112-nh-legend'; lg.textContent = NH_LABEL[k]; frag.appendChild(lg);
+      box.appendChild(frag);
+      box.setAttribute('data-nb112-heat', 'native'); box.setAttribute('data-nb112-period', k); box.setAttribute('data-nb112-src', data.src); box.setAttribute('data-nb112-n', String(n));
+    }
+    function nhStyle() {
+      if (document.getElementById('nb112NhCss')) return;
+      var cssText = '.nb112-nh{position:absolute;inset:0;z-index:3;background:#131722;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,Trebuchet MS,Roboto,Ubuntu,sans-serif}' +
+        '.nb112-nh-g{position:absolute;box-sizing:border-box;border:1px solid #131722}' +
+        '.nb112-nh-gt{position:absolute;left:3px;top:0;height:14px;line-height:14px;font-size:10px;color:#b2b5be;white-space:nowrap;overflow:hidden;max-width:calc(100% - 4px)}' +
+        '.nb112-nh-b{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;overflow:hidden;line-height:1.1;text-align:center}' +
+        '.nb112-nh-b span{white-space:nowrap;pointer-events:none}' +
+        '.nb112-nh-legend{position:absolute;right:6px;bottom:4px;font-size:10px;color:#d1d4dc;background:rgba(19,23,34,.75);padding:1px 5px;border-radius:3px;pointer-events:none}' +
+        '.nb112-nh-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b2b5be;font-size:13px;padding:12px;text-align:center}' +
+        '.nb112-nh-host{position:relative!important;overflow:hidden}';
+      try { var sh = new CSSStyleSheet(); sh.replaceSync(cssText); document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sh]); } catch (e) { /* no constructable stylesheets: boxes still drawn via CSSOM positions */ }
+    }
+    function syncNativeHeat() {
+      var rk = heatRangeKey();
+      [['mHeat', 'heat', 'mHeatSlot'], ['mEtf', 'etf', 'mEtfSlot']].forEach(function (row) {
+        var host = $(row[2]), card = $(row[0]); if (!host) return;
+        var name = row[1], own = !!NH_OWN[name][rk], box = host.querySelector(':scope > .nb112-nh');
+        var tvn = live[name];
+        if (!own) {
+          if (box) box.parentNode.removeChild(box);
+          if (tvn) tvn.style.visibility = '';
+          host.removeAttribute('data-nb112-heat');
+          return;
+        }
+        nhStyle();
+        host.classList.add('nb112-nh-host');
+        if (tvn) tvn.style.visibility = 'hidden';
+        if (!box) { box = document.createElement('div'); box.className = 'nb112-nh'; host.appendChild(box); }
+        host.setAttribute('data-nb112-heat', 'native');
+        var seq = ++nhSeq[name], kk = rk;
+        box.setAttribute('data-nb112-period', kk);
+        nhRows(name, kk).then(function (data) {
+          if (seq !== nhSeq[name] || !box.isConnected) return;
+          if (live[name]) live[name].style.visibility = 'hidden';
+          box._last = { k: kk, data: data };
+          nhDraw(box, name, kk, data);
+        });
+        if (!box._ro && window.ResizeObserver) { box._ro = new ResizeObserver(function () { var b = host.querySelector(':scope > .nb112-nh'); if (b && b._last) nhDraw(b, name, b._last.k, b._last.data); }); box._ro.observe(host); }
+      });
+    }
     syncHeatRange();
     if (window.AQRange && window.AQRange.on) window.AQRange.on(syncHeatRange);
+    syncNativeHeat();
+    ['mHeatSlot', 'mEtfSlot'].forEach(function (id) { var hst = $(id); if (hst && window.MutationObserver) new MutationObserver(function () { var b = hst.querySelector(':scope > .nb112-nh'); if (b && b !== hst.lastChild) hst.appendChild(b); var nm = id === 'mHeatSlot' ? 'heat' : 'etf'; if (b && live[nm]) live[nm].style.visibility = 'hidden'; }).observe(hst, { childList: true }); });
+    if (window.AQRange && window.AQRange.on) window.AQRange.on(syncNativeHeat);
   }
 
   /* Live technical gauges and the screener link, inside the Markets "Heatmaps & Trends" section.
@@ -17258,7 +17582,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCourseCo
    blob: URLs, and the files are left out of the public site. When empty, members play the same-origin files. */
 var AQ_VIDEOS = {
   base: 'videos/',
-  items: {"l1-intro":{"dur":74,"mp4":"l1-intro.mp4","poster":"l1-intro-poster.jpg","vtt":"l1-intro.en.vtt"},"l1m1":{"dur":124,"mp4":"l1m1.mp4","poster":"l1m1-poster.jpg","vtt":"l1m1.en.vtt"},"l1m2":{"dur":119,"mp4":"l1m2.mp4","poster":"l1m2-poster.jpg","vtt":"l1m2.en.vtt"},"l1m3":{"dur":122,"mp4":"l1m3.mp4","poster":"l1m3-poster.jpg","vtt":"l1m3.en.vtt"},"l1m4":{"dur":154,"mp4":"l1m4.mp4","poster":"l1m4-poster.jpg","vtt":"l1m4.en.vtt"},"l2-intro":{"dur":56,"mp4":"l2-intro.mp4","poster":"l2-intro-poster.jpg","vtt":"l2-intro.en.vtt"},"l2m1":{"dur":132,"mp4":"l2m1.mp4","poster":"l2m1-poster.jpg","vtt":"l2m1.en.vtt"},"l2m2":{"dur":180,"mp4":"l2m2.mp4","poster":"l2m2-poster.jpg","vtt":"l2m2.en.vtt"},"l2m3":{"dur":166,"mp4":"l2m3.mp4","poster":"l2m3-poster.jpg","vtt":"l2m3.en.vtt"},"l2m4":{"dur":169,"mp4":"l2m4.mp4","poster":"l2m4-poster.jpg","vtt":"l2m4.en.vtt"},"l3-intro":{"dur":61,"mp4":"l3-intro.mp4","poster":"l3-intro-poster.jpg","vtt":"l3-intro.en.vtt"},"l3m1":{"dur":153,"mp4":"l3m1.mp4","poster":"l3m1-poster.jpg","vtt":"l3m1.en.vtt"},"l3m2":{"dur":160,"mp4":"l3m2.mp4","poster":"l3m2-poster.jpg","vtt":"l3m2.en.vtt"},"l3m3":{"dur":105,"mp4":"l3m3.mp4","poster":"l3m3-poster.jpg","vtt":"l3m3.en.vtt"},"l3m4":{"dur":203,"mp4":"l3m4.mp4","poster":"l3m4-poster.jpg","vtt":"l3m4.en.vtt"},"l4-intro":{"dur":60,"mp4":"l4-intro.mp4","poster":"l4-intro-poster.jpg","vtt":"l4-intro.en.vtt"},"l4m1":{"dur":167,"mp4":"l4m1.mp4","poster":"l4m1-poster.jpg","vtt":"l4m1.en.vtt"},"l4m2":{"dur":131,"mp4":"l4m2.mp4","poster":"l4m2-poster.jpg","vtt":"l4m2.en.vtt"},"l4m3":{"dur":122,"mp4":"l4m3.mp4","poster":"l4m3-poster.jpg","vtt":"l4m3.en.vtt"},"l4m4":{"dur":106,"mp4":"l4m4.mp4","poster":"l4m4-poster.jpg","vtt":"l4m4.en.vtt"}},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
+  items: {},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
   lock: {"bucket":"","members":true,"path":"course/"}     // filled by build.py: { members: bool, bucket: '', path: 'course/' }
 };
 (function () {
@@ -30554,6 +30878,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   /* Keep only tiles with a real price, previous close and as-of time; drop empty groups. Never invents a value. */
   function normalize(doc) {
     var out = { built: doc && doc.built || '', source: doc && doc.source || '', groups: [] };
+    if (doc && doc.extra && typeof doc.extra === 'object') out.extra = doc.extra;  // NB-112: data-only range lines (TLT)
     if (doc && doc.tbill && typeof doc.tbill === 'object') out.tbill = doc.tbill;  // U.S. Treasury bill rates written by the same free refresh job (read by free.js)
     ((doc && doc.groups) || []).forEach(function (g) {
       var items = ((g && g.items) || []).filter(function (t) {
@@ -30853,7 +31178,8 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       var arr = state.data.groups[i].items || [];
       for (var j = 0; j < arr.length; j++) if (arr[j].sym === sym) return arr[j];
     }
-    return null;
+    var x = state.data.extra && state.data.extra[sym];
+    return x && typeof x === 'object' ? x : null;
   }
   function shortSym(it) {
     if (it.ticker) return it.ticker;
@@ -30872,6 +31198,86 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     }
     return null;
   }
+  /* NB-112 (Joe, Dec 20 2026: "fix the markets slicer", "try every button fix them all"):
+     TradingView's Mini Chart only offers 1D, 1M, 3M, 12M and ALL, so 1H, 3D, 5D, 1W, 6M and YTD used to show a longer period's curve.
+     For those six the tile now draws its own straight-segment area line from that period's real closes in markets-strip.json (rg[period]),
+     laid over the TradingView frame in the same place and colors. 1D, 1M, 3M, 12M and ALL-TIME keep TradingView's chart.
+     A period with no real data says so on the tile; it never falls back to a longer curve. */
+  var NATIVE = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: ALL-TIME drawn from the saved full-history monthly closes */
+  var NATIVE_TEXT = { '1H': 'the last hour', '3D': 'the last 3 trading days', '5D': 'the last 5 trading days', '1W': 'the last 7 days', '6M': 'the last 6 months', 'YTD': 'this year so far', 'ALL-TIME': 'the full available history' };
+  function isNative(key) { return !!NATIVE[key]; }
+  function hashOf(arr) { var hsh = 5381; var str = arr.join(','); for (var i = 0; i < str.length; i++) hsh = ((hsh * 33) ^ str.charCodeAt(i)) >>> 0; return hsh.toString(36); }
+  function nativeSeries(sym, key) {
+    var rec = stripItem(sym); if (!rec || !rec.rg) return null;
+    var r = rec.rg[key], src = 'rg.' + key;
+    if ((!r || !Array.isArray(r.s)) && key === '3D' && rec.rg['5D'] && Array.isArray(rec.rg['5D'].s) && rec.rg['5D'].s.length >= 5) {
+      /* older data files have no 3D table: take the last 3 of the 5 trading days in the real 5D hourly line */
+      var s5 = rec.rg['5D'].s, i0 = Math.round(s5.length * 2 / 5);
+      r = { b: +s5[i0], s: s5.slice(i0) }; src = 'rg.5D(last 3 of 5 days)';
+    }
+    if (!r || !Array.isArray(r.s)) return null;
+    var vals = r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; });
+    if (vals.length < 2) return null;
+    var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
+    return { vals: vals, base: b, src: src, asOf: rec.asOf || '' };
+  }
+  function nativeChart(it, key) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var ser = nativeSeries(it.sym, key);
+    var el = document.createElement('div');
+    el.className = 'ms-nat';
+    el.setAttribute('data-range', key);
+    el.setAttribute('data-sym', it.sym);
+    el.setAttribute('aria-hidden', 'true');
+    if (!ser) {
+      el.setAttribute('data-src', state.data ? 'none' : 'loading');
+      var m = document.createElement('span'); m.className = 'ms-nat-msg';
+      m.textContent = state.data ? 'No ' + key + ' data for this tile' : 'Loading ' + key + ' data\u2026';
+      el.appendChild(m);
+      return el;
+    }
+    var vals = ser.vals, W = 100, H = 100, pad = 6;
+    var lo = Math.min.apply(null, vals.concat([ser.base])), hi = Math.max.apply(null, vals.concat([ser.base]));
+    var span = hi - lo || Math.abs(hi) * 0.01 || 1;
+    var pts = vals.map(function (v, i) { return [+(i * W / (vals.length - 1)).toFixed(2), +(pad + (H - 2 * pad) * (1 - (v - lo) / span)).toFixed(2)]; });
+    var line = 'M' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L');
+    var up = vals[vals.length - 1] >= ser.base;
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'ms-nat-svg ' + (up ? 'up' : 'dn'));
+    var area = document.createElementNS(ns, 'path');
+    area.setAttribute('d', line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z');
+    area.setAttribute('class', 'ms-nat-area');
+    var ln = document.createElementNS(ns, 'path');
+    ln.setAttribute('d', line);
+    ln.setAttribute('class', 'ms-nat-line');
+    ln.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(area); svg.appendChild(ln);
+    el.appendChild(svg);
+    el.setAttribute('data-src', ser.src);
+    el.setAttribute('data-n', String(vals.length));
+    el.setAttribute('data-asof', ser.asOf);
+    el.setAttribute('data-hash', hashOf(vals));
+    el.setAttribute('data-dir', up ? 'up' : 'dn');
+    return el;
+  }
+  function syncNative() {
+    var host = state.host; if (!host) return;
+    var key = rangeKey(), nat = isNative(key);
+    Array.prototype.forEach.call(host.querySelectorAll('.ms-tile'), function (el) {
+      var old = el.querySelector('.ms-nat');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      el.classList.toggle('ms-native', nat);
+      if (!nat) return;
+      var slot = el.querySelector('.tv-slot');
+      if (!slot) return;   // TradingView not available: the tile already says so
+      var g = curGroup(), sym = el.getAttribute('data-sym');
+      var it = g.items.filter(function (x) { return x.sym === sym; })[0] || { sym: sym };
+      slot.appendChild(nativeChart(it, key));
+    });
+  }
+
   function quoteOverlay(it, key) {
     var h = A.h, rec = stripItem(it.sym) || tickerFallback(it);
     var symLbl = shortSym(it);
@@ -30896,8 +31302,10 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
         if (!rgRec && key === '3D' && rec.rg['5D'] && Array.isArray(rec.rg['5D'].s) && rec.rg['5D'].s.length >= 3) {
           var s5 = rec.rg['5D'].s, b3 = +s5[Math.max(0, Math.floor(s5.length * 0.4))], e3 = isFinite(rec.price) ? rec.price : +s5[s5.length - 1];
           if (isFinite(b3) && b3 > 0 && isFinite(e3)) pctVal = (e3 / b3 - 1) * 100;
-        } else if (!rgRec && key === 'ALL-TIME' && rec.rg['12M']) {
-          rgRec = rec.rg['12M'];
+        } else if (!rgRec && key === 'ALL-TIME') {
+          return h('div', { class: 'ms-qov', 'data-sym': it.sym, 'data-range': key, 'aria-hidden': 'true' },
+            h('span', { class: 'ms-qov-sym', text: symLbl }),
+            pxTxt ? h('span', { class: 'ms-qov-px', text: pxTxt }) : null); /* NB-112: no all-time data: show no percent rather than the 12-month move */
         }
         if (pctVal == null && rgRec && isFinite(rgRec.b) && rgRec.b > 0) {
           var endP = isFinite(rec.price) ? rec.price : (Array.isArray(rgRec.s) && rgRec.s.length ? +rgRec.s[rgRec.s.length - 1] : null);
@@ -30965,7 +31373,23 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       }
       return out;
     }
-    var mb = { '1M': 1, '3M': 3, '12M': 12, '60M': 60, 'ALL': 60 }[range] || 12;
+    if (range === '3D' || range === '5D' || range === '1W') {
+      var backD = range === '3D' ? 3 : range === '5D' ? 5 : 7;
+      for (i = 0; i < n; i++) {
+        var pd = fromDayNo(dayNo(end) - Math.round(backD * (1 - i / (n - 1))));
+        out.push({ s: i === n - 1 ? 'Now' : MON[pd.month - 1] + ' ' + pd.day, l: i === n - 1 ? 'Now' : MON[pd.month - 1] + ' ' + pd.day });
+      }
+      return out;
+    }
+    if (range === 'YTD') {
+      var y0 = dayNo({ year: end.year, month: 1, day: 1 }), y1 = dayNo(end);
+      for (i = 0; i < n; i++) {
+        var py = fromDayNo(Math.round(y0 + (y1 - y0) * i / (n - 1)));
+        out.push({ s: MON[py.month - 1], l: MON[py.month - 1] + ' ' + py.day + (i === 0 ? ', ' + py.year : '') });
+      }
+      return out;
+    }
+    var mb = { '1M': 1, '3M': 3, '6M': 6, '12M': 12, '60M': 60, 'ALL': 60 }[range] || 12;
     var a = dayNo(monthsBefore(end, mb)), b = dayNo(end);
     for (i = 0; i < n; i++) {
       var p = fromDayNo(Math.round(a + (b - a) * i / (n - 1))), edge = i === 0 || i === n - 1, mon = MON[p.month - 1];
@@ -30987,7 +31411,12 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     return el;
   }
 
+  function headText(key, range) {
+    if (isNative(key)) return key + ' curves from saved market data';
+    return range !== '1D' ? 'quote % is today (1D) \u00B7 curves show ' + TV_RANGE_TEXT[range].replace('the last ', 'last ') : '1D quotes & curves';
+  }
   function badgeText(key, range) {
+    if (isNative(key)) return key + ' curve';
     if (key === '1H') return '1H intraday \u00B7 1D curve';
     if (range !== '1D') return 'Today % \u00B7 ' + range + ' curve';
     return '1D curve';
@@ -31005,7 +31434,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
       el.appendChild(quoteOverlay(it, appKey));
     } else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
-    el.appendChild(axisStrip(appKey === '1H' ? '1H' : range));
+    el.appendChild(axisStrip(isNative(appKey) ? appKey : range));
     var foot = h('div', { class: 'ms-foot' },
       h('span', { class: 'ms-foot-txt', text: it.foot }),
       h('span', { class: 'ms-rbadge' + (range !== '1D' || appKey === '1H' ? ' is-split' : ''), title: range !== '1D' ? 'TradingView\u2019s chart shows ' + range + '; overlay shows latest quote %' : 'Intraday curve', text: badgeText(appKey, range) }));
@@ -31030,6 +31459,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
 
   function noteText(key, range) {
     var n = 'Quotes and charts by TradingView; some feeds are delayed. Each sparkline covers ' + TV_RANGE_TEXT[range] + ' (' + range + ')' + (range !== '1D' ? ', while TradingView’s quote % always shows today’s 1D move.' : '.');
+    if (isNative(key)) return 'Quotes and charts by TradingView; some feeds are delayed. For ' + key + ', each tile draws its own line for ' + NATIVE_TEXT[key] + ' from the saved market data' + (state.data && state.data.built ? ' (updated ' + whenCt(Date.parse(state.data.built)) + ')' : '') + '.';
     if (tvRange(key) !== key && key !== '12M') n += ' TradingView\u2019s tiles offer 1D, 1M, 3M and 12M, so the ' + key + ' range shows ' + range + '.';
     return n;
   }
@@ -31045,7 +31475,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     sel.addEventListener('change', function () { state.group = sel.value; state.open = null; try { localStorage.setItem(GROUP_KEY, state.group); } catch (e) { /* ignore */ } paint(); });
     head.appendChild(sel);
     head.appendChild(h('span', { class: 'sp' }));
-    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + (key === '1H' ? '1H intraday \u00B7 1D curves' : (range !== '1D' ? 'quote % is today (1D) \u00B7 curves show ' + TV_RANGE_TEXT[range].replace('the last ', 'last ') : '1D quotes & curves'))));
+    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + headText(key, range)));
     head.appendChild(h('span', { class: 'ms-arrows' },
       h('button', { type: 'button', class: 'ms-arrow', id: 'msPrev', 'aria-label': 'Scroll markets left', text: '\u2039' }),
       h('button', { type: 'button', class: 'ms-arrow', id: 'msNext', 'aria-label': 'Scroll markets right', text: '\u203A' })));
@@ -31070,6 +31500,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     if (!paint._rz) { paint._rz = true; window.addEventListener('resize', function () { var t2 = host.querySelector('.ms-track'); if (t2) { var ar = host.querySelector('.ms-arrows'); if (ar) ar.classList.toggle('hidden', !(t2.scrollWidth > t2.clientWidth + 2)); } }); }
     host.appendChild(h('p', { class: 'note ms-src', 'data-range': range }, noteText(key, range) + ' ', h('a', { href: 'https://www.tradingview.com/?utm_source=' + encodeURIComponent(location.hostname || '') + '&utm_medium=widget_new&utm_campaign=mini-symbol-overview', target: '_blank', rel: 'noopener nofollow', text: 'Track All Markets on TradingView' })));
     if (state.open) { var o = state.open; state.open = null; toggleExplain(o); }
+    syncNative();
   }
 
   /* Only the Treasury bill rates are read from the data file now (free.js uses them for the risk-free rate); nothing in it is drawn on a tile. */
@@ -31082,6 +31513,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       if (!n.groups.length && !n.tbill) throw new Error('empty');
       state.data = n;
       refreshOverlays();
+      syncNative();
       try { document.dispatchEvent(new CustomEvent('aq:mstrip', { detail: n })); } catch (_) {}
     }).catch(function () { /* the tiles do not depend on this file */ });
   }
@@ -31094,12 +31526,13 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       /* only redraw (and reload the widgets) when TradingView's range for the new choice differs from what is on screen */
       if (!state.host) return;
       var k = rangeKey(), r = tvRange(k);
-      if (r !== state.tvr) paint();
+      if (r !== state.tvr || isNative(k) || isNative(state.appk)) { paint(); state.appk = k; }
       else {
+      state.appk = k;
         var tr = state.host.querySelector('.ms-track');
         if (tr) tr.setAttribute('data-app-range', k);
         var asof = state.host.querySelector('.ms-asof');
-        if (asof && asof.childNodes[1]) asof.childNodes[1].nodeValue = ' \u00B7 ' + (k === '1H' ? '1H intraday \u00B7 1D curves' : (r !== '1D' ? 'quote % is today (1D) \u00B7 curves show ' + TV_RANGE_TEXT[r].replace('the last ', 'last ') : '1D quotes & curves'));
+        if (asof && asof.childNodes[1]) asof.childNodes[1].nodeValue = ' \u00B7 ' + headText(k, r);
         Array.prototype.forEach.call(state.host.querySelectorAll('.ms-tile'), function (t) {
           t.setAttribute('data-app-range', k);
           var rb = t.querySelector('.ms-rbadge');
@@ -31111,6 +31544,15 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
         var s = state.host.querySelector('.ms-src'); if (s) s.childNodes[0].nodeValue = noteText(k, r) + ' ';
       }
     }); } catch (_) { /* range unavailable */ }
+    /* NB-112: TradingView's frame is inserted into its slot later (deferred load); put the native line back if that removed it. */
+    if (typeof MutationObserver !== 'undefined' && !mount._mo) {
+      mount._mo = new MutationObserver(function () {
+        if (!state.host || !isNative(rangeKey())) return;
+        var miss = Array.prototype.some.call(state.host.querySelectorAll('.ms-tile'), function (el) { return el.querySelector('.tv-slot') && !el.querySelector('.ms-nat'); });
+        if (miss) syncNative();
+      });
+      mount._mo.observe(host, { childList: true, subtree: true });
+    }
     if (window.AQData && window.AQData.on) window.AQData.on('taTickers', refreshOverlays);
     if (window.AQData && window.AQData.load && !(window.AQData.get && window.AQData.get('taTickers'))) {
       Promise.resolve(window.AQData.load('charts')).then(refreshOverlays).catch(function () {});
@@ -31121,7 +31563,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     mount._t = setInterval(function () { if (!document.hidden && document.body.contains(host)) pull(); }, REFRESH_MS);
   }
 
-  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE, axisTicks: axisTicks };
+  window.AQMStrip = { mount: mount, tileView: tileView, tileFoot: tileFoot, clockCt: clockCt, rangeText: RANGE_TEXT, groupHasRanges: groupHasRanges, data: function () { return state.data; }, sessionState: sessionState, dataIsCurrent: dataIsCurrent, freshness: freshness, ctDayLabel: ctDayLabel, normalize: normalize, fmtPrice: fmtPrice, fmtChange: fmtChange, sparkGeom: sparkGeom, groupStatus: groupStatus, whenCt: whenCt, nyYmd: nyYmd, earlyClose: earlyClose, tileWhenText: tileWhenText, groupAsOfText: groupAsOfText, groupEarly: groupEarly, what: WHAT, FRESH_MIN: FRESH_MIN, groups: GROUPS, tvRange: tvRange, tvRangeMap: TV_RANGE, nativeSeries: nativeSeries, isNative: isNative, axisTicks: axisTicks };
 })();
 
 /* ---------- Markets: Market-Moving Reports overlay ----------
@@ -42100,6 +42542,53 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   /* NB-103h: with All selected the Top Gainers chart draws a straight rising line with Nov and Dec under it,
      so this chart draws the same straight line. */
 
+  /* NB-112: 1H, 3D, 5D, 1W, 6M and YTD are periods TradingView's chart cannot show (it only offers 1D, 1M, 3M, 12M and All),
+     so for those the Index ETFs chart draws the selected ETF's own line for that period from the saved market data
+     (markets-strip.json extra[ETF].rg[range], real prices from Yahoo's free chart data). Straight segments, same blue line and fill. */
+  var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1 };
+  function nb112Series(sym, k) {
+    var ex = strip && strip.extra && strip.extra[sym], r = ex && ex.rg && ex.rg[k];
+    if (!r || !Array.isArray(r.s)) return null;
+    var vals = r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; });
+    if (vals.length < 2) return null;
+    var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
+    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || '' };
+  }
+  function nb112DrawOwn(host, sym, k) {
+    tvMoKey = '';
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var ser = nb112Series(sym, k);
+    if (!ser) {
+      host.appendChild(h('p', { class: 'note movr-empty', text: strip ? 'No ' + k + ' data for ' + sym + ' right now.' : 'Loading ' + k + ' data\u2026' }));
+      host.setAttribute('data-nb112', k + ':none');
+      if (!strip) loadStrip();
+      return;
+    }
+    var W = Math.max(200, Math.round(host.clientWidth || 520)), H = Math.max(120, Math.round(host.clientHeight || 340));
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '100%', role: 'img', 'class': 'movr-svg nb112-own', preserveAspectRatio: 'none' });
+    var L = Math.round(W * 19 / 556), Rt = Math.round(W * 26 / 556), T = 10, B = 30, pw = W - L - Rt, ph = H - T - B;
+    var vals = ser.vals, pcts = vals.map(function (v) { return (v / ser.base - 1) * 100; });
+    var y0 = Math.min.apply(null, pcts), y1 = Math.max.apply(null, pcts), pad = Math.max(0.05, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+    var n = pcts.length;
+    var X = function (i) { return L + i / (n - 1) * pw; }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * ph; };
+    var d = pcts.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+    var COL = '#38bdf8';
+    var defs = s('defs', {}), grad = s('linearGradient', { id: 'nb112AreaOv', gradientUnits: 'userSpaceOnUse', x1: '0', y1: String(T), x2: '0', y2: String(T + ph) });
+    grad.appendChild(s('stop', { offset: '0', 'stop-color': COL, 'stop-opacity': '0.28' }));
+    grad.appendChild(s('stop', { offset: '1', 'stop-color': COL, 'stop-opacity': '0' }));
+    defs.appendChild(grad); svg.appendChild(defs);
+    svg.appendChild(s('line', { x1: L, x2: W - Rt, y1: Y(0).toFixed(1), y2: Y(0).toFixed(1), stroke: 'rgba(148,163,184,0.25)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke' }));
+    svg.appendChild(s('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaOv)', stroke: 'none', 'class': 'movr-area' }));
+    svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': sym }));
+    var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+    svg.appendChild(s('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
+    svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+    svg.setAttribute('aria-label', sym + ', ' + k + ' line from saved market data: ' + pctTxt(pcts[n - 1]));
+    svg.setAttribute('data-sym', sym);
+    host.appendChild(svg);
+    var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
+    host.setAttribute('data-nb112', k + ':extra.' + sym + '.rg.' + k + ':' + (n - 1) + ':' + hh.toString(36));
+  }
   /* NB-103h: draw the chart with TradingView's own market-overview chart, the same chart family as the Top Gainers card,
      one symbol at a time. The widget is taller than the plot so its own range buttons and symbol row are clipped away;
      its own time labels (18, 24, Dec ...) are covered and the Top Gainers labels are written in their place. */
@@ -42216,7 +42705,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     if (!build()) return;
     var k = cardRange(), info = { tip: CARD_TIP[k] || k }, sp = R.span(k === '1H' ? '1H' : '1D');
     var intra = k === '1H' || k === '1D';
-    if (intra && !strip) loadStrip();
+    if ((intra || NB112_OWN[k]) && !strip) loadStrip();
     if (!intra) { rowsDaily('SPY'); moreDaily(); }
     var data = intra ? sessionSeries(k) : dailySeries(k);
     /* NB-103h: with 1Y selected (the 12M default) the Top Gainers chart shows about the last month with day labels,
@@ -42226,7 +42715,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
        so this chart draws the last month for every daily range except All. The rows keep the selected range. */
     if (!intra && k !== 'ALL-TIME') chartData = dailySeries('1M');
     var allDiag = !intra && k === 'ALL-TIME';
-    var key = k + '|' + sel + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
+    var key = k + '|' + sel + '|' + plot.clientWidth + 'x' + plot.clientHeight + '|' + (strip && strip.built || '')+ '|' + data.lines.map(function (ln) { return ln.sym.etf + ':' + ln.pts.length + ':' + ln.pts[ln.pts.length - 1][1].toFixed(3) + ':' + ln.pts[ln.pts.length - 1][0]; }).join(',');
     if (key === lastKey) return;
     lastKey = key;
     root.setAttribute('data-range', k);
@@ -42241,7 +42730,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       var waiting = intra ? !strip : !tk();
       plot.appendChild(h('p', { class: 'note movr-empty', text: waiting ? 'Loading the free price data for this chart\u2026' : 'The free price data for this range is not available right now. Try another time range.' }));
     } else if (allDiag || k === '5Y') drawAllDiag(plot, sel);
-    else drawTvMo(plot, sel, intra ? '1D' : '1M');
+    else if (NB112_OWN[k]) nb112DrawOwn(plot, sel, k);
+    else drawTvMo(plot, sel, k === '1D' ? '1D' : k === '3M' ? '3M' : k === '12M' ? '12M' : '1M'); /* NB-112: 3M and 12M draw TradingView's own 3M / 12M chart, not the 1M chart */
     if (data.lines.length) {
       if (intra) {
         var ln0 = data.lines[0];
@@ -42746,7 +43236,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
-window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (nasdaq.com/market-activity/earnings)","fetchedAt":"2026-12-16T23:15:40Z","days":["2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25","2026-12-28","2026-12-29"],"minCap":2000000000.0,"totalListed":100,"count":19,"rows":[{"d":"2026-12-16","s":"JBL","n":"Jabil Inc.","t":"bmo","cap":24383576100,"eps":3.54,"ests":3,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN","n":"Lennar Corporation","t":"amc","cap":17000350700,"eps":1.44,"ests":7,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN.B","n":"Lennar Corporation","t":"amc","cap":17000350700,"eps":null,"ests":1,"q":"Nov/2026"},{"d":"2026-12-16","s":"TTC","n":"Toro Company (The)","t":"bmo","cap":9391553500,"eps":0.97,"ests":4,"q":"Oct/2026"},{"d":"2026-12-16","s":"ABM","n":"ABM Industries Incorporated","t":"bmo","cap":3078438400,"eps":1.24,"ests":3,"q":"Oct/2026"},{"d":"2026-12-17","s":"MU","n":"Micron Technology, Inc.","t":"amc","cap":841926970000,"eps":38.22,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"ACN","n":"Accenture plc","t":"bmo","cap":152815714000,"eps":3.9,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"CTAS","n":"Cintas Corporation","t":"bmo","cap":85978669000,"eps":1.36,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"NKE","n":"Nike, Inc.","t":"amc","cap":50203439000,"eps":0.36,"ests":11,"q":"Nov/2026"},{"d":"2026-12-17","s":"GIS","n":"General Mills, Inc.","t":"bmo","cap":16404201500,"eps":0.95,"ests":7,"q":"Nov/2026"},{"d":"2026-12-17","s":"KEP","n":"Korea Electric Power Corporation","t":"na","cap":13006192600,"eps":1.17,"ests":1,"q":"Sep/2026"},{"d":"2026-12-17","s":"FDS","n":"FactSet Research Systems Inc.","t":"bmo","cap":10274818000,"eps":5.03,"ests":6,"q":"Nov/2026"},{"d":"2026-12-17","s":"KMX","n":"CarMax Inc","t":"bmo","cap":6820352000,"eps":0.4,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"BB","n":"BlackBerry Limited","t":"amc","cap":6564430800,"eps":0.04,"ests":2,"q":"Nov/2026"},{"d":"2026-12-18","s":"CCL","n":"Carnival Corporation Ltd.","t":"bmo","cap":38065914000,"eps":0.23,"ests":7,"q":"Nov/2026"},{"d":"2026-12-18","s":"DRI","n":"Darden Restaurants, Inc.","t":"bmo","cap":25697089500,"eps":2.26,"ests":10,"q":"Nov/2026"},{"d":"2026-12-22","s":"BHP","n":"BHP Group Limited","t":"na","cap":180945273000,"eps":null,"ests":2,"q":"Sep/2026"},{"d":"2026-12-22","s":"PAYX","n":"Paychex, Inc.","t":"bmo","cap":37869203000,"eps":1.29,"ests":7,"q":"Nov/2026"},{"d":"2026-12-22","s":"KBH","n":"KB Home","t":"amc","cap":2483980540,"eps":1.19,"ests":7,"q":"Nov/2026"}]},"shortVolume":{"v":1,"source":"FINRA Reg SHO daily short sale volume (Consolidated NMS), finra.org","fetchedAt":"2026-12-19T15:23:33Z","dates":["2026-12-18","2026-12-17","2026-12-16","2026-12-15","2026-12-14"],"tickers":{"SPY":[{"d":"2026-12-18","sv":27272923,"tv":43705176,"pct":62.4},{"d":"2026-12-17","sv":14082718,"tv":26525506,"pct":53.1},{"d":"2026-12-16","sv":10659271,"tv":23079559,"pct":46.2},{"d":"2026-12-15","sv":14185880,"tv":29141262,"pct":48.7},{"d":"2026-12-14","sv":8423463,"tv":20894711,"pct":40.3}],"QQQ":[{"d":"2026-12-18","sv":15397561,"tv":25209233,"pct":61.1},{"d":"2026-12-17","sv":11158916,"tv":19409556,"pct":57.5},{"d":"2026-12-16","sv":6761374,"tv":13982497,"pct":48.4},{"d":"2026-12-15","sv":9538131,"tv":16568850,"pct":57.6},{"d":"2026-12-14","sv":8510857,"tv":14149716,"pct":60.1}],"IWM":[{"d":"2026-12-18","sv":10793848,"tv":16852181,"pct":64.1},{"d":"2026-12-17","sv":5901905,"tv":10652166,"pct":55.4},{"d":"2026-12-16","sv":8371081,"tv":12045867,"pct":69.5},{"d":"2026-12-15","sv":5106287,"tv":8227906,"pct":62.1},{"d":"2026-12-14","sv":11005433,"tv":14317843,"pct":76.9}],"DIA":[{"d":"2026-12-18","sv":1025456,"tv":1636518,"pct":62.7},{"d":"2026-12-17","sv":844840,"tv":1368060,"pct":61.8},{"d":"2026-12-16","sv":296423,"tv":851925,"pct":34.8},{"d":"2026-12-15","sv":485415,"tv":1198213,"pct":40.5},{"d":"2026-12-14","sv":795137,"tv":1206774,"pct":65.9}],"TLT":[{"d":"2026-12-18","sv":6595826,"tv":10907744,"pct":60.5},{"d":"2026-12-17","sv":15650741,"tv":21039637,"pct":74.4},{"d":"2026-12-16","sv":10525052,"tv":17117380,"pct":61.5},{"d":"2026-12-15","sv":9277653,"tv":13747552,"pct":67.5},{"d":"2026-12-14","sv":9842752,"tv":16296484,"pct":60.4}],"GLD":[{"d":"2026-12-18","sv":1269805,"tv":3205946,"pct":39.6},{"d":"2026-12-17","sv":967830,"tv":2656994,"pct":36.4},{"d":"2026-12-16","sv":1597622,"tv":3016004,"pct":53.0},{"d":"2026-12-15","sv":1306059,"tv":2466460,"pct":53.0},{"d":"2026-12-14","sv":1072953,"tv":2077788,"pct":51.6}],"XLF":[{"d":"2026-12-18","sv":16160033,"tv":21309274,"pct":75.8},{"d":"2026-12-17","sv":7221790,"tv":12230234,"pct":59.0},{"d":"2026-12-16","sv":11167914,"tv":22392282,"pct":49.9},{"d":"2026-12-15","sv":23264416,"tv":31367972,"pct":74.2},{"d":"2026-12-14","sv":9905908,"tv":14715385,"pct":67.3}],"XLE":[{"d":"2026-12-18","sv":7480487,"tv":14109166,"pct":53.0},{"d":"2026-12-17","sv":4219523,"tv":7840424,"pct":53.8},{"d":"2026-12-16","sv":5100339,"tv":9620469,"pct":53.0},{"d":"2026-12-15","sv":6025167,"tv":11065843,"pct":54.4},{"d":"2026-12-14","sv":5670322,"tv":9852017,"pct":57.6}],"SMH":[{"d":"2026-12-18","sv":1691921,"tv":4020231,"pct":42.1},{"d":"2026-12-17","sv":2961842,"tv":5639730,"pct":52.5},{"d":"2026-12-16","sv":2572459,"tv":4038182,"pct":63.7},{"d":"2026-12-15","sv":1718909,"tv":2672175,"pct":64.3},{"d":"2026-12-14","sv":2278992,"tv":4098139,"pct":55.6}],"ARKK":[{"d":"2026-12-18","sv":614446,"tv":953348,"pct":64.5},{"d":"2026-12-17","sv":1065930,"tv":1447101,"pct":73.7},{"d":"2026-12-16","sv":510262,"tv":730760,"pct":69.8},{"d":"2026-12-15","sv":598003,"tv":900481,"pct":66.4},{"d":"2026-12-14","sv":320336,"tv":581621,"pct":55.1}],"AAPL":[{"d":"2026-12-18","sv":16173483,"tv":27694270,"pct":58.4},{"d":"2026-12-17","sv":5575536,"tv":19947249,"pct":28.0},{"d":"2026-12-16","sv":6319033,"tv":15856032,"pct":39.9},{"d":"2026-12-15","sv":5598826,"tv":12860351,"pct":43.5},{"d":"2026-12-14","sv":10367807,"tv":18006636,"pct":57.6}],"MSFT":[{"d":"2026-12-18","sv":5111165,"tv":11754392,"pct":43.5},{"d":"2026-12-17","sv":3906690,"tv":10470005,"pct":37.3},{"d":"2026-12-16","sv":2897332,"tv":9488948,"pct":30.5},{"d":"2026-12-15","sv":2615736,"tv":10099323,"pct":25.9},{"d":"2026-12-14","sv":3368628,"tv":10148111,"pct":33.2}],"NVDA":[{"d":"2026-12-18","sv":40380972,"tv":111488952,"pct":36.2},{"d":"2026-12-17","sv":52406843,"tv":156482665,"pct":33.5},{"d":"2026-12-16","sv":33003402,"tv":127127403,"pct":26.0},{"d":"2026-12-15","sv":43383984,"tv":135595593,"pct":32.0},{"d":"2026-12-14","sv":30897770,"tv":99265029,"pct":31.1}],"AMZN":[{"d":"2026-12-18","sv":7653135,"tv":18359618,"pct":41.7},{"d":"2026-12-17","sv":5985529,"tv":15842367,"pct":37.8},{"d":"2026-12-16","sv":5017291,"tv":16139243,"pct":31.1},{"d":"2026-12-15","sv":4180260,"tv":14430777,"pct":29.0},{"d":"2026-12-14","sv":4940624,"tv":15696603,"pct":31.5}],"GOOGL":[{"d":"2026-12-18","sv":4777406,"tv":12543469,"pct":38.1},{"d":"2026-12-17","sv":5996841,"tv":13362676,"pct":44.9},{"d":"2026-12-16","sv":3916864,"tv":11888123,"pct":32.9},{"d":"2026-12-15","sv":2360190,"tv":10402072,"pct":22.7},{"d":"2026-12-14","sv":4243525,"tv":12293566,"pct":34.5}],"META":[{"d":"2026-12-18","sv":2687324,"tv":4865752,"pct":55.2},{"d":"2026-12-17","sv":3077339,"tv":6288149,"pct":48.9},{"d":"2026-12-16","sv":2338910,"tv":4905726,"pct":47.7},{"d":"2026-12-15","sv":1977539,"tv":4653943,"pct":42.5},{"d":"2026-12-14","sv":3012465,"tv":6658607,"pct":45.2}],"TSLA":[{"d":"2026-12-18","sv":7793496,"tv":15683507,"pct":49.7},{"d":"2026-12-17","sv":3750630,"tv":10640364,"pct":35.2},{"d":"2026-12-16","sv":3502974,"tv":10439713,"pct":33.6},{"d":"2026-12-15","sv":5503373,"tv":14048980,"pct":39.2},{"d":"2026-12-14","sv":6717748,"tv":16965933,"pct":39.6}],"AMD":[{"d":"2026-12-18","sv":6602647,"tv":12113891,"pct":54.5},{"d":"2026-12-17","sv":6175032,"tv":12697360,"pct":48.6},{"d":"2026-12-16","sv":5928942,"tv":13126032,"pct":45.2},{"d":"2026-12-15","sv":6156107,"tv":11980979,"pct":51.4},{"d":"2026-12-14","sv":5214621,"tv":11829107,"pct":44.1}],"NFLX":[{"d":"2026-12-18","sv":6601435,"tv":14644810,"pct":45.1},{"d":"2026-12-17","sv":6075306,"tv":16767254,"pct":36.2},{"d":"2026-12-16","sv":5949968,"tv":18871257,"pct":31.5},{"d":"2026-12-15","sv":6975143,"tv":16406234,"pct":42.5},{"d":"2026-12-14","sv":6429841,"tv":23585184,"pct":27.3}],"AVGO":[{"d":"2026-12-18","sv":5410521,"tv":14319803,"pct":37.8},{"d":"2026-12-17","sv":4491156,"tv":14846919,"pct":30.2},{"d":"2026-12-16","sv":2686028,"tv":11547403,"pct":23.3},{"d":"2026-12-15","sv":3226908,"tv":10989034,"pct":29.4},{"d":"2026-12-14","sv":3891374,"tv":13380179,"pct":29.1}],"INTC":[{"d":"2026-12-18","sv":11688285,"tv":32511983,"pct":36.0},{"d":"2026-12-17","sv":12578555,"tv":34186102,"pct":36.8},{"d":"2026-12-16","sv":14489273,"tv":38303524,"pct":37.8},{"d":"2026-12-15","sv":11781053,"tv":33281905,"pct":35.4},{"d":"2026-12-14","sv":10029578,"tv":37372716,"pct":26.8}],"PLTR":[{"d":"2026-12-18","sv":6831652,"tv":12109133,"pct":56.4},{"d":"2026-12-17","sv":4754937,"tv":7798352,"pct":61.0},{"d":"2026-12-16","sv":4285237,"tv":6707512,"pct":63.9},{"d":"2026-12-15","sv":2855445,"tv":5038786,"pct":56.7},{"d":"2026-12-14","sv":4331516,"tv":6519258,"pct":66.4}],"UBER":[{"d":"2026-12-18","sv":2596522,"tv":6909939,"pct":37.6},{"d":"2026-12-17","sv":5128269,"tv":10485348,"pct":48.9},{"d":"2026-12-16","sv":5095893,"tv":15909968,"pct":32.0},{"d":"2026-12-15","sv":4225695,"tv":12260067,"pct":34.5},{"d":"2026-12-14","sv":3728715,"tv":10286954,"pct":36.2}],"COIN":[{"d":"2026-12-18","sv":1243833,"tv":3128357,"pct":39.8},{"d":"2026-12-17","sv":1588259,"tv":3597829,"pct":44.1},{"d":"2026-12-16","sv":1947660,"tv":4760203,"pct":40.9},{"d":"2026-12-15","sv":2085648,"tv":4489623,"pct":46.5},{"d":"2026-12-14","sv":1284635,"tv":2967271,"pct":43.3}],"BAC":[{"d":"2026-12-18","sv":4590446,"tv":12973355,"pct":35.4},{"d":"2026-12-17","sv":4975253,"tv":17589252,"pct":28.3},{"d":"2026-12-16","sv":5116565,"tv":17699184,"pct":28.9},{"d":"2026-12-15","sv":4101266,"tv":18282336,"pct":22.4},{"d":"2026-12-14","sv":4094799,"tv":17722522,"pct":23.1}],"JPM":[{"d":"2026-12-18","sv":776129,"tv":2728738,"pct":28.4},{"d":"2026-12-17","sv":1115691,"tv":3579288,"pct":31.2},{"d":"2026-12-16","sv":999291,"tv":4022108,"pct":24.8},{"d":"2026-12-15","sv":1203817,"tv":3778605,"pct":31.9},{"d":"2026-12-14","sv":1401227,"tv":6260544,"pct":22.4}],"DIS":[{"d":"2026-12-18","sv":1996815,"tv":3910528,"pct":51.1},{"d":"2026-12-17","sv":1652678,"tv":3548555,"pct":46.6},{"d":"2026-12-16","sv":3749488,"tv":7753438,"pct":48.4},{"d":"2026-12-15","sv":2392852,"tv":4614830,"pct":51.9},{"d":"2026-12-14","sv":2057962,"tv":4266388,"pct":48.2}],"BA":[{"d":"2026-12-18","sv":1571341,"tv":3776295,"pct":41.6},{"d":"2026-12-17","sv":1400571,"tv":4548652,"pct":30.8},{"d":"2026-12-16","sv":2436463,"tv":5908430,"pct":41.2},{"d":"2026-12-15","sv":1681309,"tv":4867270,"pct":34.5},{"d":"2026-12-14","sv":3454830,"tv":9236121,"pct":37.4}],"KO":[{"d":"2026-12-18","sv":2567462,"tv":5217900,"pct":49.2},{"d":"2026-12-17","sv":2278321,"tv":4967410,"pct":45.9},{"d":"2026-12-16","sv":2766983,"tv":6141416,"pct":45.1},{"d":"2026-12-15","sv":2734194,"tv":5848026,"pct":46.8},{"d":"2026-12-14","sv":2102045,"tv":7562957,"pct":27.8}],"WMT":[{"d":"2026-12-18","sv":2892798,"tv":6004714,"pct":48.2},{"d":"2026-12-17","sv":2892234,"tv":6276271,"pct":46.1},{"d":"2026-12-16","sv":2806546,"tv":6652923,"pct":42.2},{"d":"2026-12-15","sv":2763460,"tv":6588350,"pct":41.9},{"d":"2026-12-14","sv":3104589,"tv":6786448,"pct":45.7}],"COST":[{"d":"2026-12-18","sv":373137,"tv":669324,"pct":55.7},{"d":"2026-12-17","sv":342788,"tv":606177,"pct":56.5},{"d":"2026-12-16","sv":424268,"tv":823130,"pct":51.5},{"d":"2026-12-15","sv":385464,"tv":761206,"pct":50.6},{"d":"2026-12-14","sv":557693,"tv":970473,"pct":57.5}],"ORCL":[{"d":"2026-12-18","sv":4140620,"tv":12692142,"pct":32.6},{"d":"2026-12-17","sv":6928469,"tv":18801251,"pct":36.9},{"d":"2026-12-16","sv":8998585,"tv":25251799,"pct":35.6},{"d":"2026-12-15","sv":16750323,"tv":44949305,"pct":37.3},{"d":"2026-12-14","sv":12828895,"tv":25823330,"pct":49.7}],"CRM":[{"d":"2026-12-18","sv":1923043,"tv":4173221,"pct":46.1},{"d":"2026-12-17","sv":1748903,"tv":5713116,"pct":30.6},{"d":"2026-12-16","sv":2243448,"tv":6038716,"pct":37.2},{"d":"2026-12-15","sv":2107901,"tv":4815456,"pct":43.8},{"d":"2026-12-14","sv":1138469,"tv":3467070,"pct":32.8}],"MU":[{"d":"2026-12-18","sv":11950398,"tv":28506768,"pct":41.9},{"d":"2026-12-17","sv":7226823,"tv":16829748,"pct":42.9},{"d":"2026-12-16","sv":5313000,"tv":16752615,"pct":31.7},{"d":"2026-12-15","sv":5791651,"tv":17637497,"pct":32.8},{"d":"2026-12-14","sv":6039730,"tv":19193898,"pct":31.5}],"SOFI":[{"d":"2026-12-18","sv":11449693,"tv":37744564,"pct":30.3},{"d":"2026-12-17","sv":7511569,"tv":23909297,"pct":31.4},{"d":"2026-12-16","sv":10483176,"tv":30814043,"pct":34.0},{"d":"2026-12-15","sv":18728856,"tv":47478571,"pct":39.4},{"d":"2026-12-14","sv":20519452,"tv":43392074,"pct":47.3}],"F":[{"d":"2026-12-18","sv":12676826,"tv":28463917,"pct":44.5},{"d":"2026-12-17","sv":11544354,"tv":23015108,"pct":50.2},{"d":"2026-12-16","sv":13508711,"tv":25182487,"pct":53.6},{"d":"2026-12-15","sv":20086888,"tv":34949843,"pct":57.5},{"d":"2026-12-14","sv":17855395,"tv":31051250,"pct":57.5}],"T":[{"d":"2026-12-18","sv":10801372,"tv":19214710,"pct":56.2},{"d":"2026-12-17","sv":6062266,"tv":14800413,"pct":41.0},{"d":"2026-12-16","sv":6893239,"tv":16764388,"pct":41.1},{"d":"2026-12-15","sv":12723617,"tv":21894763,"pct":58.1},{"d":"2026-12-14","sv":11994816,"tv":22416394,"pct":53.5}],"PFE":[{"d":"2026-12-18","sv":13335984,"tv":22035165,"pct":60.5},{"d":"2026-12-17","sv":7409142,"tv":17756221,"pct":41.7},{"d":"2026-12-16","sv":10782434,"tv":26241034,"pct":41.1},{"d":"2026-12-15","sv":18818435,"tv":37966453,"pct":49.6},{"d":"2026-12-14","sv":9445948,"tv":17218426,"pct":54.9}],"NKE":[{"d":"2026-12-18","sv":15671032,"tv":27785319,"pct":56.4},{"d":"2026-12-17","sv":7307682,"tv":13665578,"pct":53.5},{"d":"2026-12-16","sv":4231194,"tv":10282622,"pct":41.1},{"d":"2026-12-15","sv":4051608,"tv":8591181,"pct":47.2},{"d":"2026-12-14","sv":4530349,"tv":10047218,"pct":45.1}],"MSTR":[{"d":"2026-12-18","sv":3041264,"tv":13542135,"pct":22.5},{"d":"2026-12-17","sv":3083175,"tv":13995219,"pct":22.0},{"d":"2026-12-16","sv":6354466,"tv":20082035,"pct":31.6},{"d":"2026-12-15","sv":3457761,"tv":10504654,"pct":32.9},{"d":"2026-12-14","sv":2358304,"tv":9541520,"pct":24.7}]}},"cot":{"v":1,"source":"CFTC Commitments of Traders, Legacy futures-only report (cftc.gov)","fetchedAt":"2026-12-19T15:23:34Z","markets":{"es":{"code":"13874A","label":"E-mini S\u0026P 500 futures","market":"E-MINI S\u0026P 500 - CHICAGO MERCANTILE EXCHANGE","weeks":[{"d":"2026-12-16","oi":2648405,"ncL":328480,"ncS":374714,"ncNet":-46234,"ncSpread":182109,"cL":1850673,"cS":1949514,"cNet":-98841,"sL":287143,"sS":142068,"sNet":145075},{"d":"2026-12-14","oi":2520349,"ncL":321337,"ncS":358922,"ncNet":-37585,"ncSpread":134900,"cL":1740001,"cS":1855435,"cNet":-115434,"sL":324111,"sS":171092,"sNet":153019},{"d":"2026-12-08","oi":2156509,"ncL":286083,"ncS":354578,"ncNet":-68495,"ncSpread":92892,"cL":1508088,"cS":1579870,"cNet":-71782,"sL":269446,"sS":129169,"sNet":140277},{"d":"2026-12-01","oi":2093279,"ncL":284238,"ncS":325648,"ncNet":-41410,"ncSpread":78783,"cL":1462857,"cS":1546541,"cNet":-83684,"sL":267401,"sS":142307,"sNet":125094},{"d":"2026-11-24","oi":2177354,"ncL":290984,"ncS":343230,"ncNet":-52246,"ncSpread":69151,"cL":1549500,"cS":1622038,"cNet":-72538,"sL":267719,"sS":142935,"sNet":124784},{"d":"2026-11-17","oi":2096958,"ncL":241667,"ncS":335633,"ncNet":-93966,"ncSpread":69934,"cL":1520500,"cS":1554012,"cNet":-33512,"sL":264857,"sS":137379,"sNet":127478},{"d":"2026-11-10","oi":2017687,"ncL":211412,"ncS":350046,"ncNet":-138634,"ncSpread":69456,"cL":1479734,"cS":1465040,"cNet":14694,"sL":257085,"sS":133145,"sNet":123940},{"d":"2026-11-03","oi":1986532,"ncL":229322,"ncS":358736,"ncNet":-129414,"ncSpread":53006,"cL":1444052,"cS":1438857,"cNet":5195,"sL":260152,"sS":135933,"sNet":124219},{"d":"2026-10-27","oi":1955711,"ncL":215924,"ncS":350292,"ncNet":-134368,"ncSpread":58603,"cL":1427683,"cS":1410382,"cNet":17301,"sL":253501,"sS":136434,"sNet":117067},{"d":"2026-10-20","oi":1935470,"ncL":215885,"ncS":358556,"ncNet":-142671,"ncSpread":48982,"cL":1425586,"cS":1391664,"cNet":33922,"sL":245017,"sS":136268,"sNet":108749},{"d":"2026-10-13","oi":1931607,"ncL":224804,"ncS":365799,"ncNet":-140995,"ncSpread":41038,"cL":1421756,"cS":1387089,"cNet":34667,"sL":244009,"sS":137681,"sNet":106328},{"d":"2026-10-06","oi":1932227,"ncL":212009,"ncS":366079,"ncNet":-154070,"ncSpread":34781,"cL":1437320,"cS":1394255,"cNet":43065,"sL":248117,"sS":137112,"sNet":111005},{"d":"2026-09-29","oi":1895922,"ncL":209587,"ncS":352086,"ncNet":-142499,"ncSpread":28572,"cL":1410900,"cS":1375619,"cNet":35281,"sL":246863,"sS":139645,"sNet":107218},{"d":"2026-09-22","oi":1890653,"ncL":218043,"ncS":351271,"ncNet":-133228,"ncSpread":34061,"cL":1388362,"cS":1359482,"cNet":28880,"sL":250187,"sS":145839,"sNet":104348},{"d":"2026-09-15","oi":2446519,"ncL":240290,"ncS":340751,"ncNet":-100461,"ncSpread":96393,"cL":1825396,"cS":1816205,"cNet":9191,"sL":284440,"sS":193170,"sNet":91270},{"d":"2026-09-08","oi":2071836,"ncL":251864,"ncS":327900,"ncNet":-76036,"ncSpread":50471,"cL":1506039,"cS":1556056,"cNet":-50017,"sL":263462,"sS":137409,"sNet":126053},{"d":"2026-09-01","oi":2046914,"ncL":246459,"ncS":322400,"ncNet":-75941,"ncSpread":47158,"cL":1496598,"cS":1530711,"cNet":-34113,"sL":256699,"sS":146645,"sNet":110054},{"d":"2026-08-25","oi":2045669,"ncL":241495,"ncS":309489,"ncNet":-67994,"ncSpread":40332,"cL":1493154,"cS":1557219,"cNet":-64065,"sL":270688,"sS":138629,"sNet":132059},{"d":"2026-08-18","oi":2072358,"ncL":275315,"ncS":285875,"ncNet":-10560,"ncSpread":45644,"cL":1482869,"cS":1596422,"cNet":-113553,"sL":268530,"sS":144417,"sNet":124113},{"d":"2026-08-11","oi":2119506,"ncL":291707,"ncS":280427,"ncNet":11280,"ncSpread":50255,"cL":1504981,"cS":1647421,"cNet":-142440,"sL":272563,"sS":141403,"sNet":131160},{"d":"2026-08-04","oi":2116079,"ncL":282551,"ncS":309809,"ncNet":-27258,"ncSpread":41958,"cL":1526082,"cS":1610458,"cNet":-84376,"sL":265488,"sS":153854,"sNet":111634},{"d":"2026-07-28","oi":1984408,"ncL":257703,"ncS":274899,"ncNet":-17196,"ncSpread":39633,"cL":1429304,"cS":1525233,"cNet":-95929,"sL":257768,"sS":144643,"sNet":113125},{"d":"2026-07-21","oi":1939493,"ncL":256150,"ncS":272934,"ncNet":-16784,"ncSpread":32370,"cL":1387523,"cS":1494442,"cNet":-106919,"sL":263450,"sS":139747,"sNet":123703},{"d":"2026-07-14","oi":1941500,"ncL":256435,"ncS":295373,"ncNet":-38938,"ncSpread":35595,"cL":1386291,"cS":1478822,"cNet":-92531,"sL":263179,"sS":131710,"sNet":131469},{"d":"2026-07-07","oi":1969636,"ncL":244103,"ncS":286994,"ncNet":-42891,"ncSpread":34908,"cL":1435736,"cS":1502199,"cNet":-66463,"sL":254889,"sS":145535,"sNet":109354},{"d":"2026-06-30","oi":1967167,"ncL":249934,"ncS":287526,"ncNet":-37592,"ncSpread":30486,"cL":1422155,"cS":1509889,"cNet":-87734,"sL":264592,"sS":139266,"sNet":125326}]},"vix":{"code":"1170E1","label":"VIX futures","market":"VIX FUTURES - CBOE FUTURES EXCHANGE","weeks":[{"d":"2026-12-16","oi":322093,"ncL":75249,"ncS":97929,"ncNet":-22680,"ncSpread":66446,"cL":159347,"cS":130466,"cNet":28881,"sL":21051,"sS":27252,"sNet":-6201},{"d":"2026-12-14","oi":322858,"ncL":75514,"ncS":98762,"ncNet":-23248,"ncSpread":68425,"cL":157151,"cS":126526,"cNet":30625,"sL":21768,"sS":29145,"sNet":-7377},{"d":"2026-12-08","oi":313638,"ncL":80529,"ncS":108685,"ncNet":-28156,"ncSpread":65509,"cL":146552,"cS":112954,"cNet":33598,"sL":21048,"sS":26490,"sNet":-5442},{"d":"2026-12-01","oi":318554,"ncL":94078,"ncS":121661,"ncNet":-27583,"ncSpread":63224,"cL":138214,"cS":108370,"cNet":29844,"sL":23038,"sS":25299,"sNet":-2261},{"d":"2026-11-24","oi":357608,"ncL":106317,"ncS":139991,"ncNet":-33674,"ncSpread":64404,"cL":160471,"cS":122967,"cNet":37504,"sL":26416,"sS":30246,"sNet":-3830},{"d":"2026-11-17","oi":397522,"ncL":93801,"ncS":136725,"ncNet":-42924,"ncSpread":95474,"cL":181813,"cS":138484,"cNet":43329,"sL":26434,"sS":26839,"sNet":-405},{"d":"2026-11-10","oi":355713,"ncL":84844,"ncS":131001,"ncNet":-46157,"ncSpread":83650,"cL":161980,"cS":118198,"cNet":43782,"sL":25239,"sS":22864,"sNet":2375},{"d":"2026-11-03","oi":371222,"ncL":90757,"ncS":167673,"ncNet":-76916,"ncSpread":73249,"cL":183438,"cS":106014,"cNet":77424,"sL":23778,"sS":24286,"sNet":-508},{"d":"2026-10-27","oi":378372,"ncL":91264,"ncS":168730,"ncNet":-77466,"ncSpread":75992,"cL":189314,"cS":110265,"cNet":79049,"sL":21802,"sS":23385,"sNet":-1583},{"d":"2026-10-20","oi":433778,"ncL":97047,"ncS":193556,"ncNet":-96509,"ncSpread":84797,"cL":230971,"cS":132394,"cNet":98577,"sL":20963,"sS":23031,"sNet":-2068},{"d":"2026-10-13","oi":448469,"ncL":93516,"ncS":189971,"ncNet":-96455,"ncSpread":97285,"cL":232120,"cS":138946,"cNet":93174,"sL":25548,"sS":22267,"sNet":3281},{"d":"2026-10-06","oi":441261,"ncL":86555,"ncS":177849,"ncNet":-91294,"ncSpread":103287,"cL":227749,"cS":137151,"cNet":90598,"sL":23670,"sS":22974,"sNet":696},{"d":"2026-09-29","oi":421113,"ncL":88348,"ncS":167958,"ncNet":-79610,"ncSpread":88446,"cL":218575,"cS":140646,"cNet":77929,"sL":25744,"sS":24063,"sNet":1681},{"d":"2026-09-22","oi":412323,"ncL":82776,"ncS":162056,"ncNet":-79280,"ncSpread":90361,"cL":216672,"cS":139551,"cNet":77121,"sL":22514,"sS":20355,"sNet":2159},{"d":"2026-09-15","oi":446060,"ncL":93750,"ncS":180335,"ncNet":-86585,"ncSpread":92117,"cL":234782,"cS":152791,"cNet":81991,"sL":25411,"sS":20817,"sNet":4594},{"d":"2026-09-08","oi":431671,"ncL":91116,"ncS":185945,"ncNet":-94829,"ncSpread":88940,"cL":222758,"cS":132558,"cNet":90200,"sL":28857,"sS":24228,"sNet":4629},{"d":"2026-09-01","oi":410574,"ncL":91002,"ncS":175187,"ncNet":-84185,"ncSpread":79524,"cL":204451,"cS":125108,"cNet":79343,"sL":35597,"sS":30755,"sNet":4842},{"d":"2026-08-25","oi":378681,"ncL":80331,"ncS":158495,"ncNet":-78164,"ncSpread":75064,"cL":198460,"cS":119880,"cNet":78580,"sL":24826,"sS":25242,"sNet":-416},{"d":"2026-08-18","oi":417768,"ncL":87155,"ncS":176601,"ncNet":-89446,"ncSpread":81276,"cL":226170,"cS":136848,"cNet":89322,"sL":23167,"sS":23043,"sNet":124},{"d":"2026-08-11","oi":382010,"ncL":81749,"ncS":156683,"ncNet":-74934,"ncSpread":83514,"cL":193170,"cS":115873,"cNet":77297,"sL":23577,"sS":25940,"sNet":-2363},{"d":"2026-08-04","oi":369655,"ncL":89917,"ncS":151026,"ncNet":-61109,"ncSpread":76224,"cL":179066,"cS":113476,"cNet":65590,"sL":24448,"sS":28929,"sNet":-4481},{"d":"2026-07-28","oi":343094,"ncL":84370,"ncS":147783,"ncNet":-63413,"ncSpread":67431,"cL":170509,"cS":103120,"cNet":67389,"sL":20784,"sS":24760,"sNet":-3976},{"d":"2026-07-21","oi":396485,"ncL":89049,"ncS":165910,"ncNet":-76861,"ncSpread":78518,"cL":203265,"cS":127867,"cNet":75398,"sL":25653,"sS":24190,"sNet":1463},{"d":"2026-07-14","oi":389088,"ncL":97309,"ncS":163092,"ncNet":-65783,"ncSpread":80970,"cL":187841,"cS":120734,"cNet":67107,"sL":22968,"sS":24292,"sNet":-1324},{"d":"2026-07-07","oi":372859,"ncL":85040,"ncS":149164,"ncNet":-64124,"ncSpread":80215,"cL":179490,"cS":111965,"cNet":67525,"sL":28114,"sS":31515,"sNet":-3401},{"d":"2026-06-30","oi":354497,"ncL":79140,"ncS":137626,"ncNet":-58486,"ncSpread":79782,"cL":174150,"cS":113444,"cNet":60706,"sL":21425,"sS":23645,"sNet":-2220}]}}}};
+window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (nasdaq.com/market-activity/earnings)","fetchedAt":"2026-12-12T17:39:06Z","days":["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-25"],"minCap":2000000000.0,"totalListed":116,"count":25,"rows":[{"d":"2026-12-14","s":"ORCL","n":"Oracle Corporation","t":"amc","cap":292576690000,"eps":1.56,"ests":10,"q":"Nov/2026"},{"d":"2026-12-14","s":"ABVX","n":"Abivax SA","t":"amc","cap":6275293200,"eps":-1.27,"ests":2,"q":"Sep/2026"},{"d":"2026-12-15","s":"BHP","n":"BHP Group Limited","t":"na","cap":190301733000,"eps":null,"ests":3,"q":"Sep/2026"},{"d":"2026-12-15","s":"HEI","n":"Heico Corporation","t":"amc","cap":49460146000,"eps":1.62,"ests":6,"q":"Oct/2026"},{"d":"2026-12-15","s":"HEI.A","n":"Heico Corporation","t":"amc","cap":49460146000,"eps":null,"ests":3,"q":"Oct/2026"},{"d":"2026-12-15","s":"NDSN","n":"Nordson Corporation","t":"amc","cap":17672851500,"eps":3.46,"ests":4,"q":"Oct/2026"},{"d":"2026-12-15","s":"WOR","n":"Worthington Enterprises, Inc.","t":"amc","cap":2772336380,"eps":0.7,"ests":2,"q":"Nov/2026"},{"d":"2026-12-16","s":"JBL","n":"Jabil Inc.","t":"bmo","cap":23793281000,"eps":3.54,"ests":3,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN","n":"Lennar Corporation","t":"amc","cap":18042353700,"eps":1.44,"ests":7,"q":"Nov/2026"},{"d":"2026-12-16","s":"LEN.B","n":"Lennar Corporation","t":"amc","cap":18042353700,"eps":null,"ests":1,"q":"Nov/2026"},{"d":"2026-12-16","s":"TTC","n":"Toro Company (The)","t":"bmo","cap":9628212200,"eps":0.97,"ests":4,"q":"Oct/2026"},{"d":"2026-12-16","s":"ABM","n":"ABM Industries Incorporated","t":"bmo","cap":3169291010,"eps":1.24,"ests":3,"q":"Oct/2026"},{"d":"2026-12-17","s":"MU","n":"Micron Technology, Inc.","t":"amc","cap":803991260000,"eps":38.01,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"ACN","n":"Accenture plc","t":"bmo","cap":161047544000,"eps":3.9,"ests":8,"q":"Nov/2026"},{"d":"2026-12-17","s":"CTAS","n":"Cintas Corporation","t":"bmo","cap":87475642000,"eps":1.36,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"NKE","n":"Nike, Inc.","t":"amc","cap":50634179000,"eps":0.36,"ests":11,"q":"Nov/2026"},{"d":"2026-12-17","s":"GIS","n":"General Mills, Inc.","t":"bmo","cap":17061866500,"eps":0.96,"ests":7,"q":"Nov/2026"},{"d":"2026-12-17","s":"KEP","n":"Korea Electric Power Corporation","t":"na","cap":12800763900,"eps":1.17,"ests":1,"q":"Sep/2026"},{"d":"2026-12-17","s":"FDS","n":"FactSet Research Systems Inc.","t":"bmo","cap":11130465300,"eps":5.03,"ests":6,"q":"Nov/2026"},{"d":"2026-12-17","s":"KMX","n":"CarMax Inc","t":"bmo","cap":7102818300,"eps":0.4,"ests":9,"q":"Nov/2026"},{"d":"2026-12-17","s":"BB","n":"BlackBerry Limited","t":"amc","cap":6229399000,"eps":0.04,"ests":2,"q":"Nov/2026"},{"d":"2026-12-18","s":"CCL","n":"Carnival Corporation Ltd.","t":"bmo","cap":39141601000,"eps":0.23,"ests":7,"q":"Nov/2026"},{"d":"2026-12-18","s":"DRI","n":"Darden Restaurants, Inc.","t":"bmo","cap":26377080800,"eps":2.26,"ests":10,"q":"Nov/2026"},{"d":"2026-12-22","s":"PAYX","n":"Paychex, Inc.","t":"bmo","cap":40111878000,"eps":1.29,"ests":7,"q":"Nov/2026"},{"d":"2026-12-22","s":"KBH","n":"KB Home","t":"amc","cap":2651078140,"eps":1.19,"ests":7,"q":"Nov/2026"}]},"shortVolume":{"v":1,"source":"FINRA Reg SHO daily short sale volume (Consolidated NMS), finra.org","fetchedAt":"2026-12-12T17:39:12Z","dates":["2026-12-11","2026-12-10","2026-12-09","2026-12-08","2026-12-07"],"tickers":{"SPY":[{"d":"2026-12-11","sv":11707022,"tv":24927455,"pct":47.0},{"d":"2026-12-10","sv":12112462,"tv":23721448,"pct":51.1},{"d":"2026-12-09","sv":4429255,"tv":14099291,"pct":31.4},{"d":"2026-12-08","sv":4183195,"tv":11662136,"pct":35.9},{"d":"2026-12-07","sv":4021907,"tv":11562023,"pct":34.8}],"QQQ":[{"d":"2026-12-11","sv":11596861,"tv":20126347,"pct":57.6},{"d":"2026-12-10","sv":10296479,"tv":18828192,"pct":54.7},{"d":"2026-12-09","sv":7327403,"tv":14474599,"pct":50.6},{"d":"2026-12-08","sv":5499785,"tv":12159232,"pct":45.2},{"d":"2026-12-07","sv":5968777,"tv":11619033,"pct":51.4}],"IWM":[{"d":"2026-12-11","sv":6852699,"tv":10050457,"pct":68.2},{"d":"2026-12-10","sv":4830343,"tv":8823621,"pct":54.7},{"d":"2026-12-09","sv":4366848,"tv":7185473,"pct":60.8},{"d":"2026-12-08","sv":3412573,"tv":5454379,"pct":62.6},{"d":"2026-12-07","sv":2833664,"tv":5732166,"pct":49.4}],"DIA":[{"d":"2026-12-11","sv":704908,"tv":1199448,"pct":58.8},{"d":"2026-12-10","sv":738694,"tv":1531693,"pct":48.2},{"d":"2026-12-09","sv":398465,"tv":801254,"pct":49.7},{"d":"2026-12-08","sv":364617,"tv":686500,"pct":53.1},{"d":"2026-12-07","sv":390320,"tv":756983,"pct":51.6}],"TLT":[{"d":"2026-12-11","sv":11705582,"tv":15943599,"pct":73.4},{"d":"2026-12-10","sv":16862235,"tv":21937973,"pct":76.9},{"d":"2026-12-09","sv":7781444,"tv":13230077,"pct":58.8},{"d":"2026-12-08","sv":5017693,"tv":9072331,"pct":55.3},{"d":"2026-12-07","sv":4392108,"tv":7795257,"pct":56.3}],"GLD":[{"d":"2026-12-11","sv":1148922,"tv":2172818,"pct":52.9},{"d":"2026-12-10","sv":2133538,"tv":3747321,"pct":56.9},{"d":"2026-12-09","sv":2491225,"tv":4034636,"pct":61.7},{"d":"2026-12-08","sv":1267253,"tv":2235413,"pct":56.7},{"d":"2026-12-07","sv":1132550,"tv":2035211,"pct":55.6}],"XLF":[{"d":"2026-12-11","sv":9105435,"tv":13334701,"pct":68.3},{"d":"2026-12-10","sv":8557089,"tv":15359265,"pct":55.7},{"d":"2026-12-09","sv":5871481,"tv":10482264,"pct":56.0},{"d":"2026-12-08","sv":7542133,"tv":11992000,"pct":62.9},{"d":"2026-12-07","sv":5349708,"tv":10698495,"pct":50.0}],"XLE":[{"d":"2026-12-11","sv":9911894,"tv":17021762,"pct":58.2},{"d":"2026-12-10","sv":4065222,"tv":8129222,"pct":50.0},{"d":"2026-12-09","sv":5052481,"tv":6696943,"pct":75.4},{"d":"2026-12-08","sv":3913446,"tv":5905815,"pct":66.3},{"d":"2026-12-07","sv":5670258,"tv":8140602,"pct":69.7}],"SMH":[{"d":"2026-12-11","sv":3784956,"tv":5138510,"pct":73.7},{"d":"2026-12-10","sv":2377047,"tv":3882019,"pct":61.2},{"d":"2026-12-09","sv":2275739,"tv":3085024,"pct":73.8},{"d":"2026-12-08","sv":1677945,"tv":2621461,"pct":64.0},{"d":"2026-12-07","sv":1656237,"tv":3289439,"pct":50.4}],"ARKK":[{"d":"2026-12-11","sv":308794,"tv":659209,"pct":46.8},{"d":"2026-12-10","sv":498846,"tv":853485,"pct":58.4},{"d":"2026-12-09","sv":523946,"tv":1037745,"pct":50.5},{"d":"2026-12-08","sv":583027,"tv":759211,"pct":76.8},{"d":"2026-12-07","sv":421523,"tv":840949,"pct":50.1}],"AAPL":[{"d":"2026-12-11","sv":6105491,"tv":11304757,"pct":54.0},{"d":"2026-12-10","sv":8185100,"tv":12335774,"pct":66.4},{"d":"2026-12-09","sv":5853521,"tv":9799294,"pct":59.7},{"d":"2026-12-08","sv":6608792,"tv":11876242,"pct":55.6},{"d":"2026-12-07","sv":4807371,"tv":9842169,"pct":48.8}],"MSFT":[{"d":"2026-12-11","sv":2414028,"tv":6943810,"pct":34.8},{"d":"2026-12-10","sv":3730013,"tv":8555762,"pct":43.6},{"d":"2026-12-09","sv":5136630,"tv":10531880,"pct":48.8},{"d":"2026-12-08","sv":5017278,"tv":10436067,"pct":48.1},{"d":"2026-12-07","sv":3376206,"tv":8891951,"pct":38.0}],"NVDA":[{"d":"2026-12-11","sv":37746392,"tv":113610071,"pct":33.2},{"d":"2026-12-10","sv":43327514,"tv":127067164,"pct":34.1},{"d":"2026-12-09","sv":24298351,"tv":107722647,"pct":22.6},{"d":"2026-12-08","sv":36013379,"tv":114436565,"pct":31.5},{"d":"2026-12-07","sv":41682491,"tv":153513361,"pct":27.2}],"AMZN":[{"d":"2026-12-11","sv":3537525,"tv":11475801,"pct":30.8},{"d":"2026-12-10","sv":5494054,"tv":13720234,"pct":40.0},{"d":"2026-12-09","sv":4161414,"tv":11664528,"pct":35.7},{"d":"2026-12-08","sv":4047212,"tv":12021024,"pct":33.7},{"d":"2026-12-07","sv":3476125,"tv":11573102,"pct":30.0}],"GOOGL":[{"d":"2026-12-11","sv":5254152,"tv":15745684,"pct":33.4},{"d":"2026-12-10","sv":3549234,"tv":12587715,"pct":28.2},{"d":"2026-12-09","sv":3274403,"tv":11254364,"pct":29.1},{"d":"2026-12-08","sv":3530950,"tv":11604255,"pct":30.4},{"d":"2026-12-07","sv":2435877,"tv":9430766,"pct":25.8}],"META":[{"d":"2026-12-11","sv":4082533,"tv":7559473,"pct":54.0},{"d":"2026-12-10","sv":2478402,"tv":5412866,"pct":45.8},{"d":"2026-12-09","sv":2445752,"tv":4803295,"pct":50.9},{"d":"2026-12-08","sv":2921039,"tv":7686692,"pct":38.0},{"d":"2026-12-07","sv":3078655,"tv":6602772,"pct":46.6}],"TSLA":[{"d":"2026-12-11","sv":5798988,"tv":13634629,"pct":42.5},{"d":"2026-12-10","sv":7352707,"tv":15911623,"pct":46.2},{"d":"2026-12-09","sv":7926709,"tv":17115698,"pct":46.3},{"d":"2026-12-08","sv":9677950,"tv":19849441,"pct":48.8},{"d":"2026-12-07","sv":15987000,"tv":27553755,"pct":58.0}],"AMD":[{"d":"2026-12-11","sv":4822949,"tv":11378540,"pct":42.4},{"d":"2026-12-10","sv":6650581,"tv":12255253,"pct":54.3},{"d":"2026-12-09","sv":5238158,"tv":11761245,"pct":44.5},{"d":"2026-12-08","sv":4464070,"tv":10160031,"pct":43.9},{"d":"2026-12-07","sv":4951985,"tv":10173416,"pct":48.7}],"NFLX":[{"d":"2026-12-11","sv":8192524,"tv":21864005,"pct":37.5},{"d":"2026-12-10","sv":4220500,"tv":13856202,"pct":30.5},{"d":"2026-12-09","sv":4153170,"tv":10743729,"pct":38.7},{"d":"2026-12-08","sv":4087218,"tv":12012421,"pct":34.0},{"d":"2026-12-07","sv":3642600,"tv":14604823,"pct":24.9}],"AVGO":[{"d":"2026-12-11","sv":6541882,"tv":19564255,"pct":33.4},{"d":"2026-12-10","sv":6227081,"tv":21180719,"pct":29.4},{"d":"2026-12-09","sv":2327975,"tv":9524899,"pct":24.4},{"d":"2026-12-08","sv":1267750,"tv":7443463,"pct":17.0},{"d":"2026-12-07","sv":1787306,"tv":8323824,"pct":21.5}],"INTC":[{"d":"2026-12-11","sv":9814301,"tv":31759435,"pct":30.9},{"d":"2026-12-10","sv":12950267,"tv":36063540,"pct":35.9},{"d":"2026-12-09","sv":10905537,"tv":31504517,"pct":34.6},{"d":"2026-12-08","sv":9041669,"tv":30837705,"pct":29.3},{"d":"2026-12-07","sv":8786574,"tv":35342663,"pct":24.9}],"PLTR":[{"d":"2026-12-11","sv":4917880,"tv":8041783,"pct":61.2},{"d":"2026-12-10","sv":4860757,"tv":7554316,"pct":64.3},{"d":"2026-12-09","sv":4932744,"tv":7255454,"pct":68.0},{"d":"2026-12-08","sv":4925419,"tv":7875856,"pct":62.5},{"d":"2026-12-07","sv":3214587,"tv":5752908,"pct":55.9}],"UBER":[{"d":"2026-12-11","sv":3470697,"tv":10437830,"pct":33.3},{"d":"2026-12-10","sv":3902595,"tv":9504326,"pct":41.1},{"d":"2026-12-09","sv":4242721,"tv":9451460,"pct":44.9},{"d":"2026-12-08","sv":5337487,"tv":9868429,"pct":54.1},{"d":"2026-12-07","sv":3503731,"tv":10266097,"pct":34.1}],"COIN":[{"d":"2026-12-11","sv":1207240,"tv":2594773,"pct":46.5},{"d":"2026-12-10","sv":1668625,"tv":3358823,"pct":49.7},{"d":"2026-12-09","sv":2896623,"tv":6539620,"pct":44.3},{"d":"2026-12-08","sv":1500349,"tv":4021560,"pct":37.3},{"d":"2026-12-07","sv":2868539,"tv":6685753,"pct":42.9}],"BAC":[{"d":"2026-12-11","sv":4470132,"tv":13866581,"pct":32.2},{"d":"2026-12-10","sv":3179055,"tv":16662231,"pct":19.1},{"d":"2026-12-09","sv":4553892,"tv":15909238,"pct":28.6},{"d":"2026-12-08","sv":5107643,"tv":14668627,"pct":34.8},{"d":"2026-12-07","sv":3284976,"tv":11682647,"pct":28.1}],"JPM":[{"d":"2026-12-11","sv":1121316,"tv":2658924,"pct":42.2},{"d":"2026-12-10","sv":1060415,"tv":2465874,"pct":43.0},{"d":"2026-12-09","sv":1385171,"tv":3054455,"pct":45.3},{"d":"2026-12-08","sv":1744462,"tv":4493415,"pct":38.8},{"d":"2026-12-07","sv":778359,"tv":1866920,"pct":41.7}],"DIS":[{"d":"2026-12-11","sv":1227402,"tv":2556018,"pct":48.0},{"d":"2026-12-10","sv":2589947,"tv":4554651,"pct":56.9},{"d":"2026-12-09","sv":2054249,"tv":3460946,"pct":59.4},{"d":"2026-12-08","sv":1613833,"tv":3262412,"pct":49.5},{"d":"2026-12-07","sv":1789830,"tv":3247074,"pct":55.1}],"BA":[{"d":"2026-12-11","sv":889540,"tv":2925604,"pct":30.4},{"d":"2026-12-10","sv":1414452,"tv":4675285,"pct":30.3},{"d":"2026-12-09","sv":1288780,"tv":4459327,"pct":28.9},{"d":"2026-12-08","sv":867762,"tv":2697377,"pct":32.2},{"d":"2026-12-07","sv":864537,"tv":2894527,"pct":29.9}],"KO":[{"d":"2026-12-11","sv":2206666,"tv":4650906,"pct":47.4},{"d":"2026-12-10","sv":3404471,"tv":6319376,"pct":53.9},{"d":"2026-12-09","sv":2826018,"tv":5099662,"pct":55.4},{"d":"2026-12-08","sv":2858988,"tv":5730654,"pct":49.9},{"d":"2026-12-07","sv":2227586,"tv":4975825,"pct":44.8}],"WMT":[{"d":"2026-12-11","sv":3161767,"tv":5010583,"pct":63.1},{"d":"2026-12-10","sv":3513668,"tv":5923586,"pct":59.3},{"d":"2026-12-09","sv":2687311,"tv":4897496,"pct":54.9},{"d":"2026-12-08","sv":2381514,"tv":5157564,"pct":46.2},{"d":"2026-12-07","sv":2589951,"tv":4855246,"pct":53.3}],"COST":[{"d":"2026-12-11","sv":416665,"tv":728605,"pct":57.2},{"d":"2026-12-10","sv":503668,"tv":807853,"pct":62.3},{"d":"2026-12-09","sv":242910,"tv":562057,"pct":43.2},{"d":"2026-12-08","sv":298762,"tv":601844,"pct":49.6},{"d":"2026-12-07","sv":339914,"tv":555358,"pct":61.2}],"ORCL":[{"d":"2026-12-11","sv":3690503,"tv":10868871,"pct":34.0},{"d":"2026-12-10","sv":5499501,"tv":15638199,"pct":35.2},{"d":"2026-12-09","sv":4856399,"tv":12919267,"pct":37.6},{"d":"2026-12-08","sv":5850134,"tv":17424820,"pct":33.6},{"d":"2026-12-07","sv":5556853,"tv":16972538,"pct":32.7}],"CRM":[{"d":"2026-12-11","sv":2234821,"tv":4397512,"pct":50.8},{"d":"2026-12-10","sv":2059181,"tv":4641092,"pct":44.4},{"d":"2026-12-09","sv":1751437,"tv":3126095,"pct":56.0},{"d":"2026-12-08","sv":1357136,"tv":2265262,"pct":59.9},{"d":"2026-12-07","sv":1450908,"tv":2998418,"pct":48.4}],"MU":[{"d":"2026-12-11","sv":5935826,"tv":19071330,"pct":31.1},{"d":"2026-12-10","sv":7808262,"tv":21825236,"pct":35.8},{"d":"2026-12-09","sv":7873461,"tv":24084175,"pct":32.7},{"d":"2026-12-08","sv":3751218,"tv":13960331,"pct":26.9},{"d":"2026-12-07","sv":4107951,"tv":15227127,"pct":27.0}],"SOFI":[{"d":"2026-12-11","sv":19702504,"tv":45133894,"pct":43.7},{"d":"2026-12-10","sv":19584754,"tv":43220576,"pct":45.3},{"d":"2026-12-09","sv":18997448,"tv":52107990,"pct":36.5},{"d":"2026-12-08","sv":24503662,"tv":63474303,"pct":38.6},{"d":"2026-12-07","sv":18033416,"tv":41280756,"pct":43.7}],"F":[{"d":"2026-12-11","sv":16777728,"tv":31361786,"pct":53.5},{"d":"2026-12-10","sv":15542329,"tv":27756316,"pct":56.0},{"d":"2026-12-09","sv":17529108,"tv":30248155,"pct":58.0},{"d":"2026-12-08","sv":16379801,"tv":28468421,"pct":57.5},{"d":"2026-12-07","sv":26804548,"tv":43240423,"pct":62.0}],"T":[{"d":"2026-12-11","sv":10859754,"tv":18294150,"pct":59.4},{"d":"2026-12-10","sv":11533294,"tv":22252717,"pct":51.8},{"d":"2026-12-09","sv":14143452,"tv":29136468,"pct":48.5},{"d":"2026-12-08","sv":18764212,"tv":35539325,"pct":52.8},{"d":"2026-12-07","sv":12542467,"tv":21857317,"pct":57.4}],"PFE":[{"d":"2026-12-11","sv":4743550,"tv":10694860,"pct":44.4},{"d":"2026-12-10","sv":5248751,"tv":11970519,"pct":43.8},{"d":"2026-12-09","sv":4041692,"tv":9230623,"pct":43.8},{"d":"2026-12-08","sv":4112332,"tv":9813887,"pct":41.9},{"d":"2026-12-07","sv":5271398,"tv":11596757,"pct":45.5}],"NKE":[{"d":"2026-12-11","sv":3110190,"tv":7219825,"pct":43.1},{"d":"2026-12-10","sv":5215531,"tv":11249462,"pct":46.4},{"d":"2026-12-09","sv":4918100,"tv":9888785,"pct":49.7},{"d":"2026-12-08","sv":3093064,"tv":7387898,"pct":41.9},{"d":"2026-12-07","sv":3045942,"tv":7834518,"pct":38.9}],"MSTR":[{"d":"2026-12-11","sv":2890602,"tv":11173167,"pct":25.9},{"d":"2026-12-10","sv":3914099,"tv":10973041,"pct":35.7},{"d":"2026-12-09","sv":4242295,"tv":16371300,"pct":25.9},{"d":"2026-12-08","sv":4681991,"tv":15282337,"pct":30.6},{"d":"2026-12-07","sv":4744656,"tv":16842304,"pct":28.2}]}},"cot":{"v":1,"source":"CFTC Commitments of Traders, Legacy futures-only report (cftc.gov)","fetchedAt":"2026-12-12T17:39:13Z","markets":{"es":{"code":"13874A","label":"E-mini S\u0026P 500 futures","market":"E-MINI S\u0026P 500 - CHICAGO MERCANTILE EXCHANGE","weeks":[{"d":"2026-12-08","oi":2156509,"ncL":286083,"ncS":354578,"ncNet":-68495,"ncSpread":92892,"cL":1508088,"cS":1579870,"cNet":-71782,"sL":269446,"sS":129169,"sNet":140277},{"d":"2026-12-01","oi":2093279,"ncL":284238,"ncS":325648,"ncNet":-41410,"ncSpread":78783,"cL":1462857,"cS":1546541,"cNet":-83684,"sL":267401,"sS":142307,"sNet":125094},{"d":"2026-11-24","oi":2177354,"ncL":290984,"ncS":343230,"ncNet":-52246,"ncSpread":69151,"cL":1549500,"cS":1622038,"cNet":-72538,"sL":267719,"sS":142935,"sNet":124784},{"d":"2026-11-17","oi":2096958,"ncL":241667,"ncS":335633,"ncNet":-93966,"ncSpread":69934,"cL":1520500,"cS":1554012,"cNet":-33512,"sL":264857,"sS":137379,"sNet":127478},{"d":"2026-11-10","oi":2017687,"ncL":211412,"ncS":350046,"ncNet":-138634,"ncSpread":69456,"cL":1479734,"cS":1465040,"cNet":14694,"sL":257085,"sS":133145,"sNet":123940},{"d":"2026-11-03","oi":1986532,"ncL":229322,"ncS":358736,"ncNet":-129414,"ncSpread":53006,"cL":1444052,"cS":1438857,"cNet":5195,"sL":260152,"sS":135933,"sNet":124219},{"d":"2026-10-27","oi":1955711,"ncL":215924,"ncS":350292,"ncNet":-134368,"ncSpread":58603,"cL":1427683,"cS":1410382,"cNet":17301,"sL":253501,"sS":136434,"sNet":117067},{"d":"2026-10-20","oi":1935470,"ncL":215885,"ncS":358556,"ncNet":-142671,"ncSpread":48982,"cL":1425586,"cS":1391664,"cNet":33922,"sL":245017,"sS":136268,"sNet":108749},{"d":"2026-10-13","oi":1931607,"ncL":224804,"ncS":365799,"ncNet":-140995,"ncSpread":41038,"cL":1421756,"cS":1387089,"cNet":34667,"sL":244009,"sS":137681,"sNet":106328},{"d":"2026-10-06","oi":1932227,"ncL":212009,"ncS":366079,"ncNet":-154070,"ncSpread":34781,"cL":1437320,"cS":1394255,"cNet":43065,"sL":248117,"sS":137112,"sNet":111005},{"d":"2026-09-29","oi":1895922,"ncL":209587,"ncS":352086,"ncNet":-142499,"ncSpread":28572,"cL":1410900,"cS":1375619,"cNet":35281,"sL":246863,"sS":139645,"sNet":107218},{"d":"2026-09-22","oi":1890653,"ncL":218043,"ncS":351271,"ncNet":-133228,"ncSpread":34061,"cL":1388362,"cS":1359482,"cNet":28880,"sL":250187,"sS":145839,"sNet":104348},{"d":"2026-09-15","oi":2446519,"ncL":240290,"ncS":340751,"ncNet":-100461,"ncSpread":96393,"cL":1825396,"cS":1816205,"cNet":9191,"sL":284440,"sS":193170,"sNet":91270},{"d":"2026-09-08","oi":2071836,"ncL":251864,"ncS":327900,"ncNet":-76036,"ncSpread":50471,"cL":1506039,"cS":1556056,"cNet":-50017,"sL":263462,"sS":137409,"sNet":126053},{"d":"2026-09-01","oi":2046914,"ncL":246459,"ncS":322400,"ncNet":-75941,"ncSpread":47158,"cL":1496598,"cS":1530711,"cNet":-34113,"sL":256699,"sS":146645,"sNet":110054},{"d":"2026-08-25","oi":2045669,"ncL":241495,"ncS":309489,"ncNet":-67994,"ncSpread":40332,"cL":1493154,"cS":1557219,"cNet":-64065,"sL":270688,"sS":138629,"sNet":132059},{"d":"2026-08-18","oi":2072358,"ncL":275315,"ncS":285875,"ncNet":-10560,"ncSpread":45644,"cL":1482869,"cS":1596422,"cNet":-113553,"sL":268530,"sS":144417,"sNet":124113},{"d":"2026-08-11","oi":2119506,"ncL":291707,"ncS":280427,"ncNet":11280,"ncSpread":50255,"cL":1504981,"cS":1647421,"cNet":-142440,"sL":272563,"sS":141403,"sNet":131160},{"d":"2026-08-04","oi":2116079,"ncL":282551,"ncS":309809,"ncNet":-27258,"ncSpread":41958,"cL":1526082,"cS":1610458,"cNet":-84376,"sL":265488,"sS":153854,"sNet":111634},{"d":"2026-07-28","oi":1984408,"ncL":257703,"ncS":274899,"ncNet":-17196,"ncSpread":39633,"cL":1429304,"cS":1525233,"cNet":-95929,"sL":257768,"sS":144643,"sNet":113125},{"d":"2026-07-21","oi":1939493,"ncL":256150,"ncS":272934,"ncNet":-16784,"ncSpread":32370,"cL":1387523,"cS":1494442,"cNet":-106919,"sL":263450,"sS":139747,"sNet":123703},{"d":"2026-07-14","oi":1941500,"ncL":256435,"ncS":295373,"ncNet":-38938,"ncSpread":35595,"cL":1386291,"cS":1478822,"cNet":-92531,"sL":263179,"sS":131710,"sNet":131469},{"d":"2026-07-07","oi":1969636,"ncL":244103,"ncS":286994,"ncNet":-42891,"ncSpread":34908,"cL":1435736,"cS":1502199,"cNet":-66463,"sL":254889,"sS":145535,"sNet":109354},{"d":"2026-06-30","oi":1967167,"ncL":249934,"ncS":287526,"ncNet":-37592,"ncSpread":30486,"cL":1422155,"cS":1509889,"cNet":-87734,"sL":264592,"sS":139266,"sNet":125326},{"d":"2026-06-23","oi":1980254,"ncL":251385,"ncS":286833,"ncNet":-35448,"ncSpread":24622,"cL":1444102,"cS":1531232,"cNet":-87130,"sL":260145,"sS":137567,"sNet":122578},{"d":"2026-06-16","oi":2579920,"ncL":262370,"ncS":456348,"ncNet":-193978,"ncSpread":79602,"cL":1944552,"cS":1884349,"cNet":60203,"sL":293396,"sS":159621,"sNet":133775}]},"vix":{"code":"1170E1","label":"VIX futures","market":"VIX FUTURES - CBOE FUTURES EXCHANGE","weeks":[{"d":"2026-12-08","oi":313638,"ncL":80529,"ncS":108685,"ncNet":-28156,"ncSpread":65509,"cL":146552,"cS":112954,"cNet":33598,"sL":21048,"sS":26490,"sNet":-5442},{"d":"2026-12-01","oi":318554,"ncL":94078,"ncS":121661,"ncNet":-27583,"ncSpread":63224,"cL":138214,"cS":108370,"cNet":29844,"sL":23038,"sS":25299,"sNet":-2261},{"d":"2026-11-24","oi":357608,"ncL":106317,"ncS":139991,"ncNet":-33674,"ncSpread":64404,"cL":160471,"cS":122967,"cNet":37504,"sL":26416,"sS":30246,"sNet":-3830},{"d":"2026-11-17","oi":397522,"ncL":93801,"ncS":136725,"ncNet":-42924,"ncSpread":95474,"cL":181813,"cS":138484,"cNet":43329,"sL":26434,"sS":26839,"sNet":-405},{"d":"2026-11-10","oi":355713,"ncL":84844,"ncS":131001,"ncNet":-46157,"ncSpread":83650,"cL":161980,"cS":118198,"cNet":43782,"sL":25239,"sS":22864,"sNet":2375},{"d":"2026-11-03","oi":371222,"ncL":90757,"ncS":167673,"ncNet":-76916,"ncSpread":73249,"cL":183438,"cS":106014,"cNet":77424,"sL":23778,"sS":24286,"sNet":-508},{"d":"2026-10-27","oi":378372,"ncL":91264,"ncS":168730,"ncNet":-77466,"ncSpread":75992,"cL":189314,"cS":110265,"cNet":79049,"sL":21802,"sS":23385,"sNet":-1583},{"d":"2026-10-20","oi":433778,"ncL":97047,"ncS":193556,"ncNet":-96509,"ncSpread":84797,"cL":230971,"cS":132394,"cNet":98577,"sL":20963,"sS":23031,"sNet":-2068},{"d":"2026-10-13","oi":448469,"ncL":93516,"ncS":189971,"ncNet":-96455,"ncSpread":97285,"cL":232120,"cS":138946,"cNet":93174,"sL":25548,"sS":22267,"sNet":3281},{"d":"2026-10-06","oi":441261,"ncL":86555,"ncS":177849,"ncNet":-91294,"ncSpread":103287,"cL":227749,"cS":137151,"cNet":90598,"sL":23670,"sS":22974,"sNet":696},{"d":"2026-09-29","oi":421113,"ncL":88348,"ncS":167958,"ncNet":-79610,"ncSpread":88446,"cL":218575,"cS":140646,"cNet":77929,"sL":25744,"sS":24063,"sNet":1681},{"d":"2026-09-22","oi":412323,"ncL":82776,"ncS":162056,"ncNet":-79280,"ncSpread":90361,"cL":216672,"cS":139551,"cNet":77121,"sL":22514,"sS":20355,"sNet":2159},{"d":"2026-09-15","oi":446060,"ncL":93750,"ncS":180335,"ncNet":-86585,"ncSpread":92117,"cL":234782,"cS":152791,"cNet":81991,"sL":25411,"sS":20817,"sNet":4594},{"d":"2026-09-08","oi":431671,"ncL":91116,"ncS":185945,"ncNet":-94829,"ncSpread":88940,"cL":222758,"cS":132558,"cNet":90200,"sL":28857,"sS":24228,"sNet":4629},{"d":"2026-09-01","oi":410574,"ncL":91002,"ncS":175187,"ncNet":-84185,"ncSpread":79524,"cL":204451,"cS":125108,"cNet":79343,"sL":35597,"sS":30755,"sNet":4842},{"d":"2026-08-25","oi":378681,"ncL":80331,"ncS":158495,"ncNet":-78164,"ncSpread":75064,"cL":198460,"cS":119880,"cNet":78580,"sL":24826,"sS":25242,"sNet":-416},{"d":"2026-08-18","oi":417768,"ncL":87155,"ncS":176601,"ncNet":-89446,"ncSpread":81276,"cL":226170,"cS":136848,"cNet":89322,"sL":23167,"sS":23043,"sNet":124},{"d":"2026-08-11","oi":382010,"ncL":81749,"ncS":156683,"ncNet":-74934,"ncSpread":83514,"cL":193170,"cS":115873,"cNet":77297,"sL":23577,"sS":25940,"sNet":-2363},{"d":"2026-08-04","oi":369655,"ncL":89917,"ncS":151026,"ncNet":-61109,"ncSpread":76224,"cL":179066,"cS":113476,"cNet":65590,"sL":24448,"sS":28929,"sNet":-4481},{"d":"2026-07-28","oi":343094,"ncL":84370,"ncS":147783,"ncNet":-63413,"ncSpread":67431,"cL":170509,"cS":103120,"cNet":67389,"sL":20784,"sS":24760,"sNet":-3976},{"d":"2026-07-21","oi":396485,"ncL":89049,"ncS":165910,"ncNet":-76861,"ncSpread":78518,"cL":203265,"cS":127867,"cNet":75398,"sL":25653,"sS":24190,"sNet":1463},{"d":"2026-07-14","oi":389088,"ncL":97309,"ncS":163092,"ncNet":-65783,"ncSpread":80970,"cL":187841,"cS":120734,"cNet":67107,"sL":22968,"sS":24292,"sNet":-1324},{"d":"2026-07-07","oi":372859,"ncL":85040,"ncS":149164,"ncNet":-64124,"ncSpread":80215,"cL":179490,"cS":111965,"cNet":67525,"sL":28114,"sS":31515,"sNet":-3401},{"d":"2026-06-30","oi":354497,"ncL":79140,"ncS":137626,"ncNet":-58486,"ncSpread":79782,"cL":174150,"cS":113444,"cNet":60706,"sL":21425,"sS":23645,"sNet":-2220},{"d":"2026-06-23","oi":353236,"ncL":79562,"ncS":146336,"ncNet":-66774,"ncSpread":75772,"cL":178074,"cS":109231,"cNet":68843,"sL":19828,"sS":21897,"sNet":-2069},{"d":"2026-06-16","oi":408302,"ncL":88285,"ncS":155024,"ncNet":-66739,"ncSpread":94325,"cL":202769,"cS":136512,"cNet":66257,"sL":22923,"sS":22441,"sNet":482}]}}}};
 /* ---------- PREVIEW: new free data sets (earnings calendar, FINRA short-sale volume, CFTC Commitments of Traders) ----------
    Built only when the preview flag is on (build.py: AQ_PREVIEW_DATASETS=1 or data/preview-datasets.on); otherwise this file
    is not in the page at all. Opens as its own full-screen panel at #data-preview, so no existing tab or panel changes.
