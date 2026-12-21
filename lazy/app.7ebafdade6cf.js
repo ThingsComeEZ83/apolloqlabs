@@ -43234,14 +43234,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
         if (si) { si._nb111srcs = function () { return [card.querySelector(':scope > p.tl-scope'), src].filter(Boolean); }; }
         return;
       }
+      /* ask-2qygnq: keep the button's own explanation (same text the desktop info popup shows) and add the
+         Whole Market caption only when a ticker is picked. */
       var get = function () {
-        var list = [card.querySelector(':scope > p.tl-scope')];
-        return list.filter(Boolean);
+        var list = [];
+        var key = info && info.getAttribute('data-info-key');
+        var g = key && window.AQ_TIPS ? window.AQ_TIPS[key] : null;
+        if (g) {
+          var pe = document.createElement('p'); pe.textContent = g[1]; list.push(pe);
+          if (g[2]) { var px = document.createElement('p'); var bb = document.createElement('b'); bb.textContent = 'Example'; px.appendChild(bb); px.appendChild(document.createTextNode(' ' + g[2])); list.push(px); }
+        }
+        var cap = card.querySelector(':scope > p.tl-scope');
+        if (cap) list.push(cap);
+        return list;
       };
       if (info) useExisting(info, title, get);
       else if (!card.querySelector('.nb111-scope-i')) {
         var b = makeI(title, get); b.classList.add('nb111-scope-i');
         var hd = card.querySelector(':scope > .qhead, :scope > h2');
+        b._nb111tapeCard = card;
         if (pair[0] === 'fTape') {
           /* The tape's caption is only the small "Whole Market" chip; on phone the chip itself opens the popup (tap area extended to 44px). */
           b.classList.add('nb111-tape-proxy');
@@ -43284,6 +43295,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var on = phone();
     markHeatParas();
     document.querySelectorAll('#view-markets [data-nb111-scope] > p.tl-scope').forEach(function (p) { p.classList.add('nb111-heat-desc'); });
+    var tp = document.querySelector('#fTape > button.nb111-tape-proxy');
+    if (tp) tp.hidden = !document.querySelector('#fTape > p.tl-scope');
     document.querySelectorAll('#view-markets .nb111-blurb, #view-markets .nb111-heat-desc').forEach(function (p) { p.classList.toggle('nb111-ph-hide', on); });
     var src = $('#fMStrip .ms-src');
     if (src) {
@@ -43334,6 +43347,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   } catch (_) {}
   if (mq.addEventListener) mq.addEventListener('change', function () { applyPhone(); });
   if (mqp.addEventListener) mqp.addEventListener('change', function () { applyPhone(); }); else if (mqp.addListener) mqp.addListener(function () { applyPhone(); });
+})();
+
+/* NB-111 (Orchestrator, Dec 21 2026, ask-fpfx7q): on the first phone screen the chat and Pick Ticker buttons sat on the
+   S&P heatmap. The heatmap cannot fit fully above the button strip without shrinking it to an unreadable strip, and starting
+   it below the strip would push it off the first screen. Fallback: on phones (<=760px) hide those floating buttons only while
+   they overlap either heatmap card, and show them again as soon as the heatmaps are scrolled past. Bottom nav unchanged. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(max-width:760px)');
+  var ids = ['chTab', 'gtTab', 'aqaBtn'];
+  var pending = 0;
+  function overlaps(a, b) { return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1; }
+  function check() {
+    pending = 0;
+    var phone = mq.matches && document.body && document.body.getAttribute('data-tab') === 'markets';
+    var cards = phone ? ['mHeat', 'mEtf'].map(function (id) { return document.getElementById(id); }).filter(Boolean) : [];
+    ids.forEach(function (id) {
+      var btn = document.getElementById(id); if (!btn) return;
+      var hide = false;
+      if (cards.length) {
+        var had = btn.classList.contains('nb111-float-hide');
+        if (had) btn.classList.remove('nb111-float-hide');
+        var br = btn.getBoundingClientRect();
+        if (br.width > 0 && br.height > 0) hide = cards.some(function (c) { var cr = c.getBoundingClientRect(); return cr.height > 0 && overlaps(br, cr); });
+      }
+      btn.classList.toggle('nb111-float-hide', hide);
+    });
+  }
+  function soon() { if (!pending) pending = requestAnimationFrame(check); }
+  window.addEventListener('scroll', soon, { passive: true, capture: true });
+  window.addEventListener('resize', soon);
+  if (mq.addEventListener) mq.addEventListener('change', soon);
+  if (document.body && window.MutationObserver) new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
+  if (window.MutationObserver) { var vm = document.getElementById('view-markets'); if (vm) new MutationObserver(soon).observe(vm, { childList: true, subtree: true }); }
+  setInterval(soon, 700);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
 })();
 
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
