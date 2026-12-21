@@ -43385,6 +43385,103 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
 })();
 
+/* NB-111 (Dec 21 2026, 12:25 PM CT): on phone Markets the install hint (#pwaHint) is fixed over the lower part of the
+   screen and covered the S&P 500 and ETF heatmap cards. Same approach as the floating buttons above: on phones (<=760px)
+   hide the hint only while it overlaps either heatmap card, and show it again once the heatmaps are scrolled past.
+   Other tabs and desktop keep the hint as it is. The hint is not removed or restyled. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(max-width:760px)');
+  var pending = 0;
+  function overlaps(a, b) { return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1; }
+  function check() {
+    pending = 0;
+    var hint = document.getElementById('pwaHint'); if (!hint) return;
+    var phone = mq.matches && document.body && document.body.getAttribute('data-tab') === 'markets';
+    var hide = false;
+    if (phone) {
+      var had = hint.classList.contains('nb111-hint-hide');
+      if (had) hint.classList.remove('nb111-hint-hide');
+      var br = hint.getBoundingClientRect();
+      if (br.width > 0 && br.height > 0) hide = ['mHeat', 'mEtf'].some(function (id) { var c = document.getElementById(id); if (!c) return false; var cr = c.getBoundingClientRect(); return cr.height > 0 && overlaps(br, cr); });
+    }
+    hint.classList.toggle('nb111-hint-hide', hide);
+  }
+  function soon() { if (!pending) pending = requestAnimationFrame(check); }
+  window.addEventListener('scroll', soon, { passive: true, capture: true });
+  window.addEventListener('resize', soon);
+  if (mq.addEventListener) mq.addEventListener('change', soon);
+  if (document.body && window.MutationObserver) {
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
+    new MutationObserver(soon).observe(document.body, { childList: true });
+  }
+  setInterval(soon, 700);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
+})();
+
+
+/* NB-105 fix2 (Dec 21 2026): on phone My Practice Account and My Stats the install hint (#pwaHint) covered the
+   "Account Settings" row (Practice) and the Closed Trades / Best Trade tiles (My Stats). Same approach as the phone
+   Markets fix (nb111-markets.js): on phones (<=760px) hide the hint only while it overlaps that content, and show it
+   again once the content is scrolled clear. Markets, other tabs and desktop keep the hint as it is. The hint is not
+   removed or restyled. Uses its own class so the Markets check is unaffected. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(max-width:760px)');
+  var pending = 0;
+  function overlaps(a, b) { return a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1; }
+  function textRects(el) {
+    var out = [];
+    if (!el) return out;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      var rg = document.createRange(); rg.selectNodeContents(n);
+      var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length; i++) if (rs[i].width > 0 && rs[i].height > 0) out.push(rs[i]);
+    }
+    return out;
+  }
+  function targets(tab) {
+    var out = [];
+    if (tab === 'sim') {
+      var v = document.getElementById('view-sim'); if (!v) return out;
+      var els = v.querySelectorAll('.sim-setd-t, summary, button, span, b');
+      for (var i = 0; i < els.length; i++) if (els[i].textContent.trim() === 'Account Settings') { out.push(els[i].closest('summary') || els[i]); break; }
+    } else if (tab === 'mystats') {
+      ['msK-n', 'msK-best'].forEach(function (id) { var e = document.getElementById(id); if (e) out.push(e); });
+    }
+    return out;
+  }
+  function check() {
+    pending = 0;
+    var hint = document.getElementById('pwaHint'); if (!hint) return;
+    var tab = document.body ? document.body.getAttribute('data-tab') : '';
+    var hide = false;
+    if (mq.matches && (tab === 'sim' || tab === 'mystats')) {
+      if (hint.classList.contains('nb105-hint-hide')) hint.classList.remove('nb105-hint-hide');
+      var br = hint.getBoundingClientRect();
+      if (br.width > 0 && br.height > 0 && !hint.hidden) {
+        hide = targets(tab).some(function (el) {
+          var er = el.getBoundingClientRect(); if (!(er.height > 0)) return false;
+          return textRects(el).some(function (r) { return overlaps(br, r); });
+        });
+      }
+    }
+    hint.classList.toggle('nb105-hint-hide', hide);
+  }
+  function soon() { if (!pending) pending = requestAnimationFrame(check); }
+  window.addEventListener('scroll', soon, { passive: true, capture: true });
+  window.addEventListener('resize', soon);
+  if (mq.addEventListener) mq.addEventListener('change', soon);
+  if (document.body && window.MutationObserver) {
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
+    new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+  }
+  setInterval(soon, 500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
+})();
+
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
    The "Practice this trade" card and the Playbook card were removed from the page. Their functions come back as two popups opened
    from the Trade summary title row, so the 3-column Dashboard gains no height:
