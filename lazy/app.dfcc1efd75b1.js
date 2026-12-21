@@ -6038,9 +6038,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.appendChild(svgEl('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaSec)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
       var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
-      if (k === 'ALL-TIME' && r.from) START['ALL-TIME'] = String(r.from).slice(0, 4);
+    var nb112AllEndS = null; function nb112AllLabS(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
+      if (k === 'ALL-TIME' && r.from) { var als = nb112AllLabS(r.from, ex.asOf); if (als) { START['ALL-TIME'] = als[0]; nb112AllEndS = als[1]; } }
       svg.appendChild(svgEl('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
-      svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+      svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEndS ? nb112AllEndS : 'Latest'));
       svg.setAttribute('data-sym', sym);
       plot.appendChild(svg);
       var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
@@ -6496,9 +6497,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.appendChild(mvSvg('line', { x1: L, x2: W - Rt, y1: Y(0).toFixed(1), y2: Y(0).toFixed(1), stroke: 'rgba(148,163,184,0.25)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke' }));
       svg.appendChild(mvSvg('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaMv)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(mvSvg('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
+      var nb112AllEndM = null; function nb112AllLabM(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
       var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+      if (k === 'ALL-TIME' && cur.from) { var alm = nb112AllLabM(cur.from, mvData && mvData.asOf); if (alm) { START['ALL-TIME'] = alm[0]; nb112AllEndM = alm[1]; } }
       svg.appendChild(mvSvg('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, START[k] || k));
-      svg.appendChild(mvSvg('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, 'Latest'));
+      svg.appendChild(mvSvg('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEndM ? nb112AllEndM : 'Latest'));
       svg.setAttribute('aria-label', sym + ', ' + k + ' line: ' + mvFmtPct(pcts[n - 1]));
       plot.appendChild(svg);
       var hh = 0, ds = vals.join(','); for (var q = 0; q < ds.length; q++) hh = (hh * 31 + ds.charCodeAt(q)) >>> 0;
@@ -31405,8 +31408,26 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     }
     return out;
   }
-  function axisStrip(range) {
-    var h = A.h, ticks = axisTicks(range), n = ticks.length;
+  /* NB-112: ALL-TIME axis from the tile's own saved full history: first label = rg['ALL-TIME'].from (first monthly close),
+     last label = the tile's asOf date. Middle labels are years spaced evenly between those two real dates. */
+  function allTimeTicks(sym) {
+    var rec = stripItem(sym), r = rec && rec.rg && rec.rg['ALL-TIME'];
+    var f = r && r.from ? String(r.from).slice(0, 10) : '', e = rec && rec.asOf ? String(rec.asOf) : '';
+    var fm = /^(\d{4})-(\d{2})-(\d{2})/.exec(f); if (!fm) return null;
+    var ems = e ? Date.parse(e.length === 10 ? e + 'T21:00:00Z' : e) : NaN;
+    var ep = isFinite(ems) ? ctParts(ems) : ctParts(Date.now());
+    var y0 = +fm[1], m0 = +fm[2], y1 = ep.year, out = [], n = 4, i;
+    var startS = MON[m0 - 1] + ' ' + yy(y0), startL = MON[m0 - 1] + ' ' + (+fm[3]) + ', ' + y0;
+    var endS = MON[ep.month - 1] + ' ' + ep.day + ' ' + yy(y1), endL = MON[ep.month - 1] + ' ' + ep.day + ', ' + y1;
+    out.push({ s: startS, l: startL });
+    for (i = 1; i < n - 1; i++) { var y = Math.round(y0 + (y1 - y0) * i / (n - 1)); out.push({ s: String(y), l: String(y) }); }
+    out.push({ s: endS, l: endL });
+    return out;
+  }
+  function axisStrip(range, sym) {
+    var h = A.h, at = range === 'ALL-TIME' && sym ? allTimeTicks(sym) : null, ticks = at || axisTicks(range === 'ALL-TIME' && !at ? '12M' : range), n = ticks.length;
+    if (range === 'ALL-TIME' && !at) ticks = [{ s: 'ALL-TIME', l: 'ALL-TIME' }];
+    n = ticks.length;
     var el = h('div', { class: 'ms-xax', 'data-range': range, role: 'img', 'aria-label': 'Time axis, ' + (TV_RANGE_TEXT[range] || range) + ': ' + ticks.map(function (t) { return t.l; }).join(', ') });
     ticks.forEach(function (t, i) {
       var pos = i === 0 ? ' ms-xt-first' : i === n - 1 ? ' ms-xt-last' : '';
@@ -31439,7 +31460,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
       el.appendChild(quoteOverlay(it, appKey));
     } else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
-    el.appendChild(axisStrip(isNative(appKey) ? appKey : range));
+    el.appendChild(axisStrip(isNative(appKey) ? appKey : range, it.sym));
     var foot = h('div', { class: 'ms-foot' },
       h('span', { class: 'ms-foot-txt', text: it.foot }),
       h('span', { class: 'ms-rbadge' + (range !== '1D' || appKey === '1H' ? ' is-split' : ''), title: range !== '1D' ? 'TradingView\u2019s chart shows ' + range + '; overlay shows latest quote %' : 'Intraday curve', text: badgeText(appKey, range) }));
@@ -31519,6 +31540,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       state.data = n;
       refreshOverlays();
       syncNative();
+      if (rangeKey() === 'ALL-TIME' && state.host) Array.prototype.forEach.call(state.host.querySelectorAll('.ms-tile'), function (t) { var x = t.querySelector('.ms-xax'); if (x && x.parentNode) x.parentNode.replaceChild(axisStrip('ALL-TIME', t.getAttribute('data-sym')), x); }); /* NB-112: ALL-TIME axis dates come from the saved data */
       try { document.dispatchEvent(new CustomEvent('aq:mstrip', { detail: n })); } catch (_) {}
     }).catch(function () { /* the tiles do not depend on this file */ });
   }
@@ -31543,7 +31565,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
           var rb = t.querySelector('.ms-rbadge');
           if (rb) { rb.textContent = badgeText(k, r); rb.classList.toggle('is-split', r !== '1D' || k === '1H'); }
           var xax = t.querySelector('.ms-xax');
-          if (xax && xax.parentNode) xax.parentNode.replaceChild(axisStrip(k === '1H' ? '1H' : r), xax);
+          if (xax && xax.parentNode) xax.parentNode.replaceChild(axisStrip(k === '1H' || k === 'ALL-TIME' ? k : r, t.getAttribute('data-sym')), xax);
         });
         refreshOverlays();
         var s = state.host.querySelector('.ms-src'); if (s) s.childNodes[0].nodeValue = noteText(k, r) + ' ';
@@ -42557,7 +42579,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var vals = r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; });
     if (vals.length < 2) return null;
     var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
-    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || '', from: r.from || '' };
+    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || (strip && strip.built) || '', from: r.from || '' };
   }
   function nb112DrawOwn(host, sym, k) {
     tvMoKey = '';
@@ -42586,9 +42608,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     svg.appendChild(s('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaOv)', stroke: 'none', 'class': 'movr-area' }));
     svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': sym }));
     var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
-    if (k === 'ALL-TIME' && ser.from) START['ALL-TIME'] = String(ser.from).slice(0, 4);
+  var nb112AllEnd = null; function nb112AllLab(from, asOf) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; var f = /^(\d{4})-(\d{2})/.exec(String(from || '')); if (!f) return null; var a = asOf ? String(asOf) : ''; var ms = a ? Date.parse(a.length === 10 ? a + 'T21:00:00Z' : a) : NaN; var e = isFinite(ms) ? new Date(ms) : new Date(); var ep; try { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(e).forEach(function (x) { o[x.type] = +x.value; }); ep = o; } catch (x) { ep = { year: e.getFullYear(), month: e.getMonth() + 1, day: e.getDate() }; } return [M[+f[2] - 1] + ' ' + f[1], M[ep.month - 1] + ' ' + ep.day + ', ' + ep.year]; } /* NB-112: ALL-TIME axis = saved start date .. saved as-of date */
+    if (k === 'ALL-TIME' && ser.from) { var al = nb112AllLab(ser.from, ser.asOf); if (al) { START['ALL-TIME'] = al[0]; nb112AllEnd = al[1]; } }
     svg.appendChild(s('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
-    svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
+    svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, k === 'ALL-TIME' && nb112AllEnd ? nb112AllEnd : 'Latest'));
     svg.setAttribute('aria-label', sym + ', ' + k + ' line from saved market data: ' + pctTxt(pcts[n - 1]));
     svg.setAttribute('data-sym', sym);
     host.appendChild(svg);
@@ -43035,6 +43058,295 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     [500, 1500, 3000, 6000].forEach(function (ms) { setTimeout(run, ms); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* NB-111 follow-up (Joe, Dec 20 2026, 11:21 PM and 11:24 PM CT, phone):
+   - Phone (<=760px): the Markets controls block (Market-Moving Reports / Upcoming Events / New Market Data, T-Bill rates,
+     quote search) folds behind one toggle, so US Markets and the heatmaps start higher. The controls stay reachable.
+   - Phone (<=760px): long explanatory paragraphs on Markets move behind info (i) popups with the same wording.
+     Cards that already have an info button use it; the others get a small i button (44px tap target).
+   Desktop is unchanged. Slicer behavior is unchanged. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(max-width:760px)');
+  var mqp = window.matchMedia('(max-width:1199px)');
+  function phone() { return mqp.matches; }
+  function $(s, r) { return (r || document).querySelector(s); }
+
+  /* ---------- controls fold ---------- */
+  function setupFold() {
+    var bar = $('#view-markets .mbar');
+    if (!bar || bar.querySelector('.nb111-ctl-tog')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nb111-ctl-tog';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'calOpenWrap mRates mSearchForm');
+    var lab = document.createElement('span');
+    lab.className = 'nb111-ctl-lab';
+    var chev = document.createElement('span');
+    chev.className = 'nb111-chev';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '\u25BE';
+    btn.appendChild(lab);
+    btn.appendChild(chev);
+    var row = bar.querySelector('.row');
+    if (row && row.nextSibling) bar.insertBefore(btn, row.nextSibling); else bar.appendChild(btn);
+    function label() {
+      var names = [];
+      ['#calOpenBtn', '#evOpenBtn', '#aqdpOpenBtn'].forEach(function (s) {
+        var b = $(s, bar); if (!b) return;
+        var l = b.querySelector('.pill-btn-lab');
+        names.push((l ? l.textContent : b.textContent).trim());
+      });
+      if ($('#mRates', bar)) names.push('T-Bill Rates');
+      var q = $('#mSearchForm button[type=submit]', bar);
+      if (q) names.push(q.textContent.trim());
+      lab.textContent = names.join(' \u00B7 ');
+    }
+    label();
+    btn.addEventListener('click', function () {
+      var open = bar.classList.toggle('nb111-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    bar.classList.add('nb111-folded');
+  }
+
+  /* ---------- paragraph popups ---------- */
+  var pop = null, back = null, opener = null;
+  function closePop() {
+    if (pop) pop.remove(); if (back) back.remove();
+    pop = back = null;
+    if (opener) { try { opener.setAttribute('aria-expanded', 'false'); opener.focus(); } catch (_) {} }
+    opener = null;
+  }
+  function openPop(btn, title, srcEl) {
+    closePop();
+    opener = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    back = document.createElement('div'); back.id = 'nb111Back';
+    back.addEventListener('click', closePop);
+    pop = document.createElement('div'); pop.id = 'nb111Pop';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', title);
+    var hd = document.createElement('div'); hd.className = 'nb111-pop-h';
+    var b = document.createElement('b'); b.textContent = title;
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'nb111-pop-x'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00D7';
+    x.addEventListener('click', closePop);
+    hd.appendChild(b); hd.appendChild(x);
+    pop.appendChild(hd);
+    var srcs = typeof srcEl === 'function' ? srcEl() : [].concat(srcEl);
+    var body = null;
+    srcs.forEach(function (se) {
+      if (!se) return;
+      var bp = document.createElement('p'); bp.className = 'nb111-pop-b' + (body ? ' nb111-pop-b2' : '');
+      Array.prototype.forEach.call(se.childNodes, function (n) { if (n.nodeType === 1 && n.classList.contains('nb111-i')) return; bp.appendChild(n.cloneNode(true)); });
+      pop.appendChild(bp); if (!body) body = bp;
+    });
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'nb111-pop-ok'; ok.textContent = 'Got it';
+    ok.addEventListener('click', closePop);
+    pop.appendChild(ok);
+    document.body.appendChild(back); document.body.appendChild(pop);
+    try { x.focus(); } catch (_) {}
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) closePop(); });
+
+  function makeI(title, srcEl) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'nb111-i';
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-label', 'About ' + title);
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (pop && opener === b) closePop(); else openPop(b, title, b._nb111srcs || srcEl); });
+    return b;
+  }
+  function useExisting(btn, title, srcEl) {
+    if (!btn || btn._nb111) return;
+    btn._nb111 = true;
+    btn.addEventListener('click', function (e) {
+      if (!phone()) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      try { if (window.AQApp && window.AQApp.closeInfoPop) window.AQApp.closeInfoPop(); } catch (_) {}
+      if (pop && opener === btn) closePop(); else openPop(btn, title, srcEl);
+    }, true);
+  }
+  function cardTitle(card, fallback) {
+    var h2 = card && card.querySelector('h2');
+    if (!h2) return fallback;
+    var t = '';
+    Array.prototype.forEach.call(h2.childNodes, function (n) { if (n.nodeType === 3) t += n.textContent; });
+    return t.trim() || fallback;
+  }
+
+  function setupParagraphs() {
+    var vm = $('#view-markets');
+    if (!vm || vm.getAttribute('data-nb111-p')) return;
+    if (!$('#fMStrip .ms-src') || !$('#mHeat') || !$('#mFree > p.note.mt10') || !$('#fTrends .mt-idea-blurb')) return;
+    vm.setAttribute('data-nb111-p', '1');
+    /* US Markets attribution: keep the TradingView link visible, move the sentences behind an i */
+    var src = $('#fMStrip .ms-src');
+    if (src) {
+      src.classList.add('nb111-src');
+      var link = src.querySelector('a');
+      var ib = makeI('US Markets', src);
+      ib.classList.add('nb111-src-i');
+      src.appendChild(ib);
+      src._link = link;
+      /* Phone: the link row sat under the floating buttons. The header's "TradingView · quote % ..." text becomes the
+         tap target that opens the same popup, which holds the attribution sentences and the TradingView link. */
+      var asof = $('#fMStrip .ms-head .ms-asof');
+      if (asof && !asof._nb111) {
+        asof._nb111 = true;
+        asof.setAttribute('role', 'button'); asof.setAttribute('tabindex', '0');
+        asof.classList.add('nb111-asof-btn');
+        var openIt = function (e) { if (!phone()) return; e.preventDefault(); e.stopPropagation(); if (pop && opener === ib) closePop(); else openPop(ib, 'US Markets', ib._nb111srcs || src); };
+        asof.addEventListener('click', openIt);
+        asof.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') openIt(e); });
+      }
+    }
+    /* Heatmaps & Trends intro */
+    var idea = $('#fTrends .mt-idea');
+    var blurb = idea && idea.querySelector('.mt-idea-blurb');
+    if (blurb) {
+      blurb.classList.add('nb111-blurb');
+      var t = ($('#mTrendsHead') || {}).textContent || 'Heatmaps & Trends';
+      idea.appendChild(makeI(t.trim(), blurb));
+    }
+    /* Heatmap card descriptions (and the ticker lens "Whole Market" caption, which can be inserted later):
+       use the card's own info button */
+    ['mHeat', 'mEtf'].forEach(function (id) {
+      var card = document.getElementById(id); if (!card) return;
+      var get = function () { return Array.prototype.filter.call(card.children, function (c) { return c.tagName === 'P' && c.classList.contains('note'); }); };
+      if (!get().length) return;
+      var info = card.querySelector('.qhead button.info, h2 button.info');
+      var title = cardTitle(card, id === 'mHeat' ? 'S&P 500 Heatmap By Sector' : 'ETF Heatmap');
+      if (info) useExisting(info, title, get);
+      else { var h2 = card.querySelector('h2'); if (h2) h2.appendChild(makeI(title, get)); }
+      card.setAttribute('data-nb111-heat', '1');
+    });
+    markHeatParas();
+    /* Other Markets "Whole Market" ticker captions (tape, US Markets, Index ETFs, movers, Sectors): behind the card's info button, or a small i */
+    [['fTape', 'Popular Stocks'], ['fMStrip', 'US Markets'], ['mOverview', 'Index ETFs'], ['fMovers', 'Top Gainers, Losers & Most Active'], ['fSectors', 'Sectors']].forEach(function (pair) {
+      var card = document.getElementById(pair[0]); if (!card) return;
+      card.setAttribute('data-nb111-scope', '1');
+      var info = card.querySelector(':scope > .qhead button.info, :scope > h2 button.info, :scope > .qhead .info');
+      var title = cardTitle(card, pair[1]);
+      if (pair[0] === 'fMStrip') {
+        var si = src && src.querySelector('.nb111-src-i');
+        if (si) { si._nb111srcs = function () { return [card.querySelector(':scope > p.tl-scope'), src].filter(Boolean); }; }
+        return;
+      }
+      /* ask-2qygnq: keep the button's own explanation (same text the desktop info popup shows) and add the
+         Whole Market caption only when a ticker is picked. */
+      var get = function () {
+        var list = [];
+        var key = info && info.getAttribute('data-info-key');
+        var g = key && window.AQ_TIPS ? window.AQ_TIPS[key] : null;
+        if (g) {
+          var pe = document.createElement('p'); pe.textContent = g[1]; list.push(pe);
+          if (g[2]) { var px = document.createElement('p'); var bb = document.createElement('b'); bb.textContent = 'Example'; px.appendChild(bb); px.appendChild(document.createTextNode(' ' + g[2])); list.push(px); }
+        }
+        var cap = card.querySelector(':scope > p.tl-scope');
+        if (cap) list.push(cap);
+        return list;
+      };
+      if (info) useExisting(info, title, get);
+      else if (!card.querySelector('.nb111-scope-i')) {
+        var b = makeI(title, get); b.classList.add('nb111-scope-i');
+        var hd = card.querySelector(':scope > .qhead, :scope > h2');
+        b._nb111tapeCard = card;
+        if (pair[0] === 'fTape') {
+          /* The tape's caption is only the small "Whole Market" chip; on phone the chip itself opens the popup (tap area extended to 44px). */
+          b.classList.add('nb111-tape-proxy');
+          card.appendChild(b);
+          if (!card._nb111tape) {
+            card._nb111tape = true;
+            card.addEventListener('click', function (e) {
+              if (!phone()) return;
+              var chip = e.target.closest && e.target.closest('p.tl-scope');
+              if (!chip) return;
+              e.preventDefault(); e.stopPropagation();
+              b.click();
+            }, true);
+          }
+        } else if (hd) hd.appendChild(b); else card.insertBefore(b, card.firstChild);
+      }
+    });
+    /* Footer sources note */
+    var foot = $('#mFree > p.note.mt10');
+    if (foot) {
+      foot.classList.add('nb111-foot');
+      foot.appendChild(makeI('Markets', foot));
+    }
+    applyPhone();
+  }
+  function placeGauges() {
+    var idea = $('#fTrends .mt-idea'), g = $('#mToGauges'), row = $('#fTrends .mt-heat-row');
+    if (!idea || !g || !row) return;
+    var narrow = window.matchMedia('(max-width:760px)').matches;
+    if (narrow && g.parentNode !== row.parentNode) row.parentNode.insertBefore(g, row.nextSibling);
+    else if (!narrow && g.parentNode !== idea) idea.appendChild(g);
+  }
+  function markHeatParas() {
+    document.querySelectorAll('#view-markets .card[data-nb111-heat]').forEach(function (card) {
+      Array.prototype.forEach.call(card.children, function (c) { if (c.tagName === 'P' && c.classList.contains('note')) c.classList.add('nb111-heat-desc'); });
+    });
+  }
+  function applyPhone() {
+    try { placeGauges(); } catch (_) {}
+    var on = phone();
+    markHeatParas();
+    document.querySelectorAll('#view-markets [data-nb111-scope] > p.tl-scope').forEach(function (p) { p.classList.add('nb111-heat-desc'); });
+    var tp = document.querySelector('#fTape > button.nb111-tape-proxy');
+    if (tp) tp.hidden = !document.querySelector('#fTape > p.tl-scope');
+    document.querySelectorAll('#view-markets .nb111-blurb, #view-markets .nb111-heat-desc').forEach(function (p) { p.classList.toggle('nb111-ph-hide', on); });
+    var src = $('#fMStrip .ms-src');
+    if (src) {
+      src.classList.toggle('nb111-src-min', on);
+      Array.prototype.forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 1 && (n.tagName === 'A' || n.classList.contains('nb111-src-i'))) return;
+        if (n.nodeType === 1) n.classList.toggle('nb111-ph-hide', on);
+        else if (n.nodeType === 3 && on && n.textContent.trim()) {
+          /* text nodes can't be classed: wrap once */
+          var sp = document.createElement('span'); sp.className = 'nb111-src-txt nb111-ph-hide';
+          n.parentNode.insertBefore(sp, n); sp.appendChild(n);
+        }
+      });
+      src.querySelectorAll('.nb111-src-txt').forEach(function (sp) { sp.classList.toggle('nb111-ph-hide', on); });
+    }
+    var foot = $('#mFree > p.note.mt10');
+    if (foot) {
+      foot.classList.toggle('nb111-foot-min', on);
+      Array.prototype.forEach.call(foot.childNodes, function (n) {
+        if (n.nodeType === 1 && n.classList.contains('nb111-i')) return;
+        if (n.nodeType === 1) n.classList.toggle('nb111-ph-hide', on);
+        else if (n.nodeType === 3 && on && n.textContent.trim()) {
+          var sp = document.createElement('span'); sp.className = 'nb111-foot-txt';
+          n.parentNode.insertBefore(sp, n); sp.appendChild(n);
+        }
+      });
+      foot.querySelectorAll('.nb111-foot-txt').forEach(function (sp) { sp.classList.toggle('nb111-ph-hide', on); });
+    }
+    if (!on) closePop();
+  }
+
+  function init() {
+    try { setupFold(); } catch (e) {}
+    try { setupParagraphs(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 0); });
+  else setTimeout(init, 0);
+  /* Markets content can be built lazily; retry a few times until the cards exist. */
+  var tries = 0;
+  var iv = setInterval(function () { tries++; init(); if (($('#fMStrip .ms-src') && $('#mFree > p.note.mt10') && $('#mHeat')) || tries > 40) clearInterval(iv); }, 500);
+  /* The ticker lens inserts its "Whole Market" captions after a pick; hide them on phone too. */
+  try {
+    var vm0 = document.getElementById('view-markets');
+    if (vm0 && window.MutationObserver) new MutationObserver(function (ms) {
+      var hit = ms.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && n.classList && (n.classList.contains('tl-scope') || n.querySelector && n.querySelector('.tl-scope')); }); });
+      if (hit) applyPhone();
+    }).observe(vm0, { childList: true, subtree: true });
+  } catch (_) {}
+  if (mq.addEventListener) mq.addEventListener('change', function () { applyPhone(); });
+  if (mqp.addEventListener) mqp.addEventListener('change', function () { applyPhone(); }); else if (mqp.addListener) mqp.addListener(function () { applyPhone(); });
 })();
 
 /* ---------- Trading Dashboard: Notes and Playbook popups (Dec 11, 2026) ----------
