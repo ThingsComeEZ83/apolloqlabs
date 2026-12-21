@@ -39138,7 +39138,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     var t = $('chTitle'), s = d.querySelector('.ch-sub');
     if (t && !t.dataset.acWas) { t.dataset.acWas = t.textContent; t.textContent = 'Admins Chat'; }
     if (s && !s.dataset.acWas) { s.dataset.acWas = s.textContent; s.textContent = 'Private chat between the admins.'; }
-    markSeen();
+    markSeenCloud();
     loadFirst().then(schedule, schedule);
     syncSwitches();
     setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (_) {} }, 30);
@@ -39299,7 +39299,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   }
   function poll() {
     if (!ST.on || document.hidden || !isAdmin()) return Promise.resolve();
-    return fetchNew().then(function (rows) { if (rows.length) { mergeRows(rows); paint(); markSeen(); } });
+    return fetchNew().then(function (rows) { if (rows.length) { mergeRows(rows); paint(); markSeenCloud(); } });
   }
   function schedule() { clearTimeout(ST.timer); if (ST.on) ST.timer = setTimeout(function () { poll().then(schedule, schedule); }, POLL_OPEN); }
 
@@ -39339,6 +39339,57 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   sendBtn.addEventListener('click', send);
   ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 
+  /* ---- unread Admins messages on the left-edge Community tab badge (#chUnreadBadge), admins only ----
+     The badge shows the Community Live Chat unread count (kept by chat.js) plus unread Admins chat messages from the
+     other admin. The read marker is kept on this device and in the admin's own simAccounts/{uid} doc (json.adminChatSeen),
+     which only that account can read and write, so reading on desktop clears the count on the phone and vice versa. */
+  var BD = { community: 0, admin: 0, rows: [], writing: false, cloudAt: 0 };
+  function badgeEl() { return $('chUnreadBadge'); }
+  function readCommunity() {
+    var b = badgeEl(); if (!b || b.classList.contains('hidden')) return 0;
+    var t = (b.textContent || '').trim(); return t === '9+' ? 10 : (parseInt(t, 10) || 0);
+  }
+  function paintBadge() {
+    var b = badgeEl(), tabEl = $('chTab'); if (!b) return;
+    var admin = isAdmin() ? BD.admin : 0, total = BD.community + admin;
+    var txt = total > 9 ? '9+' : (total ? String(total) : '');
+    BD.writing = true;
+    if (b.textContent !== txt) b.textContent = txt;
+    b.classList.toggle('hidden', !total);
+    if (tabEl) {
+      tabEl.classList.toggle('has-unread', total > 0);
+      if (admin) tabEl.setAttribute('aria-label', 'Open Community (' + total + ' unread, including ' + admin + ' in Admins chat)');
+      else if (/in Admins chat/.test(tabEl.getAttribute('aria-label') || '')) tabEl.setAttribute('aria-label', total ? 'Open Community (' + total + ' unread)' : 'Open the community board and chat');
+    }
+    setTimeout(function () { BD.writing = false; }, 0);
+  }
+  function countAdminUnread() {
+    if (!isAdmin() || ST.on) { BD.admin = 0; paintBadge(); return; }
+    var uid = me(), n = 0;
+    BD.rows.forEach(function (r) { if (r && r.uid !== uid && (Date.parse(r.createdAt || '') || 0) > ST.seenAt) n++; });
+    BD.admin = n; paintBadge();
+  }
+  function watchBadge() {
+    var b = badgeEl(); if (!b || !window.MutationObserver) return;
+    BD.community = readCommunity();
+    new MutationObserver(function () { if (BD.writing) return; BD.community = readCommunity(); paintBadge(); }).observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  function cloudSeen(write) {
+    if (PREVIEW) return Promise.resolve();
+    var a = window.AQAuth; if (!a || !a.fs || !isAdmin()) return Promise.resolve();
+    var uid = me(); if (!uid) return Promise.resolve();
+    return a.fs.get('simAccounts/' + uid).then(function (doc) {
+      var obj = {}; if (doc && typeof doc.json === 'string') { try { obj = JSON.parse(doc.json) || {}; } catch (_) {} }
+      var prev = Number(obj.adminChatSeen || 0) || 0;
+      if (prev > ST.seenAt) { ST.seenAt = prev; try { localStorage.setItem(SEEN_K, String(prev)); } catch (_) {} }
+      if (write && ST.seenAt > prev) {
+        obj.adminChatSeen = ST.seenAt;
+        return a.fs.set('simAccounts/' + uid, { json: JSON.stringify(obj), updatedAt: new Date().toISOString() }, ['json', 'updatedAt']);
+      }
+    }).catch(function () {});
+  }
+  function markSeenCloud() { markSeen(); cloudSeen(true); countAdminUnread(); }
+
   /* ---- notification bell ---- */
   function markSeen() {
     var t = ST.newest ? Date.parse(ST.newest) || 0 : 0;
@@ -39357,7 +39408,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function bgCheck() {
     clearTimeout(ST.bgTimer);
     if (isAdmin() && !document.hidden) {
-      (PREVIEW ? Promise.resolve(ST.bgDone ? [] : (ST.bgDone = true, PREVIEW.messages.slice())) : runQuery('adminChat/main', qNewest())).then(notifyNew).catch(function () {});
+      cloudSeen(false).then(function () { return PREVIEW ? PREVIEW.messages.slice() : runQuery('adminChat/main', qNewest()); }).then(function (rows) { BD.rows = rows || []; countAdminUnread(); notifyNew(rows); }).catch(function () {});
+    } else if (!isAdmin() && BD.admin) { BD.admin = 0; BD.rows = []; paintBadge();
     }
     ST.bgTimer = setTimeout(bgCheck, POLL_BG);
   }
@@ -39373,6 +39425,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   // Local preview only: a sample-data copy served from this computer can preload clearly marked sample messages.
   try { if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && window.AQ_NB108_PREVIEW) { PREVIEW = window.AQ_NB108_PREVIEW; sampleTag.classList.remove('hidden'); } } catch (_) {}
   syncSwitches();
+  setTimeout(watchBadge, 1000);
   setTimeout(bgCheck, 5000);
 
   window.AQAdminChat = { open: openAdmins, isOn: function () { return ST.on; }, _state: function () { return { n: ST.list.length, on: ST.on, admin: isAdmin(), bucket: BUCKET }; } };
