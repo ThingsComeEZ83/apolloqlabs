@@ -5665,7 +5665,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     deferTv(tvBox, 480, function () { return tv('advanced-chart', chartCfg(sym, others), 480, (others.length ? 'Comparison chart: ' + l.join(', ') : sym + ' chart')); }, null, { label: (others.length ? 'Comparison chart: ' + l.join(', ') : sym + ' chart') });
     if (!R) return;
     var k = R.get(), sp = R.span(k), info = R.info(k);
-    var msg = info.tip + '. ' + (sp.closedNote ? sp.closedNote + ' ' : '') + (sp.shortNote ? sp.shortNote + ' ' : '') + 'Shown: ' + sp.text + '.' + (k === '1H' ? ' Showing 1-minute intraday bars for the latest trading hour.' : '') + (k === '3D' ? ' Showing 15-minute intraday bars over the last 3 trading days.' : '') + (k === 'ALL-TIME' ? ' Showing full available weekly history.' : '') + (k === '1W' ? ' TradingView\u2019s chart has no 7-day window, so it shows the last 5 trading days, the same window as 5D.' : '') + (info.intraday ? ' Intraday bars come from TradingView, 15 minutes delayed; TradingView picks the bar size.' : '');
+    var msg = info.tip + '. ' + (sp.closedNote ? sp.closedNote + ' ' : '') + (sp.shortNote ? sp.shortNote + ' ' : '') + 'Shown: ' + sp.text + '.' + (k === '1H' ? ' Showing 1-minute intraday bars for the latest trading hour.' : '') + (k === '3D' ? ' Showing 15-minute intraday bars over the last 3 trading days.' : '') + (k === 'ALL-TIME' ? ' Showing the full available history (monthly closes).' : '') + (k === '1W' ? ' TradingView\u2019s chart has no 7-day window, so it shows the last 5 trading days, the same window as 5D.' : '') + (info.intraday ? ' Intraday bars come from TradingView, 15 minutes delayed; TradingView picks the bar size.' : '');
     tvBox.appendChild(h('p', { class: 'note mrng-note', id: 'mRangeNote', role: 'status', text: msg }));
   }
   function viewBar() {
@@ -6005,7 +6005,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     }
     /* NB-112: for 1H, 3D, 5D, 1W, 6M and YTD (periods TradingView's chart cannot show) the Sectors chart draws the
        selected sector ETF's own line for that period from markets-strip.json extra[ETF].rg[range]. */
-    var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1 };
+    var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: ALL-TIME draws the saved full monthly history */
+    function nb112Has(sym, k) { if (!secStrip) { sectorHour(sym); return false; } var ex = secStrip[sym], r = ex && ex.rg && ex.rg[k]; return !!(r && Array.isArray(r.s) && r.s.length >= 2); }
     function nb112DrawOwn(sym, k) {
       tvMoKey = '';
       clear(plot);
@@ -6036,6 +6037,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       svg.appendChild(svgEl('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaSec)', stroke: 'none', 'class': 'movr-area' }));
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line' }));
       var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+      if (k === 'ALL-TIME' && r.from) START['ALL-TIME'] = String(r.from).slice(0, 4);
       svg.appendChild(svgEl('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
       svg.appendChild(svgEl('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
       svg.setAttribute('data-sym', sym);
@@ -6160,7 +6162,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
         tabs.appendChild(h('button', { type: 'button', class: 'movr-tab' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-sym': sx[0], title: sx[0] + ' (' + sx[1] + '). Click to chart just this one.', onclick: function () { pick(sx[0]); } }, h('b', { text: sx[0] })));
       });
 
-      if (k === 'ALL-TIME' || k === '5Y') drawAllDiag(selSym); else if (NB112_OWN[k]) nb112DrawOwn(selSym, k); else if (k === '1D') drawTvMo(selSym, '1D'); else if (k === '3M') drawTvMo(selSym, '3M'); else if (k === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); /* NB-112: 3M and 12M draw TradingView's own 3M / 12M chart */
+      if (k === '5Y' || (k === 'ALL-TIME' && !nb112Has(selSym, 'ALL-TIME'))) drawAllDiag(selSym); else if (NB112_OWN[k]) nb112DrawOwn(selSym, k); else if (k === '1D') drawTvMo(selSym, '1D'); else if (k === '3M') drawTvMo(selSym, '3M'); else if (k === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); /* NB-112: 3M and 12M draw TradingView's own 3M / 12M chart */
       paintRangeRow(k);
 
       clear(rowsBox);
@@ -6182,7 +6184,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
     renderNative(null);
     paintSectors._remount = function () { fiveY = false; renderNative(null); };
-    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) if (curK === 'ALL-TIME' || curK === '5Y') drawAllDiag(selSym); else if (NB112_OWN[curK]) nb112DrawOwn(selSym, curK); else if (curK === '1D') drawTvMo(selSym, '1D'); else if (curK === '3M') drawTvMo(selSym, '3M'); else if (curK === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); }); ro.observe(plot); }
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (plot.clientWidth) if (curK === '5Y' || (curK === 'ALL-TIME' && !nb112Has(selSym, 'ALL-TIME'))) drawAllDiag(selSym); else if (NB112_OWN[curK]) nb112DrawOwn(selSym, curK); else if (curK === '1D') drawTvMo(selSym, '1D'); else if (curK === '3M') drawTvMo(selSym, '3M'); else if (curK === '12M') drawTvMo(selSym, '12M'); else drawTvMo(selSym, '1M'); }); ro.observe(plot); }
 
     var secNat = h('div', { class: 'adslot', id: 'fSectorsNative' });
     card.appendChild(secNat);
@@ -6458,7 +6460,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     /* NB-112: 1H, 3D, 5D, 1W, 6M and YTD are periods TradingView's movers widget cannot show (it offers 1D, 1M, 3M, 1Y, 5Y and All),
        so for those the card draws its own Active / Gainers / Losers lists and the selected stock's line for that period,
        from markets-strip.json movers (real prices: ApolloQLabs Data daily closes, Yahoo 5-minute bars for 1H). */
-    var MV_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: ALL-TIME list from saved all-time movers */
+    var MV_OWN = { '1H': 1, '1D': 1, '3D': 1, '5D': 1, '1W': 1, '1M': 1, '3M': 1, '6M': 1, '12M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: every period's list from saved per-period movers (TradingView's Active tab showed the same 1-day list for 1D, 1M, 3M and 12M) */
     var mvData = null, mvAsked = 0, mvTab = 'active', mvSel = {}, mvNat = null;
     function mvLoad() {
       if (mvData || Date.now() - mvAsked < 60000) return;
@@ -17582,7 +17584,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQCourseCo
    blob: URLs, and the files are left out of the public site. When empty, members play the same-origin files. */
 var AQ_VIDEOS = {
   base: 'videos/',
-  items: {},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
+  items: {"l1-intro":{"dur":74,"mp4":"l1-intro.mp4","poster":"l1-intro-poster.jpg","vtt":"l1-intro.en.vtt"},"l1m1":{"dur":124,"mp4":"l1m1.mp4","poster":"l1m1-poster.jpg","vtt":"l1m1.en.vtt"},"l1m2":{"dur":119,"mp4":"l1m2.mp4","poster":"l1m2-poster.jpg","vtt":"l1m2.en.vtt"},"l1m3":{"dur":122,"mp4":"l1m3.mp4","poster":"l1m3-poster.jpg","vtt":"l1m3.en.vtt"},"l1m4":{"dur":154,"mp4":"l1m4.mp4","poster":"l1m4-poster.jpg","vtt":"l1m4.en.vtt"},"l2-intro":{"dur":56,"mp4":"l2-intro.mp4","poster":"l2-intro-poster.jpg","vtt":"l2-intro.en.vtt"},"l2m1":{"dur":132,"mp4":"l2m1.mp4","poster":"l2m1-poster.jpg","vtt":"l2m1.en.vtt"},"l2m2":{"dur":180,"mp4":"l2m2.mp4","poster":"l2m2-poster.jpg","vtt":"l2m2.en.vtt"},"l2m3":{"dur":166,"mp4":"l2m3.mp4","poster":"l2m3-poster.jpg","vtt":"l2m3.en.vtt"},"l2m4":{"dur":169,"mp4":"l2m4.mp4","poster":"l2m4-poster.jpg","vtt":"l2m4.en.vtt"},"l3-intro":{"dur":61,"mp4":"l3-intro.mp4","poster":"l3-intro-poster.jpg","vtt":"l3-intro.en.vtt"},"l3m1":{"dur":153,"mp4":"l3m1.mp4","poster":"l3m1-poster.jpg","vtt":"l3m1.en.vtt"},"l3m2":{"dur":160,"mp4":"l3m2.mp4","poster":"l3m2-poster.jpg","vtt":"l3m2.en.vtt"},"l3m3":{"dur":105,"mp4":"l3m3.mp4","poster":"l3m3-poster.jpg","vtt":"l3m3.en.vtt"},"l3m4":{"dur":203,"mp4":"l3m4.mp4","poster":"l3m4-poster.jpg","vtt":"l3m4.en.vtt"},"l4-intro":{"dur":60,"mp4":"l4-intro.mp4","poster":"l4-intro-poster.jpg","vtt":"l4-intro.en.vtt"},"l4m1":{"dur":167,"mp4":"l4m1.mp4","poster":"l4m1-poster.jpg","vtt":"l4m1.en.vtt"},"l4m2":{"dur":131,"mp4":"l4m2.mp4","poster":"l4m2-poster.jpg","vtt":"l4m2.en.vtt"},"l4m3":{"dur":122,"mp4":"l4m3.mp4","poster":"l4m3-poster.jpg","vtt":"l4m3.en.vtt"},"l4m4":{"dur":106,"mp4":"l4m4.mp4","poster":"l4m4-poster.jpg","vtt":"l4m4.en.vtt"}},   // filled by build.py from site/videos/ (ids with all three files); {} when there are none
   lock: {"bucket":"","members":true,"path":"course/"}     // filled by build.py: { members: bool, bucket: '', path: 'course/' }
 };
 (function () {
@@ -42545,14 +42547,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   /* NB-112: 1H, 3D, 5D, 1W, 6M and YTD are periods TradingView's chart cannot show (it only offers 1D, 1M, 3M, 12M and All),
      so for those the Index ETFs chart draws the selected ETF's own line for that period from the saved market data
      (markets-strip.json extra[ETF].rg[range], real prices from Yahoo's free chart data). Straight segments, same blue line and fill. */
-  var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1 };
+  var NB112_OWN = { '1H': 1, '3D': 1, '5D': 1, '1W': 1, '6M': 1, 'YTD': 1, 'ALL-TIME': 1 }; /* NB-112: ALL-TIME draws the saved full monthly history */
   function nb112Series(sym, k) {
     var ex = strip && strip.extra && strip.extra[sym], r = ex && ex.rg && ex.rg[k];
     if (!r || !Array.isArray(r.s)) return null;
     var vals = r.s.map(Number).filter(function (v) { return isFinite(v) && v > 0; });
     if (vals.length < 2) return null;
     var b = isFinite(+r.b) && +r.b > 0 ? +r.b : vals[0];
-    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || '' };
+    return { vals: [b].concat(vals), base: b, asOf: ex.asOf || '', from: r.from || '' };
   }
   function nb112DrawOwn(host, sym, k) {
     tvMoKey = '';
@@ -42581,6 +42583,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
     svg.appendChild(s('path', { d: d + ' L' + X(n - 1).toFixed(1) + ' ' + (T + ph) + ' L' + X(0).toFixed(1) + ' ' + (T + ph) + ' Z', fill: 'url(#nb112AreaOv)', stroke: 'none', 'class': 'movr-area' }));
     svg.appendChild(s('path', { d: d, fill: 'none', stroke: COL, 'stroke-width': '2', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'class': 'movr-line', 'data-sym': sym }));
     var START = { '1H': '1 hour ago', '3D': '3 trading days ago', '5D': '5 trading days ago', '1W': '1 week ago', '6M': '6 months ago', 'YTD': 'Jan 1' };
+    if (k === 'ALL-TIME' && ser.from) START['ALL-TIME'] = String(ser.from).slice(0, 4);
     svg.appendChild(s('text', { x: L, y: H - 9, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, START[k] || k));
     svg.appendChild(s('text', { x: W - Rt, y: H - 9, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': '12', 'font-family': AXIS_FONT, 'class': 'movr-xt' }, 'Latest'));
     svg.setAttribute('aria-label', sym + ', ' + k + ' line from saved market data: ' + pctTxt(pcts[n - 1]));
@@ -42729,7 +42732,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       while (plot.firstChild) plot.removeChild(plot.firstChild);
       var waiting = intra ? !strip : !tk();
       plot.appendChild(h('p', { class: 'note movr-empty', text: waiting ? 'Loading the free price data for this chart\u2026' : 'The free price data for this range is not available right now. Try another time range.' }));
-    } else if (allDiag || k === '5Y') drawAllDiag(plot, sel);
+    } else if (k === '5Y') drawAllDiag(plot, sel); else if (allDiag && nb112Series(sel, 'ALL-TIME')) nb112DrawOwn(plot, sel, 'ALL-TIME'); else if (allDiag) drawAllDiag(plot, sel);
     else if (NB112_OWN[k]) nb112DrawOwn(plot, sel, k);
     else drawTvMo(plot, sel, k === '1D' ? '1D' : k === '3M' ? '3M' : k === '12M' ? '12M' : '1M'); /* NB-112: 3M and 12M draw TradingView's own 3M / 12M chart, not the 1M chart */
     if (data.lines.length) {
