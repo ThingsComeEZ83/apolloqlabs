@@ -3267,7 +3267,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var net = an.netPremium;
     p.appendChild(document.createTextNode(net >= 0 ? 'You pay ' : 'You collect '));
     p.appendChild(hl(money(Math.abs(net))));
-    p.appendChild(document.createTextNode(' up front. The model puts the probability of profit at about '));
+    p.appendChild(document.createTextNode(' up front. Profit probability: ~'));
     p.appendChild(hl(Math.round(c.pp.prob * 100) + '%'));
     p.appendChild(document.createTextNode('.'));
     box.appendChild(p);
@@ -3275,9 +3275,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     if (ivLine) box.appendChild(ivLine);
 
     var w = $('warnings'); clear(w);
-    if (an.unlimitedLoss) w.appendChild(h('div', { class: 'warn', text: '\u26A0 Unlimited risk: this position loses more and more the higher ' + T + ' goes. Uncovered (naked) short calls \u2014 selling calls without owning the shares \u2014 are the riskiest options position; brokers typically require their highest options approval level and margin (cash held as a safety deposit) for them.' }));
-    if (c.shortPutCash > 0 && state.legs.length === 1) w.appendChild(h('div', { class: 'warn', text: 'Cash-secured (backed by cash): keep ' + money(c.shortPutCash, true) + ' in cash in case you are assigned (required to buy the shares) and must buy ' + (state.legs[0].qty * 100) + ' shares of ' + T + ' at ' + px(state.legs[0].strike) + '.' }));
-    if (state.dte === 0) w.appendChild(h('div', { class: 'warn', text: 'Expiration is today. Prices can swing sharply in the final hours, and model projections are least reliable here. Watch for assignment (being required to buy or sell shares) on short legs (options you sold).' }));
+    if (an.unlimitedLoss) w.appendChild(h('div', { class: 'warn', text: '\u26A0 Unlimited risk if ' + T + ' rises (uncovered short call; requires margin).' }));
+    if (c.shortPutCash > 0 && state.legs.length === 1) w.appendChild(h('div', { class: 'warn', text: 'Cash-secured: keep ' + money(c.shortPutCash, true) + ' cash for ' + (state.legs[0].qty * 100) + ' ' + T + ' shares at ' + px(state.legs[0].strike) + '.' }));
+    if (state.dte === 0) w.appendChild(h('div', { class: 'warn', text: 'Expires today — sharp price swings and assignment risk on short legs.' }));
   }
 
   /* ---------- IV crush what-if sentence (textContent only) ---------- */
@@ -3367,7 +3367,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
 
   /* ---------- heat map ---------- */
   function renderHeat(c) {
-    var t = $('heat'); clear(t);
+    var t = $('heat'); if (!t) return; clear(t);
     var HEAT_A = [0.16, 0.3, 0.44, 0.58, 0.74, 0.9]; // the six shades (fill strength) for gains and for losses
     var rg = priceRange(), rows = 15, cols = Math.min(8, state.dte + 1);
     var days = []; for (var j = 0; j < cols; j++) days.push(cols === 1 ? 0 : Math.round(state.dte * (1 - j / (cols - 1))));
@@ -3438,79 +3438,280 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     function heatStep(v) { var f = Math.abs(v) / mx; if (Math.abs(v) < 0.5 || f < 0.02) return -1; return Math.min(HEAT_A.length - 1, Math.floor(f * HEAT_A.length)); }
   }
 
-  /* ---------- canvas chart ---------- */
-  var chartHover = null, lastC = null;
+  /* ---------- interlaid canvas chart (Projected Payout + P/L by Price & Date) ---------- */
+  var chartHover = null, lastC = null, chartGrid = null, lastSnapCell = '';
   function niceTicks(lo, hi, n) {
-    var span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / mag;
     var st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
     for (var v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(Math.round(v / st) * st);
     return out;
   }
   function compact(v) { var a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e6 ? s + '$' + (a / 1e6).toFixed(1) + 'M' : a >= 1e4 ? s + '$' + (a / 1e3).toFixed(0) + 'k' : a >= 1e3 ? s + '$' + (a / 1e3).toFixed(1) + 'k' : s + '$' + a.toFixed(0); }
+  function compactPL(v) {
+    if (Math.abs(v) < 0.5) return '$0';
+    var sign = v > 0 ? '+' : '-';
+    var a = Math.abs(v);
+    if (a >= 1e6) return sign + '$' + (a / 1e6).toFixed(1) + 'M';
+    if (a >= 1e4) return sign + '$' + (a / 1e3).toFixed(0) + 'k';
+    if (a >= 1e3) return sign + '$' + (a / 1e3).toFixed(1) + 'k';
+    return sign + '$' + Math.round(a);
+  }
+  function fmtAxisPx(p) {
+    if (p >= 1000) return '$' + (p / 1000).toFixed(1) + 'k';
+    return '$' + (Math.abs(p - Math.round(p)) < 0.05 ? Math.round(p) : p.toFixed(2).replace(/\.?0+$/, ''));
+  }
   function drawChart() {
     var c = lastC; if (!c) return;
     var cv = $('chart'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    var padL = W < 500 ? 46 : 62, padR = 14, padT = 18, padB = 30;
-    var rg = priceRange(), N = 320, xs = [], ex = [], td = [];
-    var ivDiff = Math.abs(c.vWi - c.v) > 5e-4, te = [];
-    for (var i = 0; i <= N; i++) { var s = rg[0] + (rg[1] - rg[0]) * i / N; xs.push(s); ex.push(M.payoff(state.legs, s)); td.push(M.theoPL(state.legs, s, state.wiD, c.r, c.vWi)); if (ivDiff) te.push(M.theoPL(state.legs, s, state.wiD, c.r, c.v)); }
-    var yMin = Math.min(0, Math.min.apply(null, ex), Math.min.apply(null, td), ivDiff ? Math.min.apply(null, te) : 0), yMax = Math.max(0, Math.max.apply(null, ex), Math.max.apply(null, td), ivDiff ? Math.max.apply(null, te) : 0);
-    var yp = (yMax - yMin) * 0.12 || 100; yMin -= yp; yMax += yp;
-    function X(s) { return padL + (s - rg[0]) / (rg[1] - rg[0]) * (W - padL - padR); }
-    function Y(v) { return padT + (yMax - v) / (yMax - yMin) * (H - padT - padB); }
-    function S(x) { return rg[0] + (x - padL) / (W - padL - padR) * (rg[1] - rg[0]); }
-    // grid
-    g.font = '11px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.textBaseline = 'middle';
-    niceTicks(yMin, yMax, 6).forEach(function (v) { var y = Y(v); g.strokeStyle = v === 0 ? 'rgba(148,163,184,.55)' : 'rgba(148,163,184,.09)'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.fillStyle = '#6b7a90'; g.textAlign = 'right'; g.fillText(compact(v), padL - 8, y); });
-    g.textAlign = 'center'; g.textBaseline = 'top';
-    niceTicks(rg[0], rg[1], W < 500 ? 5 : 9).forEach(function (s) { var x = X(s); g.strokeStyle = 'rgba(148,163,184,.07)'; g.beginPath(); g.moveTo(x, padT); g.lineTo(x, H - padB); g.stroke(); g.fillStyle = '#6b7a90'; g.fillText('$' + (s >= 1000 ? (s / 1000).toFixed(1) + 'k' : +s.toFixed(2)), x, H - padB + 8); });
-    // filled areas for expiration payoff
-    var y0 = Y(0);
-    function areaPath() { g.beginPath(); g.moveTo(X(xs[0]), y0); for (var i = 0; i <= N; i++) g.lineTo(X(xs[i]), Y(ex[i])); g.lineTo(X(xs[N]), y0); g.closePath(); }
-    g.save(); g.beginPath(); g.rect(padL, padT, W - padL - padR, y0 - padT); g.clip(); areaPath();
-    var gr = g.createLinearGradient(0, padT, 0, y0); gr.addColorStop(0, 'rgba(34,197,94,.42)'); gr.addColorStop(1, 'rgba(34,197,94,.03)'); g.fillStyle = gr; g.fill(); g.restore();
-    g.save(); g.beginPath(); g.rect(padL, y0, W - padL - padR, H - padB - y0); g.clip(); areaPath();
-    gr = g.createLinearGradient(0, y0, 0, H - padB); gr.addColorStop(0, 'rgba(244,63,94,.03)'); gr.addColorStop(1, 'rgba(244,63,94,.42)'); g.fillStyle = gr; g.fill(); g.restore();
-    // vertical markers
-    function vline(s, color, dash, label, top) {
-      if (s < rg[0] || s > rg[1]) return; var x = X(s);
-      g.save(); g.strokeStyle = color; g.setLineDash(dash); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, padT); g.lineTo(x, H - padB); g.stroke(); g.restore();
-      if (label) { g.font = '600 10.5px ' + getComputedStyle(document.body).getPropertyValue('--sans'); var w = g.measureText(label).width + 10, lx = Math.min(Math.max(x - w / 2, padL), W - padR - w); g.fillStyle = color; roundRect(g, lx, top, w, 17, 5); g.fill(); g.fillStyle = '#05080d'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, lx + 5, top + 9); }
+
+    var mobile = W < 540;
+    var padL = mobile ? 46 : 58, padR = mobile ? 54 : 68, padT = 30, padB = 30;
+    var plotW = Math.max(80, W - padL - padR), plotH = Math.max(80, H - padT - padB);
+    var rg = priceRange();
+
+    // Heatmap grid: columns = stock prices, rows = dates (today at top -> expiration at bottom)
+    var cols = mobile ? 7 : 11;
+    var rows = Math.min(8, Math.max(1, state.dte + 1));
+    var colPrices = [];
+    for (var ci0 = 0; ci0 < cols; ci0++) colPrices.push(rg[0] + (rg[1] - rg[0]) * (ci0 + 0.5) / cols);
+    // Snap the column closest to current stock price S onto S
+    var nowCol = 0, nowDist = Infinity;
+    for (var ci1 = 0; ci1 < cols; ci1++) { var dd = Math.abs(colPrices[ci1] - state.S); if (dd < nowDist) { nowDist = dd; nowCol = ci1; } }
+    colPrices[nowCol] = state.S;
+
+    var rowDays = [];
+    for (var ri0 = 0; ri0 < rows; ri0++) rowDays.push(rows === 1 ? 0 : Math.round(state.dte * (1 - ri0 / (rows - 1))));
+
+    // Active row (closest to state.wiD) & active col (closest to state.wiS)
+    var actRow = 0, actRowDist = Infinity;
+    for (var ri1 = 0; ri1 < rows; ri1++) { var rd = Math.abs(rowDays[ri1] - state.wiD); if (rd < actRowDist) { actRowDist = rd; actRow = ri1; } }
+    var actCol = 0, actColDist = Infinity;
+    for (var ci2 = 0; ci2 < cols; ci2++) { var cd = Math.abs(colPrices[ci2] - state.wiS); if (cd < actColDist) { actColDist = cd; actCol = ci2; } }
+
+    var colW = plotW / cols, rowH = plotH / rows;
+    var gridVals = [], maxAbs = 1;
+    for (var r = 0; r < rows; r++) {
+      var rArr = [];
+      for (var k = 0; k < cols; k++) {
+        var val = M.theoPL(state.legs, colPrices[k], rowDays[r], c.r, c.vWi);
+        rArr.push(val);
+        if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val);
+      }
+      gridVals.push(rArr);
     }
-    vline(state.S, '#64748b', [4, 4], 'Now ' + px(state.S), padT);
-    if (Math.abs(state.wiS - state.S) > state.S * 1e-4) vline(state.wiS, '#38bdf8', [2, 3], 'What-if ' + px(state.wiS), padT + 22);
-    // entry-IV model curve (only while the what-if IV differs): the gap to the amber curve is the IV change
-    if (ivDiff) { g.save(); g.strokeStyle = 'rgba(148,163,184,.75)'; g.lineWidth = 1.6; g.setLineDash([2, 4]); g.beginPath();
-      for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(te[i])); else g.moveTo(X(xs[i]), Y(te[i])); } g.stroke(); g.restore(); }
-    // today curve
-    g.save(); g.strokeStyle = '#fbbf24'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath();
-    for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(td[i])); else g.moveTo(X(xs[i]), Y(td[i])); } g.stroke(); g.restore();
-    // expiration curve with glow
-    g.save(); g.shadowColor = 'rgba(226,232,240,.35)'; g.shadowBlur = 8; g.strokeStyle = '#e2e8f0'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
-    for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(ex[i])); else g.moveTo(X(xs[i]), Y(ex[i])); } g.stroke(); g.restore();
-    // break-evens
-    c.an.breakevens.forEach(function (b) {
-      if (b < rg[0] || b > rg[1]) return; var x = X(b);
-      g.fillStyle = '#05080d'; g.strokeStyle = '#fbbf24'; g.lineWidth = 2; g.beginPath(); g.arc(x, y0, 5, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.font = '600 10.5px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.fillStyle = '#fcd34d'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('BE ' + px(b), x, y0 + 9);
+
+    // Curves over continuous price range
+    var N = 260, xs = [], ex = [], td = [], te = [];
+    var ivDiff = Math.abs(c.vWi - c.v) > 5e-4;
+    for (var i = 0; i <= N; i++) {
+      var s = rg[0] + (rg[1] - rg[0]) * i / N;
+      xs.push(s);
+      ex.push(M.payoff(state.legs, s));
+      td.push(M.theoPL(state.legs, s, state.wiD, c.r, c.vWi));
+      if (ivDiff) te.push(M.theoPL(state.legs, s, state.wiD, c.r, c.v));
+    }
+    var yMin = Math.min(0, Math.min.apply(null, ex), Math.min.apply(null, td), ivDiff ? Math.min.apply(null, te) : 0);
+    var yMax = Math.max(0, Math.max.apply(null, ex), Math.max.apply(null, td), ivDiff ? Math.max.apply(null, te) : 0);
+    var yp = (yMax - yMin) * 0.14 || 100;
+    yMin -= yp; yMax += yp;
+
+    function X(s) { return padL + (s - rg[0]) / (rg[1] - rg[0]) * plotW; }
+    function Y(v) { return padT + (yMax - v) / (yMax - yMin) * plotH; }
+
+    var mono = getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace';
+    var sans = getComputedStyle(document.body).getPropertyValue('--sans') || 'sans-serif';
+
+    // Layer 1: Background P/L by Price & Date heatmap cells
+    g.save();
+    for (r = 0; r < rows; r++) {
+      var ry = padT + r * rowH;
+      for (k = 0; k < cols; k++) {
+        var rx = padL + k * colW;
+        var v = gridVals[r][k];
+        var frac = Math.min(1, Math.abs(v) / maxAbs);
+        var alpha = Math.abs(v) < 0.5 ? 0.08 : (0.09 + frac * 0.24);
+        if (Math.abs(v) < 0.5) g.fillStyle = 'rgba(100,116,139,0.10)';
+        else if (v > 0) g.fillStyle = 'rgba(34,197,94,' + alpha.toFixed(3) + ')';
+        else g.fillStyle = 'rgba(244,63,94,' + alpha.toFixed(3) + ')';
+        g.fillRect(rx, ry, colW, rowH);
+        g.strokeStyle = 'rgba(148,163,184,0.13)';
+        g.lineWidth = 1;
+        g.strokeRect(rx + 0.5, ry + 0.5, colW - 1, rowH - 1);
+
+        if (colW >= 34 && rowH >= 15) {
+          var isActCell = (r === actRow && k === actCol);
+          var isActRow = (r === actRow);
+          g.font = (isActCell ? '700 ' : '600 ') + (mobile ? '9.5px ' : '11px ') + mono;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          if (isActCell) g.fillStyle = '#ffffff';
+          else if (Math.abs(v) < 0.5) g.fillStyle = isActRow ? '#e2e8f0' : 'rgba(203,213,225,0.72)';
+          else if (v > 0) g.fillStyle = isActRow ? '#bbf7d0' : 'rgba(134,239,172,0.78)';
+          else g.fillStyle = isActRow ? '#fecdd3' : 'rgba(253,164,175,0.78)';
+          g.fillText(compactPL(v), rx + colW / 2, ry + rowH / 2);
+        }
+      }
+    }
+    g.restore();
+
+    // Layer 2: Active date row gold highlight & active cell blue outline
+    var actRowY = padT + actRow * rowH;
+    g.save();
+    g.fillStyle = 'rgba(251,191,36,0.08)';
+    g.fillRect(padL, actRowY, plotW, rowH);
+    g.strokeStyle = '#fbbf24';
+    g.lineWidth = 1.8;
+    g.strokeRect(padL + 0.5, actRowY + 0.5, plotW - 1, rowH - 1);
+    // Blue outline on active (price, date) cell
+    var actCellX = padL + actCol * colW;
+    g.strokeStyle = '#38bdf8';
+    g.lineWidth = 2.2;
+    g.strokeRect(actCellX + 1, actRowY + 1, colW - 2, rowH - 2);
+    g.restore();
+
+    // Layer 3: Left Y-axis (P/L ticks) + subtle $0 line
+    g.save();
+    g.font = '600 ' + (mobile ? '10px ' : '11px ') + mono;
+    g.textBaseline = 'middle';
+    niceTicks(yMin, yMax, 5).forEach(function (v) {
+      var y = Y(v);
+      if (y < padT - 2 || y > padT + plotH + 2) return;
+      if (v === 0) {
+        g.strokeStyle = 'rgba(226,232,240,0.48)';
+        g.lineWidth = 1.25;
+        g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + plotW, y); g.stroke();
+      }
+      g.fillStyle = v === 0 ? '#cbd5e1' : '#94a3b8';
+      g.textAlign = 'right';
+      g.fillText(compact(v), padL - 8, y);
     });
-    // what-if point on today curve
-    var wy = Y(M.theoPL(state.legs, state.wiS, state.wiD, c.r, c.vWi));
-    if (state.wiS >= rg[0] && state.wiS <= rg[1]) { g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(X(state.wiS), wy, 5.5, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(56,189,248,.35)'; g.lineWidth = 6; g.beginPath(); g.arc(X(state.wiS), wy, 9, 0, Math.PI * 2); g.stroke(); }
-    // hover crosshair
-    if (chartHover != null && chartHover >= padL && chartHover <= W - padR) {
-      var hs = S(chartHover), he = M.payoff(state.legs, hs), ht = M.theoPL(state.legs, hs, state.wiD, c.r, c.vWi), hx = chartHover;
-      g.strokeStyle = 'rgba(226,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, padT); g.lineTo(hx, H - padB); g.stroke();
-      [[he, '#e2e8f0'], [ht, '#fbbf24']].forEach(function (p) { g.fillStyle = p[1]; g.beginPath(); g.arc(hx, Y(p[0]), 4, 0, Math.PI * 2); g.fill(); });
-      var lines = [[state.ticker + ' at ' + px(hs), '#e6edf6'], ['Expiry  ' + smoney(he), he >= 0 ? '#4ade80' : '#fb7185'], [state.wiD + 'd left ' + smoney(ht), '#fcd34d']];
-      g.font = '600 11.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
-      var bw = Math.max.apply(null, lines.map(function (l) { return g.measureText(l[0]).width; })) + 20, bh = 62, bx = hx + 12 + bw > W - padR ? hx - 12 - bw : hx + 12, by = padT + 44;
-      g.fillStyle = 'rgba(8,13,22,.94)'; g.strokeStyle = '#273346'; g.lineWidth = 1; roundRect(g, bx, by, bw, bh, 8); g.fill(); g.stroke();
-      g.textAlign = 'left'; g.textBaseline = 'top'; lines.forEach(function (l, k) { g.fillStyle = l[1]; g.fillText(l[0], bx + 10, by + 9 + k * 16); });
+    g.restore();
+
+    // Layer 4: Right Y-axis ("Date Row" header + row date labels)
+    g.save();
+    g.font = '700 ' + (mobile ? '9px ' : '10px ') + sans;
+    g.fillStyle = '#94a3b8';
+    g.textAlign = 'left';
+    g.textBaseline = 'bottom';
+    g.fillText('Date Row', padL + plotW + 8, padT - 8);
+    for (r = 0; r < rows; r++) {
+      var ryMid = padT + (r + 0.5) * rowH;
+      var dLabel = fmtDate(addDays(state.dte - rowDays[r]));
+      var isAct = (r === actRow);
+      g.font = (isAct ? '700 ' : '500 ') + (mobile ? '9.5px ' : '11px ') + sans;
+      g.fillStyle = isAct ? '#fbbf24' : '#94a3b8';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(dLabel, padL + plotW + 8, ryMid);
     }
+    g.restore();
+
+    // Layer 5: Bottom X-axis (stock prices aligned to columns) + vertical Now & What-If lines
+    g.save();
+    for (k = 0; k < cols; k++) {
+      var cx = padL + (k + 0.5) * colW;
+      var isNow = (k === nowCol);
+      var isWiCol = (k === actCol && Math.abs(state.wiS - state.S) > state.S * 1e-4);
+      g.font = (isNow || isWiCol ? '700 ' : '500 ') + (mobile ? '9.5px ' : '11px ') + mono;
+      g.fillStyle = isWiCol ? '#38bdf8' : (isNow ? '#ffffff' : '#94a3b8');
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillText(mobile && colPrices[k] >= 20 ? ('\u0024' + Math.round(colPrices[k])) : fmtAxisPx(colPrices[k]), cx, padT + plotH + 9);
+    }
+    // Vertical dashed Now line + top pill
+    var nowX = X(state.S);
+    if (nowX >= padL && nowX <= padL + plotW) {
+      g.strokeStyle = 'rgba(226,232,240,0.62)';
+      g.setLineDash([4, 4]);
+      g.lineWidth = 1.25;
+      g.beginPath(); g.moveTo(nowX, padT); g.lineTo(nowX, padT + plotH); g.stroke();
+      g.setLineDash([]);
+      var nowLbl = 'Now ' + px(state.S);
+      g.font = '700 10.5px ' + sans;
+      var nw = g.measureText(nowLbl).width + 12;
+      var nx = Math.min(Math.max(nowX - nw / 2, padL), padL + plotW - nw);
+      g.fillStyle = '#e2e8f0';
+      roundRect(g, nx, 5, nw, 19, 6); g.fill();
+      g.fillStyle = '#070b14';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(nowLbl, nx + nw / 2, 14.5);
+    }
+    // Vertical cyan What-If line
+    var wiX = X(state.wiS);
+    if (wiX >= padL && wiX <= padL + plotW && Math.abs(state.wiS - state.S) > state.S * 1e-4) {
+      g.strokeStyle = 'rgba(56,189,248,0.85)';
+      g.setLineDash([3, 3]);
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(wiX, padT); g.lineTo(wiX, padT + plotH); g.stroke();
+      g.setLineDash([]);
+    }
+    g.restore();
+
+    // Layer 6: Overlaid curves on top of the heatmap cells
+    g.save();
+    g.beginPath(); g.rect(padL, padT, plotW, plotH); g.clip();
+
+    if (ivDiff) {
+      g.save(); g.strokeStyle = 'rgba(148,163,184,0.8)'; g.lineWidth = 1.6; g.setLineDash([2, 4]); g.beginPath();
+      for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(te[i])); else g.moveTo(X(xs[i]), Y(te[i])); }
+      g.stroke(); g.restore();
+    }
+
+    // Gold/amber dashed Model curve
+    g.save();
+    g.shadowColor = 'rgba(5,8,15,0.85)'; g.shadowBlur = 5;
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 2.4; g.setLineDash([7, 5]); g.lineJoin = 'round'; g.beginPath();
+    for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(td[i])); else g.moveTo(X(xs[i]), Y(td[i])); }
+    g.stroke();
+    g.restore();
+
+    // White solid At Expiration curve
+    g.save();
+    g.shadowColor = 'rgba(5,8,15,0.9)'; g.shadowBlur = 6;
+    g.strokeStyle = '#f8fafc'; g.lineWidth = 2.7; g.lineJoin = 'round'; g.beginPath();
+    for (i = 0; i <= N; i++) { if (i) g.lineTo(X(xs[i]), Y(ex[i])); else g.moveTo(X(xs[i]), Y(ex[i])); }
+    g.stroke();
+    g.restore();
+
+    // Break-even markers
+    var y0 = Y(0);
+    c.an.breakevens.forEach(function (b) {
+      if (b < rg[0] || b > rg[1]) return;
+      var bx = X(b);
+      g.save();
+      g.fillStyle = '#070b14'; g.strokeStyle = '#fbbf24'; g.lineWidth = 2;
+      g.beginPath(); g.arc(bx, y0, 4.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      var bl = 'BE ' + px(b);
+      g.font = '700 10px ' + mono;
+      var bw = g.measureText(bl).width + 8;
+      var lx = Math.min(Math.max(bx - bw / 2, padL + 2), padL + plotW - bw - 2);
+      var ly = y0 + 8 + 16 > padT + plotH ? y0 - 24 : y0 + 8;
+      g.fillStyle = 'rgba(7,11,20,0.88)';
+      roundRect(g, lx, ly, bw, 16, 4); g.fill();
+      g.fillStyle = '#fcd34d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(bl, lx + bw / 2, ly + 8);
+      g.restore();
+    });
+
+    // Blue What-If dot with crisp white ring on the gold model curve
+    var wy = Y(M.theoPL(state.legs, state.wiS, state.wiD, c.r, c.vWi));
+    if (state.wiS >= rg[0] && state.wiS <= rg[1]) {
+      var wx = X(state.wiS);
+      g.save();
+      g.strokeStyle = 'rgba(56,189,248,0.38)'; g.lineWidth = 6;
+      g.beginPath(); g.arc(wx, wy, 8.5, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#38bdf8'; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+      g.beginPath(); g.arc(wx, wy, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+    }
+    g.restore();
+
+    // Save grid geometry for hover/click cell snapping
+    chartGrid = { padL: padL, padT: padT, plotW: plotW, plotH: plotH, cols: cols, rows: rows, colW: colW, rowH: rowH, colPrices: colPrices, rowDays: rowDays, actCol: actCol, actRow: actRow };
+    window._aqChartGrid = chartGrid;
   }
   function roundRect(g, x, y, w, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -3519,16 +3720,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var s = $('wiS'), d = $('wiD');
     s.min = String(+(state.S * 0.5).toFixed(2)); s.max = String(+(state.S * 1.5).toFixed(2)); s.step = String(Math.max(0.01, +(state.S / 1000).toFixed(2)));
     s.value = String(state.wiS); d.min = '0'; d.max = String(state.dte); d.step = '1'; d.value = String(state.wiD); d.disabled = state.dte === 0;
-    $('wiSv').textContent = px(state.wiS) + ' (' + ((state.wiS / state.S - 1) * 100 >= 0 ? '+' : '') + ((state.wiS / state.S - 1) * 100).toFixed(1) + '%)';
-    $('wiDv').textContent = state.wiD + ' days \u00B7 ' + fmtDate(addDays(state.dte - state.wiD));
+    var pct = ((state.wiS / state.S - 1) * 100);
+    var pctStr = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+    var dStr = fmtDate(addDays(state.dte - state.wiD));
+    $('wiSv').textContent = px(state.wiS) + ' (' + pctStr + ')';
+    $('wiDv').textContent = dStr + ' (' + state.wiD + 'd left)';
     var vi = $('wiIV');
     if (vi) {
       vi.min = '1'; vi.max = String(Math.min(500, Math.max(100, Math.ceil(state.iv * 2)))); vi.step = '0.5'; vi.value = String(state.wiIV);
       var dv = state.wiIV - state.iv;
       $('wiIVv').textContent = ivWord(state.wiIV) + (Math.abs(dv) < 0.05 ? ' (entry)' : ' (' + (dv > 0 ? '+' : '\u2212') + (Math.round(Math.abs(dv) * 10) / 10) + ' pts)');
     }
-    $('lgToday').textContent = 'ApolloQLabs model \u00B7 ' + state.wiD + 'd left' + (Math.abs(state.wiIV - state.iv) >= 0.05 ? ' \u00B7 IV ' + ivWord(state.wiIV) : '');
+    if ($('payTicker')) $('payTicker').textContent = state.ticker;
+    $('lgToday').textContent = 'Model (' + (state.wiD === 0 ? 'Exp' : dStr) + ')';
     if ($('lgEntryIV')) $('lgEntryIV').classList.toggle('hidden', Math.abs(state.wiIV - state.iv) < 0.05);
+    var ro = $('payReadout');
+    if (ro && lastC) {
+      var pl = lastC.wiPL;
+      clear(ro);
+      ro.appendChild(document.createTextNode(px(state.wiS) + ' (' + pctStr + ') \u00B7 ' + dStr + ' (' + state.wiD + 'd left) '));
+      ro.appendChild(h('b', { class: pl >= 0 ? 'pos' : 'neg', text: smoney(pl) }));
+    }
   }
 
   /* ---------- main update ---------- */
@@ -3859,7 +4071,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     });
     $('wiS').addEventListener('input', function () { state.wiS = Number(this.value); update(); });
     $('wiD').addEventListener('input', function () { state.wiD = Number(this.value); update(); });
-    $('wiReset').addEventListener('click', function () { state.wiS = state.S; state.wiD = state.dte; state.wiIV = state.iv; update(); });
+    $('wiReset').addEventListener('click', function () { lastSnapCell = ''; state.wiS = state.S; state.wiD = state.dte; state.wiIV = state.iv; update(); });
     if ($('wiIV')) $('wiIV').addEventListener('input', function () { state.wiIV = Number(this.value); update(); });
     // Typical post-earnings IV crush: IV falls to 60% of entry, two days pass, stock unchanged.
     if ($('wiCrush')) $('wiCrush').addEventListener('click', function () { state.wiS = state.S; state.wiD = Math.max(0, state.dte - 2); state.wiIV = Math.max(1, Math.round(state.iv * 0.6 * 2) / 2); update(); });
@@ -3893,9 +4105,33 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       if (tab === 'sim' && window.AQSim) window.AQSim.render();
     });
     var cv = $('chart');
-    function hov(e) { var r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; chartHover = p.clientX - r.left; drawChart(); }
-    cv.addEventListener('mousemove', hov); cv.addEventListener('touchstart', hov, { passive: true }); cv.addEventListener('touchmove', hov, { passive: true });
-    cv.addEventListener('mouseleave', function () { chartHover = null; drawChart(); });
+    function snapCellFromEvent(e, force) {
+      if (!chartGrid) return;
+      var rect = cv.getBoundingClientRect();
+      var pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
+      var scaleX = rect.width ? (cv.clientWidth / rect.width) : 1;
+      var scaleY = rect.height ? (cv.clientHeight / rect.height) : 1;
+      var mx = (pt.clientX - rect.left) * scaleX, my = (pt.clientY - rect.top) * scaleY;
+      if (mx < chartGrid.padL || mx > chartGrid.padL + chartGrid.plotW || my < chartGrid.padT || my > chartGrid.padT + chartGrid.plotH) {
+        cv.style.cursor = 'default';
+        return;
+      }
+      cv.style.cursor = 'pointer';
+      var ci = Math.min(chartGrid.cols - 1, Math.max(0, Math.floor((mx - chartGrid.padL) / chartGrid.colW)));
+      var ri = Math.min(chartGrid.rows - 1, Math.max(0, Math.floor((my - chartGrid.padT) / chartGrid.rowH)));
+      var key = ci + ':' + ri;
+      if (!force && key === lastSnapCell) return;
+      lastSnapCell = key;
+      state.wiS = Number(chartGrid.colPrices[ci].toFixed(2));
+      state.wiD = chartGrid.rowDays[ri];
+      update();
+    }
+    cv.addEventListener('mousemove', function (e) { snapCellFromEvent(e, false); });
+    cv.addEventListener('click', function (e) { snapCellFromEvent(e, true); });
+    cv.addEventListener('touchstart', function (e) { snapCellFromEvent(e, true); }, { passive: true });
+    cv.addEventListener('touchmove', function (e) { snapCellFromEvent(e, false); }, { passive: true });
+    cv.addEventListener('mouseleave', function () { lastSnapCell = ''; cv.style.cursor = 'default'; });
     if (window.ResizeObserver) new ResizeObserver(function () { drawChart(); }).observe(cv); else window.addEventListener('resize', drawChart);
     renderLearn();
     state.legs = buildPreset('long_call'); renderLegs(); update();
@@ -23167,6 +23403,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
 
     function paint() {
       clear(el);
+      if (where === 'dash') el.appendChild(h('h2', { class: 'ivx-dash-hd' }, 'Implied Volatility (IV) ', A.info('ivx')));
       var v = IV.vitals(T);
       if (!(T.iv > 0)) {
         el.classList.add('ivx-none');
@@ -23176,7 +23413,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
       }
       var rk = ST.rk, sd = v.side || 'balanced';
       var top = h('div', { class: 'ivx-top' });
-      top.appendChild(cell('ivx-ivc', 'IV (implied volatility)', 'ivx', ivs(T.iv), (o.ivSub || (how ? how : where === 'dash' ? 'in your trade inputs' : 'at entry')) + ' \u00B7 the yearly move option prices expect'));
+      top.appendChild(cell('ivx-ivc', where === 'dash' ? 'IV' : 'IV (implied volatility)', 'ivx', ivs(T.iv), where === 'dash' ? (o.ivSub || 'annualized') : ((o.ivSub || (how ? how : 'at entry')) + ' \u00B7 the yearly move option prices expect')));
       if (T.ivNow > 0 && Math.abs(T.ivNow - T.iv) >= 0.05) {
         var dlt = Math.round((T.ivNow - T.iv) * 10) / 10;
         var nowC = cell('ivx-nowc', 'IV now', 'ivx', ivs(T.ivNow), sg(dlt, Math.abs(dlt) + ' points') + ' since entry \u00B7 last close', dlt > 0 ? 'up' : 'down');
@@ -23187,7 +23424,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQIV;
         h('div', { class: 'ivx-s', text: rk ? (basisShort(rk) || 'vs. this stock\u2019s past year') : rk === null ? (T.ticker && T.ticker !== 'XYZ' ? 'no price history for ' + T.ticker + ' yet' : 'enter a real ticker to compare') : 'looking up past prices' }));
       top.appendChild(lv);
       var evIV = T.ivNow > 0 ? T.ivNow : T.iv, em = v.em && T.ivNow > 0 ? IV.expectedMove(T.S, evIV, T.dte) : v.em;
-      if (em) top.appendChild(cell('ivx-emc', 'Expected Move', 'expmove', '\u00B1' + px(em.dollars) + ' (\u00B1' + em.pct.toFixed(1) + '%)', (T.expiry ? 'by ' + dtext(T.expiry, false) + ' \u00B7 ' : '') + px(em.lo) + ' \u2013 ' + px(em.hi) + ' about 68% of the time'));
+      if (em) top.appendChild(cell('ivx-emc', 'Expected Move', 'expmove', '\u00B1' + px(em.dollars) + ' (\u00B1' + em.pct.toFixed(1) + '%)', px(em.lo) + ' \u2013 ' + px(em.hi) + (where === 'dash' ? ' (~68%)' : ' about 68% of the time')));
       var cd = T.expiry && o.countdown !== false ? IV.countdown(T.expiry) : null;
       if (cd) top.appendChild(cell('ivx-dtec tone-' + cd.tone, 'Time left', 'dtecount', cd.days > 0 ? String(cd.days) + (cd.days === 1 ? ' day' : ' days') : cd.label, 'expires ' + dtext(T.expiry)));
       else if (T.dte >= 0 && o.countdown !== false && where === 'dash') top.appendChild(cell('ivx-dtec', 'Time left', 'dtecount', T.dte + (T.dte === 1 ? ' day' : ' days'), T.expiry ? 'expires ' + dtext(T.expiry) : ''));
@@ -28110,7 +28347,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQEarnCore
      and its expected-move strip (#emDash), then the IV card (#ivDash: IV, IV rank, expected move, time left, IV note and
      the ex-dividend row), then the Greeks table (#greeksCard). The slots live in this order in the page; this puts them
      back if anything moves them, and is called after every render and whenever the column's children change. */
-  var ORDER = ['earnDash', 'emDash', 'ivDash', 'greeksCard'];
+  var ORDER = ['earnDash', 'emDash', 'greeksCard'];
   function orderBelowPayout() {
     var pay = document.getElementById('payCard'); if (!pay || !pay.parentNode) return;
     var par = pay.parentNode, prev = pay;
