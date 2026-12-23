@@ -3,8 +3,8 @@
  "short_name": "ApolloQLabs",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#000000",
- "theme_color": "#000000",
+ "background_color": "#050a18",
+ "theme_color": "#050a18",
  "id": "./",
  "scope": "./",
  "lang": "en-US",
@@ -26,22 +26,22 @@
    "url": "./#sim"
   }
  ],
- "version": "0.9.0-202612230145",
+ "version": "0.9.0-202612230149",
  "icons": [
   {
-   "src": "icon-192.png?v=0.9.0-202612230145",
+   "src": "icon-192.png?v=0.9.0-202612230149",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-512.png?v=0.9.0-202612230145",
+   "src": "icon-512.png?v=0.9.0-202612230149",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-512-maskable.png?v=0.9.0-202612230145",
+   "src": "icon-512-maskable.png?v=0.9.0-202612230149",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
