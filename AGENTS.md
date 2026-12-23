@@ -6,7 +6,8 @@ protected from being overwritten. Read this before building or pushing.
 
 ## 1. Always start from the latest main
 
-- Fetch/pull the latest `origin/main` before building. Never build from a
+- Before editing `ThingsComeEZ83/apolloqlabs`, always `git pull origin main`
+  and read this `AGENTS.md` file first. Never build from a
   stale checkout, a stale bundle, or an older `index.html`.
 - Never point `index.html` back at an older bundle reference.
   - NB-114 (`719e0d6`) accidentally reverted the live site to an old bundle
@@ -41,7 +42,8 @@ missing, stop and restore them — do not push a build that drops them.
   hand-edit the reel list back to an older set.
 
 ### PRO gating for Free accounts (commits `3ab8d21`, `810fa87`, `272824e`)
-Free accounts are locked out of the following; Pro and Ultra are not.
+The **6 PRO locks**: Free accounts are locked out of the following;
+Pro and Ultra are not.
 The pattern is a cyan **PRO** pill via `setPillLock(btn, id, 'pro', 'PRO')`,
 which sets `data-tier-lock="pro"`; the capture-phase click interceptor sends
 Free clicks to the Store Pro plan (`jumpToStore('plan-pro')`) with an
@@ -81,6 +83,12 @@ Market Mood stays free.
   `https://syndication.twitter.com` and `https://platform.twitter.com`,
   or the feed will not render.
 
+### 2.0 Trading Dashboard and P/L graph
+- Do not overwrite or remove the **2.0 Trading Dashboard** or its
+  **interlaid P/L graph**. Carry both over intact in any bundle or
+  `index.html` regeneration, and confirm they are still present in the
+  final build before pushing.
+
 ### ApolloQLabs 2.0 paint (commits `2157576`, `ccf81d3`, `50e0db8`)
 - The marked `2.0 paint pass` CSS block at the end of the `<style>` in
   `index.html` is the site-wide 2.0 paint layer. **Trade tab is the visual
@@ -103,6 +111,12 @@ Market Mood stays free.
 - The gold neon theme (`9a4c8f9`) broke the app and was reverted
   (`eefeddb`). Do not reintroduce it.
 - Do not change pricing/model logic unless Joe asks.
+- **Only change what Joe asks for**; leave the rest of the site alone.
+- Copy rules: use **"probability"** (never "chance") and **"assistant"**
+  (never "co-pilot"); never write "plain English"; keep long text out of
+  phone Markets unless it is in a popup.
+- Sync any notifications via **Firestore** on both desktop and phone.
+- **Never touch Practice trades or Josh's account.**
 
 ## 5. Pre-push checklist
 
@@ -115,6 +129,8 @@ Grep your final bundle and confirm all of these are present:
 - `Live on X: Stock Company News`
 - Watch / Charts / Store merch PRO locks
 - `2.0 paint pass` block present in `index.html` (Trade-matched paint)
+- 2.0 Trading Dashboard and interlaid P/L graph present
+- Charts STYLE selector still ULTRA-only
 
 And confirm `index.html` references your new bundle and the CSP still
 allows the X syndication domains. If anything is missing, stop and restore
