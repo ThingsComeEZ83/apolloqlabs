@@ -119,3 +119,14 @@ Grep your final bundle and confirm all of these are present:
 And confirm `index.html` references your new bundle and the CSP still
 allows the X syndication domains. If anything is missing, stop and restore
 it from the latest `origin/main` bundle before pushing.
+
+## 6. ApolloQLabs 2.0 redesign spec (for Grok/builders)
+
+Joe handed the structural 2.0 redesign to Grok/builders on 2026-12-23.
+Read `docs/apolloqlabs-2.0-spec.md` before any 2.0 work: Trend Gauge
+modal, Options Flow tab, and Community/Personal Position Card variants,
+with staged rollout (scoped CSS, shell, interactions, polish), one
+revertible commit per stage, and Joe's visual check after each stage.
+The preserve list and pre-push checklist above apply to every stage.
+Leave layout alone outside the spec'd areas; no pricing/model logic
+changes; never hardcode mockup numbers.
