@@ -1,6 +1,22 @@
 {
- "built": "2026-12-23T12:34:44Z",
+ "built": "2026-12-23T13:41:16Z",
  "items": [
+  {
+   "t": "Personal Income and Outlays, November 2026",
+   "url": "https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026",
+   "src": "BEA",
+   "kind": "economic releases",
+   "at": "2026-12-23T13:30:00Z",
+   "home": "https://www.bea.gov/news"
+  },
+  {
+   "t": "GDP, (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 3rd Quarter 2026",
+   "url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+   "src": "BEA",
+   "kind": "economic releases",
+   "at": "2026-12-23T13:30:00Z",
+   "home": "https://www.bea.gov/news"
+  },
   {
    "t": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement ta",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm",
@@ -154,14 +170,6 @@
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
-   "t": "GDP, (Second Estimate) and Corporate Profits, 3rd Quarter 2026",
-   "url": "https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-3rd-quarter-2026",
-   "src": "BEA",
-   "kind": "economic releases",
-   "at": "2026-11-25T13:30:00Z",
-   "home": "https://www.bea.gov/news"
-  },
-  {
    "t": "Personal Income and Outlays, October 2026",
    "url": "https://www.bea.gov/news/2026/personal-income-and-outlays-october-2026",
    "src": "BEA",
@@ -311,14 +319,6 @@
    "src": "FDIC",
    "kind": "press releases",
    "at": "2026-08-25T19:30:12Z",
-   "home": "https://www.fdic.gov/news/"
-  },
-  {
-   "t": "July 31, 2026 \u2013 Notational Vote",
-   "url": "https://www.fdic.gov/news/board-matters/2026/board-meeting-2026-07-31-3notation",
-   "src": "FDIC",
-   "kind": "press releases",
-   "at": "2026-07-31T14:30:08Z",
    "home": "https://www.fdic.gov/news/"
   }
  ],
