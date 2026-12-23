@@ -61,6 +61,14 @@ Pro), Playbook, Options Flow, My Stats CSV, and the Ultra features
 (Ultra AI card, Custom Multi-Leg Scanner, 5Y IV Rank, Watchlist Triggers).
 Market Mood stays free.
 
+- **Charts STYLE selector is ULTRA-only** (Day Trader / Swing Trader /
+  Options Trader / Long Term, in `lazy/chartstab.<hash>.js`): non-Ultra
+  (Free and Pro) sees an ULTRA pill on the Style bar, style buttons carry
+  `data-tier-lock="ultra"` so clicks go to Store `plan-ultra`, and
+  `pickLayout` guards style layout ids. When editing chartstab, cascade:
+  rename chartstab by sha256, update MAN file + SRI in the main bundle,
+  rename main bundle, bump build version.
+
 ### Live X feed in Market-Moving Reports (commits `272824e`, `681a379`)
 - Inside the Market-Moving Reports overlay, below the calendar card:
   "Live on X: Stock Company News" — a curated custom feed with account chips
