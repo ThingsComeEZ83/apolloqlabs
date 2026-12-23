@@ -81,22 +81,6 @@ Market Mood stays free.
   `https://syndication.twitter.com` and `https://platform.twitter.com`,
   or the feed will not render.
 
-### ApolloQLabs 2.0 Trend Gauge modal (2026-12-23, Joe's design)
-- Clicking the ApolloQLabs Trend Gauge launch button (`#openTrendGaugeBtn` /
-  `#dashTrendBtn`) opens the 2.0 modal (`renderTrendGauge2` in the main
-  bundle, scoped `aq-tg2-` CSS in `index.html`, dialog class
-  `aq-tg2-dialog`): APOLLOQLABS 2.0 header, ticker strip, Overall Trend
-  Gauge + Trend Outlook/Watch For, Price & Key Levels chart with
-  1D/5D/1M/3M/6M/1Y chips and 50D/200D MA tags, five metric cards
-  (Technical Score, Forward P/E, Pattern Signal, Edge Scanner, VIX
-  Backdrop), Summary & Trade Insight, View Full Analysis / Trade Ideas
-  footer buttons.
-- All values are the site's existing published readings for the current
-  ticker (scoreFor, bundled Technical Score, fundData Forward P/E, pattern
-  scan, Edge Scanner, VIX backdrop, daily bars). Never hardcode mockup
-  numbers; unavailable metrics show a clean fallback. This modal's design
-  is Joe-approved; the rest of the site layout still stays alone.
-
 ## 4. Joe's standing rules
 
 - **Leave the site layout alone** unless Joe explicitly asks for a design
