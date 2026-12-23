@@ -66,7 +66,7 @@
 <meta charset="utf-8">
 <link rel="preload" href="fonts/roboto-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-YizsQ+0FuvALxVcKG56xPICqRNGZvQazKFe/So8DkeI='; img-src 'self' data: blob: https://i.ytimg.com https://apolloqlabs.goatcounter.com; font-src 'self'; connect-src 'self' https://home.treasury.gov https://www.tradingview-widget.com https://scanner.tradingview.com https://chartevents-reuters.tradingview.com https://www.alphavantage.co https://finnhub.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://asus-qwen.tail2c9a73.ts.net; media-src 'self' blob:; object-src 'none'; frame-src https://www.tradingview-widget.com https://s.tradingview.com https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-BXE2CfsvvLjzA9KAQZftRnFGGn9DrDa8E1OdiQ3gAFE='; img-src 'self' data: blob: https://i.ytimg.com https://apolloqlabs.goatcounter.com; font-src 'self'; connect-src 'self' https://home.treasury.gov https://www.tradingview-widget.com https://scanner.tradingview.com https://chartevents-reuters.tradingview.com https://www.alphavantage.co https://finnhub.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://asus-qwen.tail2c9a73.ts.net; media-src 'self' blob:; object-src 'none'; frame-src https://www.tradingview-widget.com https://s.tradingview.com https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
@@ -13084,6 +13084,133 @@ body[data-tab=dash] #earnDash:not(:has(#aq5yIvChip)){display:none!important}
   html:has(body[data-tab=dash]:has(#ivDash .ivx-lq)){height:auto!important;overflow-y:auto!important}
 }
 
+/* ===================== ApolloQLabs 2.0 visual style: Trading Dashboard (Joe's approved 2.0 look) ===================== */
+body[data-tab=dash]{
+  background-color:#050a18!important;
+  background-image:
+    radial-gradient(900px 260px at 18% -60px, rgba(240,185,58,.16), transparent 70%),
+    radial-gradient(1000px 300px at 78% -80px, rgba(56,120,255,.20), transparent 70%),
+    linear-gradient(180deg, #070d1f 0%, #050a18 55%, #050a18 100%),
+    radial-gradient(700px 320px at 100% 100%, rgba(240,185,58,.10), transparent 70%)!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+}
+body[data-tab=dash] header.top{
+  background:
+    linear-gradient(90deg, rgba(240,185,58,.08), rgba(7,13,31,.92) 35%, rgba(7,13,31,.92) 65%, rgba(56,120,255,.10)),
+    #070d1f!important;
+  border-bottom:1px solid rgba(88,150,255,.22)!important;
+  box-shadow:0 1px 0 rgba(240,185,58,.10), 0 8px 28px rgba(0,0,0,.35);
+}
+body[data-tab=dash] .aq-subnav{background:transparent!important}
+
+/* Translucent dark-glass cards */
+body[data-tab=dash] #view-dash .card,
+body[data-tab=dash] #view-dash #ivDash .ivx-dash,
+body[data-tab=dash] #view-dash #aqLearnNudge,
+body[data-tab=dash] #view-dash .kpi{
+  background:rgba(10,17,36,.78)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(88,150,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 18px rgba(56,120,255,.08), 0 6px 20px rgba(0,0,0,.28)!important;
+}
+body[data-tab=dash] #view-dash .card{border-radius:14px}
+
+/* Glowing gold active pills: Trade (top nav), Trading Dashboard (sub-nav) */
+body[data-tab=dash] .aq-nav-btn[data-group="trade"][aria-current=page],
+body[data-tab=dash] .aq-subnav button[aria-selected=true],
+body[data-tab=dash] .aq-subnav button[aria-current=page],
+body[data-tab=dash] .aq-subnav button.on{
+  background:linear-gradient(180deg, rgba(120,86,20,.85), rgba(70,50,12,.9))!important;
+  color:#ffe9b0!important;
+  border:1px solid #f0b93a!important;
+  box-shadow:0 0 14px rgba(240,185,58,.45), inset 0 1px 0 rgba(255,236,180,.25)!important;
+}
+body[data-tab=dash] #summaryCard > h2{color:#ffe9b0}
+body[data-tab=dash] #summaryCard > h2::after{content:none}
+
+/* Header/action accents */
+body[data-tab=dash] #saveTrade.ts-paper-cta{
+  background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#04130a!important;
+  border:1px solid #4ade80!important;box-shadow:0 0 16px rgba(34,197,94,.55), inset 0 1px 0 rgba(255,255,255,.25)!important;
+}
+body[data-tab=dash] .aq-ur-strip, body[data-tab=dash] [aria-label="Ultra AI Trade Review"]{
+  border:1px solid rgba(168,85,247,.6)!important;
+  background:linear-gradient(90deg, rgba(88,28,135,.45), rgba(30,27,75,.55))!important;
+  box-shadow:0 0 16px rgba(168,85,247,.35), inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+body[data-tab=dash] .aq-ur-ask{
+  background:linear-gradient(180deg,#6366f1,#7c3aed)!important;color:#fff!important;
+  border:1px solid #a78bfa!important;box-shadow:0 0 14px rgba(139,92,246,.55)!important;
+}
+body[data-tab=dash] .aq-tier-apps{
+  background:rgba(79,70,229,.22)!important;border:1px solid rgba(129,140,248,.55)!important;color:#c7d2fe!important;
+  box-shadow:0 0 10px rgba(99,102,241,.3)!important;
+}
+
+/* Left sidebar */
+body[data-tab=dash] #view-dash .dash-build > .card > h2::before,
+body[data-tab=dash] #exitPlan > h2::before{
+  background:radial-gradient(circle at 35% 30%, #ffe08a, #f0b93a 60%, #b8860b)!important;
+  color:#1a1204!important;box-shadow:0 0 10px rgba(240,185,58,.55);
+}
+body[data-tab=dash] #openTaModalBtn, body[data-tab=dash] .dash-build .ta-launch-btn,
+body[data-tab=dash] .dash-build [id*="TrendGauge"], body[data-tab=dash] .dash-build .trend-gauge-launch, body[data-tab=dash] .dash-build .tg-launch-btn{
+  border:1px solid rgba(34,211,238,.65)!important;
+  box-shadow:0 0 12px rgba(34,211,238,.28), inset 0 1px 0 rgba(255,255,255,.06)!important;
+  background:rgba(8,30,46,.7)!important;
+}
+body[data-tab=dash] #presets .btn.on, body[data-tab=dash] #presets .btn[aria-pressed=true]{
+  border-color:#3b82f6!important;color:#dbeafe!important;
+  background:linear-gradient(180deg, rgba(37,99,235,.45), rgba(30,64,175,.35))!important;
+  box-shadow:0 0 14px rgba(59,130,246,.55), inset 0 0 0 1px rgba(96,165,250,.5)!important;
+}
+body[data-tab=dash] #exitPlan .ep-chip{background:rgba(8,14,30,.7)!important;border-width:1px!important;border-style:solid!important}
+body[data-tab=dash] #exitPlan .ep-chip.ep-good{border-color:rgba(74,222,128,.75)!important;box-shadow:0 0 10px rgba(34,197,94,.25)}
+body[data-tab=dash] #exitPlan .ep-chip.ep-good .ep-chip-lab, body[data-tab=dash] #exitPlan .ep-chip.ep-good b{color:#4ade80!important}
+body[data-tab=dash] #exitPlan .ep-chip.ep-bad{border-color:rgba(251,113,133,.75)!important;box-shadow:0 0 10px rgba(244,63,94,.25)}
+body[data-tab=dash] #exitPlan .ep-chip.ep-bad .ep-chip-lab, body[data-tab=dash] #exitPlan .ep-chip.ep-bad b{color:#fb7185!important}
+body[data-tab=dash] #exitPlan .ep-chip.ep-info{border-color:rgba(56,189,248,.75)!important;box-shadow:0 0 10px rgba(56,189,248,.25)}
+body[data-tab=dash] #exitPlan .ep-chip.ep-info .ep-chip-lab, body[data-tab=dash] #exitPlan .ep-chip.ep-info b{color:#38bdf8!important}
+body[data-tab=dash] #exitPlan .ep-tier-pill{
+  background:linear-gradient(180deg, rgba(124,58,237,.55), rgba(76,29,149,.55))!important;color:#ede9fe!important;
+  border:1px solid rgba(167,139,250,.7)!important;box-shadow:0 0 10px rgba(139,92,246,.45)!important;
+}
+body[data-tab=dash] #ultraAiBtn{
+  border:1px solid rgba(167,139,250,.75)!important;
+  background:linear-gradient(90deg, rgba(76,29,149,.55), rgba(30,27,75,.7))!important;
+  box-shadow:0 0 18px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+body[data-tab=dash] #ultraAiBtn .aq-ultra-tk, body[data-tab=dash] #ultraAiTk{
+  background:linear-gradient(180deg,#ffe08a,#f0b93a)!important;color:#1a1204!important;border:1px solid #f0b93a!important;
+  box-shadow:0 0 10px rgba(240,185,58,.5)!important;
+}
+
+/* Graph card + sliders */
+body[data-tab=dash] #payCard{
+  border:1px solid rgba(88,150,255,.45)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 22px rgba(56,120,255,.16), 0 6px 20px rgba(0,0,0,.3)!important;
+}
+body[data-tab=dash] #payCard canvas.chart{filter:drop-shadow(0 0 0 rgba(0,0,0,0))}
+body[data-tab=dash] #payCard .sl-price input[type=range]::-webkit-slider-runnable-track{box-shadow:0 0 10px rgba(56,189,248,.55)}
+body[data-tab=dash] #payCard .sl-date input[type=range]::-webkit-slider-runnable-track{box-shadow:0 0 10px rgba(251,191,36,.5)}
+body[data-tab=dash] #payCard .sl-price input[type=range]::-webkit-slider-thumb{box-shadow:0 0 12px rgba(56,189,248,.9)}
+body[data-tab=dash] #payCard .sl-date input[type=range]::-webkit-slider-thumb{box-shadow:0 0 12px rgba(251,191,36,.9)}
+body[data-tab=dash] #payCard .sl-price input[type=range]::-moz-range-thumb{box-shadow:0 0 12px rgba(56,189,248,.9)}
+body[data-tab=dash] #payCard .sl-date input[type=range]::-moz-range-thumb{box-shadow:0 0 12px rgba(251,191,36,.9)}
+
+/* Earnings Expected Move bar */
+body[data-tab=dash] #emDash .em-strip{
+  background:rgba(10,17,36,.78)!important;border:1px solid rgba(240,185,58,.38)!important;border-radius:12px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 14px rgba(240,185,58,.10)!important;padding:6px 12px!important;
+}
+
+/* Floating AI Assistant button */
+body[data-tab=dash] #aqaBtn{
+  background:rgba(10,17,36,.88)!important;color:#ffe9b0!important;
+  border:1px solid #f0b93a!important;box-shadow:0 0 16px rgba(240,185,58,.45), inset 0 1px 0 rgba(255,236,180,.2)!important;
+}
+
 /* PREVIEW: new free data sets panel (#aqDataPreview, src/datasets-preview.js). Fully scoped; built only with the preview flag. */
 html.aqdp-on, html.aqdp-on body { overflow: hidden; }
 #aqDataPreview { position: fixed; inset: 0; z-index: 9000; background: var(--bg, #0b1220); color: var(--txt, #e6edf7); overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -13482,7 +13609,7 @@ html.aqdp-on, html.aqdp-on body { overflow: hidden; }
 <script type="application/json" id="dailyReport">{"ok":false,"missing":false,"invalid":false,"stale":true,"session":"2026-12-16","prior_session":"2026-12-15","generated_at":"2026-12-17T07:21:06-6::00","example":false,"message":"Not updated yet","rows":[],"read":"","explanations":[],"sources":[]}</script>
 <script type="application/json" id="vixData">{"ok":false,"missing":false,"invalid":false,"stale":true,"session":"2026-12-16","prior_session":"2026-12-15","generated_at":"2026-12-17T07:21:12-06:00","as_of":"2026-12-16","as_of_kind":"close","message":"Not updated yet","value":null,"prior":null,"change":null,"change_pct":null,"open":null,"high":null,"low":null,"year_low":null,"year_high":null,"year_low_date":null,"year_high_date":null,"status":"yellow","status_label":"","zone":"","zones":[],"term":null,"read":"","sources":[]}</script>
 <script defer src="lazy/data.55b463d97b85.js"></script>
-<script defer src="lazy/app.6d20ab97d679.js"></script>
+<script defer src="lazy/app.1598f2272b2f.js"></script>
 
   <!-- Whole-market seasonality is shown in the top-bar Seasonality popup, not on the Markets page. -->
   <div id="tSeasonHome" hidden>

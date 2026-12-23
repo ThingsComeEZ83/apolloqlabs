@@ -14,7 +14,7 @@
 var BUILD = '0.9.0-202612230006';
 var CACHE = 'aq-shell-' + BUILD;
 var SHELL = ['./', './manifest.webmanifest?v=' + BUILD, './icon-192.png?v=' + BUILD, './icon-512.png?v=' + BUILD, './apple-touch-icon.png?v=' + BUILD, './favicon.ico?v=' + BUILD, './fonts/roboto-var-latin.woff2'];
-var PRE = ["./lazy/data.55b463d97b85.js", "./lazy/app.6d20ab97d679.js", "./lazy/charts.1f2215208ef4.js", "./lazy/symbols.e32f0a3b545d.js", "./lazy/investors.5e8d4a82dfa1.js"];                                   // this build's hashed files that every visit loads (filled in by build.py)
+var PRE = ["./lazy/data.55b463d97b85.js", "./lazy/app.1598f2272b2f.js", "./lazy/charts.1f2215208ef4.js", "./lazy/symbols.e32f0a3b545d.js", "./lazy/investors.5e8d4a82dfa1.js"];                                   // this build's hashed files that every visit loads (filled in by build.py)
 var SECF = /\/sec-filings\.json$/;
 var DATA = /\/(news|markets-strip|calendar|sectors|flow|dividends|vix|daily-report|expected-moves)\.json$/;
 var NEVER = /\/(videos|track-record)\/|\/__\/(auth|firebase)\//;
