@@ -66,11 +66,15 @@ function renderHud(){$('tok').textContent=S.tokens;$('tok2').textContent=S.token
  var w=S.week,earned=Math.min(3,(w.trades>=5?1:0)+(w.profit?1:0)+((w.lesson&&w.trades>=3)?1:0));
  $('pbar').style.width=(earned/3*100)+'%';$('ptxt').textContent='Trades '+Math.min(w.trades,5)+'/5 · Earned '+earned+'/3 · Claimed '+w.claimed+' this week';
  $('claim').disabled=earned<=w.claimed;$('claim').textContent='Claim '+Math.max(0,earned-w.claimed)+' Pro day'+(earned-w.claimed===1?'':'s');}
-/* training state: read course progress (read-only), demo buttons as fallback */
-(function(){try{var c=JSON.parse(localStorage.getItem('apolloqlabs.course.v1')||'null');if(c){var n=0;(function walk(o){if(!o||typeof o!=='object')return;Object.keys(o).forEach(function(k){if(o[k]===true||o[k]==='passed'||o[k]==='done')n++;walk(o[k])})})(c);
+/* Owner (Joe) bypass: all games unlocked. Everyone else earns via training. */
+var OWNER=false;try{var au=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');OWNER=!!(au&&(au.u==='NJ8EjAUZiwbRpqY283oG0aCLJ1c2'||String(au.e||'').toLowerCase().indexOf('thingscomeez83')>=0))}catch(e){}
+function effLevel(){return OWNER?3:S.level}
+/* training state: read course progress (read-only) */
+(function(){if(OWNER){$('trainTxt').textContent='👑 Owner account: all 6 games unlocked.';document.querySelectorAll('[data-train]').forEach(function(b){b.style.display='none'});return}
+ document.querySelectorAll('[data-train]').forEach(function(b){b.style.display='none'});
+ try{var c=JSON.parse(localStorage.getItem('apolloqlabs.course.v1')||'null');if(c){var n=0;(function walk(o){if(!o||typeof o!=='object')return;Object.keys(o).forEach(function(k){if(o[k]===true||o[k]==='passed'||o[k]==='done')n++;walk(o[k])})})(c);
  if(n>=12)S.level=Math.max(S.level,3);else if(n>=6)S.level=Math.max(S.level,2);else if(n>=1)S.level=Math.max(S.level,1);
  if(n)$('trainTxt').textContent='Course progress found: '+n+' completed. Unlock level '+S.level+'/3. Finish more trainings to unlock games.';}}catch(e){}})();
-document.querySelectorAll('[data-train]').forEach(function(b){b.onclick=function(){var l=+b.dataset.train;if(l>S.level){S.level=l;award(30,2,'Training unlock!')}save();renderGames()}});
 $('logTrade').onclick=function(){S.week.trades++;save()};$('logProfit').onclick=function(){S.week.profit=true;save()};
 $('logLesson').onclick=function(){S.week.lesson=true;save()};
 $('claim').onclick=function(){var w=S.week,earned=Math.min(3,(w.trades>=5?1:0)+(w.profit?1:0)+((w.lesson&&w.trades>=3)?1:0));var n=earned-w.claimed;if(n>0){w.claimed=earned;S.pdays+=n;save();toast('🎟 +'+n+' Pro day'+(n>1?'s':'')+' banked')}};
@@ -81,9 +85,9 @@ var GAMES=[
  {id:'def',ic:'🛡️',cls:'c4',name:'Chart Defender',desc:'Tap falling red candles',lvl:2,fn:gameDef},
  {id:'tyc',ic:'🏙️',cls:'c5',name:'Jupiter Tycoon',desc:'Buy, rent, build, win',lvl:2,fn:gameTycoon},
  {id:'life',ic:'🌈',cls:'c6',name:'Jupiter Life Path',desc:'Career to retirement',lvl:3,fn:gameLife}];
-function renderGames(){$('games').innerHTML=GAMES.map(function(g,i){var locked=S.level<g.lvl;
+function renderGames(){$('games').innerHTML=GAMES.map(function(g,i){var locked=effLevel()<g.lvl;
  return '<button class="card '+g.cls+'" data-g="'+i+'" '+(locked?'aria-disabled="true"':'')+'><span class="lock">'+(locked?'🔒 Lv '+g.lvl:'▶ Play')+'</span><div class="ic">'+g.ic+'</div><h3>'+g.name+'</h3><p>'+g.desc+'</p></button>'}).join('');
- document.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var g=GAMES[+b.dataset.g];if(S.level<g.lvl){toast('🔒 Finish training level '+g.lvl+' first');return}openGame(g)}})}
+ document.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var g=GAMES[+b.dataset.g];if(effLevel()<g.lvl){toast('🔒 Finish training level '+g.lvl+' first');return}openGame(g)}})}
 function openGame(g){$('home').classList.add('off');$('stage').classList.add('on');$('gtitle').textContent=g.ic+' '+g.name;$('gbody').innerHTML='';g.fn($('gbody'))}
 $('back').onclick=function(){$('stage').classList.remove('on');$('home').classList.remove('off');renderHud();renderGames()};
 function el(html){var d=document.createElement('div');d.innerHTML=html;return d}
