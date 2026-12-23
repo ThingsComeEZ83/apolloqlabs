@@ -81,6 +81,21 @@ Market Mood stays free.
   `https://syndication.twitter.com` and `https://platform.twitter.com`,
   or the feed will not render.
 
+### ApolloQLabs 2.0 paint (commits `2157576`, `ccf81d3`, `50e0db8`)
+- The marked `2.0 paint pass` CSS block at the end of the `<style>` in
+  `index.html` is the site-wide 2.0 paint layer. **Trade tab is the visual
+  standard**: near-black navy (`#050a18`/`#070d1f`), gold (`#f0b93a`)
+  active states, teal primary CTA, hairline borders, subtle glow. Every
+  tab should match Trade.
+- Paint-only rules: only `color`, `background`, `border-color`,
+  `box-shadow`, `text-shadow`, and scrollbar colors in that block. No
+  sizing, positioning, display, flex/grid, font-size, overflow, z-index,
+  transform, border-width/radius, or content changes — those broke the
+  app before (gold theme, Trend Gauge 2.0). No JS changes for paint.
+- Do not delete or overwrite the paint block when editing `index.html`;
+  if you regenerate `index.html`, carry the block over and recompute the
+  CSP `style-src` SHA-256 hash for the new style content.
+
 ## 4. Joe's standing rules
 
 - **Leave the site layout alone** unless Joe explicitly asks for a design
@@ -99,6 +114,7 @@ Grep your final bundle and confirm all of these are present:
 - a PRO lock wired to `#navRiskBtn` and `#navSeasonBtn`
 - `Live on X: Stock Company News`
 - Watch / Charts / Store merch PRO locks
+- `2.0 paint pass` block present in `index.html` (Trade-matched paint)
 
 And confirm `index.html` references your new bundle and the CSP still
 allows the X syndication domains. If anything is missing, stop and restore
