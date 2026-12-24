@@ -1,7 +1,7 @@
 {
- "session": "2026-12-22",
- "prior_session": "2026-12-21",
- "generated_at": "2026-12-22T21:09:14-06:00",
+ "session": "2026-12-23",
+ "prior_session": "2026-12-22",
+ "generated_at": "2026-12-23T21:05:09-06:00",
  "schema_notes": [
   "Rows come only from Cboe's Daily Market Statistics ratios table for the session date and the prior session. Use Cboe's names; do not add products Cboe did not publish that day (for example, do not invent NDX or RUT if they are not on the page). The November 24 and 23, 2026 pages published MRUT, not RUT, and did not publish NDX.",
   "group=main is the four summary rows already on the card: Total, Equity, Index, and SPX (Cboe's official SPX label is 'SPX + SPXW + SPXO PUT/CALL RATIO'). group=indexes is every other ratio on that same Cboe table, including exchange-traded products and KPI binary options, which Cboe lists alongside the index products.",
@@ -16,9 +16,9 @@
   {
    "name": "Total",
    "official_name": "TOTAL PUT/CALL RATIO",
-   "value": 0.89,
-   "prior": 0.76,
-   "change": 0.13,
+   "value": 0.72,
+   "prior": 0.89,
+   "change": -0.17,
    "normal": [
     0.8,
     1.1
@@ -27,22 +27,22 @@
    "watch_high_label": "Fear",
    "watch_low": 0.7,
    "watch_low_label": "Greed",
-   "status": "green",
-   "status_label": "Normal",
+   "status": "yellow",
+   "status_label": "Near edge",
    "group": "main",
    "note": "Put volume divided by call volume across all listed options Cboe includes in its total ratio.",
    "volume": {
-    "call": 7077553,
-    "put": 6315713,
-    "total": 13393266
+    "call": 7440001,
+    "put": 5353614,
+    "total": 12793615
    }
   },
   {
    "name": "Index",
    "official_name": "INDEX PUT/CALL RATIO",
-   "value": 1.04,
-   "prior": 0.87,
-   "change": 0.17,
+   "value": 0.74,
+   "prior": 1.04,
+   "change": -0.3,
    "normal": [
     1.0,
     1.5
@@ -51,22 +51,22 @@
    "watch_high_label": "Heavy hedging",
    "watch_low": 0.9,
    "watch_low_label": "Complacent",
-   "status": "green",
-   "status_label": "Normal",
+   "status": "red",
+   "status_label": "Complacent",
    "group": "main",
    "note": "Cash-settled index options as a group. This ratio often runs higher because many investors buy index puts as hedges.",
    "volume": {
-    "call": 3099471,
-    "put": 3234935,
-    "total": 6334406
+    "call": 3559105,
+    "put": 2629099,
+    "total": 6188204
    }
   },
   {
    "name": "ETP",
    "official_name": "EXCHANGE TRADED PRODUCTS PUT/CALL RATIO",
-   "value": 0.94,
-   "prior": 0.87,
-   "change": 0.07,
+   "value": 0.95,
+   "prior": 0.94,
+   "change": 0.01,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -77,17 +77,17 @@
    "group": "indexes",
    "note": "Options on exchange-traded products (ETFs and similar), which Cboe reports as their own category, separate from cash-settled index options.",
    "volume": {
-    "call": 2223879,
-    "put": 2093195,
-    "total": 4317074
+    "call": 1464982,
+    "put": 1398956,
+    "total": 2863938
    }
   },
   {
    "name": "Equity",
    "official_name": "EQUITY PUT/CALL RATIO",
-   "value": 0.57,
+   "value": 0.53,
    "prior": 0.57,
-   "change": 0.0,
+   "change": -0.04,
    "normal": [
     0.5,
     0.7
@@ -101,17 +101,17 @@
    "group": "main",
    "note": "Options on individual stocks. This ratio often runs lower than the index ratio because stock-option traders buy more calls, on average.",
    "volume": {
-    "call": 1730452,
-    "put": 983725,
-    "total": 2714177
+    "call": 2310681,
+    "put": 1231662,
+    "total": 3542343
    }
   },
   {
    "name": "VIX",
    "official_name": "CBOE VOLATILITY INDEX (VIX) PUT/CALL RATIO",
-   "value": 0.85,
-   "prior": 0.34,
-   "change": 0.51,
+   "value": 0.22,
+   "prior": 0.85,
+   "change": -0.63,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -122,17 +122,17 @@
    "group": "indexes",
    "note": "Options on the Cboe Volatility Index itself. VIX calls are often used as a fear bet, so this ratio does not read the same way as an equity-index put/call ratio.",
    "volume": {
-    "call": 191084,
-    "put": 161970,
-    "total": 353054
+    "call": 585253,
+    "put": 131355,
+    "total": 716608
    }
   },
   {
    "name": "SPX",
    "official_name": "SPX + SPXW + SPXO PUT/CALL RATIO",
-   "value": 1.07,
-   "prior": 0.97,
-   "change": 0.1,
+   "value": 0.84,
+   "prior": 1.07,
+   "change": -0.23,
    "normal": [
     1.0,
     1.6
@@ -141,22 +141,22 @@
    "watch_high_label": "Heavy hedging",
    "watch_low": 0.9,
    "watch_low_label": "Complacent",
-   "status": "green",
-   "status_label": "Normal",
+   "status": "red",
+   "status_label": "Complacent",
    "group": "main",
    "note": "S&P 500 index options, grouped by Cboe as SPX + SPXW (PM-settled weeklies) + SPXO (AM-settled weeklies).",
    "volume": {
-    "call": 2694562,
-    "put": 2876196,
-    "total": 5570758
+    "call": 2716949,
+    "put": 2289939,
+    "total": 5006888
    }
   },
   {
    "name": "XSP",
    "official_name": "XSP PUT/CALL RATIO",
-   "value": 0.93,
-   "prior": 1.03,
-   "change": -0.1,
+   "value": 0.78,
+   "prior": 0.93,
+   "change": -0.15,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -170,9 +170,9 @@
   {
    "name": "KPI Binary",
    "official_name": "KPI BINARY OPTIONS PUT/CALL RATIO",
-   "value": 0.16,
-   "prior": 0.05,
-   "change": 0.11,
+   "value": 0.89,
+   "prior": 0.16,
+   "change": 0.73,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -183,17 +183,17 @@
    "group": "indexes",
    "note": "Binary options Cboe lists as KPI on the Daily Market Statistics page. Volume can be thin, so the ratio may move sharply.",
    "volume": {
-    "call": 23751,
-    "put": 3858,
-    "total": 27609
+    "call": 105233,
+    "put": 93897,
+    "total": 199130
    }
   },
   {
    "name": "OEX",
    "official_name": "OEX PUT/CALL RATIO",
-   "value": 0.0,
+   "value": 0.91,
    "prior": 0.0,
-   "change": 0.0,
+   "change": 0.91,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -204,17 +204,17 @@
    "group": "indexes",
    "note": "S&P 100 index options. Volume is often very thin, so the ratio can jump around on only a handful of contracts.",
    "volume": {
-    "call": 1,
-    "put": 0,
-    "total": 1
+    "call": 11,
+    "put": 10,
+    "total": 21
    }
   },
   {
    "name": "MRUT",
    "official_name": "MRUT PUT/CALL RATIO",
-   "value": 0.78,
-   "prior": 1.19,
-   "change": -0.41,
+   "value": 2.52,
+   "prior": 0.78,
+   "change": 1.74,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -225,9 +225,9 @@
    "group": "indexes",
    "note": "Mini-Russell 2000 index options, at one-tenth the size of standard Russell 2000 (RUT) options. Cboe\u2019s daily page publishes MRUT, not RUT.",
    "volume": {
-    "call": 59,
-    "put": 46,
-    "total": 105
+    "call": 31,
+    "put": 78,
+    "total": 109
    }
   },
   {
@@ -338,9 +338,9 @@
   {
    "name": "CBTX",
    "official_name": "CBTX PUT/CALL RATIO",
-   "value": 2.0,
-   "prior": 1.04,
-   "change": 0.96,
+   "value": 0.71,
+   "prior": 2.0,
+   "change": -1.29,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -351,17 +351,17 @@
    "group": "indexes",
    "note": "Options on the Cboe Bitcoin U.S. ETF Index, which tracks a basket of U.S.-listed spot bitcoin ETFs. Volume can be thin, so the ratio may move sharply.",
    "volume": {
-    "call": 5,
-    "put": 10,
-    "total": 15
+    "call": 48,
+    "put": 34,
+    "total": 82
    }
   },
   {
    "name": "MBTX",
    "official_name": "MBTX PUT/CALL RATIO",
-   "value": 0.0,
+   "value": 1.0,
    "prior": 0.0,
-   "change": 0.0,
+   "change": 1.0,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -373,8 +373,8 @@
    "note": "Mini Bitcoin U.S. ETF Index options, at one-tenth the size of CBTX.",
    "volume": {
     "call": 0,
-    "put": 0,
-    "total": 0
+    "put": 1,
+    "total": 1
    }
   },
   {
@@ -401,9 +401,9 @@
   {
    "name": "SPEQW",
    "official_name": "SPEQW PUT/CALL RATIO",
-   "value": 0.0,
-   "prior": 1.0,
-   "change": -1.0,
+   "value": 0.5,
+   "prior": 0.0,
+   "change": 0.5,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -414,17 +414,17 @@
    "group": "indexes",
    "note": "PM-settled options on the S&P 500 Equal Weight Index, at one-tenth the value of that index.",
    "volume": {
-    "call": 0,
-    "put": 0,
-    "total": 0
+    "call": 2,
+    "put": 1,
+    "total": 3
    }
   },
   {
    "name": "MGTN",
    "official_name": "MGTN PUT/CALL RATIO",
-   "value": 0.59,
-   "prior": 0.06,
-   "change": 0.53,
+   "value": 0.12,
+   "prior": 0.59,
+   "change": -0.47,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -435,9 +435,9 @@
    "group": "indexes",
    "note": "Options on the Cboe Magnificent 10 Index, an equal-weighted index of 10 U.S.-listed companies.",
    "volume": {
-    "call": 29,
-    "put": 17,
-    "total": 46
+    "call": 8,
+    "put": 1,
+    "total": 9
    }
   },
   {
@@ -456,17 +456,17 @@
    "group": "indexes",
    "note": "Weekly options on the Cboe Magnificent 10 Index.",
    "volume": {
-    "call": 3412,
-    "put": 69,
-    "total": 3481
+    "call": 1183,
+    "put": 28,
+    "total": 1211
    }
   },
   {
    "name": "DJX",
    "official_name": "DJX PUT/CALL RATIO",
-   "value": 4.66,
-   "prior": 1.45,
-   "change": 3.21,
+   "value": 0.35,
+   "prior": 4.66,
+   "change": -4.31,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -477,17 +477,17 @@
    "group": "indexes",
    "note": "Options on the Dow Jones Industrial Average (the standard DJX contract). Volume is often modest, so the ratio can jump around.",
    "volume": {
-    "call": 44,
-    "put": 205,
-    "total": 249
+    "call": 82,
+    "put": 29,
+    "total": 111
    }
   },
   {
    "name": "DJXW",
    "official_name": "DJXW PUT/CALL RATIO",
-   "value": 0.96,
-   "prior": 1.51,
-   "change": -0.55,
+   "value": 0.59,
+   "prior": 0.96,
+   "change": -0.37,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -498,9 +498,9 @@
    "group": "indexes",
    "note": "Weekly options on the Dow Jones Industrial Average.",
    "volume": {
-    "call": 76,
-    "put": 73,
-    "total": 149
+    "call": 159,
+    "put": 94,
+    "total": 253
    }
   },
   {
@@ -527,9 +527,9 @@
   {
    "name": "XSPBW",
    "official_name": "XSPBW PUT/CALL RATIO",
-   "value": 1.12,
-   "prior": 0.38,
-   "change": 0.74,
+   "value": 0.72,
+   "prior": 1.12,
+   "change": -0.4,
    "normal": null,
    "watch_high": null,
    "watch_high_label": "",
@@ -540,9 +540,9 @@
    "group": "indexes",
    "note": "Mini-S&P 500 (XSP) binary options (XSPBW), as listed by Cboe.",
    "volume": {
-    "call": 69,
-    "put": 77,
-    "total": 146
+    "call": 149,
+    "put": 108,
+    "total": 257
    }
   },
   {
@@ -588,7 +588,7 @@
    }
   }
  ],
- "read": "For Tuesday, December 22, 2026, the total put/call ratio was 0.89 (normal), equity was 0.57 (normal), index was 1.04 (normal), and SPX was 1.07 (normal), versus Monday, December 21, 2026. This is context for how options were used that session, not a forecast or a recommendation to buy or sell anything.",
+ "read": "For Wednesday, December 23, 2026, the total put/call ratio was 0.72 (near edge), equity was 0.53 (normal), index was 0.74 (complacent), and SPX was 0.84 (complacent), versus Tuesday, December 22, 2026. This is context for how options were used that session, not a forecast or a recommendation to buy or sell anything.",
  "explanations": [
   "The Cboe total put/call ratio compares put volume to call volume across listed options. A higher number means relatively more puts traded than calls.",
   "The equity ratio covers options on individual stocks. It often runs lower than the total or index ratios because stock-option traders buy more calls, on average.",
@@ -597,12 +597,12 @@
  ],
  "sources": [
   {
-   "label": "Cboe Daily Market Statistics (December 22, 2026)",
-   "url": "https://www.cboe.com/us/options/market_statistics/daily/?dt=2026-12-22"
+   "label": "Cboe Daily Market Statistics (December 23, 2026)",
+   "url": "https://www.cboe.com/us/options/market_statistics/daily/?dt=2026-12-23"
   },
   {
-   "label": "Cboe Daily Market Statistics (December 21, 2026)",
-   "url": "https://www.cboe.com/us/options/market_statistics/daily/?dt=2026-12-21"
+   "label": "Cboe Daily Market Statistics (December 22, 2026)",
+   "url": "https://www.cboe.com/us/options/market_statistics/daily/?dt=2026-12-22"
   },
   {
    "label": "Cboe Volume & Put/Call Ratios (historical)",
