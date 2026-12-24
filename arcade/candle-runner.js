@@ -24,6 +24,15 @@
       trail: '#fde68a',
       glow: 'rgba(240,185,58,0.55)'
     },
+    aiultra: {
+      id: 'aiultra',
+      name: 'AI Ultra',
+      title: 'Probability Bot Runner',
+      img: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0b1026"/><rect x="22" y="18" width="56" height="52" rx="16" fill="#f8fafc"/><rect x="30" y="34" width="40" height="14" rx="7" fill="#111827"/><rect x="36" y="39" width="28" height="4" rx="2" fill="#f5a623"/><path d="M50 74 L38 94 L50 88 L62 94 Z" fill="#f0b93a"/><circle cx="50" cy="12" r="4" fill="#a78bfa"/></svg>'),
+      color: '#a78bfa',
+      trail: '#ddd6fe',
+      glow: 'rgba(167,139,250,0.55)'
+    },
     joey: {
       id: 'joey',
       name: 'Joey',
@@ -96,10 +105,12 @@
     var imgs = {
       jupiter: new Image(),
       joey: new Image(),
+      aiultra: new Image(),
       drone: new Image()
     };
     imgs.jupiter.decoding = 'async'; imgs.jupiter.src = assetUrl(CHARS.jupiter.img);
     imgs.joey.decoding = 'async'; imgs.joey.src = assetUrl(CHARS.joey.img);
+    imgs.aiultra.decoding = 'async'; imgs.aiultra.src = CHARS.aiultra.img;
     imgs.drone.decoding = 'async'; imgs.drone.src = assetUrl('arcade/assets/card-clock-monster.webp');
 
     var best = loadBest();
@@ -236,6 +247,10 @@
             '<button type="button" class="aqa-cr-char' + (state.charId === 'joey' ? ' active' : '') + '" data-char="joey">' +
               '<img src="' + assetUrl(CHARS.joey.img) + '" alt="Joey" decoding="async">' +
               '<b>Joey</b><small>Proton-Pack</small>' +
+            '</button>' +
+            '<button type="button" class="aqa-cr-char' + (state.charId === 'aiultra' ? ' active' : '') + '" data-char="aiultra">' +
+              '<img src="' + CHARS.aiultra.img + '" alt="AI Ultra" decoding="async">' +
+              '<b>AI Ultra</b><small>Probability Bot</small>' +
             '</button>' +
           '</div>' +
           '<div class="aqa-cr-keys">Desktop: <b>Space / ↑</b> Jump & Double-Jump · <b>↓ / S</b> Slide / Drop · <b>R</b> Restart</div>' +

@@ -1,4 +1,4 @@
-/* ApolloQLabs 2.0 In-App Arcade — World Corporations, Question-Powered Battleships, Apollo Family TCG
+/* ApolloQLabs 2.0 In-App Arcade — Risked, Question-Powered Battleships, Apollo Family TCG
    60 FPS Delta-Time Canvas FX + Web Audio SFX + Firestore Streaks/Milestones/Verified Pro Days */
 (function () {
   'use strict';
@@ -63,7 +63,9 @@
   function assetUrl(path) {
     return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'v=' + ASSET_V;
   }
+  var AI_ULTRA_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0b1026"/><rect x="22" y="18" width="56" height="52" rx="16" fill="#f8fafc"/><rect x="30" y="34" width="40" height="14" rx="7" fill="#111827"/><rect x="36" y="39" width="28" height="4" rx="2" fill="#f5a623"/><path d="M50 74 L38 94 L50 88 L62 94 Z" fill="#f0b93a"/><circle cx="50" cy="12" r="4" fill="#a78bfa"/></svg>');
   function avatarMarkup(who, alt) {
+    if (who === 'aiultra') return '<img src="' + AI_ULTRA_SVG + '" alt="' + esc(alt || 'AI Ultra') + '" decoding="async">';
     var src = assetUrl(FAMILY_PORTRAITS[who] || FAMILY_PORTRAITS.joe);
     var label = alt || (who === 'duo' ? 'Joey and Jupiter' : who === 'family' ? 'Apollo Family' : who.replace('-alt', ''));
     return '<img src="' + src + '" alt="' + esc(label) + '" decoding="async">';
@@ -696,13 +698,14 @@
   };
 
   // =========================================================================
-  // GAME 1: WORLD CORPORATIONS (Faithful Classic RISK + Corporate/Family Twist)
+  // GAME 1: RISKED (Faithful Risked + Corporate/Family Twist)
   // =========================================================================
   var WC_COMMANDERS = [
     { id: 'joe', name: 'Joe', title: 'Quant Founder', color: '#f0b93a', bg: 'rgba(240,185,58,.24)', perk: '+1 Reinforce on 8+ hubs' },
     { id: 'jen', name: 'Jen', title: 'Chief Strategist', color: '#fb7185', bg: 'rgba(251,113,133,.24)', perk: 'Strong Fortify Control' },
     { id: 'joey', name: 'Joey', title: 'Venkman Striker', color: '#38bdf8', bg: 'rgba(56,189,248,.24)', perk: 'Bold Blitz Momentum' },
-    { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80', bg: 'rgba(74,222,128,.24)', perk: 'Relentless Pack Defense' }
+    { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80', bg: 'rgba(74,222,128,.24)', perk: 'Relentless Pack Defense' },
+    { id: 'aiultra', name: 'AI Ultra', title: 'Probability Engine', color: '#a78bfa', bg: 'rgba(167,139,250,.24)', perk: 'Calculates every odds line' }
   ];
 
   var WC_CONTINENTS = {
@@ -747,7 +750,7 @@
     { id:'eau', name:'E. Australia', short:'E. Aus', corp:'Sydney Clearing', cont:'au', lx:988, ly:458, pts:'934,408 1018,412 1036,474 996,512 938,492', adj:['indonesia','wau'] }
   ];
 
-  // Classic RISK dashed sea lanes across oceans
+  // Risked dashed sea lanes across oceans
   var WC_SEA_LANES = [
     { d: 'M 62,102 Q 20,100 10,102 M 1090,115 Q 1052,118 1016,120', label: 'Alaska <-> Kamchatka' },
     { d: 'M 304,122 Q 326,104 344,96' },
@@ -788,7 +791,12 @@
       log: [],
       winner: null,
       roomMsg: '',
-      roomCode: ''
+      roomCode: '',
+      deployAmt: 1,
+      difficulty: 1,
+      hoverId: null,
+      flashId: null,
+      aiMsg: ''
     };
 
     function regionById(id) {
@@ -800,6 +808,28 @@
       for (var i = 0; i < count; i++) arr.push(1 + Math.floor(Math.random() * 6));
       arr.sort(function (a, b) { return b - a; });
       return arr;
+    }
+
+    function winOdds(atk, def) {
+      // Exact DP for repeated 3v2 Risked rolls until capture or attacker spent.
+      var memo = {};
+      function f(a, d) {
+        if (d <= 0) return 1;
+        if (a <= 1) return 0;
+        var k = a + ',' + d;
+        if (memo[k] !== undefined) return memo[k];
+        var ac = Math.min(3, a - 1), dc = Math.min(2, d), total = Math.pow(6, ac + dc), sum = 0;
+        function gen(n, cur, cb) { if (!n) return cb(cur); for (var v = 1; v <= 6; v++) gen(n - 1, cur.concat(v), cb); }
+        gen(ac, [], function (ad) { gen(dc, [], function (dd) {
+          var A = ad.slice().sort(function(x,y){return y-x;}), D = dd.slice().sort(function(x,y){return y-x;});
+          var al = 0, dl = 0;
+          for (var i = 0; i < Math.min(A.length, D.length); i++) { if (A[i] > D[i]) dl++; else al++; }
+          sum += f(a - al, d - dl);
+        }); });
+        memo[k] = sum / total;
+        return memo[k];
+      }
+      return Math.round(f(atk, def) * 100);
     }
 
     function calcReinforce(ownerIdx) {
@@ -885,15 +915,15 @@
       G.winner = null;
       G.log = [];
 
-      // Balanced shuffled RISK distribution (6 territories per commander = 24 total)
+      // Balanced shuffled Risked distribution (6 territories per commander = 24 total)
       var shuffled = WC_REGIONS.map(function (r) { return r.id; }).sort(function () { return Math.random() - 0.5; });
       shuffled.forEach(function (id, idx) {
-        var owner = idx % 4;
+        var owner = (idx + cmdIdx) % WC_COMMANDERS.length;
         G.owners[id] = owner;
         G.units[id] = 3 + (owner === cmdIdx && idx < 8 ? 1 : 0);
       });
       G.reinforceLeft = calcReinforce(cmdIdx).total;
-      addLog(WC_COMMANDERS[cmdIdx].name + ' enters Classic RISK World Map. Deploy +' + G.reinforceLeft + ' armies.');
+      addLog(WC_COMMANDERS[cmdIdx].name + ' enters Risked World Map. Deploy +' + G.reinforceLeft + ' armies.');
       SFX.play('takeover');
       render();
     }
@@ -904,7 +934,7 @@
     }
 
     function checkWinner() {
-      var counts = [0, 0, 0, 0];
+      var counts = WC_COMMANDERS.map(function () { return 0; });
       WC_REGIONS.forEach(function (r) { counts[G.owners[r.id]]++; });
       var playerTerr = counts[G.playerCmd];
       if (playerTerr === WC_REGIONS.length || counts.every(function (c, i) { return i === G.playerCmd || c === 0; })) {
@@ -932,7 +962,7 @@
       addLog('Earned Territory Card: ' + t.icon + ' ' + (r.short || r.name) + ' (' + G.cards.length + ' held).');
     }
 
-    // Classic RISK 3 RED Attacker Dice vs 2 WHITE Defender Dice
+    // Risked 3 RED Attacker Dice vs 2 WHITE Defender Dice
     function resolveRiskRoll(fromId, toId, blitz) {
       var atk = G.units[fromId], def = G.units[toId];
       if (atk < 2) return;
@@ -966,6 +996,7 @@
       var captured = false;
       if (def <= 0) {
         captured = true;
+        G.flashId = toId;
         var moveIn = Math.min(Math.max(1, lastAtkDice.length), atk - 1);
         if (atk > 3) moveIn = Math.max(moveIn, Math.floor((atk - 1) * 0.65));
         G.owners[toId] = atkCmd;
@@ -1009,76 +1040,84 @@
       if (G.busy || G.winner !== null) return;
       G.busy = true;
       G.phase = 'ai';
-      var tok = G.matchId;
-      try {
-      awardTerritoryCardIfEarned();
       G.clash = null;
-      for (var c = 0; c < 4; c++) {
-        if (c === G.playerCmd || G.winner !== null) continue;
+      var tok = G.matchId;
+      awardTerritoryCardIfEarned();
+      var order = WC_COMMANDERS.map(function (_, i) { return i; }).filter(function (c) { return c !== G.playerCmd; });
+      var stepIdx = 0;
+      function finish() {
+        G.busy = false;
+        if (tok !== G.matchId) return;
+        if (G.winner === null) {
+          G.turn++;
+          G.activeCmd = G.playerCmd;
+          G.phase = 'reinforce';
+          G.selectedId = null; G.targetId = null; G.flashId = null;
+          G.reinforceLeft = calcReinforce(G.playerCmd).total;
+          addLog('Turn ' + G.turn + ': Deploy +' + G.reinforceLeft + ' armies.');
+        } else { G.phase = 'gameover'; }
+        render();
+      }
+      function aiStep() {
+        if (tok !== G.matchId) { G.busy = false; return; }
+        if (stepIdx >= order.length || G.winner !== null) { finish(); return; }
+        var c = order[stepIdx++];
         var owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === c; });
-        if (!owned.length) continue;
+        if (!owned.length) { aiStep(); return; }
         G.activeCmd = c;
         var reinf = calcReinforce(c).total;
-        // Place reinforcements on border territories
-        var borders = owned.filter(function (r) {
-          return r.adj.some(function (nb) { return G.owners[nb] !== c; });
-        });
+        var borders = owned.filter(function (r) { return r.adj.some(function (nb) { return G.owners[nb] !== c; }); });
         var pool = borders.length ? borders : owned;
-        for (var i = 0; i < reinf; i++) {
-          var pick = pool[Math.floor(Math.random() * pool.length)];
-          G.units[pick.id]++;
-        }
-        // Up to 2 tactical RISK attacks per AI commander
-        for (var step = 0; step < 2 && G.winner === null; step++) {
-          var bestFrom = null, bestTo = null, bestEdge = 0;
-          owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === c; });
-          owned.forEach(function (r) {
-            if (G.units[r.id] < 3) return;
-            r.adj.forEach(function (nb) {
-              if (G.owners[nb] !== c) {
+        // Smart: stack weakest border facing strongest rival
+        pool.sort(function (a,b) { return G.units[a.id] - G.units[b.id]; });
+        for (var i = 0; i < reinf; i++) G.units[pool[i % Math.min(2, pool.length)].id]++;
+        G.flashId = pool[0].id;
+        addLog(WC_COMMANDERS[c].name + ' reinforced +' + reinf + '.');
+        SFX.play('click');
+        render();
+        setTimeout(function () {
+          if (tok !== G.matchId) { G.busy = false; return; }
+          for (var step = 0; step < (1 + G.difficulty) && G.winner === null; step++) {
+            var bestFrom = null, bestTo = null, bestScore = -99;
+            WC_REGIONS.filter(function (r) { return G.owners[r.id] === c && G.units[r.id] >= 3; }).forEach(function (r) {
+              r.adj.forEach(function (nb) {
+                if (G.owners[nb] === c) return;
                 var edge = G.units[r.id] - G.units[nb];
-                if (edge > bestEdge) { bestEdge = edge; bestFrom = r.id; bestTo = nb; }
-              }
+                var cont = WC_CONTINENTS[regionById(nb).cont];
+                var contPull = cont.ids.filter(function (id) { return G.owners[id] === c; }).length;
+                var score = edge + contPull * 0.7 + (G.owners[nb] === G.playerCmd ? 0.4 : 0);
+                if (score > bestScore) { bestScore = score; bestFrom = r.id; bestTo = nb; }
+              });
             });
-          });
-          if (bestFrom && bestTo && bestEdge >= 1) {
+            if (!bestFrom || bestScore < (2 - G.difficulty)) break;
             var a = G.units[bestFrom], d = G.units[bestTo];
             for (var rr = 0; rr < 3 && a > 1 && d > 0; rr++) {
               var ad = rollDice(Math.min(3, a - 1)), dd = rollDice(Math.min(2, d));
-              for (var pp = 0; pp < Math.min(ad.length, dd.length); pp++) {
-                if (ad[pp] > dd[pp]) d--; else a--;
-              }
+              for (var pp = 0; pp < Math.min(ad.length, dd.length); pp++) { if (ad[pp] > dd[pp]) d--; else a--; }
             }
             G.units[bestFrom] = a; G.units[bestTo] = d;
+            var fR = regionById(bestFrom), tR = regionById(bestTo);
+            fx.arc(fR.lx / 1100, fR.ly / 560, tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 0.36);
             if (d <= 0) {
               var mv = Math.max(1, Math.floor((a - 1) * 0.6));
               G.owners[bestTo] = c; G.units[bestTo] = mv; G.units[bestFrom] = a - mv;
-              var fR = regionById(bestFrom), tR = regionById(bestTo);
-              if (fR && tR) {
-                fx.arc(fR.lx / 1100, fR.ly / 560, tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 0.36);
-                fx.ring(tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 44, 0.45);
-              }
-              addLog(WC_COMMANDERS[c].name + ' seized ' + regionById(bestTo).name + '.');
+              G.flashId = bestTo;
+              fx.burst(tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 24, 165);
+              fx.floatText(tR.lx / 1100, tR.ly / 560 - 0.04, WC_COMMANDERS[c].name.toUpperCase() + ' TAKES ' + (tR.short || tR.name).toUpperCase(), WC_COMMANDERS[c].color);
+              SFX.play('takeover');
+              addLog(WC_COMMANDERS[c].name + ' seized ' + tR.name + '.');
+            } else {
+              G.flashId = bestTo;
+              addLog(WC_COMMANDERS[c].name + ' attacked ' + tR.name + ', held.');
             }
             checkWinner();
           }
-        }
+          render();
+          setTimeout(aiStep, 520);
+        }, 520);
       }
-      if (G.winner === null && tok === G.matchId) {
-        G.turn++;
-        G.activeCmd = G.playerCmd;
-        G.phase = 'reinforce';
-        G.selectedId = null;
-        G.targetId = null;
-        G.reinforceLeft = calcReinforce(G.playerCmd).total;
-        addLog('Turn ' + G.turn + ': Deploy +' + G.reinforceLeft + ' armies.');
-      } else if (G.winner !== null) {
-        G.phase = 'gameover';
-      }
-      } finally {
-        G.busy = false;
-      }
-      if (tok === G.matchId) render();
+      render();
+      setTimeout(aiStep, 350);
     }
 
     function onRegionClick(rid) {
@@ -1087,11 +1126,13 @@
       var reg = regionById(rid);
       if (G.phase === 'reinforce') {
         if (owner !== G.playerCmd || G.reinforceLeft <= 0) return;
-        G.units[rid]++;
-        G.reinforceLeft--;
+        var amt = Math.min(G.deployAmt === 99 ? G.reinforceLeft : G.deployAmt, G.reinforceLeft);
+        G.units[rid] += amt;
+        G.reinforceLeft -= amt;
+        G.flashId = rid;
         SFX.play('click');
         fx.ring(reg.lx / 1100, reg.ly / 560, WC_COMMANDERS[G.playerCmd].color, 34, 0.34);
-        fx.floatText(reg.lx / 1100, reg.ly / 560 - 0.02, '+1', '#4ade80');
+        fx.floatText(reg.lx / 1100, reg.ly / 560 - 0.02, '+' + amt, '#4ade80');
         if (G.reinforceLeft === 0) {
           G.phase = 'attack';
           G.selectedId = rid;
@@ -1163,9 +1204,9 @@
           '<div class="aqa-panel aqa-wc-setup">' +
             '<div class="aqa-wc-setup-head">' +
               '<div>' +
-                '<div class="aqa-kicker">CLASSIC RISK WORLD MAP · 6 CONTINENTS · 24 TERRITORIES</div>' +
-                '<h3>World Corporations — Choose Your Commander</h3>' +
-                '<p>Authentic RISK gameplay: reinforce with 6-continent bonuses &amp; Territory Card Sets, roll 3 Red vs 2 White dice in head-to-head clashes, and fortify connected borders.</p>' +
+                '<div class="aqa-kicker">RISKED WORLD MAP · 6 CONTINENTS · 24 TERRITORIES</div>' +
+                '<h3>Risked — Choose Your Commander</h3>' +
+                '<p>Authentic Risked gameplay: reinforce with 6-continent bonuses &amp; Territory Card Sets, roll 3 Red vs 2 White dice in head-to-head clashes, and fortify connected borders.</p>' +
               '</div>' +
               '<div class="aqa-room-box">' +
                 '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcCreateRoom">Create Live Room</button>' +
@@ -1174,6 +1215,12 @@
               '</div>' +
             '</div>' +
             (G.roomMsg ? '<div class="aqa-notice">' + esc(G.roomMsg) + '</div>' : '') +
+            '<div class="aqa-wc-diff" role="group" aria-label="Difficulty">' +
+              ['Casual','Classic','Ruthless'].map(function (d, i) {
+                return '<button type="button" class="aqa-gbtn' + (G.difficulty === i ? ' aqa-gbtn-gold' : '') + '" data-diff="' + i + '">' + d + '</button>';
+              }).join('') +
+              '<span>AI aggression</span>' +
+            '</div>' +
             '<div class="aqa-cmd-grid">' +
               WC_COMMANDERS.map(function (c, i) {
                 return '<button type="button" class="aqa-cmd-card" data-cmd="' + i + '" data-cmd-id="' + c.id + '">' +
@@ -1185,6 +1232,9 @@
               }).join('') +
             '</div>' +
           '</div>';
+        root.querySelectorAll('[data-diff]').forEach(function (btn) {
+          btn.addEventListener('click', function () { G.difficulty = Number(btn.getAttribute('data-diff')); SFX.play('click'); render(); });
+        });
         root.querySelectorAll('[data-cmd]').forEach(function (btn) {
           btn.addEventListener('click', function () { startMatch(Number(btn.getAttribute('data-cmd'))); });
         });
@@ -1214,6 +1264,23 @@
       }
 
       // Build SVG Continent Polygons + Sea Lanes + Territory Pills + Capital HQ Badges
+      var contLabelPos = { na:[248,86], sa:[318,402], eu:[548,158], af:[562,252], as:[820,182], au:[936,386] };
+      var continentLabelsSvg = Object.keys(WC_CONTINENTS).map(function (k) {
+        var c = WC_CONTINENTS[k], pos = contLabelPos[k];
+        var holder = c.ids.every(function (id) { return G.owners[id] === G.owners[c.ids[0]]; }) ? G.owners[c.ids[0]] : null;
+        return '<text x="' + pos[0] + '" y="' + pos[1] + '" text-anchor="middle" class="aqa-cont-label' + (holder !== null ? ' held' : '') + '" fill="' + (holder !== null ? WC_COMMANDERS[holder].color : c.tint) + '" pointer-events="none">' + c.name.toUpperCase() + ' +' + c.bonus + (holder !== null ? ' · ' + WC_COMMANDERS[holder].name.toUpperCase() : '') + '</text>';
+      }).join('');
+      var attackArrowsSvg = '';
+      if (selReg && (G.phase === 'attack' || G.phase === 'fortify')) {
+        var targets = G.phase === 'attack' ? Object.keys(attackable) : Object.keys(fortifiable);
+        attackArrowsSvg = targets.map(function (tid) {
+          var tr = regionById(tid);
+          var mx = (selReg.lx + tr.lx) / 2, my = (selReg.ly + tr.ly) / 2 - 26;
+          var col = G.phase === 'attack' ? '#fb7185' : '#4ade80';
+          return '<path d="M ' + selReg.lx + ',' + selReg.ly + ' Q ' + mx + ',' + my + ' ' + tr.lx + ',' + tr.ly + '" class="aqa-atk-arrow" stroke="' + col + '" pointer-events="none"/>' +
+            '<circle cx="' + tr.lx + '" cy="' + tr.ly + '" r="17" class="aqa-target-ring" stroke="' + col + '" pointer-events="none"/>';
+        }).join('');
+      }
       var seaSvg = WC_SEA_LANES.map(function (lane) {
         return '<path d="' + lane.d + '" class="aqa-sea-lane"/>';
       }).join('');
@@ -1225,7 +1292,7 @@
         var isSel = G.selectedId === r.id;
         var isAtk = !!attackable[r.id];
         var isFort = !!fortifiable[r.id];
-        var cls = 'aqa-terr' + (isSel ? ' sel' : '') + (isAtk ? ' atk' : '') + (isFort ? ' fort' : '');
+        var cls = 'aqa-terr' + (isSel ? ' sel' : '') + (isAtk ? ' atk' : '') + (isFort ? ' fort' : '') + (G.flashId === r.id ? ' flash' : '') + (G.owners[r.id] === G.playerCmd && G.phase === 'reinforce' ? ' mine' : '');
         return '<g class="' + cls + '" data-rid="' + r.id + '">' +
           '<polygon points="' + r.pts + '" fill="' + cmd.color + '" fill-opacity="' + (isSel ? '0.46' : isAtk ? '0.36' : '0.26') + '" stroke="' + (isSel ? '#ffffff' : isAtk ? '#fb7185' : cmd.color) + '" stroke-width="' + (isSel ? '3.2' : isAtk ? '2.6' : '1.8') + '" stroke-linejoin="round"/>' +
           '<polygon points="' + r.pts + '" fill="' + cont.tint + '" fill-opacity="0.10" pointer-events="none"/>' +
@@ -1241,7 +1308,7 @@
         if (cy < 20) cy = r.ly + 24;
         var clipId = 'wc-hq-' + st.cmd.id;
         hqDefs += '<clipPath id="' + clipId + '"><circle cx="' + cx + '" cy="' + cy + '" r="11"/></clipPath>';
-        var imgHref = FAMILY_PORTRAITS[st.cmd.id] || '';
+        var imgHref = st.cmd.id === 'aiultra' ? AI_ULTRA_SVG : (FAMILY_PORTRAITS[st.cmd.id] ? assetUrl(FAMILY_PORTRAITS[st.cmd.id]) : '');
         return '<g class="aqa-hq-badge" pointer-events="none">' +
           '<circle cx="' + cx + '" cy="' + cy + '" r="12.5" fill="#050b19" stroke="' + st.cmd.color + '" stroke-width="2"/>' +
           (imgHref
@@ -1266,6 +1333,9 @@
           '<circle cx="' + (px + 10.5).toFixed(1) + '" cy="' + r.ly + '" r="7.2" fill="' + cmd.color + '"/>' +
           '<text x="' + (px + 10.5).toFixed(1) + '" y="' + (r.ly + 3.4).toFixed(1) + '" text-anchor="middle" fill="#050a18" font-size="9.5" font-weight="900">' + G.units[r.id] + '</text>' +
           '<text x="' + (px + 21).toFixed(1) + '" y="' + (r.ly + 3.3).toFixed(1) + '" text-anchor="start" fill="#eef2f8" font-size="9.2" font-weight="700">' + esc(lbl) + '</text>' +
+          (G.units[r.id] >= 5 ? '<g pointer-events="none">' + [0,1,2].map(function (s) {
+            return '<circle cx="' + (r.lx - 8 + s * 8) + '" cy="' + (r.ly + 16) + '" r="2.6" fill="' + cmd.color + '" stroke="#050a18" stroke-width="0.8"/>';
+          }).join('') + '</g>' : '') +
         '</g>';
       }).join('');
 
@@ -1322,6 +1392,7 @@
               '<div class="aqa-wc-meta">' +
                 '<div class="aqa-wc-nm">' + esc(st.cmd.name) + (isMe ? ' <span>YOU</span>' : '') + '</div>' +
                 '<div class="aqa-wc-nums">' + st.hubs + ' terr · ' + st.units + ' armies · +' + st.inc + '/t</div>' +
+                '<div class="aqa-wc-share"><i style="width:' + Math.round(st.hubs / WC_REGIONS.length * 100) + '%;background:' + st.cmd.color + '"></i></div>' +
               '</div>' +
             '</div>';
           }).join('') +
@@ -1342,8 +1413,11 @@
             '<span class="aqa-phase' + (G.phase === 'fortify' ? ' on' : '') + '">3. Fortify</span>' +
           '</div>' +
           '<div class="aqa-wc-actions">' +
+            (G.phase === 'reinforce' ? '<span class="aqa-wc-deploy" role="group" aria-label="Deploy amount">' + [1,3,5,99].map(function (n) {
+              return '<button type="button" class="aqa-gbtn' + (G.deployAmt === n ? ' aqa-gbtn-gold' : '') + '" data-deploy="' + n + '">' + (n === 99 ? 'All' : '+' + n) + '</button>';
+            }).join('') + '</span>' : '') +
             (G.phase === 'reinforce' && canTrade ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcTradeSet">Trade 3 Cards (+' + nextSetBonus() + ')</button>' : '') +
-            '<span class="aqa-cards-pill" title="Conquer a territory to earn a RISK Card">Cards: ' + G.cards.length + (G.cards.length ? ' (' + G.cards.map(function (c) { return c.icon; }).join('') + ')' : '') + '</span>' +
+            '<span class="aqa-cards-pill" title="Conquer a territory to earn a Risked Card">Cards: ' + G.cards.length + (G.cards.length ? ' (' + G.cards.map(function (c) { return c.icon; }).join('') + ')' : '') + '</span>' +
             (G.phase === 'attack' ? '<button type="button" class="aqa-gbtn" id="wcToFortify">Fortify Phase →</button>' : '') +
             (G.phase === 'fortify' ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcEndTurn">End Turn</button>' : '') +
             '<button type="button" class="aqa-gbtn" id="wcReset">New Match</button>' +
@@ -1352,7 +1426,7 @@
         '<div class="aqa-map-wrap">' +
           '<div class="aqa-map-scroll">' +
             '<div class="aqa-map-inner">' +
-              '<svg class="aqa-map-svg" viewBox="0 0 1100 560" role="img" aria-label="World Corporations Classic RISK 6-Continent Map">' +
+              '<svg class="aqa-map-svg" viewBox="0 0 1100 560" role="img" aria-label="Risked Risked 6-Continent Map">' +
                 '<defs>' +
                   '<radialGradient id="wcOcean" cx="50%" cy="45%" r="65%">' +
                     '<stop offset="0%" stop-color="#0b1f40"/><stop offset="65%" stop-color="#061228"/><stop offset="100%" stop-color="#030916"/>' +
@@ -1366,8 +1440,15 @@
                 '<rect width="1100" height="560" fill="url(#wcGrid)"/>' +
                 '<ellipse cx="550" cy="280" rx="510" ry="248" fill="none" stroke="rgba(240,185,58,0.08)" stroke-dasharray="6 8"/>' +
                 '<line x1="0" y1="280" x2="1100" y2="280" stroke="rgba(240,185,58,0.09)" stroke-dasharray="4 6"/>' +
+                '<g class="aqa-ocean-deco" pointer-events="none">' +
+                  '<circle cx="1046" cy="506" r="26" fill="none" stroke="rgba(240,185,58,.35)"/><path d="M1046 484 L1052 506 L1046 528 L1040 506 Z" fill="rgba(240,185,58,.5)"/><text x="1046" y="476" text-anchor="middle" fill="rgba(245,198,92,.8)" font-size="11" font-weight="900">N</text>' +
+                  '<text x="550" y="538" text-anchor="middle" fill="rgba(125,211,252,.34)" font-size="13" font-weight="800" letter-spacing="6">A T L A N T I C</text>' +
+                  '<text x="120" y="430" text-anchor="middle" fill="rgba(125,211,252,.30)" font-size="12" font-weight="800" letter-spacing="5">PACIFIC</text>' +
+                '</g>' +
                 seaSvg +
                 polySvg +
+                continentLabelsSvg +
+                attackArrowsSvg +
                 hqSvg +
                 pillsSvg +
                 // Classic 6-Continent Bonus Legend in South Pacific empty ocean
@@ -1395,6 +1476,12 @@
                 (G.phase === 'attack' ? 'Click any glowing red adjacent rival territory to roll 3 Red vs 2 White dice.' :
                  G.phase === 'fortify' ? 'Click any glowing green connected territory you own to fortify.' : 'Deploy armies.')
               : (G.phase === 'reinforce' ? 'Click any territory you own to deploy +' + G.reinforceLeft + ' armies.' : 'Select one of your territories with 2+ armies to act.')) +
+            (selReg && G.phase === 'attack' && Object.keys(attackable).length
+              ? '<div class="aqa-wc-odds">' + Object.keys(attackable).map(function (tid) {
+                  var tr = regionById(tid), o = winOdds(G.units[selReg.id], G.units[tid]);
+                  return '<span class="' + (o >= 65 ? 'good' : o >= 45 ? 'mid' : 'bad') + '">' + esc(tr.short || tr.name) + ' ' + o + '% win</span>';
+                }).join('') + '</div>'
+              : '') +
           '</div>' +
           '<div class="aqa-log">' + G.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>' +
         '</div>';
@@ -1403,6 +1490,9 @@
 
       root.querySelectorAll('[data-rid]').forEach(function (el) {
         el.addEventListener('click', function () { onRegionClick(el.getAttribute('data-rid')); });
+      });
+      root.querySelectorAll('[data-deploy]').forEach(function (btn) {
+        btn.addEventListener('click', function () { G.deployAmt = Number(btn.getAttribute('data-deploy')); SFX.play('click'); render(); });
       });
       var trBtn = root.querySelector('#wcTradeSet');
       if (trBtn) trBtn.addEventListener('click', tradeCardSet);
@@ -1514,7 +1604,8 @@
       { id: 'joe', name: 'Joe', title: 'Fleet Architect', color: '#f0b93a' },
       { id: 'jen', name: 'Jen', title: 'Tactical Admiral', color: '#fb7185' },
       { id: 'joey', name: 'Joey', title: 'Proton Captain', color: '#38bdf8' },
-      { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80' }
+      { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80' },
+      { id: 'aiultra', name: 'AI Ultra', title: 'Probability Admiral', color: '#a78bfa' }
     ];
 
     var B = {
@@ -2312,6 +2403,10 @@
     { id: 'jen-4', name: 'Jen — Morning Brief', type: 'shield', tier: 'Common', hp: 100, retreat: 1, art: 'jen-card', moves: [
       { name: 'Checklist Jab', cost: 1, dmg: 22, heal: 15, desc: 'Deals 22 & heals 15 HP' },
       { name: 'Calm Execution', cost: 2, dmg: 42, shield: 15, desc: 'Deals 42 & +15 Shield' }
+    ]},
+    { id: 'aiultra-1', name: 'AI Ultra — Probability Engine', type: 'quant', tier: 'Ultra-Gold', hp: 140, retreat: 1, art: 'aiultra', moves: [
+      { name: 'Odds Calculation', cost: 1, dmg: 34, energy: 1, desc: 'Deals 34 & +1 Energy' },
+      { name: 'Gamma Squeeze Protocol', cost: 3, dmg: 74, crit: 0.50, desc: '50% probability +25 dmg' }
     ]},
     { id: 'jupiter-4', name: 'Jupiter — Good Boy', type: 'crown', tier: 'Common', hp: 98, retreat: 1, art: 'jupiter', moves: [
       { name: 'Tail Wag', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
@@ -3979,7 +4074,7 @@
       '</header>' +
       '<nav class="aqa-nav" aria-label="ApolloQLabs Games">' +
         '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">Risked</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
@@ -4015,6 +4110,21 @@
     var mount = overlay.querySelector('#aqaGameMount');
     if (!mount) return;
     mount.innerHTML = '';
+    var assistTips = {
+      financialcrush: 'AI Ultra assistant: match 4+ for spreads, watch the goal tile.',
+      debtris: 'AI Ultra assistant: clear lines to pay debt before interest compounds.',
+      thetatd: 'AI Ultra assistant: place Theta early, Condor Pulse for crowds.',
+      candlerunner: 'AI Ultra is playable — pick the bot on the start screen.'
+    };
+    if (assistTips[activeGame]) {
+      var chip = document.createElement('div');
+      chip.className = 'aqa-aiultra-chip';
+      chip.innerHTML = '<span class="aqa-aiultra-av">' + avatarMarkup('aiultra', 'AI Ultra') + '</span><b>AI Ultra</b><span>' + assistTips[activeGame].replace('AI Ultra assistant: ', '').replace('AI Ultra is playable — ', '') + '</span>';
+      mount.appendChild(chip);
+      var inner = document.createElement('div');
+      mount.appendChild(inner);
+      mount = inner;
+    }
     if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
@@ -4048,7 +4158,7 @@
         '</div>' +
         '<div class="aqa-card">' +
           '<div class="aqa-between"><b>2. Multi-Game Champion (+1 Pro Day)</b><span>' + (st.milestones.champWin ? 'EARNED' : (st.weekStats.wins + '/1 win')) + '</span></div>' +
-          '<div class="aqa-muted">Win 1 World Corporations or Apollo Family TCG match.</div>' +
+          '<div class="aqa-muted">Win 1 Risked or Apollo Family TCG match.</div>' +
           '<div class="aqa-prog-bar"><div class="aqa-prog-fill" data-w="' + m2Pct + '"></div></div>' +
         '</div>' +
         '<div class="aqa-card">' +
