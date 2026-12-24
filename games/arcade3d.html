@@ -70,7 +70,38 @@ const dist2=(x1,z1,x2,z2)=>{const dx=x1-x2,dz=z1-z2;return dx*dx+dz*dz};
 /* ---------- save / owner / unlocks ---------- */
 let S={coins:120,stars:0,level:0,char:'jupiter',pro:{trades:0,green:false,lesson:false,claimed:0},best:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('apolloqlabs.arcade.v2')||'{}'))}catch(e){}
-let OWNER=false;try{const au=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');OWNER=!!(au&&(au.u==='NJ8EjAUZiwbRpqY283oG0aCLJ1c2'||String(au.e||'').toLowerCase().includes('thingscomeez83')))}catch(e){}
+let OWNER=false;
+const OWNER_UID='NJ8EjAUZiwbRpqY283oG0aCLJ1c2';
+function ownerIn(v,depth){if(!v||depth>6)return false;
+ if(typeof v==='string'){const t=v.toLowerCase();
+  if(t.includes(OWNER_UID.toLowerCase())||t.includes('thingscomeez83')||t.includes('joseph.apollo'))return true;
+  const jwt=v.match(/eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\./);
+  if(jwt){try{return ownerIn(JSON.parse(atob(jwt[1].replace(/-/g,'+').replace(/_/g,'/'))),depth+1)}catch(e){}}
+  if((t.startsWith('{')||t.startsWith('['))&&v.length<200000){try{return ownerIn(JSON.parse(v),depth+1)}catch(e){}}
+  return false}
+ if(Array.isArray(v))return v.some(x=>ownerIn(x,depth+1));
+ if(typeof v==='object'){const uid=v.uid||v.u||v.user_id||v.localId,em=String(v.email||v.e||'').toLowerCase(),
+   nm=String(v.displayName||v.name||v.username||'').toLowerCase(),role=String(v.role||v.adminRole||'').toLowerCase();
+  if(uid===OWNER_UID||em.includes('thingscomeez83')||em.includes('joseph.apollo'))return true;
+  if((v.admin===true||v.isAdmin===true||role==='owner'||role==='admin')&&(nm.includes('joe')||nm.includes('apollo')||em))return true;
+  return Object.values(v).some(x=>ownerIn(x,depth+1))}
+ return false}
+function scanOwner(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+   if(k==='apolloqlabs.arcade.v2')continue;
+   if(ownerIn(localStorage.getItem(k),0))return true}}catch(e){}
+ try{for(let i=0;i<sessionStorage.length;i++)if(ownerIn(sessionStorage.getItem(sessionStorage.key(i)),0))return true}catch(e){}
+ return false}
+function setOwner(v){if(v&&!OWNER){OWNER=true;try{toast('👑 Owner: all games unlocked')}catch(e){}
+  const sh=document.getElementById('sheet');if(sh&&sh.style.display==='block'&&sh.innerHTML.includes('Arcade Games'))showGames()}}
+OWNER=scanOwner();
+/* Firebase Auth persists in IndexedDB, not localStorage — check it too */
+try{const rq=indexedDB.open('firebaseLocalStorageDb');
+ rq.onsuccess=()=>{try{const db=rq.result,tx=db.transaction('firebaseLocalStorage','readonly'),
+  ga=tx.objectStore('firebaseLocalStorage').getAll();
+  ga.onsuccess=()=>setOwner((ga.result||[]).some(r=>ownerIn(r,0)))}catch(e){}}}catch(e){}
+addEventListener('storage',()=>setOwner(scanOwner()));
+addEventListener('focus',()=>setOwner(scanOwner()));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setOwner(scanOwner())});
 try{const c=JSON.parse(localStorage.getItem('apolloqlabs.course.v1')||'null');if(c){let n=0;(function w(o){if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{if(o[k]===true||o[k]==='passed'||o[k]==='done')n++;w(o[k])})})(c);S.level=n>=24?3:n>=12?2:n>=4?1:0}}catch(e){}
 const save=()=>{try{localStorage.setItem('apolloqlabs.arcade.v2',JSON.stringify(S))}catch(e){} $('coins').textContent=S.coins;$('stars').textContent=S.stars};
 const CAST={
