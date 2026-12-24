@@ -3982,6 +3982,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'thetatd' ? ' active' : '') + '" data-game="thetatd">Theta Tower Defense</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'candlerunner' ? ' active' : '') + '" data-game="candlerunner">Jupiter\'s Candlestick Runner</button>' +
       '</nav>' +
@@ -4017,6 +4018,7 @@
     if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
+    else if (activeGame === 'debtris') { mount.innerHTML = '<iframe src="games/debtris.html?v=' + encodeURIComponent(getSiteBuildTag()) + '" title="Debtris" style="width:100%;height:min(82dvh,760px);border:0;border-radius:16px;background:#050a18" allow="autoplay"></iframe>'; activeCtrl = { destroy: function(){ mount.innerHTML=''; } }; }
     else if (activeGame === 'thetatd') activeCtrl = mountExternalGame('thetatd', 'arcade/theta-td.js', mount);
     else if (activeGame === 'candlerunner') activeCtrl = mountExternalGame('candlerunner', 'arcade/candle-runner.js', mount);
     else activeCtrl = createFamilyTCG(mount, fxEngine);
@@ -4074,7 +4076,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
