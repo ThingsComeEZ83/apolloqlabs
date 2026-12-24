@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "opt-001",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "What does the buyer of a call option have the right to do?",
+    "choices": [
+      "Buy the stock at the strike price",
+      "Sell the stock at the strike price",
+      "Borrow the stock for free",
+      "Collect the stock's dividend"
+    ],
+    "answerIndex": 0,
+    "explanation": "A call gives its buyer the right, not the obligation, to buy the underlying at the strike price.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-002",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "What does the buyer of a put option have the right to do?",
+    "choices": [
+      "Buy the stock at the strike price",
+      "Sell the stock at the strike price",
+      "Vote the company's shares",
+      "Force the company to buy back stock"
+    ],
+    "answerIndex": 1,
+    "explanation": "A put gives its buyer the right, not the obligation, to sell the underlying at the strike price.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-003",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "What is the most a long call buyer can lose?",
+    "choices": [
+      "Unlimited",
+      "The strike price",
+      "The premium paid",
+      "The full stock price"
+    ],
+    "answerIndex": 2,
+    "explanation": "A long option's maximum loss is the premium paid to open it.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-004",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "A bull call spread is built by doing what?",
+    "choices": [
+      "Buying a put and selling a lower-strike put",
+      "Selling a call and buying stock",
+      "Buying two calls at the same strike",
+      "Buying a call and selling a higher-strike call"
+    ],
+    "answerIndex": 3,
+    "explanation": "A bull call spread buys a lower-strike call and sells a higher-strike call, which caps both cost and profit.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-005",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "What makes a vertical spread a defined-risk trade?",
+    "choices": [
+      "The long leg caps the maximum loss",
+      "The broker guarantees no loss",
+      "It can never be assigned",
+      "It has no expiration date"
+    ],
+    "answerIndex": 0,
+    "explanation": "The long option in a vertical spread limits how much the short option can lose.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-006",
+    "tier": "rookie",
+    "category": "Calls, Puts & Spreads",
+    "question": "A bull put spread profits most when the stock does what at expiration?",
+    "choices": [
+      "Falls below the long put strike",
+      "Stays above the short put strike",
+      "Drops to exactly zero",
+      "Trades in a perfectly flat line only"
+    ],
+    "answerIndex": 1,
+    "explanation": "A bull put spread keeps its full credit when the stock finishes at or above the short put strike.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-007",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "What does probability of profit (POP) estimate?",
+    "choices": [
+      "How much the trade will earn",
+      "The broker's commission rate",
+      "How likely a trade is to finish with a profit",
+      "The stock's dividend yield"
+    ],
+    "answerIndex": 2,
+    "explanation": "Probability of profit is an estimate of how likely a position is to end profitable, not a promise.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-008",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "A long call's breakeven at expiration is which of these?",
+    "choices": [
+      "Strike price minus premium paid",
+      "Premium paid only",
+      "Strike price times two",
+      "Strike price plus premium paid"
+    ],
+    "answerIndex": 3,
+    "explanation": "A long call needs the stock to rise above the strike by more than the premium paid to profit at expiration.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-009",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "A short put's breakeven at expiration is which of these?",
+    "choices": [
+      "Strike price minus premium received",
+      "Strike price plus premium received",
+      "Premium received only",
+      "The stock price at entry"
+    ],
+    "answerIndex": 0,
+    "explanation": "A short put keeps a profit at expiration as long as the stock stays above the strike minus the premium received.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-010",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "Far out-of-the-money long options usually have what kind of probability of profit?",
+    "choices": [
+      "High, because they are cheap",
+      "Low, because a big move is needed",
+      "Exactly 50% always",
+      "Certain, because risk is small"
+    ],
+    "answerIndex": 1,
+    "explanation": "Cheap far out-of-the-money options need a large favorable move, so their probability of profit is low.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-011",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "Which trade usually has the higher probability of profit?",
+    "choices": [
+      "Buying a far out-of-the-money call",
+      "Buying a far out-of-the-money put",
+      "Selling a far out-of-the-money put",
+      "Buying a deep out-of-the-money straddle"
+    ],
+    "answerIndex": 2,
+    "explanation": "A far out-of-the-money short put profits if the stock rises, stays flat, or falls only modestly, which is more likely than needing a big move.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-012",
+    "tier": "rookie",
+    "category": "Probability of Profit",
+    "question": "An option's delta of 0.30 is often used as a rough estimate of what?",
+    "choices": [
+      "A 30% dividend yield",
+      "A 30-day expiration",
+      "A 30% commission",
+      "About a 30% probability of finishing in the money"
+    ],
+    "answerIndex": 3,
+    "explanation": "Traders commonly use absolute delta as a rough stand-in for the probability that an option finishes in the money.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-013",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does implied volatility (IV) represent?",
+    "choices": [
+      "The market's expectation of future movement",
+      "The stock's movement last year only",
+      "The number of shares traded",
+      "The exchange's fee schedule"
+    ],
+    "answerIndex": 0,
+    "explanation": "Implied volatility is the movement the market is pricing into an option's premium.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-014",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does IV Rank compare?",
+    "choices": [
+      "Current IV with the stock price",
+      "Current IV with its own range over the past year",
+      "Current IV with the dividend",
+      "Current IV with trading volume"
+    ],
+    "answerIndex": 1,
+    "explanation": "IV Rank shows where current implied volatility sits between its lowest and highest levels over a lookback period, usually one year.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-015",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "An IV Rank near 0 means current IV is where?",
+    "choices": [
+      "Near the high end of its yearly range",
+      "Exactly equal to realized volatility",
+      "Near the low end of its yearly range",
+      "Impossible to trade"
+    ],
+    "answerIndex": 2,
+    "explanation": "An IV Rank near zero means implied volatility is close to its lowest level of the lookback period.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-016",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "An IV Rank near 100 means current IV is where?",
+    "choices": [
+      "Near the low end of its yearly range",
+      "Equal to zero",
+      "Equal to the stock's beta",
+      "Near the high end of its yearly range"
+    ],
+    "answerIndex": 3,
+    "explanation": "An IV Rank near 100 means implied volatility is close to its highest level of the lookback period.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-017",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does realized volatility measure?",
+    "choices": [
+      "How much the stock actually moved",
+      "How much traders expect it to move",
+      "How wide the bid-ask spread is",
+      "How many contracts are open"
+    ],
+    "answerIndex": 0,
+    "explanation": "Realized volatility is calculated from the underlying's actual past price changes.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-018",
+    "tier": "rookie",
+    "category": "IV Rank vs Realized Vol",
+    "question": "When implied volatility is high, option premiums are generally what?",
+    "choices": [
+      "Cheaper",
+      "More expensive",
+      "Unchanged",
+      "Always zero"
+    ],
+    "answerIndex": 1,
+    "explanation": "Higher implied volatility raises the extrinsic value of options, making premiums more expensive.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-019",
+    "tier": "rookie",
+    "category": "Greeks",
+    "question": "What does delta measure?",
+    "choices": [
+      "Option price change per day",
+      "Option price change per IV point",
+      "Option price change for a $1 move in the stock",
+      "Option price change per dividend"
+    ],
+    "answerIndex": 2,
+    "explanation": "Delta estimates how much an option's price changes when the underlying moves by one dollar.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-020",
+    "tier": "rookie",
+    "category": "Greeks",
+    "question": "What does theta measure?",
+    "choices": [
+      "Option price change per $1 stock move",
+      "Option price change per IV point",
+      "The speed of delta changes",
+      "Option price change as one day passes"
+    ],
+    "answerIndex": 3,
+    "explanation": "Theta estimates how much an option's value changes as one day of time passes, all else equal.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-021",
+    "tier": "rookie",
+    "category": "Greeks",
+    "question": "What does vega measure?",
+    "choices": [
+      "Option price change per 1-point IV change",
+      "Option price change per day",
+      "Option price change per $1 stock move",
+      "The rate of delta change"
+    ],
+    "answerIndex": 0,
+    "explanation": "Vega estimates how much an option's price changes for a one-point change in implied volatility.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-022",
+    "tier": "rookie",
+    "category": "Greeks",
+    "question": "What does gamma measure?",
+    "choices": [
+      "How much theta changes per day",
+      "How much delta changes as the stock moves",
+      "How much vega changes per IV point",
+      "How much volume changes per hour"
+    ],
+    "answerIndex": 1,
+    "explanation": "Gamma is the rate of change of delta with respect to the underlying price.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-023",
+    "tier": "rookie",
+    "category": "Greeks",
+    "question": "Who usually benefits from time decay?",
+    "choices": [
+      "The option buyer",
+      "Neither side",
+      "The option seller",
+      "Both sides equally"
+    ],
+    "answerIndex": 2,
+    "explanation": "Option sellers generally benefit as time passes, while option buyers generally lose extrinsic value.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-024",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "What is the maximum loss on a long put?",
+    "choices": [
+      "Unlimited",
+      "The strike price",
+      "The stock price plus premium",
+      "The premium paid"
+    ],
+    "answerIndex": 3,
+    "explanation": "A long put can lose no more than the premium paid for it.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-025",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "What is the maximum loss on a credit spread?",
+    "choices": [
+      "Spread width minus credit received",
+      "The credit received",
+      "Unlimited",
+      "Zero"
+    ],
+    "answerIndex": 0,
+    "explanation": "A credit spread's maximum loss is the distance between strikes minus the credit collected.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-026",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "What is the maximum profit on a debit spread?",
+    "choices": [
+      "Unlimited",
+      "Spread width minus debit paid",
+      "The debit paid",
+      "The width of the bid-ask spread"
+    ],
+    "answerIndex": 1,
+    "explanation": "A debit spread can earn at most the distance between strikes minus the debit paid.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-027",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why is position sizing important?",
+    "choices": [
+      "It guarantees every trade wins",
+      "It removes the need for an exit plan",
+      "It limits damage from any single losing trade",
+      "It increases the dividend"
+    ],
+    "answerIndex": 2,
+    "explanation": "Sizing each trade so its maximum loss is a small share of the account keeps one bad trade from doing major damage.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-028",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why are tiny-credit trades risky for their size?",
+    "choices": [
+      "They are always assigned",
+      "They have unlimited profit",
+      "They never expire",
+      "Fees and bid-ask costs can eat the small profit"
+    ],
+    "answerIndex": 3,
+    "explanation": "When the credit is very small, commissions and the bid-ask spread can consume most or all of the possible profit.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-029",
+    "tier": "rookie",
+    "category": "Risk, Reward & Sizing",
+    "question": "A standard equity option contract usually covers how many shares?",
+    "choices": [
+      "100 shares",
+      "10 shares",
+      "1 share",
+      "1,000 shares"
+    ],
+    "answerIndex": 0,
+    "explanation": "A standard equity option contract typically represents 100 shares of the underlying.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-030",
+    "tier": "rookie",
+    "category": "Earnings & Event Risk",
+    "question": "What often happens to implied volatility right after an earnings report?",
+    "choices": [
+      "It always doubles",
+      "It drops sharply, called IV crush",
+      "It freezes permanently",
+      "It turns into the stock price"
+    ],
+    "answerIndex": 1,
+    "explanation": "Implied volatility often falls sharply after earnings because the uncertainty of the event has passed.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-031",
+    "tier": "rookie",
+    "category": "Earnings & Event Risk",
+    "question": "Why can a long option lose money after earnings even if the stock moves your way?",
+    "choices": [
+      "The option is cancelled",
+      "The strike price resets",
+      "IV crush can shrink the premium",
+      "Dividends erase the gain"
+    ],
+    "answerIndex": 2,
+    "explanation": "A drop in implied volatility after earnings can reduce an option's value by more than the favorable stock move adds.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-032",
+    "tier": "rookie",
+    "category": "Earnings & Event Risk",
+    "question": "Before opening a trade, what event should you check for inside the trade's life?",
+    "choices": [
+      "The company's founding date",
+      "The exchange's holiday party",
+      "The CEO's birthday",
+      "Earnings and major scheduled events"
+    ],
+    "answerIndex": 3,
+    "explanation": "Earnings, ex-dividend dates, and macro releases inside the holding period can move the stock and reprice options suddenly.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-033",
+    "tier": "rookie",
+    "category": "Earnings & Event Risk",
+    "question": "Earnings reports are usually released with what kind of price action risk?",
+    "choices": [
+      "A possible overnight gap",
+      "No price change at all",
+      "A guaranteed rally",
+      "A guaranteed decline"
+    ],
+    "answerIndex": 0,
+    "explanation": "Stocks can gap sharply up or down after earnings, which is why stops may not fill at their planned level.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-034",
+    "tier": "rookie",
+    "category": "Earnings & Event Risk",
+    "question": "Implied volatility often does what in the weeks before earnings?",
+    "choices": [
+      "Falls to zero",
+      "Rises as traders price in the event",
+      "Stays exactly constant",
+      "Becomes negative"
+    ],
+    "answerIndex": 1,
+    "explanation": "Implied volatility tends to climb into earnings as the market prices the uncertainty of the report.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-035",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "What is a profit target?",
+    "choices": [
+      "The highest price a stock can reach",
+      "A broker fee",
+      "A planned gain level for exiting a trade",
+      "The option's strike price"
+    ],
+    "answerIndex": 2,
+    "explanation": "A profit target is set in advance so a winning trade has a planned exit.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-036",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "What is a stop level in an exit plan?",
+    "choices": [
+      "A guarantee the loss cannot grow",
+      "The market opening bell",
+      "A dividend payment date",
+      "A loss level that triggers a review or exit"
+    ],
+    "answerIndex": 3,
+    "explanation": "A stop marks a planned loss level, though gaps can move a position beyond it.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-037",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "What does a Leave By date tell you?",
+    "choices": [
+      "The planned date to be out of the trade",
+      "The date the company was founded",
+      "The date to double the position",
+      "The date dividends are declared"
+    ],
+    "answerIndex": 0,
+    "explanation": "A Leave By date is the planned exit date so a trade is not held without a plan into expiration.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-038",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "What does rolling an option position mean?",
+    "choices": [
+      "Deleting the trading account",
+      "Closing it and opening another contract",
+      "Doubling the position size automatically",
+      "Renaming the ticker"
+    ],
+    "answerIndex": 1,
+    "explanation": "A roll closes the current option and opens a replacement, often with a later expiration or different strike.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-039",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "Why write an exit plan before entering a trade?",
+    "choices": [
+      "It guarantees a profit",
+      "It stops quotes from changing",
+      "Decisions are made before emotions take over",
+      "It refunds commissions"
+    ],
+    "answerIndex": 2,
+    "explanation": "Planning the target, stop, and exit date in advance keeps exits from being improvised under pressure.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-040",
+    "tier": "rookie",
+    "category": "Exits & Rolling",
+    "question": "If the price that proves your trade idea wrong is hit, what should you do?",
+    "choices": [
+      "Add more size to average down blindly",
+      "Ignore it until expiration",
+      "Delete your trade journal",
+      "Review the trade against your exit plan"
+    ],
+    "answerIndex": 3,
+    "explanation": "Hitting the thesis-break level is a signal to review the position against the exit plan rather than hope it recovers.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-041",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "A bear call spread is built by doing what?",
+    "choices": [
+      "Selling a call and buying a higher-strike call",
+      "Buying a call and selling a higher-strike call",
+      "Selling a put and buying a higher-strike put",
+      "Buying a call and buying a put"
+    ],
+    "answerIndex": 0,
+    "explanation": "A bear call spread sells a lower-strike call and buys a higher-strike call, profiting if the stock stays below the short call.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-042",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "A bear put spread is built by doing what?",
+    "choices": [
+      "Selling a put and buying a lower-strike put",
+      "Buying a put and selling a lower-strike put",
+      "Buying a call and selling a lower-strike call",
+      "Selling two puts at one strike"
+    ],
+    "answerIndex": 1,
+    "explanation": "A bear put spread buys a higher-strike put and sells a lower-strike put, profiting from a decline with capped risk.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-043",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "An iron condor combines which two spreads?",
+    "choices": [
+      "A bull call spread and a bear put spread",
+      "Two bull put spreads",
+      "A bull put spread and a bear call spread",
+      "Two long straddles"
+    ],
+    "answerIndex": 2,
+    "explanation": "An iron condor sells an out-of-the-money put spread and an out-of-the-money call spread, with the long wings defining the risk.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-044",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "A long straddle profits from what?",
+    "choices": [
+      "The stock staying perfectly still",
+      "Only a rise in the stock",
+      "Only a fall in the stock",
+      "A large move in either direction"
+    ],
+    "answerIndex": 3,
+    "explanation": "A long straddle buys a call and a put at the same strike and profits when the stock moves far enough either way.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-045",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "A cash-secured put requires the seller to have what?",
+    "choices": [
+      "Cash reserved to buy shares if assigned",
+      "No capital at all",
+      "A long call as protection",
+      "Shares already sold short"
+    ],
+    "answerIndex": 0,
+    "explanation": "A cash-secured put sets aside enough cash to buy the underlying shares if the short put is assigned.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-046",
+    "tier": "pro",
+    "category": "Calls, Puts & Spreads",
+    "question": "What is the maximum profit on a credit spread?",
+    "choices": [
+      "The spread width",
+      "The credit received",
+      "Unlimited",
+      "Width minus credit"
+    ],
+    "answerIndex": 1,
+    "explanation": "A credit spread's maximum profit is the net credit collected when it is opened.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-047",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "For a credit spread, probability of profit is usually higher than what?",
+    "choices": [
+      "100%",
+      "The probability of any price move",
+      "The probability the short strike expires out of the money",
+      "The probability of assignment at any price"
+    ],
+    "answerIndex": 2,
+    "explanation": "A credit spread can still profit when the short strike is breached by less than the credit, so its probability of profit is higher than the probability of the short strike expiring out of the money.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-048",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "Why can a high probability of profit still lead to losing money overall?",
+    "choices": [
+      "High-POP trades can never lose",
+      "Wins are always larger than losses",
+      "High-POP trades pay no credit",
+      "Rare losses can dwarf many small wins"
+    ],
+    "answerIndex": 3,
+    "explanation": "A high win rate loses money overall if the occasional loss is much larger than the typical win.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-049",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "The probability of a strike being touched before expiration is usually what, compared with expiring beyond it?",
+    "choices": [
+      "Roughly twice as high",
+      "Roughly half as high",
+      "Exactly the same",
+      "Always zero"
+    ],
+    "answerIndex": 0,
+    "explanation": "Because price can touch a level and retreat, the probability of touching a strike is roughly twice the probability of finishing beyond it.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-050",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "A 16-delta short option is commonly treated as having roughly what probability of expiring out of the money?",
+    "choices": [
+      "About 16%",
+      "About 84%",
+      "About 50%",
+      "About 100%"
+    ],
+    "answerIndex": 1,
+    "explanation": "One minus absolute delta is a common rough estimate of the probability that an option expires out of the money.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-051",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "Breakeven for a bull put spread at expiration is which of these?",
+    "choices": [
+      "Short put strike plus credit received",
+      "Long put strike plus credit received",
+      "Short put strike minus credit received",
+      "Short put strike only"
+    ],
+    "answerIndex": 2,
+    "explanation": "A bull put spread breaks even at expiration at the short put strike minus the credit received.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-052",
+    "tier": "pro",
+    "category": "Probability of Profit",
+    "question": "If displayed probability of profit shifts between refreshes, how should you treat it?",
+    "choices": [
+      "As a fixed guarantee",
+      "As proof the trade is broken",
+      "As a reason to double size",
+      "As an estimate that can change with quotes"
+    ],
+    "answerIndex": 3,
+    "explanation": "Probability of profit is model-based and moves with prices and volatility, so it is a guide rather than a fixed number.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-053",
+    "tier": "pro",
+    "category": "IV Rank vs Realized Vol",
+    "question": "In a low IV Rank regime (below 30), which defined-risk structure is generally preferred?",
+    "choices": [
+      "Debit spreads",
+      "Selling thin credit spreads",
+      "Naked short straddles",
+      "Far out-of-the-money lottery calls"
+    ],
+    "answerIndex": 0,
+    "explanation": "When premium is relatively cheap, debit spreads buy defined-risk direction at a lower cost.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-054",
+    "tier": "pro",
+    "category": "IV Rank vs Realized Vol",
+    "question": "In a high IV Rank regime (above 50), which structures are generally preferred?",
+    "choices": [
+      "Buying expensive long premium outright",
+      "Defined-risk credit spreads or iron condors",
+      "Naked short calls without a hedge",
+      "Far out-of-the-money long puts"
+    ],
+    "answerIndex": 1,
+    "explanation": "When IV is high in its range, credit spreads and winged condors sell richer premium while capping the tail risk.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-055",
+    "tier": "pro",
+    "category": "IV Rank vs Realized Vol",
+    "question": "Why is IV Rank alone not proof that option premium is rich?",
+    "choices": [
+      "It measures the dividend yield",
+      "It is set by the broker",
+      "It shows IV versus its own history, not versus future movement",
+      "It equals the stock price"
+    ],
+    "answerIndex": 2,
+    "explanation": "IV Rank shows where implied volatility sits in its own range, while richness depends on implied volatility compared with the volatility that follows.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-056",
+    "tier": "pro",
+    "category": "IV Rank vs Realized Vol",
+    "question": "If implied volatility is well above recent realized volatility, premium is more likely what?",
+    "choices": [
+      "Cheap",
+      "Fair by definition",
+      "Equal to intrinsic value",
+      "Rich"
+    ],
+    "answerIndex": 3,
+    "explanation": "When implied volatility exceeds recent realized volatility, options are pricing more movement than the stock has recently delivered.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-057",
+    "tier": "pro",
+    "category": "IV Rank vs Realized Vol",
+    "question": "Research on selling only when IV Rank is high tends to show what tradeoff?",
+    "choices": [
+      "Better trade quality and lower risk, but fewer trades",
+      "Guaranteed profits on every trade",
+      "No tail risk at all",
+      "More trades with smaller premiums"
+    ],
+    "answerIndex": 0,
+    "explanation": "Waiting for high IV Rank can improve premium per trade and reduce drawdowns, but it means trading less often.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-058",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "An at-the-money call has a delta of roughly what?",
+    "choices": [
+      "About 1.00",
+      "About 0.50",
+      "About 0.00",
+      "About -0.50"
+    ],
+    "answerIndex": 1,
+    "explanation": "At-the-money calls have delta near 0.50, and at-the-money puts have delta near -0.50.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-059",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "A deep in-the-money call has a delta that approaches what?",
+    "choices": [
+      "0.00",
+      "-1.00",
+      "1.00",
+      "0.50"
+    ],
+    "answerIndex": 2,
+    "explanation": "A deep in-the-money call moves nearly dollar for dollar with the stock, so its delta approaches 1.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-060",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "Long options have what kind of vega?",
+    "choices": [
+      "Negative vega",
+      "Zero vega",
+      "Vega equal to theta",
+      "Positive vega"
+    ],
+    "answerIndex": 3,
+    "explanation": "Long options gain value when implied volatility rises, so their vega is positive.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-061",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "A credit spread typically has what kind of theta?",
+    "choices": [
+      "Positive theta",
+      "Negative theta",
+      "Undefined theta",
+      "Theta equal to the stock price"
+    ],
+    "answerIndex": 0,
+    "explanation": "A credit spread is net short premium, so the passage of time generally helps it when the stock cooperates.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-062",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "As expiration approaches, gamma of an at-the-money option generally does what?",
+    "choices": [
+      "Falls to zero",
+      "Increases",
+      "Stays exactly constant",
+      "Turns negative for calls"
+    ],
+    "answerIndex": 1,
+    "explanation": "At-the-money gamma rises as expiration nears because small stock moves can quickly push the option in or out of the money.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-063",
+    "tier": "pro",
+    "category": "Greeks",
+    "question": "Why does negative net theta drag on a book full of long single options?",
+    "choices": [
+      "Theta raises their delta above 1",
+      "Theta removes assignment risk",
+      "Time decay erodes their extrinsic value daily",
+      "Theta increases dividends"
+    ],
+    "answerIndex": 2,
+    "explanation": "Long options have negative theta, so each passing day reduces their extrinsic value if nothing else changes.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-064",
+    "tier": "pro",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why do many professionals size positions below full Kelly?",
+    "choices": [
+      "Kelly requires unlimited leverage",
+      "Kelly ignores win probability",
+      "Kelly applies only to stocks",
+      "Edge is estimated, and full Kelly brings harsh drawdowns"
+    ],
+    "answerIndex": 3,
+    "explanation": "Because the edge is uncertain, traders often use a fraction of Kelly to cut drawdowns while keeping much of the growth.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-065",
+    "tier": "pro",
+    "category": "Risk, Reward & Sizing",
+    "question": "Half-Kelly sizing is often described as doing what?",
+    "choices": [
+      "Giving up about a quarter of growth for smaller drawdowns",
+      "Doubling growth with no added risk",
+      "Eliminating all losses",
+      "Requiring twice the leverage"
+    ],
+    "answerIndex": 0,
+    "explanation": "Half-Kelly sizing sacrifices roughly a quarter of the growth rate in exchange for substantially smaller drawdowns.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-066",
+    "tier": "pro",
+    "category": "Risk, Reward & Sizing",
+    "question": "A common guide for credit spread pricing is to collect roughly what share of the spread width?",
+    "choices": [
+      "About one-tenth",
+      "About one-third",
+      "The full width",
+      "Ten times the width"
+    ],
+    "answerIndex": 1,
+    "explanation": "Collecting roughly one-third of the width is a common guide for balancing credit spread reward against risk and probability of profit.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-067",
+    "tier": "pro",
+    "category": "Risk, Reward & Sizing",
+    "question": "What does portfolio heat refer to?",
+    "choices": [
+      "The trading desk's room temperature",
+      "Commissions paid today",
+      "Total maximum loss across all open positions",
+      "The number of tickers on a watchlist"
+    ],
+    "answerIndex": 2,
+    "explanation": "Portfolio heat is the combined maximum loss of open positions, used to keep overall risk from stacking too high.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-068",
+    "tier": "pro",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why treat an index ETF and mega-cap tech positions in the same direction as one risk bucket?",
+    "choices": [
+      "They always move in opposite directions",
+      "They have no options market",
+      "They pay identical dividends",
+      "They often move together, so losses can stack"
+    ],
+    "answerIndex": 3,
+    "explanation": "Correlated tickers can fall together, so same-direction exposure across them behaves like one larger bet.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-069",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "Why is selling premium into earnings described as negatively skewed?",
+    "choices": [
+      "Small frequent wins can be offset by rare large gap losses",
+      "Losses are capped at the credit",
+      "Gaps cannot happen at earnings",
+      "IV always rises after earnings"
+    ],
+    "answerIndex": 0,
+    "explanation": "Earnings premium selling often collects modest credits, but a large gap can cause a loss many times that credit.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-070",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "When does early assignment risk on a short call increase?",
+    "choices": [
+      "When it is far out of the money",
+      "When it is in the money near an ex-dividend date",
+      "When it has already expired",
+      "When it is a long call"
+    ],
+    "answerIndex": 1,
+    "explanation": "An in-the-money short call near ex-dividend may be exercised early so the holder can capture the dividend.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-071",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "Why does defined risk matter more around earnings?",
+    "choices": [
+      "Earnings freeze all prices",
+      "Stops always fill at the exact price",
+      "A gap can jump right past a stop level",
+      "Earnings remove bid-ask spreads"
+    ],
+    "answerIndex": 2,
+    "explanation": "Earnings gaps can skip over stop prices, so a capped maximum loss protects better than undefined risk.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-072",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "Why is buying options just before earnings often costly?",
+    "choices": [
+      "IV is usually lowest before earnings",
+      "Options cannot be bought then",
+      "Strikes are removed before earnings",
+      "Premium is inflated by elevated IV"
+    ],
+    "answerIndex": 3,
+    "explanation": "Pre-earnings implied volatility is often elevated, so buyers pay up and then face IV crush after the report.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-073",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "Why do scheduled macro events like FOMC or CPI matter for option trades?",
+    "choices": [
+      "They can move the whole market and reprice volatility",
+      "They only affect bond coupons",
+      "They cancel option expirations",
+      "They eliminate bid-ask spreads"
+    ],
+    "answerIndex": 0,
+    "explanation": "Scheduled macro releases can gap prices and shift implied volatility across many tickers at once.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-074",
+    "tier": "pro",
+    "category": "Earnings & Event Risk",
+    "question": "If a major event falls inside a trade's window, how should size generally change?",
+    "choices": [
+      "Larger, to catch the move",
+      "Smaller than a normal setup",
+      "Unchanged, with undefined risk",
+      "Equal to the full account"
+    ],
+    "answerIndex": 1,
+    "explanation": "Event risk adds gap and volatility uncertainty, so smaller size keeps a surprise within risk limits.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-075",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "A common profit target for a credit spread is about what?",
+    "choices": [
+      "100% of the spread width",
+      "1% of maximum profit",
+      "50% of maximum profit",
+      "The full account value"
+    ],
+    "answerIndex": 2,
+    "explanation": "Taking about half of maximum profit is a common default because it shortens the time the trade is exposed to a reversal.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-076",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "A common profit target for a debit spread is about what?",
+    "choices": [
+      "1% of the debit paid",
+      "Ten times the spread width",
+      "The credit received",
+      "50% to 100% of the debit paid"
+    ],
+    "answerIndex": 3,
+    "explanation": "Debit spreads are often planned to exit after gaining roughly half to all of the debit paid, or at a chart-based target.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-077",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "What does rolling for a net credit mean?",
+    "choices": [
+      "The new contract brings in more than closing the old one costs",
+      "You pay extra to extend the trade",
+      "The roll removes all risk",
+      "The position size doubles"
+    ],
+    "answerIndex": 0,
+    "explanation": "A net-credit roll collects more premium on the replacement contract than it costs to close the current one.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-078",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "When is rolling generally a poor choice?",
+    "choices": [
+      "When the thesis is intact and a credit is available",
+      "When the original trade idea is broken",
+      "When the roll stays within size limits",
+      "When you would open the new position fresh"
+    ],
+    "answerIndex": 1,
+    "explanation": "Rolling a broken idea mainly delays realizing the loss and can add more risk without restoring an edge.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-079",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "A position is down but its thesis-break level has not been hit and plenty of time remains. How is that best described?",
+    "choices": [
+      "The idea is proven wrong",
+      "The trade must be closed immediately",
+      "The option is just down, not necessarily broken",
+      "The expiration has passed"
+    ],
+    "answerIndex": 2,
+    "explanation": "A drawdown alone does not prove an idea wrong if the invalidation level is untouched and time remains for the thesis.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-080",
+    "tier": "pro",
+    "category": "Exits & Rolling",
+    "question": "Why should days left to expiration be included when flagging a losing trade?",
+    "choices": [
+      "It sets the commission rate",
+      "It changes the strike price",
+      "It determines the dividend",
+      "Time left affects whether the thesis can still play out"
+    ],
+    "answerIndex": 3,
+    "explanation": "Knowing the days left shows whether a losing position still has time to recover or is running out of time.",
+    "powerupReward": "shot"
+  },
+  {
+    "id": "opt-081",
+    "tier": "desk",
+    "category": "Calls, Puts & Spreads",
+    "question": "Put-call parity for European options says call minus put equals what?",
+    "choices": [
+      "Stock minus the present value of the strike, dividend-adjusted",
+      "Call plus put",
+      "The dividend only",
+      "Twice the put price"
+    ],
+    "answerIndex": 0,
+    "explanation": "Put-call parity links European call and put prices to the underlying, the strike's present value, rates, and dividends.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-082",
+    "tier": "desk",
+    "category": "Calls, Puts & Spreads",
+    "question": "What is a synthetic long stock position?",
+    "choices": [
+      "Long call plus long put at the same strike",
+      "Long call plus short put at the same strike",
+      "Short call plus short put at the same strike",
+      "Long put plus short call at different expirations"
+    ],
+    "answerIndex": 1,
+    "explanation": "Buying a call and selling a put at the same strike and expiration replicates the payoff of owning the stock.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-083",
+    "tier": "desk",
+    "category": "Calls, Puts & Spreads",
+    "question": "How does a broken-wing butterfly differ from a standard butterfly?",
+    "choices": [
+      "It always has unlimited loss",
+      "It uses only shares",
+      "Its wings are unequal, skewing risk to one side",
+      "Its wings must be equal"
+    ],
+    "answerIndex": 2,
+    "explanation": "A broken-wing butterfly uses unequal wing widths, which shifts risk and can reduce or remove risk on one side.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-084",
+    "tier": "desk",
+    "category": "Calls, Puts & Spreads",
+    "question": "A collar on long stock is built by doing what?",
+    "choices": [
+      "Selling a put and buying a call",
+      "Buying two calls",
+      "Selling the stock short",
+      "Buying a put and selling a call"
+    ],
+    "answerIndex": 3,
+    "explanation": "A collar protects long shares with a purchased put and helps pay for it by selling an upside call.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-085",
+    "tier": "desk",
+    "category": "Calls, Puts & Spreads",
+    "question": "What is the maximum loss on a long straddle?",
+    "choices": [
+      "The total premium paid for both legs",
+      "Unlimited",
+      "The sum of the two strikes",
+      "Zero if IV falls"
+    ],
+    "answerIndex": 0,
+    "explanation": "A long straddle loses at most the combined premium paid if the stock finishes at the strike at expiration.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-086",
+    "tier": "desk",
+    "category": "Probability of Profit",
+    "question": "Expected value (expectancy) of a trade combines which inputs?",
+    "choices": [
+      "Win rate alone",
+      "Win probability, average win, loss probability, average loss",
+      "The credit received alone",
+      "The number of contracts alone"
+    ],
+    "answerIndex": 1,
+    "explanation": "Expectancy weights the probability and size of wins against the probability and size of losses.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-087",
+    "tier": "desk",
+    "category": "Probability of Profit",
+    "question": "A trade wins 90% of the time for 1 unit and loses 10% of the time for 9 units. What is its expectancy before costs?",
+    "choices": [
+      "Strongly positive",
+      "Strongly negative",
+      "About zero",
+      "Undefined"
+    ],
+    "answerIndex": 2,
+    "explanation": "Winning 0.9 times 1 unit while losing 0.1 times 9 units nets about zero before costs, despite a 90% win rate.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-088",
+    "tier": "desk",
+    "category": "Probability of Profit",
+    "question": "Why is delta only an approximation of the real-world probability of finishing in the money?",
+    "choices": [
+      "Delta equals the stock price",
+      "Delta never changes",
+      "Delta equals theta",
+      "It is risk-neutral and ignores skew and drift effects"
+    ],
+    "answerIndex": 3,
+    "explanation": "Delta comes from risk-neutral pricing, so skew, interest rates, and real-world drift keep it from being an exact real-world probability.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-089",
+    "tier": "desk",
+    "category": "Probability of Profit",
+    "question": "An iron condor profits at expiration when the stock finishes where?",
+    "choices": [
+      "Between the two breakeven prices",
+      "Above the upper long call",
+      "Below the lower long put",
+      "Beyond either long wing"
+    ],
+    "answerIndex": 0,
+    "explanation": "An iron condor keeps its full credit at expiration if the underlying finishes between the short strikes, and stays profitable between the breakevens.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-090",
+    "tier": "desk",
+    "category": "Probability of Profit",
+    "question": "A credit spread collects $1 on a $5-wide spread. If it wins 80% of the time at full outcomes, what is the expectancy before costs?",
+    "choices": [
+      "+$1.00 per share",
+      "About zero",
+      "-$1.00 per share",
+      "+$4.00 per share"
+    ],
+    "answerIndex": 1,
+    "explanation": "Winning $1 eighty percent of the time and losing $4 twenty percent of the time gives 0.80 minus 0.80, which is about zero before costs.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-091",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does the variance risk premium describe?",
+    "choices": [
+      "Realized variance always exceeds implied",
+      "Dividends tend to exceed volatility",
+      "Implied variance tends to exceed later realized variance",
+      "IV Rank tends to equal 50"
+    ],
+    "answerIndex": 2,
+    "explanation": "Index implied variance has tended to exceed subsequent realized variance on average, which supports premium selling as compensation for risk.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-092",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "Why is the variance risk premium not free money?",
+    "choices": [
+      "It is paid only to option buyers",
+      "It removes the possibility of losses",
+      "It is a commission rebate",
+      "It pays sellers for bearing crash and tail risk"
+    ],
+    "answerIndex": 3,
+    "explanation": "The extra implied variance compensates sellers for rare large moves, so sellers can still suffer severe losses.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-093",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "How does IV Percentile differ from IV Rank?",
+    "choices": [
+      "It counts the share of days IV was below today's level",
+      "It measures the stock price percentile",
+      "It ignores history entirely",
+      "It equals realized volatility"
+    ],
+    "answerIndex": 0,
+    "explanation": "IV Percentile measures the percentage of days implied volatility was below the current reading, while IV Rank scales today's IV between the period's low and high.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-094",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "IV Rank is high, but implied volatility is below recent realized volatility. What should a premium seller conclude?",
+    "choices": [
+      "Sell maximum size immediately",
+      "Be cautious, since IV may not be rich versus actual movement",
+      "Ignore realized volatility",
+      "Buy only far out-of-the-money calls"
+    ],
+    "answerIndex": 1,
+    "explanation": "High IV Rank does not guarantee rich premium if the stock is realizing more volatility than options imply.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-095",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does volatility skew in equity index options typically look like?",
+    "choices": [
+      "All strikes share identical IV",
+      "Calls always carry higher IV than puts",
+      "Out-of-the-money puts carry higher IV than similar calls",
+      "Skew is just the bid-ask spread"
+    ],
+    "answerIndex": 2,
+    "explanation": "Equity index out-of-the-money puts often trade at higher implied volatility than upside calls because of demand for downside protection.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-096",
+    "tier": "desk",
+    "category": "IV Rank vs Realized Vol",
+    "question": "What does the VIX index measure?",
+    "choices": [
+      "The past 30 days of realized volatility only",
+      "The average dividend yield of the S&P 500",
+      "Daily trading volume on the S&P 500",
+      "30-day expected S&P 500 volatility from option prices"
+    ],
+    "answerIndex": 3,
+    "explanation": "The VIX is derived from S&P 500 option prices and reflects the market's 30-day expected volatility.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-097",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "What does charm describe?",
+    "choices": [
+      "How delta changes as time passes",
+      "How vega changes with dividends",
+      "The width of the bid-ask spread",
+      "The gamma of the stock itself"
+    ],
+    "answerIndex": 0,
+    "explanation": "Charm, also called delta decay, measures how an option's delta changes as time passes.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-098",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "What does vanna describe?",
+    "choices": [
+      "How theta changes with volume",
+      "How delta changes when implied volatility changes",
+      "Rules for picking strikes",
+      "Commission tiers by contract"
+    ],
+    "answerIndex": 1,
+    "explanation": "Vanna measures the sensitivity of delta to implied volatility, which is also the sensitivity of vega to the underlying price.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-099",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "What does vomma (volga) measure?",
+    "choices": [
+      "How delta changes with time",
+      "The stock's beta",
+      "How vega changes as implied volatility changes",
+      "Total open interest"
+    ],
+    "answerIndex": 2,
+    "explanation": "Vomma is the rate of change of vega with respect to implied volatility.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-100",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "Short gamma positions are hurt most by what?",
+    "choices": [
+      "A perfectly still market",
+      "Slowly falling implied volatility",
+      "Small dividend payments",
+      "Large moves in either direction"
+    ],
+    "answerIndex": 3,
+    "explanation": "A short gamma position loses when the underlying moves sharply, because its delta shifts against it as price runs.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-101",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "A short option position has negative vega. What happens if implied volatility rises?",
+    "choices": [
+      "The position is hurt",
+      "The position is helped",
+      "Nothing changes",
+      "Only the shares are affected"
+    ],
+    "answerIndex": 0,
+    "explanation": "Short options have negative vega, so rising implied volatility increases the cost of buying them back.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-102",
+    "tier": "desk",
+    "category": "Greeks",
+    "question": "What is pin risk near expiration?",
+    "choices": [
+      "Automatic worthless expiration of all options",
+      "Uncertainty about assignment when the stock is near a short strike",
+      "Gamma falling to zero far out of the money",
+      "Dividends always being paid early"
+    ],
+    "answerIndex": 1,
+    "explanation": "When the underlying finishes near a short strike, small price moves decide assignment, leaving the position's final exposure uncertain.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-103",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "For a simple bet, the Kelly fraction is commonly expressed as what?",
+    "choices": [
+      "Win rate times strike price",
+      "Maximum loss divided by zero",
+      "Edge divided by odds",
+      "IV Rank divided by delta"
+    ],
+    "answerIndex": 2,
+    "explanation": "The Kelly criterion sizes a bet in proportion to the estimated edge relative to the payoff odds.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-104",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why are undefined-risk short options hard to size safely?",
+    "choices": [
+      "They can never be closed",
+      "They collect no premium",
+      "They always expire worthless",
+      "A gap can push losses beyond the planned maximum"
+    ],
+    "answerIndex": 3,
+    "explanation": "Without a protective wing, a price gap can produce a loss far larger than the credit and beyond a planned risk cap.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-105",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why is a cash-secured put's collateral not the same as its maximum loss?",
+    "choices": [
+      "Loss depends on how far the stock falls after assignment",
+      "All collateral is always lost",
+      "Puts can never be assigned",
+      "Collateral always equals the credit"
+    ],
+    "answerIndex": 0,
+    "explanation": "Assignment means buying shares, so the loss depends on how far the stock falls below the effective purchase price rather than the full collateral.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-106",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "When is sizing below the normal risk tier most justified?",
+    "choices": [
+      "When the setup passes every filter",
+      "When IV regime is unknown or an event is inside",
+      "When liquidity is excellent and IV is known",
+      "When the thesis is strongest"
+    ],
+    "answerIndex": 1,
+    "explanation": "Unknown volatility conditions or event risk justify risking less than on a fully qualified setup.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-107",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "Why does a wide bid-ask spread matter most for short-term or small-edge trades?",
+    "choices": [
+      "It raises the dividend",
+      "It increases probability of profit",
+      "Round-trip costs can consume the expected edge",
+      "It delays expiration"
+    ],
+    "answerIndex": 2,
+    "explanation": "Entering and exiting through a wide market costs a meaningful share of a small expected profit.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-108",
+    "tier": "desk",
+    "category": "Risk, Reward & Sizing",
+    "question": "A debit spread has a healthier reward-to-risk when which is true after costs?",
+    "choices": [
+      "The debit exceeds the spread width",
+      "Maximum profit is near zero",
+      "Fees exceed the spread width",
+      "Potential profit is at least about the debit paid"
+    ],
+    "answerIndex": 3,
+    "explanation": "A debit spread is more attractive when the possible gain is at least roughly equal to the amount paid, unless high probability of profit justifies less.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-109",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "Studies of post-earnings IV crush generally find the drop is what?",
+    "choices": [
+      "Real on average, but highly variable by event",
+      "Exactly the same every time",
+      "Never observed",
+      "Always an increase"
+    ],
+    "answerIndex": 0,
+    "explanation": "Implied volatility usually falls after earnings, but the size of the crush varies widely across events.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-110",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "Research on retail option buyers around earnings has found what tendency?",
+    "choices": [
+      "Steady gains from cheap premium",
+      "Average losses from overpaying, wide spreads, and slow exits",
+      "No bid-ask costs",
+      "Complete avoidance of IV crush"
+    ],
+    "answerIndex": 1,
+    "explanation": "Retail buyers around earnings have tended to lose on average because of inflated premium, wide spreads, and delayed exits.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-111",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "Why is accidentally holding a short-dated long option through earnings risky?",
+    "choices": [
+      "Expiration gets postponed",
+      "The option converts to cash automatically",
+      "IV crush and little time left can both hurt",
+      "Theta stops during earnings"
+    ],
+    "answerIndex": 2,
+    "explanation": "A short-dated long option can lose from the post-earnings volatility drop and from running out of time, even if direction is partly right.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-112",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "If an iron condor is used around earnings, how should it be structured?",
+    "choices": [
+      "Undefined-risk and large",
+      "Without protective wings",
+      "Sized to the full account",
+      "Defined-risk and small"
+    ],
+    "answerIndex": 3,
+    "explanation": "Earnings gaps can overwhelm short premium, so an earnings condor should cap risk with wings and stay small.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-113",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "Why does implied volatility often rise before a known event?",
+    "choices": [
+      "The market prices the upcoming uncertainty",
+      "The event has already happened",
+      "It is only a dividend adjustment",
+      "It is unrelated to the event"
+    ],
+    "answerIndex": 0,
+    "explanation": "Implied volatility tends to climb into a known event because traders pay for uncertainty about the outcome.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-114",
+    "tier": "desk",
+    "category": "Earnings & Event Risk",
+    "question": "Short calls on which positions carry the most early-assignment risk before ex-dividend?",
+    "choices": [
+      "Far out-of-the-money calls",
+      "In-the-money calls with extrinsic value below the dividend",
+      "Long puts",
+      "Expired contracts"
+    ],
+    "answerIndex": 1,
+    "explanation": "A call holder may exercise early when the dividend exceeds the call's remaining extrinsic value, assigning the short call.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-115",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "What question is a disciplined check before rolling a position?",
+    "choices": [
+      "Can I keep the loss out of my journal?",
+      "Will rolling remove expiration entirely?",
+      "Would I open this exact position today with fresh money?",
+      "Does my broker require a roll?"
+    ],
+    "answerIndex": 2,
+    "explanation": "If you would not open the rolled position fresh, rolling mainly postpones a decision instead of improving the trade.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-116",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "Why can taking profits early on short premium reduce risk?",
+    "choices": [
+      "It returns the credit already collected",
+      "It removes all assignment rules forever",
+      "It eliminates the need for a plan",
+      "It avoids rising gamma risk near expiration"
+    ],
+    "answerIndex": 3,
+    "explanation": "Closing a short-premium winner before the final stretch avoids the period when gamma makes profit and loss swing sharply.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-117",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "How is the 21-days-to-expiration mark best treated?",
+    "choices": [
+      "As a review trigger, not an automatic exit",
+      "As a mandatory close for every trade",
+      "As proof the thesis is broken",
+      "As an exchange order to exit"
+    ],
+    "answerIndex": 0,
+    "explanation": "Around three weeks before expiration gamma rises, so the position deserves closer review, but that review is not itself an exit rule.",
+    "powerupReward": "airstrike"
+  },
+  {
+    "id": "opt-118",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "Why is rolling for a debit into more risk generally discouraged?",
+    "choices": [
+      "Put-call parity requires it",
+      "It adds capital and exposure without restoring an edge",
+      "It is always safer than closing",
+      "It cannot increase the loss"
+    ],
+    "answerIndex": 1,
+    "explanation": "Paying a debit to roll can add capital and risk to a trade that may no longer deserve it.",
+    "powerupReward": "sonar"
+  },
+  {
+    "id": "opt-119",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "A complete exit plan should spell out which items?",
+    "choices": [
+      "Only the entry price",
+      "Only the ticker symbol",
+      "Target, stop, Leave By date, and thesis-break level",
+      "A promise of profit"
+    ],
+    "answerIndex": 2,
+    "explanation": "A complete exit plan states where to take profit, where to review a loss, when to leave, and what price or event proves the idea wrong.",
+    "powerupReward": "salvo"
+  },
+  {
+    "id": "opt-120",
+    "tier": "desk",
+    "category": "Exits & Rolling",
+    "question": "Managing a short option around 50% of maximum profit has what main benefit?",
+    "choices": [
+      "Doubles the maximum profit",
+      "Guarantees no future losses",
+      "Removes commissions",
+      "Locks gains before late gamma swings can reverse them"
+    ],
+    "answerIndex": 3,
+    "explanation": "Closing short premium around half of maximum profit captures gains while reducing exposure to sharp late reversals.",
+    "powerupReward": "airstrike"
+  }
+]

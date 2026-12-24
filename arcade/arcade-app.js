@@ -31,35 +31,23 @@
     });
   }
 
-  // ===== STYLIZED VECTOR CRESTS FOR JOE & JEN (NO REALISTIC FACES) =====
-  function crestSvg(who, size) {
-    var s = size || 64;
-    if (who === 'joe') {
-      return '<svg viewBox="0 0 80 80" width="' + s + '" height="' + s + '" aria-label="Joe Commander Crest">' +
-        '<defs><linearGradient id="joeG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5c65c"/><stop offset="100%" stop-color="#c48a14"/></linearGradient></defs>' +
-        '<rect width="80" height="80" rx="16" fill="#081126"/>' +
-        '<polygon points="40,8 68,24 68,56 40,72 12,56 12,24" fill="#0d1b3a" stroke="url(#joeG)" stroke-width="2.6"/>' +
-        '<circle cx="40" cy="40" r="20" fill="none" stroke="#38bdf8" stroke-opacity=".45" stroke-width="1.5"/>' +
-        '<path d="M26 52 L35 28 L45 28 L54 52 M31 43 L49 43" fill="none" stroke="url(#joeG)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="40" cy="18" r="2.8" fill="#f5c65c"/>' +
-        '</svg>';
-    }
-    return '<svg viewBox="0 0 80 80" width="' + s + '" height="' + s + '" aria-label="Jen Strategist Crest">' +
-      '<defs><linearGradient id="jenG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fda4af"/><stop offset="100%" stop-color="#f0b93a"/></linearGradient></defs>' +
-      '<rect width="80" height="80" rx="16" fill="#0b1126"/>' +
-      '<polygon points="40,8 70,40 40,72 10,40" fill="#141a38" stroke="url(#jenG)" stroke-width="2.6"/>' +
-      '<circle cx="40" cy="40" r="18" fill="none" stroke="#fda4af" stroke-opacity=".55" stroke-width="1.5"/>' +
-      '<path d="M30 28 L50 28 M42 28 L42 46 C42 52 34 54 30 49" fill="none" stroke="url(#jenG)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="40" cy="16" r="2.8" fill="#fda4af"/>' +
-      '</svg>';
-  }
+  // ===== REAL APOLLO FAMILY PORTRAIT ASSETS =====
+  var FAMILY_PORTRAITS = {
+    joe: 'arcade/assets/joe.webp',
+    'joe-alt': 'arcade/assets/joe-alt.webp',
+    jen: 'arcade/assets/jen.webp',
+    'jen-alt': 'arcade/assets/jen-alt.webp',
+    joey: 'arcade/assets/joey.webp',
+    jupiter: 'arcade/assets/jupiter.webp',
+    'jupiter-alt': 'arcade/assets/jupiter-alt.webp',
+    duo: 'arcade/assets/joey-jupiter.webp',
+    family: 'arcade/assets/family-pack.webp'
+  };
 
   function avatarMarkup(who, alt) {
-    if (who === 'joey') return '<img src="arcade/assets/joey.webp" alt="' + esc(alt || 'Joey') + '" decoding="async">';
-    if (who === 'jupiter') return '<img src="arcade/assets/jupiter.webp" alt="' + esc(alt || 'Jupiter') + '" decoding="async">';
-    if (who === 'jupiter-alt') return '<img src="arcade/assets/jupiter-alt.webp" alt="' + esc(alt || 'Jupiter') + '" decoding="async">';
-    if (who === 'duo') return '<img src="arcade/assets/joey-jupiter.webp" alt="' + esc(alt || 'Joey and Jupiter') + '" decoding="async">';
-    return crestSvg(who, 72);
+    var src = FAMILY_PORTRAITS[who] || FAMILY_PORTRAITS.joe;
+    var label = alt || (who === 'duo' ? 'Joey and Jupiter' : who === 'family' ? 'Apollo Family' : who.replace('-alt', ''));
+    return '<img src="' + src + '" alt="' + esc(label) + '" decoding="async">';
   }
 
   // ===== WEB AUDIO SYNTHESIZED SFX (TOGGLEABLE MUTE) =====
@@ -119,7 +107,8 @@
   // ===== 60 FPS DELTA-TIME CANVAS FX ENGINE =====
   function createFXEngine() {
     var canvas = null, ctx = null, rafId = 0, lastTs = 0, running = false;
-    var particles = [], rings = [], arcs = [], floats = [], radarAngle = 0, showRadar = false;
+    var particles = [], rings = [], arcs = [], floats = [], fires = [];
+    var radarAngle = 0, showRadar = false, showOcean = false, oceanPhase = 0, fireSpawnAcc = 0;
     var w = 1, h = 1;
 
     function resize() {
@@ -142,31 +131,85 @@
       lastTs = ts;
       if (ctx) {
         ctx.clearRect(0, 0, w, h);
-        // Optional 60 FPS Radar Sweep Beam (Battleships)
+
+        // 60 FPS Deep-Ocean Rolling Wave Shimmer
+        if (showOcean && w > 20 && h > 20) {
+          oceanPhase += dt * 1.6;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56,189,248,0.08)';
+          ctx.lineWidth = 1.2;
+          for (var wy = 18; wy < h; wy += 28) {
+            ctx.beginPath();
+            for (var wx = 0; wx <= w; wx += 24) {
+              var yy = wy + Math.sin(wx * 0.032 + oceanPhase + wy * 0.06) * 2.6;
+              if (wx === 0) ctx.moveTo(wx, yy); else ctx.lineTo(wx, yy);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 60 FPS Rotating Emerald/Gold Radar Sweep Beam + Range Rings
         if (showRadar && w > 20 && h > 20) {
           radarAngle = (radarAngle + dt * 1.45) % (Math.PI * 2);
           var cx = w * 0.5, cy = h * 0.5, rad = Math.hypot(cx, cy);
           ctx.save();
+          ctx.strokeStyle = 'rgba(52,211,153,0.10)';
+          ctx.lineWidth = 1;
+          for (var rr = 0.25; rr <= 0.75; rr += 0.25) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.min(cx, cy) * rr, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.translate(cx, cy);
           ctx.rotate(radarAngle);
           var grad = ctx.createLinearGradient(0, 0, rad, 0);
-          grad.addColorStop(0, 'rgba(56,189,248,0.16)');
-          grad.addColorStop(1, 'rgba(56,189,248,0)');
+          grad.addColorStop(0, 'rgba(52,211,153,0.18)');
+          grad.addColorStop(0.55, 'rgba(240,185,58,0.09)');
+          grad.addColorStop(1, 'rgba(52,211,153,0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.arc(0, 0, rad, -0.26, 0.04);
+          ctx.arc(0, 0, rad, -0.32, 0.04);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = 'rgba(240,185,58,0.30)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(245,198,92,0.38)';
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(rad, 0);
           ctx.stroke();
           ctx.restore();
         }
-        // Pulse / Missile Arcs
+
+        // Progressive Fire & Rising Smoke on Damaged Warship Segments
+        if (fires.length && w > 20 && h > 20) {
+          fireSpawnAcc += dt;
+          if (fireSpawnAcc >= 0.09) {
+            fireSpawnAcc = 0;
+            for (var fi = 0; fi < fires.length; fi++) {
+              var fp = fires[fi];
+              var fx0 = fp.nx * w + (Math.random() - 0.5) * 8;
+              var fy0 = fp.ny * h + (Math.random() - 0.5) * 6;
+              // Rising dark smoke wisp
+              particles.push({
+                x: fx0, y: fy0,
+                vx: (Math.random() - 0.5) * 14, vy: -18 - Math.random() * 18,
+                g: -6, sz: 4.5 + Math.random() * 3.5, t: 0, dur: 0.75 + Math.random() * 0.35,
+                color: 'rgba(148,163,184,0.38)'
+              });
+              // Flickering fire ember
+              particles.push({
+                x: fx0, y: fy0,
+                vx: (Math.random() - 0.5) * 18, vy: -24 - Math.random() * 22,
+                g: -10, sz: 2.6 + Math.random() * 2.2, t: 0, dur: 0.36 + Math.random() * 0.22,
+                color: Math.random() > 0.45 ? '#f97316' : '#facc15'
+              });
+            }
+          }
+        }
+
+        // Ballistic Missile / Strike Arcs
         for (var i = arcs.length - 1; i >= 0; i--) {
           var a = arcs[i];
           a.t += dt / a.dur;
@@ -178,18 +221,19 @@
           var cyp = (1 - p) * (1 - p) * a.y1 + 2 * (1 - p) * p * my + p * p * a.y2;
           ctx.save();
           ctx.strokeStyle = a.color;
-          ctx.globalAlpha = 1 - p * 0.5;
-          ctx.lineWidth = 2.5;
+          ctx.globalAlpha = 1 - p * 0.45;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
           ctx.moveTo(a.x1, a.y1);
           ctx.quadraticCurveTo(mx, my, cxp, cyp);
           ctx.stroke();
           ctx.fillStyle = '#fff';
           ctx.beginPath();
-          ctx.arc(cxp, cyp, 3.6, 0, Math.PI * 2);
+          ctx.arc(cxp, cyp, 3.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
+
         // Shockwave / Sonar / Water Rings
         for (var j = rings.length - 1; j >= 0; j--) {
           var rg = rings[j];
@@ -205,6 +249,7 @@
           ctx.stroke();
           ctx.restore();
         }
+
         // Particles
         for (var k = particles.length - 1; k >= 0; k--) {
           var pt = particles[k];
@@ -214,13 +259,14 @@
           pt.y += pt.vy * dt;
           pt.vy += pt.g * dt;
           ctx.save();
-          ctx.globalAlpha = 1 - pt.t;
+          ctx.globalAlpha = Math.max(0, 1 - pt.t);
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.sz * (1 - pt.t * 0.4), 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, Math.max(0.5, pt.sz * (1 - pt.t * 0.35)), 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
+
         // Floating Combat Numbers
         for (var f = floats.length - 1; f >= 0; f--) {
           var fl = floats[f];
@@ -229,7 +275,7 @@
           fl.y -= 36 * dt;
           ctx.save();
           ctx.globalAlpha = 1 - fl.t;
-          ctx.font = '800 18px Roboto, system-ui, sans-serif';
+          ctx.font = '800 17px Roboto, system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = fl.color;
           ctx.fillText(fl.text, fl.x, fl.y);
@@ -245,13 +291,17 @@
         canvas = el;
         ctx = canvas ? canvas.getContext('2d') : null;
         showRadar = !!(opts && opts.radar);
+        showOcean = !!(opts && opts.ocean);
         particles.length = 0; rings.length = 0; arcs.length = 0; floats.length = 0;
+        if (opts && Array.isArray(opts.fires)) fires = opts.fires.slice();
+        else fires = [];
         if (!canvas || !ctx) return;
         resize();
         running = true;
         lastTs = 0;
         if (!rafId) rafId = requestAnimationFrame(tick);
       },
+      setFires: function (list) { fires = Array.isArray(list) ? list.slice() : []; },
       resize: resize,
       stop: function () {
         running = false;
@@ -262,21 +312,40 @@
         var x = nx * w, y = ny * h, n = count || 18, sp = speed || 140;
         for (var i = 0; i < n; i++) {
           var ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
-          var v = sp * (0.4 + Math.random() * 0.8);
-          particles.push({
-            x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v,
-            g: 95, sz: 2.2 + Math.random() * 2.6, color: color || '#f5c65c', t: 0, dur: 0.45 + Math.random() * 0.35
-          });
+          var v = sp * (0.45 + Math.random() * 0.75);
+          particles.push({ x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 20, g: 240, sz: 2.5 + Math.random() * 3, t: 0, dur: 0.45 + Math.random() * 0.35, color: color });
+        }
+      },
+      splash: function (nx, ny) {
+        var x = nx * w, y = ny * h;
+        rings.push({ x: x, y: y, r0: 4, r1: 28, lw: 2.6, t: 0, dur: 0.42, color: '#e2e8f0' });
+        rings.push({ x: x, y: y, r0: 2, r1: 42, lw: 1.6, t: 0, dur: 0.58, color: '#38bdf8' });
+        for (var i = 0; i < 14; i++) {
+          var ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+          var v = 55 + Math.random() * 85;
+          particles.push({ x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 35, g: 260, sz: 2.2 + Math.random() * 2.4, t: 0, dur: 0.42 + Math.random() * 0.25, color: i % 2 === 0 ? '#ffffff' : '#bae6fd' });
+        }
+      },
+      explosion: function (nx, ny, big) {
+        var x = nx * w, y = ny * h;
+        rings.push({ x: x, y: y, r0: 6, r1: big ? 76 : 44, lw: big ? 4.2 : 3.0, t: 0, dur: big ? 0.58 : 0.45, color: '#facc15' });
+        rings.push({ x: x, y: y, r0: 4, r1: big ? 58 : 30, lw: 2.6, t: 0, dur: 0.38, color: '#fb7185' });
+        var n = big ? 38 : 22, sp = big ? 205 : 145;
+        for (var i = 0; i < n; i++) {
+          var ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
+          var v = sp * (0.35 + Math.random() * 0.85);
+          var c = i % 3 === 0 ? '#facc15' : (i % 3 === 1 ? '#f97316' : '#fb7185');
+          particles.push({ x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - 25, g: 220, sz: (big ? 3.4 : 2.5) + Math.random() * 3.2, t: 0, dur: 0.48 + Math.random() * 0.36, color: c });
         }
       },
       ring: function (nx, ny, color, r1, dur) {
-        rings.push({ x: nx * w, y: ny * h, r0: 6, r1: r1 || 56, color: color || '#f5c65c', lw: 3, t: 0, dur: dur || 0.48 });
+        rings.push({ x: nx * w, y: ny * h, r0: 6, r1: r1 || 56, lw: 3, t: 0, dur: dur || 0.46, color: color });
       },
       arc: function (nx1, ny1, nx2, ny2, color, dur) {
-        arcs.push({ x1: nx1 * w, y1: ny1 * h, x2: nx2 * w, y2: ny2 * h, lift: 42, color: color || '#f5c65c', t: 0, dur: dur || 0.36 });
+        arcs.push({ x1: nx1 * w, y1: ny1 * h, x2: nx2 * w, y2: ny2 * h, lift: 42, color: color, t: 0, dur: dur || 0.32 });
       },
       floatText: function (nx, ny, text, color) {
-        floats.push({ x: nx * w, y: ny * h, text: text, color: color || '#f5c65c', t: 0, dur: 0.85 });
+        floats.push({ x: nx * w, y: ny * h, text: text, color: color || '#f5c65c', t: 0, dur: 0.92 });
       }
     };
   }
@@ -1132,7 +1201,7 @@
         if (cy < 20) cy = r.ly + 24;
         var clipId = 'wc-hq-' + st.cmd.id;
         hqDefs += '<clipPath id="' + clipId + '"><circle cx="' + cx + '" cy="' + cy + '" r="11"/></clipPath>';
-        var imgHref = st.cmd.id === 'joey' ? 'arcade/assets/joey.webp' : (st.cmd.id === 'jupiter' ? 'arcade/assets/jupiter.webp' : '');
+        var imgHref = FAMILY_PORTRAITS[st.cmd.id] || '';
         return '<g class="aqa-hq-badge" pointer-events="none">' +
           '<circle cx="' + cx + '" cy="' + cy + '" r="12.5" fill="#050b19" stroke="' + st.cmd.color + '" stroke-width="2"/>' +
           (imgHref
@@ -1326,83 +1395,117 @@
   }
 
   // =========================================================================
-  // GAME 2: QUESTION-POWERED BATTLESHIPS (Faithful Classic 10x10 + Q&A Twist)
+  // GAME 1: QUESTION-POWERED BATTLESHIPS (60 FPS Naval Combat Video Game)
   // =========================================================================
   var BS_QUESTIONS = [
-    { q: 'Selling a 30-Delta Cash-Secured Put roughly implies what probability of expiring out of the money?', opts: ['~70% probability OTM', '~30% probability OTM', '~50% probability OTM', '~95% probability OTM'], a: 0, exp: 'Delta approximates ITM probability; 100% - 30% = ~70% probability of expiring OTM.' },
-    { q: 'Which Greek measures time-decay working in favor of an options seller?', opts: ['Theta', 'Gamma', 'Vega', 'Rho'], a: 0, exp: 'Positive Theta means time decay erodes the short option value each day.' },
-    { q: 'In a vertical Bull Put Spread (defined risk), your maximum loss equals:', opts: ['Strike width minus net credit received', 'Unlimited downside', 'Net credit received only', 'Underlying stock price times 100'], a: 0, exp: 'The long put caps downside at the width between strikes minus the credit collected.' },
-    { q: 'High Implied Volatility (IV) Rank generally favors which options approach?', opts: ['Selling premium / credit strategies', 'Buying expensive far-OTM lottos', 'Ignoring bid-ask spreads', 'Holding naked short calls into earnings'], a: 0, exp: 'Elevated IV inflates option premiums, giving defined-risk credit sellers a statistical edge.' },
-    { q: 'What is the primary purpose of buying the protective wing in an Iron Condor?', opts: ['Define maximum risk and lower margin', 'Increase Theta decay', 'Guarantee assignment', 'Eliminate commissions'], a: 0, exp: 'The long wings strictly cap maximum loss on both the call and put sides.' },
-    { q: 'When does Gamma risk accelerate most sharply for a short option near the strike?', opts: ['In the final week before expiration', '180 days before expiration', 'Only on weekends', 'When IV is 0%'], a: 0, exp: 'Near expiration, ATM Gamma spikes, causing Delta to swing rapidly on small price moves.' },
-    { q: 'A Covered Call combines 100 shares of stock with:', opts: ['1 short OTM Call', '1 long Put', '2 short Puts', '1 short Straddle'], a: 0, exp: 'Selling 1 call against 100 owned shares collects premium in exchange for capping upside.' },
-    { q: 'If Delta is -0.30 on a long put and the stock falls $1.00, the put gains approximately:', opts: ['$0.30', '$1.00', '$0.00', '-$0.30'], a: 0, exp: 'Negative Delta gains value when the underlying price drops.' },
-    { q: 'Position sizing across uncorrelated tickers helps:', opts: ['Prevent one sector shock from wiping out multiple trades at once', 'Guarantee 100% win rate', 'Eliminate Theta', 'Increase slippage'], a: 0, exp: 'Diversification prevents correlated drawdowns.' },
-    { q: 'A short put spread and a long call spread at the same strikes share similar:', opts: ['Directional bullish exposure', 'Bearish exposure', 'Zero Delta', 'Unlimited risk'], a: 0, exp: 'Both profit when the underlying finishes above the strikes.' },
-    { q: 'What is the Probability of Touch compared to Probability of Expiring ITM?', opts: ['Roughly 2x the probability of expiring ITM', 'Half the probability', 'Always 0%', 'Always 100%'], a: 0, exp: 'A strike is touched roughly twice as often as it finishes ITM at expiration.' },
-    { q: 'Why keep cash reserves when selling cash-secured puts?', opts: ['To fund assignment cleanly without forced liquidation', 'To boost Vega', 'To avoid taxes', 'To increase Gamma'], a: 0, exp: 'Cash reserves keep assignment stress-free and allow smoothly transitioning to covered calls.' }
+    // Tier 1: Core Options & Probability Fundamentals
+    { tier: 1, q: 'Selling a cash-secured put obligates you to:', a: ['Buy 100 shares at the strike if assigned', 'Sell 100 shares at market open', 'Pay an extra margin fee daily', 'Double your position automatically'], ok: 0, exp: 'Cash-secured puts obligate you to buy 100 shares at the strike while keeping the premium.' },
+    { tier: 1, q: 'A 0.25 Delta short put roughly implies what probability of expiring in-the-money?', a: ['About 25% probability', 'About 75% probability', 'Exactly 50% probability', 'About 5% probability'], ok: 0, exp: 'Absolute Delta is a practical proxy for the probability of finishing in-the-money.' },
+    { tier: 1, q: 'Time decay (Theta) generally helps which options position?', a: ['Option sellers (credit spreads & short puts)', 'Long weekly OTM call buyers', 'Only zero-volume contracts', 'Neither buyers nor sellers'], ok: 0, exp: 'Theta erodes extrinsic value each day, benefiting option sellers.' },
+    { tier: 1, q: 'Max profit on a credit spread is equal to:', a: ['The net credit collected when opening', 'Strike width multiplied by 100', 'Unlimited upside', 'Half the debit paid'], ok: 0, exp: 'You keep the full net credit if both legs expire out-of-the-money.' },
+    { tier: 1, q: 'Max risk on a $5-wide vertical credit spread opened for $1.20 credit is:', a: ['$380 per contract', '$500 per contract', '$120 per contract', '$620 per contract'], ok: 0, exp: '($5.00 width - $1.20 credit) × 100 = $380 defined max risk.' },
+    { tier: 1, q: 'Buying a call option gives the holder the:', a: ['Right, not obligation, to buy 100 shares at the strike', 'Obligation to sell 100 shares', 'Guaranteed dividend payout', 'Unlimited downside risk'], ok: 0, exp: 'Long calls give you the right to buy 100 shares at the strike before expiration.' },
+    { tier: 1, q: 'A covered call combines 100 shares of stock with:', a: ['Selling 1 out-of-the-money call option', 'Buying 1 put option', 'Selling 2 naked puts', 'Shorting 100 shares'], ok: 0, exp: 'A covered call sells 1 call against 100 owned shares to collect income.' },
+    { tier: 1, q: 'What is the probability of profit (POP) on a short 0.20 Delta put (ignoring premium)?', a: ['Roughly 80% probability', 'Roughly 20% probability', 'Roughly 50% probability', 'Roughly 10% probability'], ok: 0, exp: '100% minus 20% ITM probability equals roughly 80% probability of expiring OTM.' },
+    { tier: 1, q: 'One standard equity options contract controls how many shares?', a: ['100 shares', '10 shares', '50 shares', '1,000 shares'], ok: 0, exp: 'Standard US equity option contracts represent 100 shares of the underlying stock.' },
+    { tier: 1, q: 'What happens to an out-of-the-money option at expiration?', a: ['It expires worthless ($0)', 'It converts to 100 shares automatically', 'It rolls to next month free', 'It pays back half the premium'], ok: 0, exp: 'OTM options have zero intrinsic value and expire worthless at expiration.' },
+    // Tier 2: Spreads, Risk Control & Probability
+    { tier: 2, q: 'Why do defined-risk spreads cap your worst-case loss?', a: ['The long protective leg offsets losses beyond its strike', 'Brokers waive losses on Fridays', 'Implied volatility always drops to zero', 'Theta stops working after 30 days'], ok: 0, exp: 'Your long leg acts as a hard floor/ceiling on maximum loss.' },
+    { tier: 2, q: 'An Iron Condor combines which two defined-risk spreads?', a: ['A bull put credit spread + a bear call credit spread', 'Two long straddles', 'A covered call + naked put', 'Two debit call butterflies'], ok: 0, exp: 'Iron Condors collect credit on both sides while defining max risk.' },
+    { tier: 2, q: 'Taking profit at 50% of max credit on a vertical spread primarily:', a: ['Locks gains early and removes tail/gamma risk', 'Increases margin requirements', 'Eliminates all commissions', 'Forces stock assignment'], ok: 0, exp: 'Closing at 50% max profit frees capital and cuts late-expiration gamma risk.' },
+    { tier: 2, q: 'What is the main advantage of trading liquid options with tight bid-ask spreads?', a: ['Lower slippage when entering and exiting', 'Higher probability of a stock split', 'Guaranteed 90% win rate', 'Zero Theta decay'], ok: 0, exp: 'Tight bid-ask spreads preserve edge on both entry and exit fills.' },
+    { tier: 2, q: 'A bull put credit spread profits most when the underlying stock:', a: ['Stays above the short put strike through expiration', 'Drops 20% below both strikes', 'Halts trading for a week', 'Cuts its dividend in half'], ok: 0, exp: 'If the stock finishes above the short put strike, both puts expire worthless and you keep the credit.' },
+    { tier: 2, q: 'Position sizing each defined-risk trade to 2–5% of account equity helps:', a: ['Survive normal losing streaks without blowing up', 'Double leverage every day', 'Eliminate implied volatility', 'Guarantee every single trade wins'], ok: 0, exp: 'Disciplined position sizing lets your statistical probability edge play out over many trades.' },
+    { tier: 2, q: 'Rolling a short put out in time for a net credit usually:', a: ['Collects extra premium and buys more time for the thesis', 'Locks in maximum possible loss', 'Cancels the contract for $0', 'Converts the put into a call'], ok: 0, exp: 'Rolling out for a credit lowers breakeven and extends duration.' },
+    { tier: 2, q: 'A debit vertical spread reaches maximum profit when:', a: ['The stock moves past the short strike at expiration', 'Implied volatility collapses to 0%', 'The stock stays flat below the long strike', 'Theta turns positive on day one'], ok: 0, exp: 'Debit spreads reach full width value when both legs finish in-the-money.' },
+    // Tier 3: Volatility, Greeks & Expected Move
+    { tier: 3, q: 'When IV Rank is elevated (e.g., > 60%), options premiums are typically:', a: ['Richer, favoring defined-risk credit strategies', 'Cheaper than historical averages', 'Completely unaffected by Vega', 'Priced at zero extrinsic value'], ok: 0, exp: 'High IV Rank inflates extrinsic value, giving credit sellers wider breakevens.' },
+    { tier: 3, q: 'After an earnings announcement, implied volatility typically:', a: ['Drops sharply (IV crush), reducing extrinsic value', 'Doubles for the next 30 days', 'Stays frozen until Friday close', 'Turns Delta negative on calls'], ok: 0, exp: 'Once earnings uncertainty resolves, IV crush rapidly deflates option premiums.' },
+    { tier: 3, q: 'Which Greek measures how fast Delta changes for a $1 move in the stock?', a: ['Gamma', 'Theta', 'Rho', 'Vega'], ok: 0, exp: 'Gamma measures the rate of change of Delta and spikes highest near expiration.' },
+    { tier: 3, q: 'Which Greek measures an option’s sensitivity to a 1% change in implied volatility?', a: ['Vega', 'Delta', 'Theta', 'Gamma'], ok: 0, exp: 'Vega quantifies how much an option price shifts per 1-point move in IV.' },
+    { tier: 3, q: 'Why does Gamma risk increase sharply in the final week before expiration?', a: ['Small stock moves near the strike flip Delta rapidly toward 0 or 1', 'Interest rates change every hour', 'Bid-ask spreads become negative', 'Dividends double on expiration week'], ok: 0, exp: 'Short-dated ATM options carry high Gamma, causing sudden P/L swings.' },
+    { tier: 3, q: 'An option’s Expected Move (1 standard deviation) represents roughly what probability range?', a: ['About 68% probability of finishing inside the range', 'About 15% probability', 'Exactly 100% probability', 'About 99.9% probability'], ok: 0, exp: 'A 1-SD expected move corresponds to roughly a 68% probability range.' }
   ];
 
-  // Classic 5-Ship Battleship Fleet on 10x10 A-J / 1-10 Grid
-  var BS_SHIPS = [
-    { key: 'carrier', name: 'Carrier', len: 5 },
-    { key: 'battleship', name: 'Battleship', len: 4 },
-    { key: 'cruiser', name: 'Cruiser', len: 3 },
-    { key: 'submarine', name: 'Submarine', len: 3 },
-    { key: 'destroyer', name: 'Destroyer', len: 2 }
-  ];
+  // Auto-load extended question bank if Trader publishes arcade/options-questions.json
+  (function loadExternalBank() {
+    try {
+      fetch('arcade/options-questions.json').then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (data) {
+        var list = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : null);
+        if (!list || !list.length) return;
+        var valid = list.map(function (item) {
+          if (!item) return null;
+          var q = item.q || item.question;
+          var a = item.a || item.choices;
+          var ok = typeof item.ok === 'number' ? item.ok : item.answerIndex;
+          var exp = item.exp || item.explanation || '';
+          var tier = item.tier || 'rookie';
+          if (!q || !Array.isArray(a) || a.length < 2 || typeof ok !== 'number') return null;
+          return { id: item.id || '', tier: tier, category: item.category || '', q: q, a: a, ok: ok, exp: exp, powerupReward: item.powerupReward || '' };
+        }).filter(Boolean);
+        if (valid.length >= 12) BS_QUESTIONS = valid;
+      }).catch(function () {});
+    } catch (_) {}
+  })();
 
   var BS_COLS = ['A','B','C','D','E','F','G','H','I','J'];
-
-  function renderWarshipGroup(ship, sunk) {
-    var horiz = ship.horiz;
-    var len = ship.len;
-    var col = ship.cells[0] % 10;
-    var row = Math.floor(ship.cells[0] / 10);
-    var tx = col * 40, ty = row * 40;
-    var L = len * 40;
-    var hullFill = sunk ? '#331c22' : '#253550';
-    var hullStroke = sunk ? '#fb7185' : '#94b3d8';
-    var accent = sunk ? '#fb7185' : '#f0b93a';
-    var body = '';
-
-    if (ship.key === 'carrier') {
-      body = '<polygon points="5,9 ' + (L - 12) + ',5 ' + (L - 3) + ',20 ' + (L - 12) + ',35 5,31" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
-        '<line x1="16" y1="20" x2="' + (L - 18) + '" y2="20" stroke="' + accent + '" stroke-width="1.6" stroke-dasharray="8 6"/>' +
-        '<rect x="' + (L * 0.56) + '" y="6" width="26" height="9" rx="2" fill="#0d182d" stroke="' + accent + '" stroke-width="1.4"/>' +
-        '<polygon points="34,15 44,12 40,18" fill="#cbd5e1"/><polygon points="68,25 78,22 74,28" fill="#cbd5e1"/>';
-    } else if (ship.key === 'battleship') {
-      body = '<path d="M 7,13 L ' + (L - 22) + ',7 Q ' + (L - 2) + ',20 ' + (L - 22) + ',33 L 7,27 Q 2,20 7,13 Z" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
-        '<rect x="' + (L * 0.36) + '" y="12" width="34" height="16" rx="4" fill="#0f1d36" stroke="' + accent + '" stroke-width="1.4"/>' +
-        '<circle cx="34" cy="20" r="6" fill="#475d80" stroke="' + accent + '" stroke-width="1.3"/><line x1="19" y1="18" x2="32" y2="18" stroke="#e2e8f0" stroke-width="1.6"/><line x1="19" y1="22" x2="32" y2="22" stroke="#e2e8f0" stroke-width="1.6"/>' +
-        '<circle cx="' + (L - 36) + '" cy="20" r="6" fill="#475d80" stroke="' + accent + '" stroke-width="1.3"/><line x1="' + (L - 34) + '" y1="18" x2="' + (L - 19) + '" y2="18" stroke="#e2e8f0" stroke-width="1.6"/><line x1="' + (L - 34) + '" y1="22" x2="' + (L - 19) + '" y2="22" stroke="#e2e8f0" stroke-width="1.6"/>';
-    } else if (ship.key === 'submarine') {
-      body = '<rect x="5" y="10" width="' + (L - 10) + '" height="20" rx="10" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
-        '<rect x="' + (L * 0.42) + '" y="14" width="22" height="12" rx="6" fill="#0d182d" stroke="' + accent + '" stroke-width="1.5"/>' +
-        '<circle cx="' + (L * 0.42 + 11) + '" cy="20" r="2.6" fill="' + accent + '"/>';
-    } else {
-      body = '<path d="M 7,12 L ' + (L - 18) + ',8 Q ' + (L - 3) + ',20 ' + (L - 18) + ',32 L 7,28 Q 3,20 7,12 Z" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
-        '<rect x="' + (L * 0.34) + '" y="13" width="' + (L * 0.28) + '" height="14" rx="3" fill="#0f1d36" stroke="' + accent + '" stroke-width="1.3"/>' +
-        '<circle cx="' + (L - 26) + '" cy="20" r="5" fill="#475d80" stroke="' + accent + '" stroke-width="1.2"/>';
-    }
-
-    var tf = horiz
-      ? 'translate(' + tx + ',' + ty + ')'
-      : 'translate(' + (tx + 40) + ',' + ty + ') rotate(90)';
-    return '<g class="aqa-ship-art' + (sunk ? ' sunk' : '') + '" transform="' + tf + '">' + body + '</g>';
-  }
+  var BS_SHIPS = [
+    { key: 'carrier',    name: 'Carrier',    len: 5 },
+    { key: 'battleship', name: 'Battleship', len: 4 },
+    { key: 'cruiser',    name: 'Cruiser',    len: 3 },
+    { key: 'submarine',  name: 'Submarine',  len: 3 },
+    { key: 'destroyer',  name: 'Destroyer',  len: 2 }
+  ];
 
   function createBattleships(root, fx) {
+    var ownFx = createFXEngine();
+    var BS_ADMIRALS = [
+      { id: 'joe', name: 'Joe', title: 'Fleet Architect', color: '#f0b93a' },
+      { id: 'jen', name: 'Jen', title: 'Tactical Admiral', color: '#fb7185' },
+      { id: 'joey', name: 'Joey', title: 'Proton Captain', color: '#38bdf8' },
+      { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80' }
+    ];
+
     var B = {
-      pGrid: [], eGrid: [], pShips: [], eShips: [],
+      phase: 'ANSWER_OR_READY', // DEPLOY | ANSWER_OR_READY | PLAYER_FIRE | ENEMY_TURN | VICTORY | DEFEAT
+      playerAdmiral: 'joe',
+      rivalAdmiral: 'jen',
+      matchId: 0,
+      busy: false,
+      pendingTimer: null,
+      enemyFiredForTurn: false,
+      pGrid: [], eGrid: [],
+      pShips: [], eShips: [],
       pShots: {}, eShots: {}, scans: {},
-      streak: 0, shotsLeft: 0, radarReady: false, radarMode: false,
-      salvoReady: false,
+      streak: 0, shotsLeft: 0, radarReady: false, radarMode: false, airstrikeReady: false,
+      qIdx: 0, qOpts: [], qCorrectIdx: 0, qAnswered: false, qFeedback: '',
+      promptPulse: false, promptMsg: '',
       placing: false, placeIdx: 0, placeHoriz: true,
-      qIdx: 0, qShuffled: [], qCorrectIdx: 0, qAnswered: false, qFeedback: '',
       sunkBanner: '',
-      winner: null, roomMsg: '', log: []
+      roomMsg: '',
+      winner: null,
+      log: []
     };
+
+    function clearPending() {
+      if (B.pendingTimer) { clearTimeout(B.pendingTimer); B.pendingTimer = null; }
+    }
+
+    function getAdmiral(id) {
+      return BS_ADMIRALS.find(function (a) { return a.id === id; }) || BS_ADMIRALS[0];
+    }
+
+    function selectAdmiral(id) {
+      B.playerAdmiral = id;
+      if (B.rivalAdmiral === id) {
+        var next = BS_ADMIRALS.find(function (a) { return a.id !== id; });
+        B.rivalAdmiral = next ? next.id : 'jen';
+      }
+      SFX.play('click');
+      render();
+    }
 
     function placeRandomFleet() {
       var grid = new Array(100).fill(-1);
@@ -1413,7 +1516,7 @@
           var horiz = Math.random() < 0.5;
           var r = Math.floor(Math.random() * (horiz ? 10 : 11 - s.len));
           var c = Math.floor(Math.random() * (horiz ? 11 - s.len : 10));
-          var cells = [], ok = true;
+          var ok = true, cells = [];
           for (var k = 0; k < s.len; k++) {
             var idx = (r + (horiz ? 0 : k)) * 10 + (c + (horiz ? k : 0));
             if (grid[idx] !== -1) { ok = false; break; }
@@ -1429,41 +1532,129 @@
       return { grid: grid, ships: ships };
     }
 
-    function nextQuestion() {
-      B.qIdx = Math.floor(Math.random() * BS_QUESTIONS.length);
-      var q = BS_QUESTIONS[B.qIdx];
-      var indexed = q.opts.map(function (txt, idx) { return { txt: txt, ok: idx === q.a }; });
-      // Fisher-Yates shuffle so correct answer is NEVER always option A
-      for (var i = indexed.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = indexed[i]; indexed[i] = indexed[j]; indexed[j] = tmp;
+    function renderWarshipGroup(ship, isSunk) {
+      var c0 = ship.cells[0] % 10, r0 = Math.floor(ship.cells[0] / 10);
+      var lenPx = ship.len * 40;
+      var tx = c0 * 40, ty = r0 * 40;
+      var transform = ship.horiz
+        ? 'translate(' + tx + ',' + ty + ')'
+        : 'translate(' + (tx + 40) + ',' + ty + ') rotate(90)';
+      var hull = isSunk ? '#3b1520' : '#475569';
+      var deck = isSunk ? '#230b12' : '#1e293b';
+      var stroke = isSunk ? '#fb7185' : '#cbd5e1';
+      var accent = isSunk ? '#fb7185' : '#f0b93a';
+      var inner = '';
+      if (ship.key === 'carrier') {
+        inner =
+          '<path d="M6 10 L' + (lenPx - 16) + ' 7 L' + (lenPx - 4) + ' 20 L' + (lenPx - 16) + ' 33 L6 30 Z" fill="' + hull + '" stroke="' + stroke + '" stroke-width="1.6"/>' +
+          '<rect x="14" y="13" width="' + (lenPx - 36) + '" height="14" rx="2" fill="' + deck + '"/>' +
+          '<line x1="18" y1="20" x2="' + (lenPx - 26) + '" y2="20" stroke="' + accent + '" stroke-width="1.6" stroke-dasharray="8 6"/>' +
+          '<rect x="' + (lenPx * 0.56) + '" y="6" width="22" height="8" rx="2" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>';
+      } else if (ship.key === 'battleship') {
+        inner =
+          '<path d="M8 13 L' + (lenPx - 20) + ' 9 L' + (lenPx - 4) + ' 20 L' + (lenPx - 20) + ' 31 L8 27 Z" fill="' + hull + '" stroke="' + stroke + '" stroke-width="1.6"/>' +
+          '<rect x="' + (lenPx * 0.38) + '" y="13" width="32" height="14" rx="3" fill="' + deck + '" stroke="' + accent + '" stroke-width="1.2"/>' +
+          '<circle cx="' + (lenPx * 0.22) + '" cy="20" r="6" fill="#94a3b8"/><line x1="' + (lenPx * 0.22) + '" y1="20" x2="' + (lenPx * 0.22 - 11) + '" y2="20" stroke="#e2e8f0" stroke-width="2.2"/>' +
+          '<circle cx="' + (lenPx * 0.74) + '" cy="20" r="6" fill="#94a3b8"/><line x1="' + (lenPx * 0.74) + '" y1="20" x2="' + (lenPx * 0.74 + 12) + '" y2="20" stroke="#e2e8f0" stroke-width="2.2"/>';
+      } else if (ship.key === 'submarine') {
+        inner =
+          '<rect x="6" y="12" width="' + (lenPx - 12) + '" height="16" rx="8" fill="' + (isSunk ? '#3b1520' : '#334155') + '" stroke="' + stroke + '" stroke-width="1.5"/>' +
+          '<rect x="' + (lenPx * 0.42) + '" y="15" width="20" height="10" rx="5" fill="#0f172a" stroke="' + accent + '" stroke-width="1.2"/>' +
+          '<circle cx="' + (lenPx * 0.5) + '" cy="20" r="2.2" fill="' + accent + '"/>';
+      } else {
+        inner =
+          '<path d="M8 14 L' + (lenPx - 18) + ' 11 L' + (lenPx - 4) + ' 20 L' + (lenPx - 18) + ' 29 L8 26 Z" fill="' + hull + '" stroke="' + stroke + '" stroke-width="1.5"/>' +
+          '<rect x="' + (lenPx * 0.36) + '" y="14" width="' + (lenPx * 0.28) + '" height="12" rx="3" fill="' + deck + '" stroke="' + accent + '" stroke-width="1.1"/>' +
+          '<circle cx="' + (lenPx * 0.74) + '" cy="20" r="4.5" fill="#94a3b8"/>';
       }
-      B.qShuffled = indexed;
-      B.qCorrectIdx = indexed.findIndex(function (x) { return x.ok; });
+      return '<g transform="' + transform + '" opacity="' + (isSunk ? '0.88' : '0.96') + '">' + inner + '</g>';
+    }
+
+    function nextQuestion() {
+      var prev = B.qIdx;
+      var idx = Math.floor(Math.random() * BS_QUESTIONS.length);
+      if (BS_QUESTIONS.length > 1 && idx === prev) idx = (idx + 1) % BS_QUESTIONS.length;
+      B.qIdx = idx;
+      var q = BS_QUESTIONS[B.qIdx];
+      var arr = q.a.map(function (txt, i) { return { txt: txt, ok: i === q.ok }; });
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      B.qOpts = arr;
+      B.qCorrectIdx = arr.findIndex(function (x) { return x.ok; });
       B.qAnswered = false;
       B.qFeedback = '';
+      if (!B.winner && !B.placing) B.phase = 'ANSWER_OR_READY';
     }
 
     function initGame() {
+      clearPending();
+      B.matchId = (B.matchId || 0) + 1;
+      B.busy = false;
+      B.promptPulse = false;
+      B.promptMsg = '';
+      B.enemyFiredForTurn = false;
       var pf = placeRandomFleet(), ef = placeRandomFleet();
       B.pGrid = pf.grid; B.pShips = pf.ships;
       B.eGrid = ef.grid; B.eShips = ef.ships;
       B.pShots = {}; B.eShots = {}; B.scans = {};
-      B.streak = 0; B.shotsLeft = 0; B.radarReady = false; B.radarMode = false; B.salvoReady = false;
+      B.streak = 0; B.shotsLeft = 0; B.radarReady = false; B.radarMode = false; B.airstrikeReady = false;
       B.placing = false; B.placeIdx = 0; B.placeHoriz = true;
       B.sunkBanner = '';
-      B.winner = null; B.log = ['Classic 10×10 Naval Command ready. Answer an options question to arm cannons.'];
+      B.winner = null;
+      B.phase = 'ANSWER_OR_READY';
+      B.log = ['Naval Command ready! Answer the options question above to arm cannons.'];
       nextQuestion();
       render();
     }
 
+    function advanceTurnNow() {
+      clearPending();
+      if (B.winner) { B.busy = false; render(); return; }
+      var enemyShot = null;
+      try {
+        if (!B.enemyFiredForTurn) {
+          B.enemyFiredForTurn = true;
+          enemyShot = aiFire();
+        }
+        if (!B.winner) {
+          nextQuestion();
+          B.promptPulse = false;
+          B.promptMsg = '';
+          B.enemyFiredForTurn = false;
+          B.phase = 'ANSWER_OR_READY';
+        } else {
+          B.phase = B.winner === 'player' ? 'VICTORY' : 'DEFEAT';
+        }
+      } finally {
+        B.busy = false;
+      }
+      render();
+      if (enemyShot) {
+        ownFx.arc(0.5, 0.02, enemyShot.nx, enemyShot.ny, '#fb7185', 0.28);
+        if (enemyShot.hit) {
+          ownFx.explosion(enemyShot.nx, enemyShot.ny, enemyShot.sunk);
+          ownFx.floatText(enemyShot.nx, enemyShot.ny, enemyShot.sunk ? 'SHIP SUNK!' : 'HULL HIT!', '#fb7185');
+          if (enemyShot.sunk) triggerShake(root.querySelector('.aqa-bs-boards'));
+        } else {
+          ownFx.splash(enemyShot.nx, enemyShot.ny);
+          ownFx.floatText(enemyShot.nx, enemyShot.ny, 'MISS', '#bae6fd');
+        }
+      }
+    }
+
     function startManualPlace() {
+      clearPending();
+      B.busy = false;
       B.pGrid = new Array(100).fill(-1);
       B.pShips = [];
       B.placing = true;
+      B.phase = 'DEPLOY';
       B.placeIdx = 0;
       B.placeHoriz = true;
-      B.log.unshift('Manual Deploy: click Your Fleet Grid to place ' + BS_SHIPS[0].name + ' (' + BS_SHIPS[0].len + ').');
+      B.promptMsg = '';
+      B.log.unshift('DEPLOY MODE: Click Your Fleet Grid to place ' + BS_SHIPS[0].name + ' (' + BS_SHIPS[0].len + ') or press R to rotate.');
       render();
     }
 
@@ -1486,73 +1677,190 @@
       SFX.play('click');
       if (B.placeIdx >= BS_SHIPS.length) {
         B.placing = false;
-        B.log.unshift('All 5 warships deployed! Answer questions to fire.');
+        B.phase = B.shotsLeft > 0 ? 'PLAYER_FIRE' : 'ANSWER_OR_READY';
+        B.log.unshift('All 5 warships deployed! Answer the question to fire.');
       }
       render();
     }
 
+    // Smart Hunt-and-Target Naval AI (Parity Checkerboard Hunt + Directional Target-Lock)
     function aiFire() {
-      if (B.winner) return;
-      var candidates = [];
+      if (B.winner) return null;
+      var rival = getAdmiral(B.rivalAdmiral);
+
+      // 1. Collect active unsunk hit cells on player fleet
+      var activeHits = [];
       Object.keys(B.eShots).forEach(function (k) {
         if (B.eShots[k] === 'hit') {
-          var i = Number(k), r = Math.floor(i / 10), c = i % 10;
+          var idx = Number(k);
+          var si = B.pGrid[idx];
+          if (si >= 0 && B.pShips[si] && B.pShips[si].hits < B.pShips[si].len) {
+            activeHits.push(idx);
+          }
+        }
+      });
+
+      var candidates = [];
+      if (activeHits.length >= 2) {
+        // Check directional line lock (horizontal or vertical)
+        var rows = {}, cols = {};
+        activeHits.forEach(function (idx) {
+          var r = Math.floor(idx / 10), c = idx % 10;
+          rows[r] = (rows[r] || 0) + 1;
+          cols[c] = (cols[c] || 0) + 1;
+        });
+        activeHits.forEach(function (idx) {
+          var r = Math.floor(idx / 10), c = idx % 10;
+          if (rows[r] >= 2) {
+            if (c > 0 && !B.eShots[r * 10 + (c - 1)]) candidates.push(r * 10 + (c - 1));
+            if (c < 9 && !B.eShots[r * 10 + (c + 1)]) candidates.push(r * 10 + (c + 1));
+          }
+          if (cols[c] >= 2) {
+            if (r > 0 && !B.eShots[(r - 1) * 10 + c]) candidates.push((r - 1) * 10 + c);
+            if (r < 9 && !B.eShots[(r + 1) * 10 + c]) candidates.push((r + 1) * 10 + c);
+          }
+        });
+      }
+      if (!candidates.length && activeHits.length) {
+        activeHits.forEach(function (idx) {
+          var r = Math.floor(idx / 10), c = idx % 10;
           [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
             if (p[0] >= 0 && p[0] < 10 && p[1] >= 0 && p[1] < 10) {
               var ni = p[0] * 10 + p[1];
               if (!B.eShots[ni]) candidates.push(ni);
             }
           });
-        }
-      });
-      if (!candidates.length) {
-        for (var i = 0; i < 100; i++) if (!B.eShots[i]) candidates.push(i);
+        });
       }
-      if (!candidates.length) return;
+      if (!candidates.length) {
+        // Parity checkerboard hunt first
+        for (var i = 0; i < 100; i++) {
+          var rr = Math.floor(i / 10), cc = i % 10;
+          if (!B.eShots[i] && (rr + cc) % 2 === 0) candidates.push(i);
+        }
+      }
+      if (!candidates.length) {
+        for (var j = 0; j < 100; j++) if (!B.eShots[j]) candidates.push(j);
+      }
+      if (!candidates.length) return null;
+
       var pick = candidates[Math.floor(Math.random() * candidates.length)];
-      var si = B.pGrid[pick];
-      var coord = BS_COLS[pick % 10] + (Math.floor(pick / 10) + 1);
-      if (si >= 0) {
+      var si2 = B.pGrid[pick];
+      var rPick = Math.floor(pick / 10), cPick = pick % 10;
+      var coord = BS_COLS[cPick] + (rPick + 1);
+      var hit = si2 >= 0;
+      var sunk = false;
+      if (hit) {
         B.eShots[pick] = 'hit';
-        B.pShips[si].hits++;
-        B.log.unshift('Enemy HIT your ' + B.pShips[si].name + ' at ' + coord + '!');
+        B.pShips[si2].hits++;
+        sunk = B.pShips[si2].hits >= B.pShips[si2].len;
+        SFX.play(sunk ? 'sunk' : 'hit');
+        B.log.unshift(rival.name + (sunk ? ' SUNK your ' : ' HIT your ') + B.pShips[si2].name + ' at ' + coord + '!');
         if (B.pShips.every(function (s) { return s.hits >= s.len; })) {
           B.winner = 'ai';
+          B.phase = 'DEFEAT';
           Store.award(20, 35, { streak: true });
-          B.log.unshift('Fleet lost! +20 Coins for training.');
+          B.log.unshift('Fleet lost! +20 Coins earned for training.');
         }
       } else {
         B.eShots[pick] = 'miss';
-        B.log.unshift('Enemy missed at ' + coord + '.');
+        SFX.play('miss');
+        B.log.unshift(rival.name + ' missed at ' + coord + '.');
       }
+      return { nx: (cPick + 0.5) / 10, ny: (rPick + 0.5) / 10, hit: hit, sunk: sunk };
     }
 
     function answerOption(optIdx) {
-      if (B.qAnswered || B.winner) return;
+      if (B.qAnswered || B.winner || B.busy) return;
+      clearPending();
       var q = BS_QUESTIONS[B.qIdx];
       var ok = optIdx === B.qCorrectIdx;
       B.qAnswered = true;
+      B.promptPulse = false;
+      B.promptMsg = '';
+      B.enemyFiredForTurn = false;
+
       if (ok) {
         B.streak++;
-        var bonusShots = (B.streak > 0 && B.streak % 3 === 0) ? 3 : 1;
+        var bonusShots = 1;
+        var powerLabel = '+1 Precision Shot';
+        if (B.streak >= 4 && B.streak % 4 === 0) {
+          B.airstrikeReady = true;
+          bonusShots = 1;
+          powerLabel = 'HEAVY AIRSTRIKE ARMED (5-Cell Cross Strike!)';
+        } else if (B.streak % 3 === 0) {
+          bonusShots = 3;
+          powerLabel = '3-SHOT RAPID SALVO ARMED!';
+        } else if (B.streak === 2 || B.streak % 2 === 0) {
+          B.radarReady = true;
+          powerLabel = '+1 Shot + 2×2 SONAR SWEEP UNLOCKED!';
+        }
         B.shotsLeft += bonusShots;
-        if (B.streak >= 2) B.radarReady = true;
-        B.salvoReady = bonusShots === 3;
-        B.qFeedback = 'CORRECT! +' + bonusShots + (bonusShots === 3 ? ' SALVO SHOTS' : ' Shot') + ' · ' + q.exp;
-        SFX.play(bonusShots === 3 ? 'crit' : 'takeover');
+        B.phase = 'PLAYER_FIRE';
+        B.qFeedback = 'CORRECT! ' + powerLabel + ' · ' + q.exp;
+        SFX.play(B.airstrikeReady ? 'airstrike' : (bonusShots === 3 ? 'crit' : 'takeover'));
         Store.award(10, 18, { shipQ: true, shipCorrect: true, streak: true });
+        render();
       } else {
         B.streak = 0;
-        B.qFeedback = 'Incorrect — ' + q.exp + ' Enemy fires back!';
+        B.airstrikeReady = false;
+        B.phase = 'ENEMY_TURN';
+        B.qFeedback = 'Incorrect — ' + q.exp + ' Enemy returning fire — next question loading…';
         SFX.play('miss');
         Store.award(2, 6, { shipQ: true, shipCorrect: false, streak: true });
-        aiFire();
+        B.busy = true;
+        var tok = B.matchId;
+        render();
+        B.pendingTimer = setTimeout(function () {
+          B.pendingTimer = null;
+          if (B.matchId !== tok) return;
+          advanceTurnNow();
+        }, 520);
       }
-      render();
+    }
+
+    function resolveStrikeCell(idx) {
+      if (B.pShots[idx]) return null;
+      var r = Math.floor(idx / 10), c = idx % 10;
+      var coord = BS_COLS[c] + (r + 1);
+      var si = B.eGrid[idx];
+      var isHit = si >= 0;
+      var isSunk = false, sunkName = '';
+      if (isHit) {
+        B.pShots[idx] = 'hit';
+        B.eShips[si].hits++;
+        isSunk = B.eShips[si].hits >= B.eShips[si].len;
+        sunkName = B.eShips[si].name;
+        if (isSunk) {
+          B.sunkBanner = sunkName.toUpperCase() + ' SUNK!';
+          var tokSunk = B.matchId;
+          setTimeout(function () {
+            if (B.matchId !== tokSunk) return;
+            B.sunkBanner = '';
+            var sb = root.querySelector('.aqa-sunk-banner');
+            if (sb) sb.remove();
+          }, 2200);
+          Store.award(25, 45, { streak: true });
+          B.log.unshift(sunkName.toUpperCase() + ' SUNK at ' + coord + '! (+25 Coins)');
+        } else {
+          B.log.unshift('Direct HIT at ' + coord + '!');
+        }
+      } else {
+        B.pShots[idx] = 'miss';
+        B.log.unshift('Splash at ' + coord + ' (Miss).');
+      }
+      return { idx: idx, nx: (c + 0.5) / 10, ny: (r + 0.5) / 10, coord: coord, hit: isHit, sunk: isSunk, sunkName: sunkName };
     }
 
     function fireAtEnemy(idx) {
-      if (B.winner || B.placing) return;
+      if (B.winner) return;
+      if (B.placing) {
+        B.promptMsg = 'Place all 5 ships on Your Fleet Grid — or tap Quick Deploy!';
+        SFX.play('click');
+        render();
+        return;
+      }
+
       var r = Math.floor(idx / 10), c = idx % 10;
       var nx = (c + 0.5) / 10, ny = (r + 0.5) / 10;
       var coord = BS_COLS[c] + (r + 1);
@@ -1569,55 +1877,114 @@
           }
         }
         SFX.play('radar');
-        fx.ring(nx, ny, '#38bdf8', 74, 0.65);
-        fx.floatText(nx, ny, found ? ('RADAR: ' + found + ' CONTACT!') : 'SECTOR CLEAR', '#38bdf8');
-        B.log.unshift('2×2 Radar sweep at ' + coord + ': ' + found + ' ship contact(s).');
+        B.log.unshift('2×2 Sonar Sweep at ' + coord + ': ' + found + ' ship contact(s) detected!');
         render();
+        fx.ring(nx, ny, '#34d399', 76, 0.65);
+        fx.floatText(nx, ny, found ? ('SONAR: ' + found + ' CONTACT!') : 'SECTOR CLEAR', '#34d399');
         return;
       }
 
-      if (B.shotsLeft <= 0 || B.pShots[idx]) return;
-      B.shotsLeft--;
-      SFX.play('fire');
-      fx.arc(0.5, 0.98, nx, ny, '#f5c65c', 0.28);
+      // Clicking Target Grid with 0 shots armed NEVER silently freezes!
+      if (B.shotsLeft <= 0) {
+        if (B.qAnswered) {
+          advanceTurnNow();
+          return;
+        }
+        B.promptPulse = true;
+        B.promptMsg = 'Answer the question above to arm your cannon!';
+        SFX.play('click');
+        render();
+        var qb = root.querySelector('.aqa-bs-qbox');
+        if (qb && qb.scrollIntoView) { try { qb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {} }
+        return;
+      }
 
-      var si = B.eGrid[idx];
-      if (si >= 0) {
-        B.pShots[idx] = 'hit';
-        B.eShips[si].hits++;
-        var sunk = B.eShips[si].hits >= B.eShips[si].len;
-        SFX.play(sunk ? 'sunk' : 'hit');
-        fx.burst(nx, ny, sunk ? '#f5c65c' : '#fb7185', sunk ? 36 : 22, sunk ? 195 : 145);
-        fx.ring(nx, ny, sunk ? '#f5c65c' : '#fb7185', sunk ? 72 : 44, 0.52);
-        fx.floatText(nx, ny, sunk ? (B.eShips[si].name.toUpperCase() + ' SUNK!') : 'HIT ' + coord + '!', sunk ? '#f5c65c' : '#fb7185');
-        if (sunk) {
-          B.sunkBanner = B.eShips[si].name.toUpperCase() + ' SUNK!';
-          setTimeout(function () { B.sunkBanner = ''; var sb = root.querySelector('.aqa-sunk-banner'); if (sb) sb.remove(); }, 2200);
-          triggerShake(root.querySelector('.aqa-bs-boards'));
-          Store.award(25, 45, { streak: true });
-          B.log.unshift(B.eShips[si].name.toUpperCase() + ' SUNK at ' + coord + '! (+25 Coins)');
-        } else {
-          B.log.unshift('Direct HIT at ' + coord + '!');
-        }
-        if (B.eShips.every(function (s) { return s.hits >= s.len; })) {
-          B.winner = 'player';
-          SFX.play('win');
-          Store.award(90, 150, { shipWin: true, streak: true });
-          B.log.unshift('VICTORY! Enemy fleet destroyed (+90 Coins & +150 XP).');
-        }
+      if (B.busy) return;
+
+      // Determine targets: single cell OR 5-cell cross Heavy Airstrike!
+      var targets = [];
+      if (B.airstrikeReady) {
+        B.airstrikeReady = false;
+        [[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(function (d) {
+          var tr = r + d[0], tc = c + d[1];
+          if (tr >= 0 && tr < 10 && tc >= 0 && tc < 10) {
+            var ti = tr * 10 + tc;
+            if (!B.pShots[ti]) targets.push(ti);
+          }
+        });
+        if (!targets.length) return;
+        SFX.play('airstrike');
       } else {
-        B.pShots[idx] = 'miss';
-        SFX.play('miss');
-        fx.ring(nx, ny, '#94a3b8', 32, 0.42);
-        fx.floatText(nx, ny, 'MISS ' + coord, '#cbd5e1');
-        B.log.unshift('Splash at ' + coord + ' (Miss).');
+        if (B.pShots[idx]) return;
+        targets.push(idx);
+        SFX.play('fire');
       }
 
-      if (B.shotsLeft === 0 && !B.winner) {
-        aiFire();
-        nextQuestion();
+      B.shotsLeft = Math.max(0, B.shotsLeft - 1);
+      B.promptPulse = false;
+      B.promptMsg = '';
+
+      var results = targets.map(resolveStrikeCell).filter(Boolean);
+      var anyHit = results.some(function (x) { return x.hit; });
+      var anySunk = results.some(function (x) { return x.sunk; });
+
+      if (anySunk) SFX.play('sunk');
+      else if (anyHit) SFX.play('hit');
+      else SFX.play('miss');
+
+      if (B.eShips.every(function (s) { return s.hits >= s.len; })) {
+        B.winner = 'player';
+        B.phase = 'VICTORY';
+        B.busy = false;
+        clearPending();
+        SFX.play('win');
+        Store.award(90, 150, { shipWin: true, streak: true });
+        B.log.unshift('VICTORY! Enemy fleet destroyed (+90 Coins & +150 XP).');
       }
+
+      var needsReturnFire = (B.shotsLeft === 0 && !B.winner);
+      if (needsReturnFire) {
+        B.busy = true;
+        B.phase = 'ENEMY_TURN';
+        B.enemyFiredForTurn = false;
+        B.qFeedback = (anySunk ? 'WARSHIP SUNK! ' : anyHit ? 'Direct HIT! ' : 'Splash miss. ') + 'Enemy returning fire — next question loading…';
+      }
+
       render();
+
+      // Play 60 FPS Canvas FX AFTER render() so animations render on the live canvas!
+      results.forEach(function (res) {
+        fx.arc(0.5, 0.98, res.nx, res.ny, '#f5c65c', 0.28);
+        if (res.hit) {
+          fx.explosion(res.nx, res.ny, res.sunk);
+          fx.floatText(res.nx, res.ny, res.sunk ? (res.sunkName.toUpperCase() + ' SUNK!') : ('HIT ' + res.coord + '!'), res.sunk ? '#facc15' : '#fb7185');
+        } else {
+          fx.splash(res.nx, res.ny);
+          fx.floatText(res.nx, res.ny, 'MISS ' + res.coord, '#bae6fd');
+        }
+      });
+      if (anyHit) triggerShake(root.querySelector('.aqa-bs-boards'));
+
+      if (needsReturnFire) {
+        var tokFire = B.matchId;
+        clearPending();
+        B.pendingTimer = setTimeout(function () {
+          B.pendingTimer = null;
+          if (B.matchId !== tokFire) return;
+          advanceTurnNow();
+        }, 450);
+      }
+    }
+
+    function collectFirePoints(shotsMap) {
+      var list = [];
+      Object.keys(shotsMap).forEach(function (k) {
+        if (shotsMap[k] === 'hit') {
+          var i = Number(k);
+          list.push({ nx: (i % 10 + 0.5) / 10, ny: (Math.floor(i / 10) + 0.5) / 10 });
+        }
+      });
+      return list;
     }
 
     function renderGrid10(isEnemy) {
@@ -1645,53 +2012,100 @@
         rows += '</div></div>';
       }
 
-      // Overlay detailed top-down SVG warships over the 10x10 cells
-      var shipsLayer = '';
-      if (isEnemy) {
-        shipsLayer = B.eShips.filter(function (s) { return s.hits >= s.len; }).map(function (s) { return renderWarshipGroup(s, true); }).join('');
-      } else {
-        shipsLayer = B.pShips.map(function (s) { return renderWarshipGroup(s, s.hits >= s.len); }).join('');
-      }
+      var shipsLayer = isEnemy
+        ? B.eShips.filter(function (s) { return s.hits >= s.len; }).map(function (s) { return renderWarshipGroup(s, true); }).join('')
+        : B.pShips.map(function (s) { return renderWarshipGroup(s, s.hits >= s.len); }).join('');
 
       return '<div class="aqa-bs-grid10-wrap">' +
         colHdr +
         '<div class="aqa-bs-grid10-body">' +
           rows +
           '<div class="aqa-bs-ships-layer"><svg class="aqa-bs-ships-svg" viewBox="0 0 400 400" preserveAspectRatio="none">' + shipsLayer + '</svg></div>' +
-          (isEnemy ? '<canvas class="aqa-fx-canvas" id="bsFxCanvas"></canvas>' : '') +
+          '<canvas class="aqa-fx-canvas" id="' + (isEnemy ? 'bsFxCanvas' : 'bsOwnFxCanvas') + '"></canvas>' +
         '</div>' +
       '</div>';
     }
+
+    function phaseBannerHtml() {
+      if (B.phase === 'DEPLOY') {
+        var cur = BS_SHIPS[B.placeIdx];
+        return '<div class="aqa-bs-phase-banner deploy">STEP 1: PLACE ' + (cur ? (cur.name.toUpperCase() + ' (' + cur.len + ' CELLS)') : 'FLEET') + ' ON YOUR GRID — PRESS R TO ROTATE OR TAP QUICK DEPLOY</div>';
+      }
+      if (B.phase === 'PLAYER_FIRE') {
+        if (B.airstrikeReady) return '<div class="aqa-bs-phase-banner armed">HEAVY AIRSTRIKE ARMED (5-CELL CROSS) — TAP ANY TARGET CELL TO STRIKE!</div>';
+        if (B.shotsLeft >= 3) return '<div class="aqa-bs-phase-banner armed">3-SHOT RAPID SALVO ARMED (' + B.shotsLeft + ' LEFT) — TAP TARGET GRID TO FIRE!</div>';
+        return '<div class="aqa-bs-phase-banner armed">CANNONS ARMED (' + B.shotsLeft + ' SHOT' + (B.shotsLeft > 1 ? 'S' : '') + ') — TAP ANY ENEMY TARGET CELL TO FIRE!</div>';
+      }
+      if (B.phase === 'ENEMY_TURN') {
+        return '<div class="aqa-bs-phase-banner enemy">ENEMY RETURNING FIRE — NEXT QUESTION LOADING…</div>';
+      }
+      if (B.phase === 'VICTORY') {
+        return '<div class="aqa-bs-phase-banner armed">VICTORY — ALL 5 ENEMY WARSHIPS SUNK!</div>';
+      }
+      if (B.phase === 'DEFEAT') {
+        return '<div class="aqa-bs-phase-banner enemy">FLEET LOST — TAP DEPLOY AGAIN FOR A REMATCH!</div>';
+      }
+      return '<div class="aqa-bs-phase-banner ready">ANSWER THE OPTIONS QUESTION BELOW TO ARM YOUR CANNONS</div>';
+    }
+
+    function onKey(e) {
+      if (B.placing && (e.key === 'r' || e.key === 'R')) {
+        B.placeHoriz = !B.placeHoriz;
+        SFX.play('click');
+        render();
+      }
+    }
+    window.addEventListener('keydown', onKey);
 
     function render() {
       var q = BS_QUESTIONS[B.qIdx];
       var eAlive = B.eShips.filter(function (s) { return s.hits < s.len; }).length;
       var pAlive = B.pShips.filter(function (s) { return s.hits < s.len; }).length;
       var optLetters = ['A', 'B', 'C', 'D'];
+      var pAdm = getAdmiral(B.playerAdmiral);
+      var rAdm = getAdmiral(B.rivalAdmiral);
+      var isArmed = B.shotsLeft > 0 && !B.winner && !B.placing;
 
       root.innerHTML =
+        phaseBannerHtml() +
+        '<div class="aqa-bs-admirals">' +
+          '<div class="aqa-bs-adm-side">' +
+            '<div class="aqa-bs-adm-av" data-adm-c="' + pAdm.id + '">' + avatarMarkup(pAdm.id, pAdm.name) + '</div>' +
+            '<div class="aqa-bs-adm-meta"><strong data-adm-t="' + pAdm.id + '">' + pAdm.name + ' (You)</strong><span>' + pAdm.title + ' · Fleet ' + pAlive + '/5</span></div>' +
+          '</div>' +
+          '<div class="aqa-bs-adm-picks" aria-label="Choose Fleet Commander">' +
+            BS_ADMIRALS.map(function (a) {
+              return '<button type="button" class="aqa-bs-adm-pick' + (a.id === pAdm.id ? ' active' : '') + '" data-adm="' + a.id + '" title="Play as ' + a.name + '">' + avatarMarkup(a.id, a.name) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="aqa-bs-adm-side rival">' +
+            '<div class="aqa-bs-adm-meta"><strong data-adm-t="' + rAdm.id + '">' + rAdm.name + ' (Rival)</strong><span>' + rAdm.title + ' · Fleet ' + eAlive + '/5</span></div>' +
+            '<div class="aqa-bs-adm-av" data-adm-c="' + rAdm.id + '">' + avatarMarkup(rAdm.id, rAdm.name) + '</div>' +
+          '</div>' +
+        '</div>' +
         '<div class="aqa-bs-top">' +
           '<div class="aqa-bs-kpis">' +
             '<span class="aqa-pill gold">Shots: <strong>' + B.shotsLeft + '</strong></span>' +
             '<span class="aqa-pill cyan">Streak: <strong>' + B.streak + '</strong></span>' +
-            '<span class="aqa-pill">Enemy Fleet: <strong>' + eAlive + '/5</strong></span>' +
-            '<span class="aqa-pill">Your Fleet: <strong>' + pAlive + '/5</strong></span>' +
+            '<span class="aqa-pill">Enemy: <strong>' + eAlive + '/5</strong></span>' +
+            '<span class="aqa-pill">Yours: <strong>' + pAlive + '/5</strong></span>' +
           '</div>' +
           '<div class="aqa-bs-acts">' +
-            (B.radarReady ? '<button type="button" class="aqa-gbtn aqa-gbtn-cyan" id="bsRadar">' + (B.radarMode ? 'Click Target 2×2…' : '2×2 Radar Scan') + '</button>' : '') +
+            (B.radarReady ? '<button type="button" class="aqa-gbtn aqa-gbtn-cyan" id="bsRadar">' + (B.radarMode ? 'Tap Target 2×2…' : '2×2 Sonar Sweep') + '</button>' : '') +
             (B.placing
-              ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsRotate">Rotate: ' + (B.placeHoriz ? 'Horizontal' : 'Vertical') + '</button><button type="button" class="aqa-gbtn" id="bsAutoDeploy">Auto-Deploy</button>'
+              ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsRotate">Rotate (R): ' + (B.placeHoriz ? 'Horiz' : 'Vert') + '</button><button type="button" class="aqa-gbtn aqa-gbtn-cyan" id="bsAutoDeploy">Quick Deploy</button>'
               : '<button type="button" class="aqa-gbtn" id="bsManualPlace">Place Ships</button>') +
             '<button type="button" class="aqa-gbtn" id="bsRoomBtn">Create Room</button>' +
             '<button type="button" class="aqa-gbtn" id="bsReset">New Fleet</button>' +
           '</div>' +
         '</div>' +
         (B.roomMsg ? '<div class="aqa-notice">' + esc(B.roomMsg) + '</div>' : '') +
-        '<div class="aqa-bs-qbox">' +
-          '<div class="aqa-kicker">' + (B.placing ? 'MANUAL FLEET DEPLOYMENT — PLACE ' + (BS_SHIPS[B.placeIdx] ? BS_SHIPS[B.placeIdx].name.toUpperCase() + ' (' + BS_SHIPS[B.placeIdx].len + ' CELLS)' : '') : 'ANSWER TO UNLOCK CANNONS · 2-STREAK = 2×2 RADAR · 3-STREAK = 3-SHOT SALVO') + '</div>' +
-          '<div class="aqa-bs-q">' + esc(q.q) + '</div>' +
+        (B.promptMsg ? '<div class="aqa-bs-prompt-banner">' + esc(B.promptMsg) + '</div>' : '') +
+        '<div class="aqa-bs-qbox' + (B.promptPulse ? ' pulse-prompt' : '') + '">' +
+          '<div class="aqa-bs-qhead"><span>OPTIONS FIRE CONTROL · ' + String(q.tier || 'ROOKIE').toUpperCase() + (q.category ? ' · ' + esc(q.category) : '') + '</span><span>2-Streak = Sonar · 3-Streak = 3-Shot Salvo · 4-Streak = Airstrike</span></div>' +
+          '<div class="aqa-bs-qtxt">' + esc(q.q) + '</div>' +
           '<div class="aqa-bs-opts">' +
-            B.qShuffled.map(function (opt, idx) {
+            B.qOpts.map(function (opt, idx) {
               var cls = 'aqa-bs-opt';
               if (B.qAnswered) cls += opt.ok ? ' ok' : ' dim';
               return '<button type="button" class="' + cls + '" data-opt="' + idx + '"' + (B.qAnswered ? ' disabled' : '') + '><span class="aqa-opt-key">' + optLetters[idx] + '</span><span>' + esc(opt.txt) + '</span></button>';
@@ -1700,12 +2114,12 @@
           (B.qFeedback ? '<div class="aqa-bs-fb">' + esc(B.qFeedback) + (B.shotsLeft === 0 && !B.winner ? ' <button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsNextQ">Next Question →</button>' : '') + '</div>' : '') +
         '</div>' +
         '<div class="aqa-bs-boards">' +
-          '<div class="aqa-bs-board-wrap">' +
-            '<div class="aqa-bs-btitle">Target Sector (Enemy 10×10) — Red Peg = Hit · White Peg = Miss</div>' +
+          '<div class="aqa-bs-board-wrap' + (isArmed ? ' armed' : '') + '">' +
+            '<div class="aqa-bs-btitle"><span class="aqa-bs-bav">' + avatarMarkup(rAdm.id, rAdm.name) + '</span><span>' + rAdm.name + '\'s Target Sector (10×10) — Red = Hit · White = Miss</span></div>' +
             renderGrid10(true) +
           '</div>' +
           '<div class="aqa-bs-board-wrap">' +
-            '<div class="aqa-bs-btitle">Your Fleet Grid (10×10) — 5 Classic Warships</div>' +
+            '<div class="aqa-bs-btitle"><span class="aqa-bs-bav">' + avatarMarkup(pAdm.id, pAdm.name) + '</span><span>' + pAdm.name + '\'s Fleet Grid (10×10) — 5 Classic Warships</span></div>' +
             renderGrid10(false) +
           '</div>' +
           (B.sunkBanner ? '<div class="aqa-sunk-banner">' + esc(B.sunkBanner) + '</div>' : '') +
@@ -1719,8 +2133,12 @@
         '</div>' +
         '<div class="aqa-log">' + B.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
 
-      fx.attach(root.querySelector('#bsFxCanvas'), { radar: true });
+      fx.attach(root.querySelector('#bsFxCanvas'), { radar: true, ocean: true, fires: collectFirePoints(B.pShots) });
+      ownFx.attach(root.querySelector('#bsOwnFxCanvas'), { radar: false, ocean: true, fires: collectFirePoints(B.eShots) });
 
+      root.querySelectorAll('[data-adm]').forEach(function (btn) {
+        btn.addEventListener('click', function () { selectAdmiral(btn.getAttribute('data-adm')); });
+      });
       root.querySelectorAll('[data-opt]').forEach(function (btn) {
         btn.addEventListener('click', function () { answerOption(Number(btn.getAttribute('data-opt'))); });
       });
@@ -1736,12 +2154,14 @@
       if (rotBtn) rotBtn.addEventListener('click', function () { B.placeHoriz = !B.placeHoriz; render(); });
       var autoBtn = root.querySelector('#bsAutoDeploy');
       if (autoBtn) autoBtn.addEventListener('click', function () {
-        var pf = placeRandomFleet(); B.pGrid = pf.grid; B.pShips = pf.ships; B.placing = false; render();
+        var pf = placeRandomFleet(); B.pGrid = pf.grid; B.pShips = pf.ships; B.placing = false; B.promptMsg = '';
+        B.phase = B.shotsLeft > 0 ? 'PLAYER_FIRE' : 'ANSWER_OR_READY';
+        render();
       });
       var manBtn = root.querySelector('#bsManualPlace');
       if (manBtn) manBtn.addEventListener('click', startManualPlace);
       var nq = root.querySelector('#bsNextQ');
-      if (nq) nq.addEventListener('click', function () { nextQuestion(); render(); });
+      if (nq) nq.addEventListener('click', advanceTurnNow);
       var rs = root.querySelector('#bsReset');
       if (rs) rs.addEventListener('click', initGame);
       var ag = root.querySelector('#bsAgain');
@@ -1753,7 +2173,15 @@
     }
 
     initGame();
-    return { destroy: function () { fx.stop(); } };
+    return {
+      destroy: function () {
+        clearPending();
+        B.matchId++;
+        window.removeEventListener('keydown', onKey);
+        fx.stop();
+        ownFx.stop();
+      }
+    };
   }
 
   // =========================================================================
@@ -1791,11 +2219,11 @@
       { name: 'Paw Pounce', cost: 1, dmg: 30, energy: 1, desc: 'Deals 30 & +1 Energy' },
       { name: 'Ecto Howl', cost: 2, dmg: 50, shield: 15, desc: 'Deals 50 & +15 Shield' }
     ]},
-    { id: 'joe-2', name: 'Joe — Iron Condor Pro', type: 'quant', tier: 'Gold', hp: 125, retreat: 1, art: 'joe', moves: [
+    { id: 'joe-2', name: 'Joe — Iron Condor Pro', type: 'quant', tier: 'Gold', hp: 125, retreat: 1, art: 'joe-alt', moves: [
       { name: 'Theta Harvest', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
       { name: 'Defined-Risk Lock', cost: 2, dmg: 45, shield: 20, desc: 'Deals 45 & +20 Shield' }
     ]},
-    { id: 'jen-2', name: 'Jen — Risk Shield', type: 'shield', tier: 'Gold', hp: 130, retreat: 2, art: 'jen', moves: [
+    { id: 'jen-2', name: 'Jen — Risk Shield', type: 'shield', tier: 'Gold', hp: 130, retreat: 2, art: 'jen-alt', moves: [
       { name: 'Hedge Matrix', cost: 1, dmg: 25, shield: 20, desc: 'Deals 25 & +20 Shield' },
       { name: 'Portfolio Rally', cost: 2, dmg: 40, heal: 30, desc: 'Deals 40 & heals 30 HP' }
     ]},
@@ -1803,11 +2231,11 @@
       { name: 'Volt Snare', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
       { name: 'Overcharge Pack', cost: 2, dmg: 50, energy: 1, desc: 'Deals 50 & +1 Energy' }
     ]},
-    { id: 'joe-3', name: 'Joe — Genesis Founder', type: 'quant', tier: 'Ultra-Gold', hp: 138, retreat: 2, art: 'joe', moves: [
+    { id: 'joe-3', name: 'Joe — Genesis Founder', type: 'quant', tier: 'Ultra-Gold', hp: 138, retreat: 2, art: 'joe-alt', moves: [
       { name: 'Black & Gold Beam', cost: 1, dmg: 35, energy: 1, desc: 'Deals 35 & +1 Energy' },
       { name: 'Apollo Orbital Strike', cost: 3, dmg: 70, shield: 20, desc: 'Deals 70 & +20 Shield' }
     ]},
-    { id: 'jen-3', name: 'Jen — Sovereign Crown', type: 'shield', tier: 'Ultra-Gold', hp: 136, retreat: 2, art: 'jen', moves: [
+    { id: 'jen-3', name: 'Jen — Sovereign Crown', type: 'shield', tier: 'Ultra-Gold', hp: 136, retreat: 2, art: 'jen-alt', moves: [
       { name: 'Gold Compass', cost: 1, dmg: 30, heal: 20, desc: 'Deals 30 & heals 20 HP' },
       { name: 'Apex Strategy', cost: 3, dmg: 65, shield: 25, desc: 'Deals 65 & +25 Shield' }
     ]},
@@ -1835,48 +2263,6 @@
 
   function cardById(id) {
     return TCG_CARDS.find(function (c) { return c.id === id; }) || TCG_CARDS[0];
-  }
-
-  // Lush edge-to-edge full-art SVG illustrations for Joe & Jen (NEVER realistic faces, NEVER tiny crests in empty boxes!)
-  function fullArtSvg(who, uid) {
-    var id = esc(uid || who);
-    if (who === 'joe') {
-      return '<svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" class="aqa-fullart-svg" aria-label="Joe Full-Art Quant Illustration">' +
-        '<defs>' +
-          '<radialGradient id="jg_' + id + '" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#f5c65c" stop-opacity=".42"/><stop offset="55%" stop-color="#142952"/><stop offset="100%" stop-color="#050a18"/></radialGradient>' +
-          '<linearGradient id="jline_' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0b3"/><stop offset="50%" stop-color="#f0b93a"/><stop offset="100%" stop-color="#b87810"/></linearGradient>' +
-        '</defs>' +
-        '<rect width="280" height="180" fill="url(#jg_' + id + ')"/>' +
-        // Perspective trading grid + candlestick skyline
-        '<path d="M0 140 L280 140 M0 160 L280 160 M40 120 L0 180 M100 120 L70 180 M180 120 L210 180 M240 120 L280 180" stroke="rgba(56,189,248,.22)" stroke-width="1"/>' +
-        '<g fill="#4ade80" fill-opacity=".35"><rect x="18" y="96" width="8" height="36" rx="2"/><rect x="38" y="82" width="8" height="50" rx="2"/><rect x="58" y="102" width="8" height="30" rx="2"/><rect x="214" y="76" width="8" height="56" rx="2"/><rect x="234" y="64" width="8" height="68" rx="2"/><rect x="254" y="88" width="8" height="44" rx="2"/></g>' +
-        // Probability Bell-Curve Laser Arc
-        '<path d="M 10,136 Q 85,134 115,62 T 140,28 T 165,62 Q 195,134 270,136" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-opacity=".75"/>' +
-        '<path d="M 10,136 Q 85,134 115,62 T 140,28 T 165,62 Q 195,134 270,136 L270,180 L10,180 Z" fill="#38bdf8" fill-opacity=".08"/>' +
-        // Radiant Golden Hex Command Crest
-        '<circle cx="140" cy="84" r="56" fill="none" stroke="#f0b93a" stroke-opacity=".32" stroke-width="1.5" stroke-dasharray="5 5"/>' +
-        '<polygon points="140,22 192,52 192,114 140,144 88,114 88,52" fill="#09152d" fill-opacity=".92" stroke="url(#jline_' + id + ')" stroke-width="3.2"/>' +
-        '<polygon points="140,34 180,58 180,108 140,132 100,108 100,58" fill="none" stroke="rgba(245,198,92,.45)" stroke-width="1.2"/>' +
-        '<path d="M114 110 L132 56 L148 56 L166 110 M122 92 L158 92" fill="none" stroke="url(#jline_' + id + ')" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="140" cy="40" r="4.5" fill="#fff0b3"/>' +
-      '</svg>';
-    }
-    return '<svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" class="aqa-fullart-svg" aria-label="Jen Full-Art Strategist Illustration">' +
-      '<defs>' +
-        '<radialGradient id="ng_' + id + '" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#fb7185" stop-opacity=".40"/><stop offset="55%" stop-color="#22163b"/><stop offset="100%" stop-color="#070a18"/></radialGradient>' +
-        '<linearGradient id="nline_' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe4e6"/><stop offset="50%" stop-color="#fb7185"/><stop offset="100%" stop-color="#f0b93a"/></linearGradient>' +
-      '</defs>' +
-      '<rect width="280" height="180" fill="url(#ng_' + id + ')"/>' +
-      // Luminous Geometric Facets & Chessboard Tactical Grid
-      '<path d="M0 138 L280 138 M0 158 L280 158 M60 120 L10 180 M115 120 L95 180 M165 120 L185 180 M220 120 L270 180" stroke="rgba(251,113,133,.25)" stroke-width="1"/>' +
-      '<polygon points="0,0 90,0 40,80" fill="#fb7185" fill-opacity=".10"/><polygon points="280,0 190,0 240,80" fill="#f0b93a" fill-opacity=".10"/>' +
-      '<circle cx="140" cy="86" r="58" fill="none" stroke="#fda4af" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="6 5"/>' +
-      // Sovereign Diamond Crown & Shield Emblem
-      '<polygon points="140,18 198,86 140,152 82,86" fill="#121430" fill-opacity=".92" stroke="url(#nline_' + id + ')" stroke-width="3.2"/>' +
-      '<path d="M112 68 L124 46 L140 60 L156 46 L168 68 Z" fill="url(#nline_' + id + ')" fill-opacity=".9"/>' +
-      '<path d="M120 78 L160 78 M146 78 L146 112 C146 124 128 128 118 118" fill="none" stroke="url(#nline_' + id + ')" stroke-width="5.2" stroke-linecap="round"/>' +
-      '<circle cx="140" cy="34" r="4" fill="#ffe4e6"/>' +
-    '</svg>';
   }
 
   function createFamilyTCG(root, fx) {
@@ -2039,7 +2425,11 @@
       }
 
       render();
-      setTimeout(aiTurn, 650);
+      var tcgTok = T.matchId || 0;
+      setTimeout(function () {
+        if ((T.matchId || 0) !== tcgTok) return;
+        try { aiTurn(); } catch (_) { T.busy = false; render(); }
+      }, 650);
     }
 
     function aiTurn() {
@@ -2125,9 +2515,7 @@
       var weakTp = TCG_TYPES[tp.weak] || TCG_TYPES.quant;
       var resTp = TCG_TYPES[tp.resist] || TCG_TYPES.shield;
       var stars = card.tier === 'Ultra-Gold' ? '★★★' : (card.tier === 'Gold' ? '★★' : (card.tier === 'Rare' ? '★' : '●'));
-      var artHtml = (card.art === 'joe' || card.art === 'jen')
-        ? fullArtSvg(card.art, card.id + '_' + (opts.uid || ''))
-        : avatarMarkup(card.art, card.name);
+      var artHtml = avatarMarkup(card.art, card.name);
 
       var energyOrbs = '';
       if (inst) {
@@ -2296,7 +2684,8 @@
           '<div class="aqa-tcg-pack-stage">' +
             '<canvas class="aqa-fx-canvas" id="tcgFxCanvas"></canvas>' +
             '<div class="aqa-pack-foil" id="tcgRipPack">' +
-              '<img src="brand/png/emblem-header-96.png" alt="ApolloQLabs">' +
+              '<div class="aqa-pack-badge"><img src="brand/png/emblem-header-96.png" alt="ApolloQLabs"><span>SERIES 1 · GOLD EDITION</span></div>' +
+              '<div class="aqa-pack-cover"><img src="arcade/assets/family-pack.webp" alt="Apollo Family Gold Booster Pack" decoding="async"></div>' +
               '<div class="aqa-pack-title">APOLLO FAMILY<br>GOLD BOOSTER</div>' +
               '<div class="aqa-pack-sub">3 Full-Art Holographic Cards · 60 Coins</div>' +
               '<button type="button" class="aqa-gbtn aqa-gbtn-gold">Rip Open Pack</button>' +
@@ -2356,7 +2745,7 @@
   // =========================================================================
   // IN-APP ARCADE SHELL (MOUNTED INSIDE APOLLOQLABS)
   // =========================================================================
-  var overlay = null, activeGame = 'worldcorp', activeCtrl = null, drawerOpen = false;
+  var overlay = null, activeGame = 'battleships', activeCtrl = null, drawerOpen = false;
   var fxEngine = createFXEngine();
 
   function buildOverlay() {
@@ -2364,7 +2753,7 @@
     overlay = document.createElement('div');
     overlay.id = 'aqArcadeOverlay';
     overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-label', 'ApolloQLabs Arcade');
+    overlay.setAttribute('aria-label', 'ApolloQLabs Games');
     document.body.appendChild(overlay);
     window.addEventListener('resize', function () { fxEngine.resize(); });
     return overlay;
@@ -2378,7 +2767,7 @@
       '<header class="aqa-topbar">' +
         '<div class="aqa-brand">' +
           '<img src="brand/png/emblem-header-96.png" alt="ApolloQLabs Logo" decoding="async">' +
-          '<div class="aqa-brand-tx"><b>ApolloQLabs Arcade</b><small>2.0 Black & Gold</small></div>' +
+          '<div class="aqa-brand-tx"><b>ApolloQLabs Games</b><small>2.0 Black & Gold</small></div>' +
         '</div>' +
         '<div class="aqa-hud">' +
           '<span class="aqa-pill">Coins: <b id="aqaCoins">' + st.coins + '</b></span>' +
@@ -2388,9 +2777,9 @@
           '<button type="button" class="aqa-btn-back" id="aqaCloseBtn">← Dashboard</button>' +
         '</div>' +
       '</header>' +
-      '<nav class="aqa-nav" aria-label="Arcade Games">' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
+      '<nav class="aqa-nav" aria-label="ApolloQLabs Games">' +
         '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
