@@ -1,6 +1,6 @@
-/* ApolloQLabs Practice Tab Redesign v2 — Additive UI Layer
+/* ApolloQLabs Practice Tab Redesign v2.0 — Black & Gold Position Cards + Position Details Modal
    100% UI-only over existing AQSim / AQSimCore / OptMath / AQAlerts / AQAuth.
-   Preserves simAccounts/{uid}, aqBell, publicTrades, publicProfiles, and state: 'model'. */
+   Preserves simAccounts/{uid}, aqBell, publicTrades, publicProfiles, and Maintenance's 15m delayed flow.json marks. */
 (function () {
   'use strict';
 
@@ -40,6 +40,13 @@
     if (!fin(n)) return '—';
     return '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  function moneyShort(n) {
+    if (!fin(n)) return '—';
+    var a = Math.abs(n);
+    var s = n < 0 ? '−' : '';
+    if (a >= 1000) return s + '$' + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k';
+    return s + '$' + Math.round(a);
+  }
   function smoney(n) {
     if (!fin(n)) return '—';
     if (Math.abs(n) < 0.005) return '$0.00';
@@ -48,6 +55,52 @@
   function spct(n) {
     if (!fin(n)) return '0.0%';
     return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
+  }
+  function signedNum(n, dec) {
+    if (!fin(n)) return '—';
+    var d = dec != null ? dec : 2;
+    if (Math.abs(n) < Math.pow(10, -d) / 2) return (0).toFixed(d);
+    return (n > 0 ? '+' : '−') + Math.abs(n).toFixed(d);
+  }
+  function fmtDateShort(ymd) {
+    if (!ymd) return '—';
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd));
+    if (!m) return String(ymd);
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return String(ymd);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function fmtExpTiny(ymd) {
+    if (!ymd) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd));
+    if (!m) return String(ymd);
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return String(ymd);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ", '" + String(m[1]).slice(-2);
+  }
+  function fmtStrike(k) {
+    if (!fin(k) || k <= 0) return '—';
+    return '$' + (Math.abs(k - Math.round(k)) < 0.005 ? Math.round(k) : k.toFixed(2));
+  }
+  function companyNameFor(tk) {
+    try {
+      if (window.AQSymbols && typeof window.AQSymbols.name === 'function') {
+        var n = window.AQSymbols.name(tk);
+        if (n && n !== tk) return n;
+      }
+      if (window.AQApp && typeof window.AQApp.symbolName === 'function') {
+        var n2 = window.AQApp.symbolName(tk);
+        if (n2 && n2 !== tk) return n2;
+      }
+    } catch (_) {}
+    var map = {
+      SPY: 'SPDR S&P 500 ETF', QQQ: 'Invesco QQQ Trust', AAPL: 'Apple Inc.', NVDA: 'NVIDIA Corp.',
+      MSFT: 'Microsoft Corp.', META: 'Meta Platforms, Inc.', AMZN: 'Amazon.com, Inc.', TSLA: 'Tesla, Inc.',
+      GOOGL: 'Alphabet Inc.', AMD: 'Advanced Micro Devices', IWM: 'iShares Russell 2000', NFLX: 'Netflix, Inc.',
+      AVGO: 'Broadcom Inc.', PLTR: 'Palantir Technologies', COST: 'Costco Wholesale', CRM: 'Salesforce, Inc.',
+      SOFI: 'SoFi Technologies', F: 'Ford Motor Co.'
+    };
+    return map[tk] || '';
   }
   function flowTimeText(iso) {
     var d = new Date(iso);
@@ -121,6 +174,491 @@
       svgEl('path', { d: 'M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6' }),
       svgEl('path', { d: 'M10 19a2 2 0 0 0 4 0' }));
   }
+  function barsBadgeSvg() {
+    return svgEl('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
+      svgEl('rect', { x: 3, y: 13, width: 3.5, height: 7, rx: 1.2, fill: '#38bdf8' }),
+      svgEl('rect', { x: 8.5, y: 9, width: 3.5, height: 11, rx: 1.2, fill: '#60a5fa' }),
+      svgEl('rect', { x: 14, y: 5, width: 3.5, height: 15, rx: 1.2, fill: '#818cf8' }),
+      svgEl('rect', { x: 19.5, y: 11, width: 2.5, height: 9, rx: 1, fill: '#c084fc' }));
+  }
+
+  function legSign(L) {
+    if (!L) return 1;
+    if (L.side === -1 || L.side === 'sell' || L.side === 'short') return -1;
+    return 1;
+  }
+
+  function toOptMathLegs(p) {
+    return (p.legs || []).map(function (L) {
+      var sgn = legSign(L);
+      return {
+        side: sgn < 0 ? 'sell' : 'buy',
+        type: L.type || 'call',
+        strike: L.type === 'stock' ? 0 : (Number(L.strike) || 0),
+        qty: Number(L.qty) || 1,
+        premium: fin(L.entry) ? L.entry : (fin(L.quoted) ? L.quoted : (fin(L.premium) ? L.premium : 0))
+      };
+    });
+  }
+
+  function positionContracts(p) {
+    var legs = p.legs || [];
+    if (!legs.length) return 1;
+    var minQ = Infinity;
+    legs.forEach(function (L) {
+      var q = Number(L.qty) || 1;
+      if (q < minQ) minQ = q;
+    });
+    return isFinite(minQ) ? minQ : 1;
+  }
+
+  function positionWidth(p) {
+    var ks = [];
+    (p.legs || []).forEach(function (L) {
+      if (L.type !== 'stock' && fin(Number(L.strike)) && Number(L.strike) > 0) {
+        var k = Number(L.strike);
+        if (ks.indexOf(k) < 0) ks.push(k);
+      }
+    });
+    if (ks.length === 2) return Math.abs(ks[1] - ks[0]);
+    if (ks.length === 4) {
+      ks.sort(function (a, b) { return a - b; });
+      return Math.max(ks[1] - ks[0], ks[3] - ks[2]);
+    }
+    return null;
+  }
+
+  function strikesSummary(p) {
+    var ks = [];
+    (p.legs || []).forEach(function (L) {
+      if (L.type !== 'stock' && fin(Number(L.strike)) && Number(L.strike) > 0) {
+        var k = Number(L.strike);
+        if (ks.indexOf(k) < 0) ks.push(k);
+      }
+    });
+    ks.sort(function (a, b) { return a - b; });
+    if (!ks.length) return '';
+    return ks.slice(0, 4).map(fmtStrike).join(' / ');
+  }
+
+  function computePomp(M, mLegs, S, days, r, vol, maxProfit) {
+    if (!M || !M.cdfST || !M.payoff || !fin(maxProfit) || !(S > 0) || !(days > 0) || !(vol > 0)) return null;
+    try {
+      var T = days / 365;
+      var ks = [];
+      mLegs.forEach(function (L) {
+        if (L.type !== 'stock' && L.strike > 0 && ks.indexOf(L.strike) < 0) ks.push(L.strike);
+      });
+      ks.sort(function (a, b) { return a - b; });
+      var pts = [0.0001].concat(ks).concat([Math.max(S, ks[ks.length - 1] || S) * 8]);
+      var tol = Math.max(0.5, Math.abs(maxProfit) * 0.01);
+      var prob = 0;
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b = pts[i + 1];
+        var mid = (a + b) / 2;
+        var yMid = M.payoff(mLegs, mid);
+        if (fin(yMid) && yMid >= maxProfit - tol) {
+          var cdfA = i === 0 ? 0 : M.cdfST(a, S, T, r, vol);
+          var cdfB = i === pts.length - 2 ? 1 : M.cdfST(b, S, T, r, vol);
+          if (fin(cdfA) && fin(cdfB) && cdfB > cdfA) prob += (cdfB - cdfA);
+        }
+      }
+      return Math.max(0, Math.min(100, prob * 100));
+    } catch (_) { return null; }
+  }
+
+  /* ---- Compute Real Position Analytics via OptMath (never hardcoded) ---- */
+  function computePositionAnalytics(p, m, pl, basis, dl) {
+    var M = window.OptMath;
+    var mLegs = toOptMathLegs(p);
+    var S = fin(m && m.S) && m.S > 0 ? m.S : (fin(p.S) && p.S > 0 ? p.S : 0);
+    if (!(S > 0) && mLegs.length) {
+      var st = mLegs.filter(function (L) { return L.strike > 0; }).map(function (L) { return L.strike; });
+      if (st.length) S = st.reduce(function (a, b) { return a + b; }, 0) / st.length;
+    }
+    var days = dl != null ? Math.max(0.25, dl) : (fin(p.dte) && p.dte > 0 ? p.dte : 14);
+    var r = fin(p.r) ? (p.r > 1 ? p.r / 100 : p.r) : 0.045;
+    var vol = fin(p.iv) ? (p.iv > 1 ? p.iv / 100 : p.iv) : 0.30;
+    var hasOpt = (p.legs || []).some(function (L) { return L.type !== 'stock'; });
+
+    var an = null;
+    try { if (M && M.analyze && mLegs.length) an = M.analyze(mLegs); } catch (_) {}
+
+    var maxProfit = (an && fin(an.maxProfit)) ? an.maxProfit : (fin(p.maxProfit) ? p.maxProfit : null);
+    var maxLoss = (an && fin(an.maxLoss)) ? Math.abs(an.maxLoss) : (fin(p.maxLoss) ? Math.abs(p.maxLoss) : null);
+    var breakevens = (an && Array.isArray(an.breakevens)) ? an.breakevens.filter(fin) : [];
+
+    var pop = null;
+    if (M && M.probProfit && S > 0 && days > 0 && vol > 0 && mLegs.length) {
+      try {
+        var pp = M.probProfit(mLegs, S, days, r, vol);
+        if (pp && fin(pp.prob)) pop = Math.max(0, Math.min(100, pp.prob * 100));
+      } catch (_) {}
+    }
+    var pomp = hasOpt ? computePomp(M, mLegs, S, days, r, vol, maxProfit) : null;
+
+    var pctOfMax = null;
+    if (fin(maxProfit) && maxProfit > 0.01 && fin(pl)) {
+      pctOfMax = (pl / maxProfit) * 100;
+    }
+
+    var greeks = null;
+    if (M && M.greeks && S > 0 && days > 0 && vol > 0 && mLegs.length) {
+      try {
+        var g = M.greeks(mLegs, S, days, r, vol);
+        if (g && g.total) {
+          greeks = {
+            delta: g.total.delta / 100,
+            gamma: g.total.gamma / 100,
+            theta: g.total.theta,
+            vega: g.total.vega,
+            rho: g.total.rho
+          };
+        }
+      } catch (_) {}
+    }
+
+    var bias = 'Neutral';
+    if (greeks && fin(greeks.delta)) {
+      if (greeks.delta > 0.15) bias = 'Bullish';
+      else if (greeks.delta > 0.03) bias = 'Bullish / Neutral';
+      else if (greeks.delta < -0.15) bias = 'Bearish';
+      else if (greeks.delta < -0.03) bias = 'Bearish / Neutral';
+    }
+
+    var riskReward = (fin(maxLoss) && fin(maxProfit) && maxProfit > 0.01) ? (maxLoss / maxProfit).toFixed(2) + ' : 1' : '—';
+
+    return {
+      S: S,
+      days: days,
+      r: r,
+      vol: vol,
+      mLegs: mLegs,
+      hasOpt: hasOpt,
+      maxProfit: maxProfit,
+      maxLoss: maxLoss,
+      breakevens: breakevens,
+      pop: pop,
+      pomp: pomp,
+      pctOfMax: pctOfMax,
+      greeks: greeks,
+      bias: bias,
+      width: positionWidth(p),
+      contracts: positionContracts(p),
+      riskReward: riskReward
+    };
+  }
+
+  function payoffRange(p, an) {
+    var strikes = [];
+    (p.legs || []).forEach(function (L) {
+      if (L.type !== 'stock' && Number(L.strike) > 0) strikes.push(Number(L.strike));
+    });
+    if (an.S > 0) strikes.push(an.S);
+    (an.breakevens || []).forEach(function (b) { if (fin(b) && b > 0) strikes.push(b); });
+    var minK = strikes.length ? Math.min.apply(null, strikes) : 90;
+    var maxK = strikes.length ? Math.max.apply(null, strikes) : 110;
+    var span = Math.max(maxK - minK, (an.S || minK) * 0.06, 4);
+    var lo = Math.max(0.5, minK - span * 0.9);
+    var hi = maxK + span * 0.9;
+    return { lo: lo, hi: hi };
+  }
+
+  function evalExpirationPayoff(p, px, basis) {
+    var val = 0;
+    (p.legs || []).forEach(function (L) {
+      var sgn = legSign(L);
+      var k = Number(L.strike) || 0;
+      var q = Number(L.qty) || 1;
+      var legV = L.type === 'stock' ? px : (L.type === 'call' ? Math.max(0, px - k) : Math.max(0, k - px));
+      val += sgn * legV * 100 * q;
+    });
+    return val - basis;
+  }
+
+  /* ---- Inline Mini Payoff Curve SVG for Position Cards (Mockup 3) ---- */
+  function buildMiniPayoffSvg(p, basis, an, density) {
+    var isUltra = density === '16';
+    var isCompact = density === '12';
+    var w = isUltra ? 220 : isCompact ? 280 : 340;
+    var h = isUltra ? 48 : isCompact ? 72 : 84;
+    var padL = isUltra ? 6 : 36;
+    var padR = isUltra ? 6 : 10;
+    var padT = isUltra ? 6 : 10;
+    var padB = isUltra ? 6 : 18;
+    var iw = w - padL - padR;
+    var ih = h - padT - padB;
+
+    var rng = payoffRange(p, an);
+    var samples = 44;
+    var pts = [];
+    var minY = 0, maxY = 0;
+    var bes = [];
+
+    for (var i = 0; i <= samples; i++) {
+      var px = rng.lo + (i / samples) * (rng.hi - rng.lo);
+      var y = evalExpirationPayoff(p, px, basis);
+      pts.push({ x: px, y: y });
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (i > 0) {
+        var prev = pts[i - 1];
+        if ((prev.y < 0 && y >= 0) || (prev.y > 0 && y <= 0)) {
+          var frac = Math.abs(prev.y) / (Math.abs(prev.y) + Math.abs(y) || 1);
+          bes.push(prev.x + frac * (px - prev.x));
+        }
+      }
+    }
+    if (maxY - minY < 1) { maxY += 50; minY -= 50; }
+    var yPad = (maxY - minY) * 0.14;
+    maxY += yPad;
+    minY -= yPad;
+
+    var sx = function (x) { return padL + ((x - rng.lo) / (rng.hi - rng.lo)) * iw; };
+    var sy = function (y) { return padT + ((maxY - y) / (maxY - minY)) * ih; };
+    var zeroY = Math.max(padT, Math.min(h - padB, sy(0)));
+    var uid = 'p2m' + Math.random().toString(36).slice(2, 7);
+
+    var svg = svgEl('svg', {
+      class: 'p2-mini-svg',
+      viewBox: '0 0 ' + w + ' ' + h,
+      preserveAspectRatio: 'none',
+      'aria-label': 'Mini P/L payoff curve'
+    });
+
+    svg.appendChild(svgEl('defs', null,
+      svgEl('linearGradient', { id: uid + 'g', x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': '#22c55e', 'stop-opacity': '0.35' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#22c55e', 'stop-opacity': '0.02' })),
+      svgEl('linearGradient', { id: uid + 'r', x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': '#ef4444', 'stop-opacity': '0.04' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#ef4444', 'stop-opacity': '0.36' })),
+      svgEl('clipPath', { id: uid + 'cu' }, svgEl('rect', { x: padL, y: 0, width: iw, height: zeroY })),
+      svgEl('clipPath', { id: uid + 'cd' }, svgEl('rect', { x: padL, y: zeroY, width: iw, height: h - zeroY }))));
+
+    // Subtle gridlines (Standard & Compact)
+    if (!isUltra) {
+      [0.25, 0.5, 0.75].forEach(function (f) {
+        var gx = padL + iw * f;
+        svg.appendChild(svgEl('line', { x1: gx.toFixed(1), y1: padT, x2: gx.toFixed(1), y2: h - padB, stroke: 'rgba(148,163,184,0.1)', 'stroke-width': '1' }));
+      });
+    }
+
+    // Zero dashed baseline
+    svg.appendChild(svgEl('line', {
+      x1: padL, y1: zeroY.toFixed(1), x2: w - padR, y2: zeroY.toFixed(1),
+      stroke: 'rgba(255,255,255,0.22)', 'stroke-dasharray': '3 3', 'stroke-width': '1'
+    }));
+
+    // Profit & Loss filled polygons
+    var upPts = [], dnPts = [];
+    pts.forEach(function (pt) {
+      var cx = sx(pt.x).toFixed(1);
+      var cy = sy(pt.y).toFixed(1);
+      upPts.push(cx + ',' + (pt.y >= 0 ? cy : zeroY.toFixed(1)));
+      dnPts.push(cx + ',' + (pt.y <= 0 ? cy : zeroY.toFixed(1)));
+    });
+    svg.appendChild(svgEl('polygon', { points: padL + ',' + zeroY.toFixed(1) + ' ' + upPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1), fill: 'url(#' + uid + 'g)' }));
+    svg.appendChild(svgEl('polygon', { points: padL + ',' + zeroY.toFixed(1) + ' ' + dnPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1), fill: 'url(#' + uid + 'r)' }));
+
+    // Clipped luminous green (profit) & red (loss) strokes
+    var curveStr = pts.map(function (pt) { return sx(pt.x).toFixed(1) + ',' + sy(pt.y).toFixed(1); }).join(' ');
+    svg.appendChild(svgEl('polyline', { points: curveStr, fill: 'none', stroke: '#4ade80', 'stroke-width': isUltra ? '2' : '2.2', 'stroke-linejoin': 'round', 'clip-path': 'url(#' + uid + 'cu)' }));
+    svg.appendChild(svgEl('polyline', { points: curveStr, fill: 'none', stroke: '#fb7185', 'stroke-width': isUltra ? '2' : '2.2', 'stroke-linejoin': 'round', 'clip-path': 'url(#' + uid + 'cd)' }));
+
+    // Current underlying vertical hairline
+    if (an.S >= rng.lo && an.S <= rng.hi) {
+      var curX = sx(an.S);
+      svg.appendChild(svgEl('line', { x1: curX.toFixed(1), y1: padT, x2: curX.toFixed(1), y2: h - padB, stroke: 'rgba(56,189,248,0.45)', 'stroke-dasharray': '2 2', 'stroke-width': '1' }));
+    }
+
+    // Gold Breakeven dot + pill label (Standard & Compact)
+    var beList = bes.length ? bes : (an.breakevens || []);
+    if (beList.length) {
+      var be0 = beList[0];
+      var bx = Math.max(padL + 6, Math.min(w - padR - 6, sx(be0)));
+      svg.appendChild(svgEl('circle', { cx: bx.toFixed(1), cy: zeroY.toFixed(1), r: isUltra ? '3' : '3.8', fill: '#fde68a', stroke: '#070d1f', 'stroke-width': '1.4' }));
+      if (!isUltra) {
+        var lblTxt = 'BE $' + be0.toFixed(be0 >= 100 ? 2 : 1);
+        var bw = isCompact ? 62 : 68;
+        var rx = Math.max(padL + 2, Math.min(w - padR - bw - 2, bx - bw / 2));
+        var ry = zeroY + 6 + 15 <= h - padB ? zeroY + 6 : Math.max(padT + 2, zeroY - 21);
+        svg.appendChild(svgEl('rect', { x: rx.toFixed(1), y: ry.toFixed(1), width: bw, height: 15, rx: 4, fill: 'rgba(12,18,36,0.92)', stroke: 'rgba(240,185,58,0.75)', 'stroke-width': '1' }));
+        var bt = svgEl('text', { x: (rx + bw / 2).toFixed(1), y: (ry + 10.8).toFixed(1), fill: '#fde68a', 'font-size': '9.2', 'font-weight': '700', 'text-anchor': 'middle' });
+        bt.textContent = lblTxt;
+        svg.appendChild(bt);
+      }
+    }
+
+    // Y-axis & X-axis ticks (Standard & Compact)
+    if (!isUltra) {
+      var yTicks = [maxY - yPad, 0, minY + yPad];
+      yTicks.forEach(function (yv) {
+        var ty = sy(yv);
+        var yt = svgEl('text', { x: padL - 4, y: (ty + 3).toFixed(1), fill: '#94a3b8', 'font-size': '8.5', 'text-anchor': 'end' });
+        yt.textContent = moneyShort(yv);
+        svg.appendChild(yt);
+      });
+      var xCount = isCompact ? 4 : 5;
+      for (var xi = 0; xi < xCount; xi++) {
+        var xv = rng.lo + (rng.hi - rng.lo) * ((xi + 0.5) / xCount);
+        var xt = svgEl('text', { x: sx(xv).toFixed(1), y: (h - 4).toFixed(1), fill: '#94a3b8', 'font-size': '8.5', 'text-anchor': 'middle' });
+        xt.textContent = '$' + Math.round(xv);
+        svg.appendChild(xt);
+      }
+    }
+
+    return svg;
+  }
+
+  /* ---- Full Position Details 2.0 Payoff Chart SVG (Mockup 4) ---- */
+  function buildDetailPayoffSvg(p, basis, an) {
+    var M = window.OptMath;
+    var w = 520, h = 236, padL = 52, padR = 16, padT = 22, padB = 30;
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var rng = payoffRange(p, an);
+    var samples = 72;
+    var expPts = [], curPts = [];
+    var minY = 0, maxY = 0;
+    var bes = [];
+
+    for (var i = 0; i <= samples; i++) {
+      var px = rng.lo + (i / samples) * (rng.hi - rng.lo);
+      var ey = evalExpirationPayoff(p, px, basis);
+      expPts.push({ x: px, y: ey });
+      if (ey < minY) minY = ey;
+      if (ey > maxY) maxY = ey;
+      if (i > 0) {
+        var prev = expPts[i - 1];
+        if ((prev.y < 0 && ey >= 0) || (prev.y > 0 && ey <= 0)) {
+          var frac = Math.abs(prev.y) / (Math.abs(prev.y) + Math.abs(ey) || 1);
+          bes.push(prev.x + frac * (px - prev.x));
+        }
+      }
+      if (M && M.theoPL && an.hasOpt && an.days > 0 && an.vol > 0) {
+        try {
+          var cy = M.theoPL(an.mLegs, px, an.days, an.r, an.vol);
+          if (fin(cy)) {
+            curPts.push({ x: px, y: cy });
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+          }
+        } catch (_) {}
+      }
+    }
+    if (maxY - minY < 1) { maxY += 100; minY -= 100; }
+    var yPad = (maxY - minY) * 0.16;
+    maxY += yPad;
+    minY -= yPad;
+
+    var sx = function (x) { return padL + ((x - rng.lo) / (rng.hi - rng.lo)) * iw; };
+    var sy = function (y) { return padT + ((maxY - y) / (maxY - minY)) * ih; };
+    var zeroY = Math.max(padT, Math.min(h - padB, sy(0)));
+    var uid = 'p2d' + Math.random().toString(36).slice(2, 7);
+
+    var svg = svgEl('svg', { class: 'p2-d2-svg', viewBox: '0 0 ' + w + ' ' + h, 'aria-label': 'P/L at Expiration chart' });
+    svg.appendChild(svgEl('defs', null,
+      svgEl('linearGradient', { id: uid + 'g', x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': '#22c55e', 'stop-opacity': '0.32' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#22c55e', 'stop-opacity': '0.02' })),
+      svgEl('linearGradient', { id: uid + 'r', x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': '#ef4444', 'stop-opacity': '0.04' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#ef4444', 'stop-opacity': '0.32' })),
+      svgEl('clipPath', { id: uid + 'cu' }, svgEl('rect', { x: padL, y: 0, width: iw, height: zeroY })),
+      svgEl('clipPath', { id: uid + 'cd' }, svgEl('rect', { x: padL, y: zeroY, width: iw, height: h - zeroY }))));
+
+    // Horizontal & vertical gridlines
+    for (var gi = 0; gi <= 4; gi++) {
+      var gy = padT + (ih * gi) / 4;
+      var gv = maxY - ((maxY - minY) * gi) / 4;
+      svg.appendChild(svgEl('line', { x1: padL, y1: gy.toFixed(1), x2: w - padR, y2: gy.toFixed(1), stroke: 'rgba(148,163,184,0.1)', 'stroke-width': '1' }));
+      var ylbl = svgEl('text', { x: padL - 7, y: (gy + 3.5).toFixed(1), fill: '#94a3b8', 'font-size': '10', 'text-anchor': 'end' });
+      ylbl.textContent = moneyShort(gv);
+      svg.appendChild(ylbl);
+    }
+    for (var xi = 0; xi <= 5; xi++) {
+      var gx = padL + (iw * xi) / 5;
+      var xv = rng.lo + ((rng.hi - rng.lo) * xi) / 5;
+      svg.appendChild(svgEl('line', { x1: gx.toFixed(1), y1: padT, x2: gx.toFixed(1), y2: h - padB, stroke: 'rgba(148,163,184,0.08)', 'stroke-width': '1' }));
+      var xlbl = svgEl('text', { x: gx.toFixed(1), y: (h - 10).toFixed(1), fill: '#94a3b8', 'font-size': '10', 'text-anchor': 'middle' });
+      xlbl.textContent = '$' + Math.round(xv);
+      svg.appendChild(xlbl);
+    }
+
+    // Zero baseline
+    svg.appendChild(svgEl('line', { x1: padL, y1: zeroY.toFixed(1), x2: w - padR, y2: zeroY.toFixed(1), stroke: 'rgba(255,255,255,0.28)', 'stroke-width': '1.2' }));
+
+    // Profit & Loss fills
+    var upPts = [], dnPts = [];
+    expPts.forEach(function (pt) {
+      var cx = sx(pt.x).toFixed(1), cy = sy(pt.y).toFixed(1);
+      upPts.push(cx + ',' + (pt.y >= 0 ? cy : zeroY.toFixed(1)));
+      dnPts.push(cx + ',' + (pt.y <= 0 ? cy : zeroY.toFixed(1)));
+    });
+    svg.appendChild(svgEl('polygon', { points: padL + ',' + zeroY.toFixed(1) + ' ' + upPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1), fill: 'url(#' + uid + 'g)' }));
+    svg.appendChild(svgEl('polygon', { points: padL + ',' + zeroY.toFixed(1) + ' ' + dnPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1), fill: 'url(#' + uid + 'r)' }));
+
+    // Solid Expiration curve (luminous green profit / red loss)
+    var expStr = expPts.map(function (pt) { return sx(pt.x).toFixed(1) + ',' + sy(pt.y).toFixed(1); }).join(' ');
+    svg.appendChild(svgEl('polyline', { points: expStr, fill: 'none', stroke: '#4ade80', 'stroke-width': '2.6', 'stroke-linejoin': 'round', 'clip-path': 'url(#' + uid + 'cu)' }));
+    svg.appendChild(svgEl('polyline', { points: expStr, fill: 'none', stroke: '#fb7185', 'stroke-width': '2.6', 'stroke-linejoin': 'round', 'clip-path': 'url(#' + uid + 'cd)' }));
+
+    // Dashed Gold Current Theoretical Curve
+    if (curPts.length > 2) {
+      var curStr = curPts.map(function (pt) { return sx(pt.x).toFixed(1) + ',' + sy(pt.y).toFixed(1); }).join(' ');
+      svg.appendChild(svgEl('polyline', { points: curStr, fill: 'none', stroke: '#fbbf24', 'stroke-width': '2', 'stroke-dasharray': '5 4', 'stroke-linejoin': 'round' }));
+    }
+
+    // Current Price vertical marker
+    if (an.S >= rng.lo && an.S <= rng.hi) {
+      var cxNow = sx(an.S);
+      svg.appendChild(svgEl('line', { x1: cxNow.toFixed(1), y1: padT, x2: cxNow.toFixed(1), y2: h - padB, stroke: '#38bdf8', 'stroke-dasharray': '3 3', 'stroke-width': '1.2' }));
+    }
+
+    // Callout helper
+    function addBadge(cx, cy, line1, line2, strokeCol, textCol, bgCol) {
+      var bw = 88, bh = line2 ? 28 : 20;
+      var bx = Math.max(padL + 4, Math.min(w - padR - bw - 4, cx - bw / 2));
+      var by = Math.max(padT + 2, Math.min(h - padB - bh - 4, cy));
+      svg.appendChild(svgEl('rect', { x: bx.toFixed(1), y: by.toFixed(1), width: bw, height: bh, rx: 6, fill: bgCol, stroke: strokeCol, 'stroke-width': '1.2' }));
+      var t1 = svgEl('text', { x: (bx + bw / 2).toFixed(1), y: (by + (line2 ? 12 : 13.5)).toFixed(1), fill: textCol, 'font-size': '9.5', 'font-weight': '800', 'text-anchor': 'middle' });
+      t1.textContent = line1;
+      svg.appendChild(t1);
+      if (line2) {
+        var t2 = svgEl('text', { x: (bx + bw / 2).toFixed(1), y: (by + 23).toFixed(1), fill: '#f8fafc', 'font-size': '10.5', 'font-weight': '800', 'text-anchor': 'middle' });
+        t2.textContent = line2;
+        svg.appendChild(t2);
+      }
+    }
+
+    // Max Profit callout
+    var maxPt = expPts[0], minPt = expPts[0];
+    expPts.forEach(function (pt) {
+      if (pt.y > maxPt.y) maxPt = pt;
+      if (pt.y < minPt.y) minPt = pt;
+    });
+    if (fin(an.maxProfit) && maxPt.y > 0) {
+      var mpX = sx(maxPt.x), mpY = sy(maxPt.y);
+      svg.appendChild(svgEl('circle', { cx: mpX.toFixed(1), cy: mpY.toFixed(1), r: '4.2', fill: '#4ade80', stroke: '#070d1f', 'stroke-width': '1.5' }));
+      addBadge(mpX, mpY - 34, 'Max Profit', moneyShort(an.maxProfit), 'rgba(74,222,128,0.8)', '#4ade80', 'rgba(8,28,22,0.94)');
+    }
+    // Max Loss callout
+    if (fin(an.maxLoss) && minPt.y < 0) {
+      var mlX = sx(minPt.x), mlY = sy(minPt.y);
+      svg.appendChild(svgEl('circle', { cx: mlX.toFixed(1), cy: mlY.toFixed(1), r: '4.2', fill: '#fb7185', stroke: '#070d1f', 'stroke-width': '1.5' }));
+      addBadge(mlX, mlY - 34, 'Max Loss', '−' + moneyShort(an.maxLoss), 'rgba(251,113,133,0.8)', '#fb7185', 'rgba(34,10,20,0.94)');
+    }
+    // Breakeven callout(s)
+    var beList = bes.length ? bes : (an.breakevens || []);
+    beList.slice(0, 2).forEach(function (be) {
+      var bx = sx(be);
+      svg.appendChild(svgEl('line', { x1: bx.toFixed(1), y1: zeroY.toFixed(1), x2: bx.toFixed(1), y2: h - padB, stroke: 'rgba(253,230,138,0.45)', 'stroke-dasharray': '3 3', 'stroke-width': '1' }));
+      svg.appendChild(svgEl('circle', { cx: bx.toFixed(1), cy: zeroY.toFixed(1), r: '4.5', fill: '#fde68a', stroke: '#070d1f', 'stroke-width': '1.5' }));
+      addBadge(bx, zeroY + 12, 'BE $' + be.toFixed(2), '', 'rgba(240,185,58,0.85)', '#fde68a', 'rgba(26,20,8,0.95)');
+    });
+
+    return svg;
+  }
 
   function isFreeUser() {
     try {
@@ -147,6 +685,7 @@
     document.querySelectorAll('.p2-d-btn').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-d') === v ? 'true' : 'false');
     });
+    enhancePractice();
   }
 
   function readGamesProgress() {
@@ -208,250 +747,257 @@
       svgEl('circle', { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: '3', fill: '#fcd34d', stroke: '#0a1830', 'stroke-width': '1.5' }));
   }
 
+  function buildProgressRing(pct, labelText, isNeg) {
+    var clamped = Math.max(0, Math.min(100, Math.round(Math.abs(pct || 0))));
+    var r = 34, circ = 2 * Math.PI * r;
+    var offset = circ * (1 - clamped / 100);
+    var strokeCol = isNeg ? '#fb7185' : '#4ade80';
+    var t = svgEl('text', { x: '44', y: '49', fill: '#f8fafc', 'font-size': '16', 'font-weight': '800', 'text-anchor': 'middle' });
+    t.textContent = (pct == null ? '—' : (isNeg ? '−' : '') + clamped + '%');
+    return svgEl('svg', { width: '88', height: '88', viewBox: '0 0 88 88', 'aria-label': labelText },
+      svgEl('circle', { cx: '44', cy: '44', r: String(r), fill: 'none', stroke: 'rgba(148,163,184,0.16)', 'stroke-width': '8' }),
+      svgEl('circle', {
+        cx: '44', cy: '44', r: String(r), fill: 'none', stroke: strokeCol, 'stroke-width': '8',
+        'stroke-linecap': 'round', 'stroke-dasharray': circ.toFixed(1), 'stroke-dashoffset': offset.toFixed(1),
+        transform: 'rotate(-90 44 44)'
+      }),
+      t);
+  }
+
   function closeOverlay() {
     if (activeOverlay && activeOverlay.parentNode) activeOverlay.parentNode.removeChild(activeOverlay);
     activeOverlay = null;
     document.documentElement.classList.remove('dk-lock');
   }
 
-  function openSheet(contentNode, narrow) {
+  function openSheet(contentNode, narrow, extraClass) {
     closeOverlay();
-    var sheet = el('div', { class: 'p2-sheet' + (narrow ? ' narrow' : ''), role: 'dialog', 'aria-modal': 'true' },
+    var sheet = el('div', { class: 'p2-sheet' + (narrow ? ' narrow' : '') + (extraClass ? ' ' + extraClass : ''), role: 'dialog', 'aria-modal': 'true' },
       el('div', { class: 'p2-handle' }),
       contentNode);
-    var ov = el('div', { class: 'p2-ov' }, sheet);
+    var ov = el('div', { class: 'p2-overlay' }, sheet);
     ov.addEventListener('click', function (e) { if (e.target === ov) closeOverlay(); });
-    var onKey = function (e) {
-      if (e.key === 'Escape') {
-        document.removeEventListener('keydown', onKey);
-        closeOverlay();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    activeOverlay = ov;
-    document.documentElement.classList.add('dk-lock');
     document.body.appendChild(ov);
-    return sheet;
-  }
-
-  /* ---- Compute payoff curve & key levels for Position Details Modal ---- */
-  function buildPayoffSvg(p, S, basis) {
-    var M = window.OptMath;
-    var w = 360, h = 156, padL = 10, padR = 10, padT = 14, padB = 24;
-    var iw = w - padL - padR, ih = h - padT - padB;
-    var strikes = (p.legs || []).map(function (L) { return Number(L.strike) || 0; }).filter(function (x) { return x > 0; });
-    var refS = fin(S) && S > 0 ? S : (strikes[0] || p.S0 || 100);
-    var minK = strikes.length ? Math.min.apply(null, strikes.concat([refS])) : refS * 0.85;
-    var maxK = strikes.length ? Math.max.apply(null, strikes.concat([refS])) : refS * 1.15;
-    var span = Math.max(maxK - minK, refS * 0.22);
-    var lo = Math.max(0.5, minK - span * 0.45);
-    var hi = maxK + span * 0.45;
-
-    var samples = 80;
-    var pts = [];
-    var minY = 0, maxY = 0;
-    var bes = [];
-    for (var i = 0; i <= samples; i++) {
-      var px = lo + (i / samples) * (hi - lo);
-      var val = 0;
-      (p.legs || []).forEach(function (L) {
-        var sgn = L.side === 'sell' ? -1 : 1;
-        var k = Number(L.strike) || 0;
-        var q = Number(L.qty) || 1;
-        var legV = L.type === 'stock' ? px : (L.type === 'call' ? Math.max(0, px - k) : Math.max(0, k - px));
-        val += sgn * legV * 100 * q;
-      });
-      val -= basis;
-      pts.push({ x: px, y: val });
-      if (val < minY) minY = val;
-      if (val > maxY) maxY = val;
-      if (i > 0) {
-        var prev = pts[i - 1];
-        if ((prev.y < 0 && val >= 0) || (prev.y > 0 && val <= 0)) {
-          var frac = Math.abs(prev.y) / (Math.abs(prev.y) + Math.abs(val) || 1);
-          bes.push(prev.x + frac * (px - prev.x));
-        }
-      }
+    document.documentElement.classList.add('dk-lock');
+    activeOverlay = ov;
+    function onKey(e) {
+      if (e.key === 'Escape') { closeOverlay(); document.removeEventListener('keydown', onKey); }
     }
-    if (maxY - minY < 1) { maxY += 50; minY -= 50; }
-    var sx = function (x) { return padL + ((x - lo) / (hi - lo)) * iw; };
-    var sy = function (y) { return padT + ((maxY - y) / (maxY - minY)) * ih; };
-    var zeroY = sy(0);
-
-    var svg = svgEl('svg', { width: '100%', height: h, viewBox: '0 0 ' + w + ' ' + h, 'aria-label': 'P/L at Expiration payoff curve' });
-    // $0 dashed baseline
-    svg.appendChild(svgEl('line', { x1: padL, y1: zeroY.toFixed(1), x2: w - padR, y2: zeroY.toFixed(1), stroke: 'rgba(255,255,255,0.22)', 'stroke-dasharray': '4 4', 'stroke-width': '1' }));
-
-    // Split profit/loss segments
-    var upPts = [], dnPts = [];
-    pts.forEach(function (pt) {
-      var cx = sx(pt.x).toFixed(1);
-      var cy = sy(pt.y).toFixed(1);
-      upPts.push(cx + ',' + (pt.y >= 0 ? cy : zeroY.toFixed(1)));
-      dnPts.push(cx + ',' + (pt.y <= 0 ? cy : zeroY.toFixed(1)));
-    });
-    var upPoly = padL + ',' + zeroY.toFixed(1) + ' ' + upPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1);
-    var dnPoly = padL + ',' + zeroY.toFixed(1) + ' ' + dnPts.join(' ') + ' ' + (w - padR) + ',' + zeroY.toFixed(1);
-    svg.appendChild(svgEl('polygon', { points: upPoly, fill: 'rgba(74,222,128,0.18)' }));
-    svg.appendChild(svgEl('polygon', { points: dnPoly, fill: 'rgba(251,113,133,0.18)' }));
-
-    // Main curve
-    var curveStr = pts.map(function (pt) { return sx(pt.x).toFixed(1) + ',' + sy(pt.y).toFixed(1); }).join(' ');
-    svg.appendChild(svgEl('polyline', { points: curveStr, fill: 'none', stroke: '#fde68a', 'stroke-width': '2', 'stroke-linejoin': 'round' }));
-
-    // Breakeven dots
-    bes.slice(0, 2).forEach(function (be) {
-      var bx = sx(be);
-      svg.appendChild(svgEl('circle', { cx: bx.toFixed(1), cy: zeroY.toFixed(1), r: '3.5', fill: '#f2f7ff', stroke: '#0a1830', 'stroke-width': '1.5' }));
-      var bt = svgEl('text', { x: bx.toFixed(1), y: (h - 6), fill: '#9db0c8', 'font-size': '10', 'text-anchor': 'middle' });
-      bt.textContent = 'BE $' + be.toFixed(1);
-      svg.appendChild(bt);
-    });
-
-    // Current underlying price vertical gold marker
-    var curX = sx(refS);
-    svg.appendChild(svgEl('line', { x1: curX.toFixed(1), y1: padT, x2: curX.toFixed(1), y2: h - padB, stroke: '#fbbf24', 'stroke-width': '1.4', 'stroke-dasharray': '3 3' }));
-    var ct = svgEl('text', { x: curX.toFixed(1), y: '11', fill: '#fde68a', 'font-size': '10', 'font-weight': '700', 'text-anchor': 'middle' });
-    ct.textContent = 'Now $' + refS.toFixed(2);
-    svg.appendChild(ct);
-
-    return { svg: svg, breakevens: bes };
+    document.addEventListener('keydown', onKey);
   }
 
-  function buildProgressRing(pct, labelText) {
-    var clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
-    var r = 32, circ = 2 * Math.PI * r;
-    var offset = circ * (1 - clamped / 100);
-    var t = svgEl('text', { x: '42', y: '46', fill: '#f2f7ff', 'font-size': '15', 'font-weight': '800', 'text-anchor': 'middle' });
-    t.textContent = clamped + '%';
-    var svg = svgEl('svg', { width: '84', height: '84', viewBox: '0 0 84 84', 'aria-label': labelText + ' ' + clamped + '%' },
-      svgEl('circle', { cx: '42', cy: '42', r: String(r), fill: 'none', stroke: 'rgba(255,255,255,0.1)', 'stroke-width': '7' }),
-      svgEl('circle', { cx: '42', cy: '42', r: String(r), fill: 'none', stroke: '#fbbf24', 'stroke-width': '7', 'stroke-linecap': 'round', 'stroke-dasharray': circ.toFixed(1), 'stroke-dashoffset': offset.toFixed(1), transform: 'rotate(-90 42 42)' }),
-      t);
-    return el('div', { class: 'p2-ring-wrap' }, svg, el('span', { class: 'p2-lbl', text: labelText }));
-  }
-
-  /* ---- Helper to trigger the real underlying AQSim card button ---- */
-  function clickRealCardBtn(cardEl, matchText) {
+  function clickRealCardBtn(cardEl, textMatch) {
     if (!cardEl) return false;
-    var btns = cardEl.querySelectorAll('.sim-acts button');
+    var btns = cardEl.querySelectorAll('.sim-head button, .sim-actions button, button');
     for (var i = 0; i < btns.length; i++) {
-      var txt = (btns[i].textContent || '').trim().toLowerCase();
-      if (txt.indexOf(matchText.toLowerCase()) === 0) {
-        btns[i].click();
+      var b = btns[i];
+      if (b.closest && b.closest('.p2-pc')) continue;
+      if ((b.textContent || '').toLowerCase().indexOf(textMatch) !== -1) {
+        b.click();
         return true;
       }
     }
     return false;
   }
 
-  /* ---- Position Details Modal / Drawer ---- */
+  /* ---- Position Details 2.0 Modal (Mockup 4) ---- */
   function openPositionDetails(p, m, cardEl) {
     var C = window.AQSimCore;
-    var M = window.OptMath;
-    var basis = C ? C.costBasis(p) : (p.entryNet || 0);
+    var td = todayYmd();
+    var basis = C ? C.costBasis(p) : (fin(p.entryNet) ? p.entryNet : 0);
     var nowVal = m && fin(m.value) ? m.value : (p.lastValue != null ? p.lastValue : basis);
     var pl = nowVal - basis - (p.commissionPaid || 0) + (p.realized || 0);
     var absB = Math.abs(basis);
     var plPct = absB > 0.005 ? (pl / absB) * 100 : 0;
-    var S = m && fin(m.S) ? m.S : (p.S0 || 100);
-    var dl = p.expiry && C ? C.daysLeft(p, todayYmd()) : 0;
+    var dl = p.expiry && C ? C.daysLeft(p, td) : null;
     var mkMeta = (m && m.mk) || p.mk || null;
     var mkState = (mkMeta && mkMeta.state) || 'close';
-    var markLabel = markLabelFor(mkState, true);
+    var markTxt = markLabelFor(mkState, true);
+    var stratLbl = C ? C.labelOf(p.preset) : (p.preset || 'Custom');
+    var compName = companyNameFor(p.ticker);
+    var an = computePositionAnalytics(p, m, pl, basis, dl);
+    var hasOpt = an.hasOpt;
+    var brandImg = document.querySelector('header.top .brand img');
+    var logoSrc = (brandImg && brandImg.getAttribute('src')) || 'icon-192.png';
 
-    // POP & POMP from existing card badges if present
-    var popText = '';
-    var pompText = '';
-    if (cardEl) {
-      var popEl = cardEl.querySelector('.cm-pop .cm-odds-lbl');
-      var maxEl = cardEl.querySelector('.cm-pmax .cm-odds-lbl');
-      if (popEl) popText = popEl.textContent.trim();
-      if (maxEl) pompText = maxEl.textContent.trim();
+    // Top Header Bar (APOLLOQLABS 2.0 | Position Details)
+    var topBar = el('div', { class: 'p2-d2-top' },
+      el('div', { class: 'p2-d2-brand' },
+        el('img', { class: 'p2-d2-logo', src: logoSrc, alt: 'ApolloQLabs', width: '28', height: '28' }),
+        el('span', { class: 'p2-d2-brandname', text: 'APOLLOQLABS' }),
+        el('span', { class: 'p2-d2-v2', text: '2.0' }),
+        el('span', { class: 'p2-d2-sep', text: '|' }),
+        el('span', { class: 'p2-d2-pagetitle', text: 'Position Details' })),
+      el('div', { class: 'p2-d2-topr' },
+        el('div', { class: 'p2-d2-stratbadge' },
+          el('span', { class: 'p2-d2-sbtk', text: p.ticker }),
+          el('span', { class: 'p2-d2-sbst', text: stratLbl })),
+        el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay })));
+
+    // Hero Strip
+    var dateLine = 'Opened ' + fmtDateShort(p.openedAt) +
+      (p.expiry ? ' · Expires ' + fmtDateShort(p.expiry) + (dl != null ? ' (' + dl + 'd left)' : '') : '');
+    var hero = el('div', { class: 'p2-d2-hero' },
+      el('div', { class: 'p2-d2-herol' },
+        el('div', { class: 'p2-tk-ico lg' }, barsBadgeSvg()),
+        el('div', null,
+          el('div', { class: 'p2-d2-tk', text: p.ticker }),
+          compName ? el('div', { class: 'p2-d2-comp', text: compName }) : null)),
+      el('div', { class: 'p2-d2-herom' },
+        el('div', { class: 'p2-d2-dates', text: dateLine }),
+        el('div', { class: 'p2-d2-pills' },
+          el('span', { class: 'p2-pill-tag purple', text: p.preset === 'custom' ? 'Custom' : stratLbl }),
+          el('span', { class: 'p2-pill-tag cyan', text: 'POP ' + (an.pop != null ? Math.round(an.pop) + '%' : '—') }),
+          el('span', { class: 'p2-pill-tag violet', text: 'POMP ' + (an.pomp != null ? Math.round(an.pomp) + '%' : '—') }),
+          el('span', { class: 'p2-pill-tag blue', text: 'HOLD' }),
+          el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }))),
+      el('div', { class: 'p2-d2-plbox ' + toneClass(pl) },
+        el('span', { class: 'p2-d2-plarrow', text: pl >= 0 ? '▲' : '▼' }),
+        el('span', { class: 'p2-d2-plval', text: smoney(pl) }),
+        el('span', { class: 'p2-d2-plpct', text: spct(plPct) })));
+
+    var delayedNote = mkState === 'delayed' ? el('div', { class: 'p2-delayed-note', text: markTipFor(mkState, mkMeta) }) : null;
+
+    // Row 1: Option Legs Table + 5 KPI Cards
+    var legRows = (p.legs || []).map(function (L, idx) {
+      var isSell = legSign(L) < 0;
+      var entryPx = fin(L.entry) ? L.entry : (fin(L.quoted) ? L.quoted : null);
+      var curLeg = (m && Array.isArray(m.legs) && m.legs[idx]) ? m.legs[idx] : null;
+      var nowPx = curLeg && fin(curLeg.mark) ? curLeg.mark : (curLeg && fin(curLeg.price) ? curLeg.price : null);
+      var legPl = (fin(entryPx) && fin(nowPx)) ? legSign(L) * (nowPx - entryPx) * 100 * (Number(L.qty) || 1) : null;
+      return el('tr', null,
+        el('td', null, el('span', { class: 'p2-act-pill ' + (isSell ? 'sell' : 'buy'), text: isSell ? 'SELL' : 'BUY' })),
+        el('td', null, String(Number(L.qty) || 1)),
+        el('td', null, L.type === 'stock' ? 'Stock' : (L.type === 'put' ? 'Put' : 'Call')),
+        el('td', { class: 'p2-td-b', text: L.type === 'stock' ? '—' : fmtStrike(Number(L.strike)) }),
+        el('td', null, fmtDateShort(L.expiry || p.expiry)),
+        el('td', null, fin(entryPx) ? '$' + entryPx.toFixed(2) : '—'),
+        el('td', null, fin(nowPx) ? '$' + nowPx.toFixed(2) : '—'),
+        el('td', { class: legPl != null ? toneClass(legPl) : '', text: legPl != null ? smoney(legPl) : '—' }));
+    });
+
+    var legsCard = el('div', { class: 'p2-d2-card p2-d2-legs' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Option Legs' })),
+      el('div', { class: 'p2-tbl-wrap' },
+        el('table', { class: 'p2-d2-tbl' },
+          el('thead', null, el('tr', null,
+            ['ACTION', 'QTY', 'TYPE', 'STRIKE', 'EXPIRATION', 'ENTRY', 'NOW', 'P/L'].map(function (c) { return el('th', { text: c }); }))),
+          el('tbody', null, legRows))));
+
+    var kpiGrid = el('div', { class: 'p2-d2-kpis' },
+      el('div', { class: 'p2-d2-kpi k-purple' },
+        el('span', { class: 'p2-d2-klbl', text: 'ENTRY' }),
+        el('b', { class: 'p2-d2-kval', text: (basis < 0 ? '−' : '') + money(basis) })),
+      el('div', { class: 'p2-d2-kpi k-blue' },
+        el('span', { class: 'p2-d2-klbl', text: 'NOW' }),
+        el('b', { class: 'p2-d2-kval', text: (nowVal < 0 ? '−' : '') + money(nowVal) })),
+      el('div', { class: 'p2-d2-kpi ' + (pl >= 0 ? 'k-green' : 'k-red') },
+        el('span', { class: 'p2-d2-klbl', text: 'P/L' }),
+        el('b', { class: 'p2-d2-kval ' + toneClass(pl), text: smoney(pl) })),
+      el('div', { class: 'p2-d2-kpi ' + (plPct >= 0 ? 'k-green' : 'k-red') },
+        el('span', { class: 'p2-d2-klbl', text: 'P/L %' }),
+        el('b', { class: 'p2-d2-kval ' + toneClass(plPct), text: spct(plPct) })),
+      el('div', { class: 'p2-d2-kpi k-cyan' },
+        el('span', { class: 'p2-d2-klbl', text: '% OF MAX' }),
+        el('b', { class: 'p2-d2-kval p2-cyan', text: an.pctOfMax != null ? Math.round(an.pctOfMax) + '%' : '—' })));
+
+    var row1 = el('div', { class: 'p2-d2-row1' }, legsCard, kpiGrid);
+
+    // Row 2: Trade Summary | P/L at Expiration Chart | Greeks + Key Levels
+    function kvRow(k, v, cls) {
+      return el('div', { class: 'p2-d2-kv' },
+        el('span', { text: k }),
+        el('b', { class: cls || '', text: v }));
     }
-    if (!popText && fin(p.pop0)) popText = 'POP ' + Math.round(p.pop0 * 100) + '%';
+    var beText = an.breakevens.length ? an.breakevens.map(function (b) { return '$' + b.toFixed(2); }).join(' / ') : '—';
+    var summaryCard = el('div', { class: 'p2-d2-card p2-d2-summary' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Trade Summary' })),
+      kvRow('Strategy', stratLbl),
+      an.width != null ? kvRow('Width', money(an.width)) : null,
+      kvRow(basis < 0 ? 'Net Credit (Entry)' : 'Net Debit (Entry)', money(Math.abs(basis))),
+      kvRow('Max Profit', fin(an.maxProfit) ? money(an.maxProfit) : 'Unlimited', 'p2-up'),
+      kvRow('Max Loss', fin(an.maxLoss) ? money(an.maxLoss) : 'Unlimited', 'p2-dn'),
+      kvRow('Risk / Reward', an.riskReward),
+      kvRow('Break-even', beText, 'p2-gold'),
+      kvRow('Days to Expiration', dl != null ? String(dl) : '—'),
+      kvRow('Contracts', String(an.contracts)),
+      kvRow('Underlying Spot', an.S > 0 ? '$' + an.S.toFixed(2) : '—', 'p2-cyan'),
+      kvRow('Implied Volatility', fin(an.vol) ? (an.vol * 100).toFixed(1) + '%' : '—'));
 
-    // Live Greeks via OptMath or entry greeks0
-    var g = p.greeks0 || { delta: 0, gamma: 0, theta: 0, vega: 0 };
-    if (M && typeof M.greeks === 'function' && p.legs && p.legs.length) {
-      try {
-        var T = Math.max(0.0001, dl / 365);
-        var liveG = M.greeks(p.legs, S, T, (p.r || 4.2) / 100, (p.ivMark || p.iv0 || 25) / 100);
-        if (liveG && fin(liveG.delta)) g = liveG;
-      } catch (_) {}
-    }
+    var chartCard = el('div', { class: 'p2-d2-card p2-d2-chart' },
+      el('div', { class: 'p2-d2-chd' },
+        el('span', { text: 'P/L at Expiration' }),
+        el('div', { class: 'p2-d2-cleg' },
+          el('span', { class: 'p2-d2-clitem solid', text: 'Expiration' + (p.expiry ? ' (' + fmtExpTiny(p.expiry).split(',')[0] + ')' : '') }),
+          el('span', { class: 'p2-d2-clitem dashed', text: 'Current' + (dl != null ? ' (' + dl + 'd left)' : '') }))),
+      buildDetailPayoffSvg(p, basis, an));
 
-    var payoff = buildPayoffSvg(p, S, basis);
-    var ringPct = 0, ringLbl = 'Time elapsed';
-    if (fin(p.maxProfit) && p.maxProfit > 0 && pl > 0) {
-      ringPct = (pl / p.maxProfit) * 100;
-      ringLbl = 'Of max profit';
-    } else if (p.dteAtOpen > 0 && p.expiry) {
-      ringPct = ((p.dteAtOpen - dl) / p.dteAtOpen) * 100;
-      ringLbl = 'Time elapsed';
-    }
+    var g = an.greeks;
+    var greeksCard = el('div', { class: 'p2-d2-card p2-d2-greeks' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Greeks (Net Position)' })),
+      kvRow('Δ  Delta', g ? signedNum(g.delta, 2) : '—'),
+      kvRow('Γ  Gamma', g ? signedNum(g.gamma, 2) : '—'),
+      kvRow('Θ  Theta (daily)', g ? signedNum(g.theta, 2) : '—', g && g.theta >= 0 ? 'p2-up' : 'p2-dn'),
+      kvRow('V  Vega', g ? signedNum(g.vega, 2) : '—'),
+      kvRow('ρ  Rho', g ? signedNum(g.rho, 2) : '—'));
 
-    var hd = el('div', { class: 'p2-sh-hd' },
-      el('h3', { class: 'p2-sh-title', text: p.ticker + ' · ' + (C ? C.labelOf(p.preset) : (p.preset || 'Custom')) }),
-      el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markLabel }),
-      el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay }));
+    var levelsCard = el('div', { class: 'p2-d2-card p2-d2-levels' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Key Levels' })),
+      kvRow('Max Profit', fin(an.maxProfit) ? money(an.maxProfit) : 'Unlimited', 'p2-up'),
+      kvRow('Break-even', beText, 'p2-gold'),
+      kvRow('Max Loss', fin(an.maxLoss) ? '−' + money(an.maxLoss) : 'Unlimited', 'p2-dn'),
+      kvRow('Current Price', an.S > 0 ? '$' + an.S.toFixed(2) : '—', 'p2-cyan'));
 
-    var metrics = el('div', { class: 'p2-box p2-grid4' },
-      el('div', null, el('div', { class: 'p2-stat-k', text: 'Entry' }), el('div', { class: 'p2-stat-v', text: money(basis) })),
-      el('div', null, el('div', { class: 'p2-stat-k', text: 'Now' }), el('div', { class: 'p2-stat-v', text: money(nowVal) })),
-      el('div', null, el('div', { class: 'p2-stat-k', text: 'P/L ($)' }), el('div', { class: 'p2-stat-v ' + toneClass(pl), text: smoney(pl) })),
-      el('div', null, el('div', { class: 'p2-stat-k', text: 'P/L (%)' }), el('div', { class: 'p2-stat-v ' + toneClass(pl), text: spct(plPct) })));
+    var row2 = el('div', { class: 'p2-d2-row2' },
+      summaryCard,
+      chartCard,
+      el('div', { class: 'p2-d2-rstack' }, greeksCard, levelsCard));
 
-    var delayedNote = mkState === 'delayed' ? el('div', { class: 'p2-mark-asof', text: '15m delayed' + (flowTimeText(mkMeta.asof) ? ' · as of ' + flowTimeText(mkMeta.asof) : '') }) : null;
+    // Row 3: Position Progress | Probability & Outlook | Next Actions
+    var progTitle = pl >= 0 ? 'Profit Captured' : 'Loss Progress';
+    var progSub = fin(an.maxProfit) && pl >= 0
+      ? smoney(pl) + ' of ' + money(an.maxProfit)
+      : (fin(an.maxLoss) && pl < 0 ? smoney(pl) + ' of −' + money(an.maxLoss) : smoney(pl));
+    var progCard = el('div', { class: 'p2-d2-card p2-d2-prog' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Position Progress' })),
+      el('div', { class: 'p2-d2-progbody' },
+        buildProgressRing(an.pctOfMax, 'Position Progress', pl < 0),
+        el('div', null,
+          el('div', { class: 'p2-d2-progt', text: progTitle }),
+          el('div', { class: 'p2-d2-progs ' + toneClass(pl), text: progSub }))));
 
-    var badges = el('div', { class: 'p2-badges' },
-      popText ? el('span', { class: 'p2-badge', text: popText }) : null,
-      pompText ? el('span', { class: 'p2-badge', text: pompText }) : null,
-      p.expiry ? el('span', { class: 'p2-badge', text: dl + 'd to expiry' }) : null);
+    var probCard = el('div', { class: 'p2-d2-card p2-d2-prob' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Probability & Outlook' })),
+      el('div', { class: 'p2-d2-probgrid' },
+        el('div', { class: 'p2-d2-pbox green' },
+          el('span', { text: 'POP' }),
+          el('b', { text: an.pop != null ? Math.round(an.pop) + '%' : '—' })),
+        el('div', { class: 'p2-d2-pbox purple' },
+          el('span', { text: 'POMP' }),
+          el('b', { text: an.pomp != null ? Math.round(an.pomp) + '%' : '—' })),
+        el('div', { class: 'p2-d2-pbox bias' },
+          el('span', { text: 'Market Bias (' + p.ticker + ')' }),
+          el('b', { text: an.bias }))));
 
-    var payoffBox = el('div', { class: 'p2-box' },
-      el('div', { class: 'p2-lbl', text: 'P/L at Expiration' }),
-      el('div', { class: 'p2-payoff-wrap' }, payoff.svg, buildProgressRing(ringPct, ringLbl)),
-      badges.childNodes.length ? badges : null);
+    var nextCard = el('div', { class: 'p2-d2-card p2-d2-next' },
+      el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Next Actions' })),
+      el('div', { class: 'p2-d2-acts' },
+        el('button', { type: 'button', class: 'p2-d2-act hold', onclick: closeOverlay },
+          iconSvg('M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 18),
+          el('span', { text: 'Hold' })),
+        el('button', { type: 'button', class: 'p2-d2-act', disabled: !hasOpt, onclick: function () { closeOverlay(); openRollSheet(p, cardEl); } },
+          iconSvg('M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5', 18),
+          el('span', { text: 'Roll' })),
+        el('button', { type: 'button', class: 'p2-d2-act danger', onclick: function () { closeOverlay(); openCloseSheet(p, pl, cardEl); } },
+          iconSvg('M15 9l-6 6m0-6l6 6m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 18),
+          el('span', { text: 'Close' })),
+        el('button', { type: 'button', class: 'p2-d2-act', disabled: !hasOpt, onclick: function () { closeOverlay(); clickRealCardBtn(cardEl, 'what if'); } },
+          iconSvg('M3 17c3-1 4-8 7-8s3 6 6 6 3-4 5-5', 18),
+          el('span', { text: 'What If…' }))));
 
-    var greeksBox = el('div', { class: 'p2-box' },
-      el('div', { class: 'p2-lbl', text: 'Position Greeks' }),
-      el('div', { class: 'p2-grid4' },
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Delta' }), el('div', { class: 'p2-stat-v', text: fin(g.delta) ? g.delta.toFixed(2) : '—' })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Gamma' }), el('div', { class: 'p2-stat-v', text: fin(g.gamma) ? g.gamma.toFixed(4) : '—' })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Theta / day' }), el('div', { class: 'p2-stat-v', text: fin(g.theta) ? smoney(g.theta) : '—' })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Vega' }), el('div', { class: 'p2-stat-v', text: fin(g.vega) ? g.vega.toFixed(2) : '—' }))));
+    var row3 = el('div', { class: 'p2-d2-row3' }, progCard, probCard, nextCard);
 
-    var beStr = payoff.breakevens.length ? payoff.breakevens.slice(0, 2).map(function (b) { return '$' + b.toFixed(2); }).join(' / ') : '—';
-    var levelsBox = el('div', { class: 'p2-box' },
-      el('div', { class: 'p2-lbl', text: 'Key Levels' }),
-      el('div', { class: 'p2-grid4' },
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Underlying' }), el('div', { class: 'p2-stat-v', text: '$' + S.toFixed(2) })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Breakeven' }), el('div', { class: 'p2-stat-v', text: beStr })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Max Profit' }), el('div', { class: 'p2-stat-v p2-up', text: fin(p.maxProfit) ? money(p.maxProfit) : 'Unlimited' })),
-        el('div', null, el('div', { class: 'p2-stat-k', text: 'Max Loss' }), el('div', { class: 'p2-stat-v p2-dn', text: fin(p.maxLoss) ? money(p.maxLoss) : 'Unlimited' }))));
-
-    var legsBox = el('div', { class: 'p2-box' },
-      el('div', { class: 'p2-lbl', text: 'Legs Breakdown' }),
-      (p.legs || []).map(function (L) {
-        var desc = L.type === 'stock'
-          ? (L.qty * 100) + ' shares'
-          : L.qty + ' × $' + L.strike + ' ' + L.type.toUpperCase() + (p.expiry ? ' · ' + p.expiry : '');
-        return el('div', { class: 'p2-leg-row' },
-          el('span', null,
-            el('span', { class: 'p2-side-tag ' + (L.side === 'sell' ? 'sell' : 'buy'), text: L.side === 'sell' ? 'SELL' : 'BUY' }),
-            desc),
-          el('b', { text: fin(L.entry) ? '@' + money(L.entry) : '' }));
-      }));
-
-    var hasOpt = (p.legs || []).some(function (L) { return L.type !== 'stock'; });
-    var acts = el('div', { class: 'p2-sh-acts' },
-      el('button', { type: 'button', class: 'p2-btn-sec', text: 'Hold', onclick: closeOverlay }),
-      hasOpt ? el('button', { type: 'button', class: 'p2-btn-sec', text: 'What If', onclick: function () { closeOverlay(); clickRealCardBtn(cardEl, 'what if'); } }) : null,
-      hasOpt ? el('button', { type: 'button', class: 'p2-btn-sec', text: 'Roll', onclick: function () { closeOverlay(); openRollSheet(p, cardEl); } }) : null,
-      el('button', { type: 'button', class: 'p2-btn-pri', text: 'Close Position', onclick: function () { closeOverlay(); openCloseSheet(p, pl, cardEl); } }));
-
-    openSheet(el('div', null, hd, metrics, delayedNote, payoffBox, greeksBox, levelsBox, legsBox, acts), false);
+    openSheet(el('div', { class: 'p2-d2-wrap' }, topBar, hero, delayedNote, row1, row2, row3), false, 'p2-d2-modal');
   }
 
   /* ---- 1-Tap Close Confirmation Sheet ---- */
@@ -480,7 +1026,6 @@
 
   /* ---- 1-Tap Roll Confirmation Sheet ---- */
   function openRollSheet(p, cardEl) {
-    var C = window.AQSimCore;
     var selDte = Math.max(p.dteAtOpen || 30, 30);
     var selShift = 0;
     var dteBtns = [], shiftBtns = [];
@@ -518,13 +1063,12 @@
               inputs[0].value = String(selDte);
               inputs[1].value = String(selShift);
             }
-            var rollSubmit = cardEl.querySelector('.sim-sub button');
             var subs = cardEl.querySelectorAll('.sim-sub');
             if (subs.length) {
-              var lastSub = subs[subs.length - 1];
-              var rb = lastSub.querySelector('button');
+              var rb = subs[subs.length - 1].querySelector('button');
               if (rb) { rb.click(); return; }
             }
+            var rollSubmit = cardEl.querySelector('.sim-sub button');
             if (rollSubmit) rollSubmit.click();
           }
         } })));
@@ -592,7 +1136,6 @@
       { side: 'buy', type: 'stock', strike: S, premium: S, qty: 1 },
       { side: 'sell', type: 'call', strike: Math.round(S * 1.03), premium: null, qty: 1 }
     ];
-    // iron_condor
     return [
       { side: 'sell', type: 'put', strike: Math.max(2, Math.round(S * 0.95)), premium: null, qty: 1 },
       { side: 'buy', type: 'put', strike: Math.max(1, Math.round(S * 0.95) - w), premium: null, qty: 1 },
@@ -725,14 +1268,15 @@
     if (!view || !root) return;
     enhancing = true;
     try {
-      var C = window.AQSimCore;
       var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
+      var C = window.AQSimCore;
       var td = todayYmd();
+      var isMobile = window.innerWidth <= 760;
+      var curD = getDensity();
+
       var mk = (acct && C) ? C.marks(acct, td) : {};
       var sm = (acct && C) ? C.summary(acct, td, mk) : { cash: 100000, positionsValue: 0, equity: 100000, buyingPower: 100000, reserved: 0, dayPL: 0, totalPL: 0, totalPct: 0 };
       var st = (acct && C) ? C.stats(acct) : { closed: 0, winRate: null };
-      var isMobile = window.innerWidth <= 768;
-
       // 1. Hero + Earn Pro Days Strip (Free Users Only)
       var acctCard = $('simAcct');
       if (acctCard) {
@@ -808,27 +1352,36 @@
         }
       }
 
-      // Move Performance card below Practice Trades so Hero -> Earn Pro Days -> Positions stay above the fold
+      // Keep Performance card below Practice Trades
       var perfCard = $('simPerf');
       var simMain = view.querySelector('.sim-main');
-      if (perfCard && simMain && perfCard.parentNode !== simMain) {
-        simMain.appendChild(perfCard);
-      }
+      if (perfCard && simMain && perfCard.parentNode !== simMain) simMain.appendChild(perfCard);
 
-      // 2. Trades Header: Desktop 8 / 12 / 16 Density Toggle + Quick Paper Trade CTA
+      // 2. Trades Header: Density Switcher (Standard 8 / Compact 12 / Ultra 16) + Quick Paper Trade CTA
       var hr = view.querySelector('.sim-trades-hr');
       if (hr) {
-        if (!hr.querySelector('.p2-density')) {
-          var curD = getDensity();
-          var dWrap = el('div', { class: 'p2-density', role: 'group', 'aria-label': 'Card density' },
-            el('span', { class: 'p2-density-lbl', text: 'Density' }),
-            ['8', '12', '16'].map(function (d) {
-              var title = d === '8' ? 'Standard Compact (2 columns)' : d === '12' ? 'Compact (3 columns)' : 'Ultra Compact (4 columns)';
-              return el('button', { type: 'button', class: 'p2-d-btn', 'data-d': d, title: title, 'aria-pressed': curD === d ? 'true' : 'false', text: d, onclick: function () { setDensity(d); } });
-            }));
-          hr.insertBefore(dWrap, hr.firstChild);
-        }
-        // Replace "+ New Paper Trade" button with our warm gold "+ Quick Paper Trade" CTA
+        var existingD = hr.querySelector('.p2-density');
+        if (existingD) existingD.remove();
+        var dDefs = [
+          { d: '8', lbl: 'Standard (8)', title: 'Standard Compact — 2×4 (8 per screen)' },
+          { d: '12', lbl: 'Compact (12)', title: 'Compact — 3×4 (12 per screen)' },
+          { d: '16', lbl: 'Ultra (16)', title: 'Ultra Compact — 4×4 (16 per screen)' }
+        ];
+        var dWrap = el('div', { class: 'p2-density', role: 'group', 'aria-label': 'Position card density' },
+          el('span', { class: 'p2-density-lbl', text: 'View' }),
+          dDefs.map(function (item) {
+            return el('button', {
+              type: 'button',
+              class: 'p2-d-btn',
+              'data-d': item.d,
+              title: item.title,
+              'aria-pressed': curD === item.d ? 'true' : 'false',
+              text: item.lbl,
+              onclick: function () { setDensity(item.d); }
+            });
+          }));
+        hr.insertBefore(dWrap, hr.firstChild);
+
         var origNew = hr.querySelector('.btn.pri');
         if (origNew && !origNew.classList.contains('p2-cta-btn')) {
           origNew.classList.add('p2-cta-btn');
@@ -836,19 +1389,24 @@
           origNew.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openQuickTradeSheet(); };
         }
       }
-      setDensity(getDensity());
 
-      // 3. Position Cards
-      var posById = {};
-      if (acct && acct.positions) {
-        acct.positions.forEach(function (p) { posById[p.id] = p; });
-      }
-      view.querySelectorAll('#simPositions article.sim-pos[id^="simpos-"]').forEach(function (cardEl) {
-        var pid = cardEl.id.slice(7);
-        var p = posById[pid];
+      // 3. Position Cards 2.0 (Mockup 3: Standard Compact 2×4, Compact 3×4, Ultra Compact 4×4 + Mobile stack)
+      var posWrap = $('simPositions');
+      if (posWrap) posWrap.setAttribute('data-p2-density', curD);
+      var histWrap = $('simHistory');
+      if (histWrap) histWrap.setAttribute('data-p2-density', curD);
+
+      var marksMap = (acct && C) ? C.marks(acct, td) : {};
+      var cards = posWrap ? posWrap.querySelectorAll('article.sim-pos[id^="simpos-"]') : [];
+      Array.prototype.forEach.call(cards, function (cardEl) {
+        var pid = cardEl.id.replace(/^simpos-/, '');
+        var p = (acct && acct.positions || []).filter(function (x) { return x.id === pid; })[0];
         if (!p) return;
-        var m = mk[pid] || {};
-        var basis = C ? C.costBasis(p) : (p.entryNet || 0);
+        var oldPc = cardEl.querySelector(':scope > .p2-pc');
+        if (oldPc) oldPc.remove();
+
+        var m = marksMap[pid] || {};
+        var basis = C ? C.costBasis(p) : (fin(p.entryNet) ? p.entryNet : 0);
         var nowVal = fin(m.value) ? m.value : (p.lastValue != null ? p.lastValue : basis);
         var pl = nowVal - basis - (p.commissionPaid || 0) + (p.realized || 0);
         var absB = Math.abs(basis);
@@ -857,37 +1415,58 @@
         var mkMeta = m.mk || p.mk || null;
         var mkState = (mkMeta && mkMeta.state) || 'close';
         var markTxt = markLabelFor(mkState, false);
+        var stratLbl = C ? C.labelOf(p.preset) : (p.preset || 'Custom');
+        var compName = companyNameFor(p.ticker);
+        var an = computePositionAnalytics(p, m, pl, basis, dl);
         var alertOn = !!(p.exitAlerts && p.exitAlerts.enabled);
-        var hasOpt = (p.legs || []).some(function (L) { return L.type !== 'stock'; });
-        var legsLine = (p.legs || []).map(function (L) {
-          return (L.side === 'sell' ? 'Sell ' : 'Buy ') + (L.type === 'stock' ? (L.qty * 100) + ' sh' : L.qty + '×$' + L.strike + ' ' + L.type[0].toUpperCase());
-        }).join(' · ') + (p.expiry ? ' · ' + p.expiry : '');
+        var isUltra = curD === '16';
+        var sLine = strikesSummary(p);
+        var expLine = (an.contracts ? an.contracts + '× ' : '') + (sLine ? sLine + ' ' : '') +
+          (p.expiry ? '· Exp ' + fmtExpTiny(p.expiry) : '') + (dl != null ? ' (' + dl + 'd)' : '');
 
-        var prev = cardEl.querySelector(':scope > .p2-pc');
-        if (prev) prev.remove();
+        var g = an.greeks;
+        var be0 = an.breakevens.length ? an.breakevens[0] : null;
 
-        var pc = el('div', { class: 'p2-pc' },
+        var greeksBar = el('div', { class: 'p2-pc-greeks' },
+          el('span', null, el('i', { text: 'Δ' }), ' ', g ? signedNum(g.delta, 2) : '—'),
+          el('span', null, el('i', { text: 'Γ' }), ' ', g ? signedNum(g.gamma, 2) : '—'),
+          el('span', { class: g && g.theta >= 0 ? 'p2-up' : '' }, el('i', { text: 'Θ' }), ' ', g ? signedNum(g.theta, 2) : '—'),
+          el('span', null, el('i', { text: 'V' }), ' ', g ? signedNum(g.vega, 2) : '—'),
+          !isUltra ? el('span', null, el('i', { text: 'ρ' }), ' ', g ? signedNum(g.rho, 2) : '—') : null,
+          isUltra && be0 != null ? el('span', { class: 'p2-be-chip', text: 'BE ' + be0.toFixed(be0 >= 100 ? 1 : 2) }) : null);
+
+        var pc = el('div', { class: 'p2-pc p2-d-' + curD },
+          // Top row: Ticker icon + Ticker/Company + Strategy/Strikes + Glowing P/L badge
           el('div', { class: 'p2-pc-top' },
             el('div', { class: 'p2-pc-id' },
-              el('div', { class: 'p2-pc-head' },
-                el('span', { class: 'p2-pc-tk', text: p.ticker }),
-                el('span', { class: 'p2-pc-strat', text: C ? C.labelOf(p.preset) : (p.preset || 'Custom') })),
-              el('div', { class: 'p2-pc-legs', text: legsLine })),
-            el('div', { class: 'p2-pc-pl' },
-              el('div', { class: 'p2-pc-plv ' + toneClass(pl), text: smoney(pl) }),
-              el('div', { class: 'p2-pc-plp ' + toneClass(pl), text: spct(plPct) }))),
-          el('div', { class: 'p2-pc-bot' },
-            el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }),
-            dl != null ? el('span', { class: 'p2-dte' + (dl <= 7 ? ' soon' : ''), text: dl + 'd left' }) : null,
+              el('div', { class: 'p2-tk-ico' }, barsBadgeSvg()),
+              el('div', { class: 'p2-pc-tkblk' },
+                el('div', { class: 'p2-pc-tk', text: p.ticker }),
+                !isUltra && compName ? el('div', { class: 'p2-pc-comp', text: compName }) : null)),
+            el('div', { class: 'p2-pc-mid' },
+              el('div', { class: 'p2-pc-strat', text: stratLbl }),
+              el('div', { class: 'p2-pc-legs', text: expLine })),
+            el('div', { class: 'p2-pc-plbadge ' + toneClass(pl) },
+              el('div', { class: 'p2-pc-plv', text: (pl >= 0 ? '▲ ' : '▼ ') + smoney(pl) }),
+              el('div', { class: 'p2-pc-plp', text: spct(plPct) }))),
+          // Entry / Now + Mark Badge row
+          el('div', { class: 'p2-pc-meta' },
+            el('span', { class: 'p2-pc-mitem' }, el('em', { text: 'Entry ' }), el('b', { text: (basis < 0 ? '−' : '') + money(basis) })),
+            el('span', { class: 'p2-pc-mitem' }, el('em', { text: 'Now ' }), el('b', { text: (nowVal < 0 ? '−' : '') + money(nowVal) })),
             el('span', { class: 'p2-pc-sp' }),
+            el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt })),
+          // POP % + POMP % + % of Max pills
+          el('div', { class: 'p2-pc-pills' },
+            el('span', { class: 'p2-pill-tag cyan', text: 'POP ' + (an.pop != null ? Math.round(an.pop) + '%' : '—') }),
+            el('span', { class: 'p2-pill-tag violet', text: 'POMP ' + (an.pomp != null ? Math.round(an.pomp) + '%' : '—') }),
+            el('span', { class: 'p2-pill-tag gold', text: an.pctOfMax != null ? Math.round(an.pctOfMax) + '%' : '—', title: '% of Max Profit' })),
+          // Inline Mini Payoff Curve SVG
+          el('div', { class: 'p2-pc-chart' }, buildMiniPayoffSvg(p, basis, an, curD)),
+          // Compact Greeks Footer + Quick Actions
+          el('div', { class: 'p2-pc-foot' },
+            greeksBar,
             el('div', { class: 'p2-pc-acts' },
-              el('button', { type: 'button', class: 'p2-ico-btn' + (alertOn ? ' active' : ''), title: alertOn ? 'Alerts active' : 'Set alerts', 'aria-label': 'Alerts for ' + p.ticker, onclick: function (e) { e.stopPropagation(); openAlertsSheet(p); } },
-                bellSvg(16),
-                alertOn ? el('span', { class: 'p2-bell-dot' }) : null),
-              hasOpt ? el('button', { type: 'button', class: 'p2-ico-btn', title: 'What-If', 'aria-label': 'What-If ' + p.ticker, onclick: function (e) { e.stopPropagation(); clickRealCardBtn(cardEl, 'what if'); } },
-                iconSvg('M3 17c3-1 4-8 7-8s3 6 6 6 3-4 5-5', 16)) : null,
-              hasOpt ? el('button', { type: 'button', class: 'p2-ico-btn', title: 'Roll', 'aria-label': 'Roll ' + p.ticker, onclick: function (e) { e.stopPropagation(); openRollSheet(p, cardEl); } },
-                iconSvg('M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5', 16)) : null,
+              el('button', { type: 'button', class: 'p2-ico-btn' + (alertOn ? ' on' : ''), title: 'Alerts', 'aria-label': 'Alerts ' + p.ticker, onclick: function (e) { e.stopPropagation(); openAlertsSheet(p); } }, bellSvg(14)),
               el('button', { type: 'button', class: 'p2-close-btn', text: 'Close', onclick: function (e) { e.stopPropagation(); openCloseSheet(p, pl, cardEl); } }))));
 
         cardEl.classList.add('p2-card');
@@ -946,7 +1525,9 @@
       new MutationObserver(syncStickyBar).observe(viewSim, { attributes: true, attributeFilter: ['data-simview'] });
     }
     window.addEventListener('resize', function () {
-      if (window.AQTier && typeof window.AQTier.setTier === 'function' && !window.AQTier._p2Wrapped) {
+      if (document.body.getAttribute('data-tab') === 'sim') enhancePractice();
+    });
+    if (window.AQTier && typeof window.AQTier.setTier === 'function' && !window.AQTier._p2Wrapped) {
       var origSetTier = window.AQTier.setTier;
       window.AQTier.setTier = function () {
         var res = origSetTier.apply(this, arguments);
@@ -957,8 +1538,6 @@
     }
     document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('#cmBar-sim')) setTimeout(syncStickyBar, 30);
-    });
-    if (document.body.getAttribute('data-tab') === 'sim') enhancePractice();
     });
     window.AQPractice2 = {
       enhance: enhancePractice,
