@@ -3983,6 +3983,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'thetatd' ? ' active' : '') + '" data-game="thetatd">Theta Tower Defense</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'candlerunner' ? ' active' : '') + '" data-game="candlerunner">Jupiter\'s Candlestick Runner</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
 
@@ -4017,6 +4018,7 @@
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
     else if (activeGame === 'thetatd') activeCtrl = mountExternalGame('thetatd', 'arcade/theta-td.js', mount);
+    else if (activeGame === 'candlerunner') activeCtrl = mountExternalGame('candlerunner', 'arcade/candle-runner.js', mount);
     else activeCtrl = createFamilyTCG(mount, fxEngine);
   }
 
@@ -4072,7 +4074,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'thetatd'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
