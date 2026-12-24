@@ -106,10 +106,15 @@ function resize(){const d=Math.min(devicePixelRatio||1,2),w=Math.max(1,innerWidt
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 resize();
-const VS=`attribute vec3 p;attribute vec3 c;attribute float sh;uniform mat4 m;varying vec3 v;varying float d;
-void main(){vec4 w=m*vec4(p,1.);gl_Position=w;v=c*sh;d=w.w;}`;
-const FS=`precision mediump float;varying vec3 v;varying float d;uniform vec3 fog;uniform vec2 fr;
-void main(){float f=clamp((d-fr.x)/(fr.y-fr.x),0.,1.);gl_FragColor=vec4(mix(v,fog,f*f*.92),1.);}`;
+const VS=`attribute vec3 p;attribute vec3 c;attribute float sh;uniform mat4 m;varying vec3 v;varying float d;varying float wy;varying vec2 sp;
+void main(){vec4 w=m*vec4(p,1.);gl_Position=w;float h=clamp(p.y/14.,0.,1.);vec3 sun=vec3(1.08,1.02,.88);vec3 amb=vec3(.82,.88,1.05);
+v=c*sh*mix(amb,sun,h)*(.86+.28*h);d=w.w;wy=p.y;sp=w.xy/max(w.w,.001);}`;
+const FS=`precision mediump float;varying vec3 v;varying float d;varying float wy;varying vec2 sp;uniform vec3 fog;uniform vec2 fr;
+void main(){float f=clamp((d-fr.x)/(fr.y-fr.x),0.,1.);vec3 col=mix(v,fog,f*f*.9);
+float lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,1.18);
+col*=1.04;col+=vec3(.03,.015,0.)*clamp(wy/10.,0.,1.);
+float glow=smoothstep(.72,1.05,lum);col+=glow*vec3(.16,.1,.02);
+float vig=1.-.16*dot(sp,sp);gl_FragColor=vec4(clamp(col*vig,0.,1.),1.);}`;
 let prog=null,aP=0,aC=0,aS=0,uM=null,uFog=null,uFr=null,buf=null;
 function shader(t,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);
  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o)||'shader');return o}
@@ -146,13 +151,14 @@ function cyl(x,y,z,r,h,col,seg=8){for(let i=0;i<seg;i++){const a1=i/seg*6.283,a2
 function ball(x,y,z,r,col){box(x,y,z,r*1.5,r*1.5,r*1.5,col,.6);box(x,y,z,r*1.9,r*1.1,r*1.1,col,.2);box(x,y,z,r*1.1,r*1.9,r*1.1,col,1.1)}
 function flat(x,y,z,sx,sz,col,ry=0){const c=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(p=>{const[a,b]=rotY(p[0]*sx,p[1]*sz,ry);return[x+a,y,z+b]});quad(c[0],c[1],c[2],c[3],col,1)}
 const C={grass:[.24,.62,.28],grass2:[.3,.7,.32],sand:[.92,.8,.52],water:[.1,.45,.85],stone:[.55,.58,.65],wood:[.5,.32,.16],leaf:[.12,.5,.22],leaf2:[.18,.62,.26],trunk:[.4,.26,.13],roof:[.75,.25,.2],wall:[.95,.88,.72],gold:[1,.78,.2],red:[.9,.22,.22],blue:[.15,.4,.95],purple:[.55,.3,.9],pink:[.95,.45,.7],teal:[.1,.75,.7],dark:[.08,.1,.16],white:[.96,.97,1],black:[.05,.05,.08],orange:[.98,.55,.12],sky:[.45,.72,.98]};
-function tree(x,z,s=1){cyl(x,0,z,.22*s,1.4*s,C.trunk,6);cone(x,1.1*s,z,1.25*s,2.6*s,C.leaf,7);cone(x,2.3*s,z,.9*s,2*s,C.leaf2,7)}
-function house(x,z,ry=0,wall=C.wall,roof=C.roof,s=1){box(x,1.1*s,z,3.4*s,2.2*s,3*s,wall,ry);prism(x,2.2*s,z,4*s,1.6*s,3.6*s,roof,ry);
+function blob(x,z,r=1,y=.03){cyl(x,y,z,r,.03,[.05,.18,.08],10);cyl(x,y+.01,z,r*.65,.03,[.03,.12,.05],10)}
+function tree(x,z,s=1){blob(x+.4*s,z+.3*s,1.25*s);cyl(x,0,z,.22*s,1.4*s,C.trunk,6);cone(x,1.1*s,z,1.25*s,2.6*s,C.leaf,7);cone(x,2.3*s,z,.9*s,2*s,C.leaf2,7)}
+function house(x,z,ry=0,wall=C.wall,roof=C.roof,s=1){blob(x+.6*s,z+.5*s,2.5*s);box(x,1.1*s,z,3.4*s,2.2*s,3*s,wall,ry);prism(x,2.2*s,z,4*s,1.6*s,3.6*s,roof,ry);
  const[dx,dz]=rotY(0,1.53*s,ry);box(x+dx,.75*s,z+dz,.8*s,1.5*s,.1,C.wood,ry);
  [[-1.1,1.53],[1.1,1.53]].forEach(w=>{const[a,b]=rotY(w[0]*s,w[1]*s,ry);box(x+a,1.4*s,z+b,.7*s,.7*s,.1,[1,.85,.4],ry)})}
-function tower(x,z,h=9,r=2.2){cyl(x,0,z,r,h,C.stone,9);cone(x,h,z,r*1.35,3,C.blue,9);box(x,h*.55,z+r+.05,.7,1.1,.1,[1,.85,.4])}
+function tower(x,z,h=9,r=2.2){blob(x+.7,z+.5,r*1.35);cyl(x,0,z,r,h,C.stone,9);cone(x,h,z,r*1.35,3,C.blue,9);box(x,h*.55,z+r+.05,.7,1.1,.1,[1,.85,.4])}
 function char3d(x,y,z,ry,key,scale=1,walk=0){
- const k=CAST[key]||CAST.jupiter,s=scale,sw=Math.sin(walk)*.5;
+ const k=CAST[key]||CAST.jupiter,s=scale,sw=Math.sin(walk)*.5;blob(x+.18*s,z+.14*s,.72*s,.04);
  const L=(lx,ly,lz)=>{const[a,b]=rotY(lx*s,lz*s,ry);return[x+a,y+ly*s,z+b]};
  const bx=(lx,ly,lz,sx,sy,sz,col,r2=0)=>{const p=L(lx,ly,lz);box(p[0],p[1],p[2],sx*s,sy*s,sz*s,col,ry+r2)};
  if(k.dog){bx(0,.55,0,.62,.55,1.05,k.body);bx(0,.85,.68,.58,.55,.55,k.skin);bx(-.3,1.05,.55,.2,.5,.2,k.hair);bx(.3,1.05,.55,.2,.5,.2,k.hair);
@@ -171,8 +177,8 @@ function char3d(x,y,z,ry,key,scale=1,walk=0){
   if(key==='joe'){bx(-.36,1.72,0,.14,.34,.34,C.black);bx(.36,1.72,0,.14,.34,.34,C.black);bx(0,1.68,.27,.4,.22,.05,k.hair)}
   if(key==='joey'){bx(0,2.28,0,.64,.14,.6,C.blue);bx(0,2.2,.42,.5,.07,.34,C.blue)}}
 }
-function star3d(x,y,z,s=1,spin=0){box(x,y,z,.28*s,1.1*s,.28*s,C.gold,spin);box(x,y,z,1.1*s,.28*s,.28*s,C.gold,spin);ball(x,y,z,.3*s,[1,.9,.35])}
-function coin3d(x,y,z,spin=0){cyl(x,y-.32,z,.34,.12,C.gold,10)}
+function star3d(x,y,z,s=1,spin=0){ball(x,y,z,.62*s,[1,.82,.25]);box(x,y,z,.28*s,1.1*s,.28*s,C.gold,spin);box(x,y,z,1.1*s,.28*s,.28*s,C.gold,spin);ball(x,y,z,.3*s,[1,.9,.35])}
+function coin3d(x,y,z,spin=0){ball(x,y,z,.42,[1,.84,.3]);cyl(x,y-.32,z,.34,.14,C.gold,10);cyl(x,y-.2,z,.2,.16,[1,.92,.45],10)}
 /* ---------- game state ---------- */
 let mode='title',T=0,last=performance.now();
 const P={x:0,z:16,y:0,vy:0,ry:Math.PI,walk:0,hp:100};
@@ -210,12 +216,19 @@ function baseWorld(skyFog){
 }
 function ground(size,col=C.grass,col2=C.grass2){
  flat(0,-.02,0,size*2.6,size*2.6,col);
- for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)if((i+j)%2===0)flat(i*size/4.5,0,j*size/4.5,size/4.5,size/4.5,col2);
+ for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++)if((i+j)%2===0)flat(i*size/7,0,j*size/7,size/7,size/7,col2);
+ for(let i=0;i<46;i++){const a=i*2.399,d=size*(.18+(i%13)/16),x=Math.cos(a)*d,z=Math.sin(a)*d;
+  flat(x,.015,z,.5,.16,i%3?[.16,.48,.18]:[.98,.85,.3],a)}
 }
 function scatterTrees(n,rad,seed=1){let s=seed*9973;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
  for(let i=0;i<n;i++){const a=r()*6.28,d=rad*(.45+r()*.55),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<5&&z>4)continue;tree(x,z,.8+r()*.9)}}
 function mountains(rad){for(let i=0;i<10;i++){const a=i/10*6.28+.3,x=Math.cos(a)*rad,z=Math.sin(a)*rad;cone(x,-1,z,rnd(9,15),rnd(10,19),[.35,.45,.62],6);cone(x,rnd(7,12),z,rnd(3,5),5,C.white,6)}}
-function clouds(){for(let i=0;i<7;i++){const x=((i*23+T*1.2)%130)-65,z=-30-(i*13)%50,y=17+(i%3)*3;ball(x,y,z,2.2,C.white);ball(x+2.4,y-.3,z,1.6,C.white);ball(x-2.4,y-.4,z,1.5,C.white)}}
+function skyDome(){const night=(mode==='defender'||mode==='stealth');
+ for(let i=0;i<12;i++){const a1=i/12*6.283,a2=(i+1)/12*6.283;
+  quad([Math.cos(a1)*95,2,Math.sin(a1)*95],[Math.cos(a2)*95,2,Math.sin(a2)*95],[Math.cos(a2)*95,34,Math.sin(a2)*95],[Math.cos(a1)*95,34,Math.sin(a1)*95],night?[.04,.08,.2]:[.62,.84,1],1);
+  quad([Math.cos(a1)*95,34,Math.sin(a1)*95],[Math.cos(a2)*95,34,Math.sin(a2)*95],[Math.cos(a2)*70,62,Math.sin(a2)*70],[Math.cos(a1)*70,62,Math.sin(a1)*70],night?[.02,.04,.13]:[.28,.58,.98],1)}
+ if(!night){ball(-38,34,-62,4.5,[1,.92,.55]);ball(-38,34,-62,6.5,[1,.85,.4])}}
+function clouds(){skyDome();for(let i=0;i<7;i++){const x=((i*23+T*1.2)%130)-65,z=-30-(i*13)%50,y=17+(i%3)*3;ball(x,y,z,2.2,C.white);ball(x+2.4,y-.3,z,1.6,C.white);ball(x-2.4,y-.4,z,1.5,C.white)}}
 function lake(x,z,r){cyl(x,-.05,z,r,.12,C.water,14);cyl(x,.02,z,r*.7,.06,[.35,.7,1],12)}
 function buildHub(){
  ground(46);mountains(72);clouds();scatterTrees(34,42,3);lake(-24,14,8);lake(27,-20,6);
@@ -640,6 +653,7 @@ function frame(now){
  if(mode==='title'||mode==='hub')buildHub();
  else if(G&&G.draw)G.draw();
  if(mode==='hub'||mode==='title')char3d(P.x,P.y,P.z,P.ry,S.char,1,P.walk);
+ if(Math.random()<.35)particles.push({x:P.x+rnd(-9,9),y:rnd(.5,4),z:P.z+rnd(-9,9),vx:rnd(-.4,.4),vy:rnd(.3,.9),vz:rnd(-.4,.4),life:rnd(.7,1.4),col:[1,.9,.5]});
  particles.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=9*dt;ball(p.x,Math.max(.2,p.y),p.z,.14,p.col)});
  const fog=drawSky();
  let cx,cy,cz,lookY=2;
@@ -665,14 +679,14 @@ function render2D(m,fog){ /* software pseudo-3D: project same triangles, painter
   if(pts.every(p=>p[0]<-W||p[0]>2*W||p[1]<-H||p[1]>2*H))continue;
   tris.push({pts,d:depth/3,r:V[i+3]*V[i+6],g:V[i+4]*V[i+6],b:V[i+5]*V[i+6]})}
  tris.sort((a,b)=>b.d-a.d);
- for(const t of tris){let f=clamp((t.d-42)/108,0,1);f*=f*.92;
+ for(const t of tris){let f=clamp((t.d-34)/91,0,1);f*=f*.92;
   const r=Math.round(255*clamp(t.r+(fog[0]-t.r)*f,0,1)),g=Math.round(255*clamp(t.g+(fog[1]-t.g)*f,0,1)),b=Math.round(255*clamp(t.b+(fog[2]-t.b)*f,0,1));
   ctx2.fillStyle=`rgb(${r},${g},${b})`;ctx2.beginPath();
   ctx2.moveTo(t.pts[0][0],t.pts[0][1]);ctx2.lineTo(t.pts[1][0],t.pts[1][1]);ctx2.lineTo(t.pts[2][0],t.pts[2][1]);ctx2.closePath();ctx2.fill()}}
 function render(m,fog){
  if(!gl){if(ctx2)render2D(m,fog);return}
  gl.viewport(0,0,W,H);
- gl.uniformMatrix4fv(uM,false,m);gl.uniform3fv(uFog,fog);gl.uniform2f(uFr,42,150);
+ gl.uniformMatrix4fv(uM,false,m);gl.uniform3fv(uFog,fog);gl.uniform2f(uFr,34,125);
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);
  const stride=7*4;
