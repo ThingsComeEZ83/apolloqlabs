@@ -49,6 +49,27 @@
     if (!fin(n)) return '0.0%';
     return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
   }
+  function flowTimeText(iso) {
+    var d = new Date(iso);
+    if (!iso || isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET (' +
+        d.toLocaleString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) + ' CT)';
+    } catch (_) { return String(iso); }
+  }
+  function markLabelFor(state, longOverride) {
+    if (state === 'delayed') return '15m delayed';
+    if (state === 'model') return 'Model mark';
+    if (state === 'override') return longOverride ? 'What-if price' : 'What-if';
+    return 'Closing mark';
+  }
+  function markTipFor(state, mk) {
+    if (state !== 'delayed') return null;
+    var t = mk && flowTimeText(mk.asof);
+    return '15-minute delayed option prices from the Options Flow snapshot' + (t ? ', as of ' + t : '') + '. Switches back to the closing mark after the closing option prices arrive.';
+  }
+  function markClass(state) { return 'p2-mark' + (state === 'model' ? ' model' : state === 'delayed' ? ' delayed' : ''); }
+
   function toneClass(n) {
     if (!fin(n) || Math.abs(n) < 0.005) return 'p2-neu';
     return n > 0 ? 'p2-up' : 'p2-dn';
@@ -335,8 +356,9 @@
     var plPct = absB > 0.005 ? (pl / absB) * 100 : 0;
     var S = m && fin(m.S) ? m.S : (p.S0 || 100);
     var dl = p.expiry && C ? C.daysLeft(p, todayYmd()) : 0;
-    var mkState = (p.mk && p.mk.state) || (m && m.mk && m.mk.state) || 'close';
-    var markLabel = mkState === 'model' ? 'Model mark' : mkState === 'override' ? 'What-if price' : 'Closing mark';
+    var mkMeta = (m && m.mk) || p.mk || null;
+    var mkState = (mkMeta && mkMeta.state) || 'close';
+    var markLabel = markLabelFor(mkState, true);
 
     // POP & POMP from existing card badges if present
     var popText = '';
@@ -371,7 +393,7 @@
 
     var hd = el('div', { class: 'p2-sh-hd' },
       el('h3', { class: 'p2-sh-title', text: p.ticker + ' · ' + (C ? C.labelOf(p.preset) : (p.preset || 'Custom')) }),
-      el('span', { class: 'p2-mark' + (mkState === 'model' ? ' model' : ''), text: markLabel }),
+      el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markLabel }),
       el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay }));
 
     var metrics = el('div', { class: 'p2-box p2-grid4' },
@@ -379,6 +401,8 @@
       el('div', null, el('div', { class: 'p2-stat-k', text: 'Now' }), el('div', { class: 'p2-stat-v', text: money(nowVal) })),
       el('div', null, el('div', { class: 'p2-stat-k', text: 'P/L ($)' }), el('div', { class: 'p2-stat-v ' + toneClass(pl), text: smoney(pl) })),
       el('div', null, el('div', { class: 'p2-stat-k', text: 'P/L (%)' }), el('div', { class: 'p2-stat-v ' + toneClass(pl), text: spct(plPct) })));
+
+    var delayedNote = mkState === 'delayed' ? el('div', { class: 'p2-mark-asof', text: '15m delayed' + (flowTimeText(mkMeta.asof) ? ' · as of ' + flowTimeText(mkMeta.asof) : '') }) : null;
 
     var badges = el('div', { class: 'p2-badges' },
       popText ? el('span', { class: 'p2-badge', text: popText }) : null,
@@ -427,7 +451,7 @@
       hasOpt ? el('button', { type: 'button', class: 'p2-btn-sec', text: 'Roll', onclick: function () { closeOverlay(); openRollSheet(p, cardEl); } }) : null,
       el('button', { type: 'button', class: 'p2-btn-pri', text: 'Close Position', onclick: function () { closeOverlay(); openCloseSheet(p, pl, cardEl); } }));
 
-    openSheet(el('div', null, hd, metrics, payoffBox, greeksBox, levelsBox, legsBox, acts), false);
+    openSheet(el('div', null, hd, metrics, delayedNote, payoffBox, greeksBox, levelsBox, legsBox, acts), false);
   }
 
   /* ---- 1-Tap Close Confirmation Sheet ---- */
@@ -830,8 +854,9 @@
         var absB = Math.abs(basis);
         var plPct = absB > 0.005 ? (pl / absB) * 100 : 0;
         var dl = p.expiry && C ? C.daysLeft(p, td) : null;
-        var mkState = (p.mk && p.mk.state) || (m.mk && m.mk.state) || 'close';
-        var markTxt = mkState === 'model' ? 'Model mark' : mkState === 'override' ? 'What-if' : 'Closing mark';
+        var mkMeta = m.mk || p.mk || null;
+        var mkState = (mkMeta && mkMeta.state) || 'close';
+        var markTxt = markLabelFor(mkState, false);
         var alertOn = !!(p.exitAlerts && p.exitAlerts.enabled);
         var hasOpt = (p.legs || []).some(function (L) { return L.type !== 'stock'; });
         var legsLine = (p.legs || []).map(function (L) {
@@ -852,7 +877,7 @@
               el('div', { class: 'p2-pc-plv ' + toneClass(pl), text: smoney(pl) }),
               el('div', { class: 'p2-pc-plp ' + toneClass(pl), text: spct(plPct) }))),
           el('div', { class: 'p2-pc-bot' },
-            el('span', { class: 'p2-mark' + (mkState === 'model' ? ' model' : ''), text: markTxt }),
+            el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }),
             dl != null ? el('span', { class: 'p2-dte' + (dl <= 7 ? ' soon' : ''), text: dl + 'd left' }) : null,
             el('span', { class: 'p2-pc-sp' }),
             el('div', { class: 'p2-pc-acts' },
