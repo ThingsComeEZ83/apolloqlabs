@@ -1,0 +1,930 @@
+/* ApolloQLabs 2.0 Black & Gold — In-App Arcade + Store Glass Redesign + Genesis NFT Showcase */
+:root {
+  --aq-bg0: #050a18;
+  --aq-bg1: #070d1f;
+  --aq-panel: #0a1226;
+  --aq-panel2: #0f1a36;
+  --aq-line: rgba(255, 255, 255, .08);
+  --aq-line2: rgba(255, 255, 255, .14);
+  --aq-gold: #f0b93a;
+  --aq-gold2: #f5c65c;
+  --aq-cyan: #38bdf8;
+  --aq-green: #4ade80;
+  --aq-red: #fb7185;
+  --aq-text: #eef2f8;
+  --aq-muted: #aebdd2;
+}
+
+/* ===== 1. SLEEK 2.0 BLACK & GOLD ARCADE ENTRY CARD ===== */
+.aq-arcade-v2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  text-decoration: none;
+  color: var(--aq-text);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(240, 185, 58, .15), transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, rgba(56, 189, 248, .10), transparent 55%),
+    linear-gradient(145deg, rgba(10, 18, 38, .96), rgba(7, 13, 31, .98));
+  border: 1px solid rgba(240, 185, 58, .34);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .08);
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  overflow: hidden;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.aq-arcade-v2:hover {
+  border-color: rgba(245, 198, 92, .62);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .58), 0 0 24px rgba(240, 185, 58, .14);
+  transform: translateY(-1px);
+}
+.aq-arcade-v2:active { transform: scale(.99); }
+.aq-arcade-v2-l {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.aq-arcade-v2-logo {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(240, 185, 58, .16), rgba(10, 18, 38, .9));
+  border: 1px solid rgba(240, 185, 58, .36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.aq-arcade-v2-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.aq-arcade-v2-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.aq-arcade-v2-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aq-arcade-v2-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--aq-text);
+}
+.aq-arcade-v2-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(240, 185, 58, .14);
+  border: 1px solid rgba(240, 185, 58, .42);
+  color: var(--aq-gold2);
+}
+.aq-arcade-v2-games {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.aq-arcade-v2-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--aq-muted);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--aq-line);
+  padding: 2px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.aq-arcade-v2-r {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.aq-arcade-v2-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.aq-arcade-v2-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--aq-text);
+  background: rgba(5, 10, 24, .75);
+  border: 1px solid var(--aq-line2);
+  padding: 5px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.aq-arcade-v2-pill b { color: var(--aq-gold2); }
+.aq-arcade-v2-go {
+  background: linear-gradient(180deg, #f5c65c, #e5a922);
+  color: #160e00;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 10px 18px;
+  border-radius: 12px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(240, 185, 58, .28);
+}
+
+/* ===== 2. STORE TAB 2.0 BLACK & GOLD GLASS REDESIGN ===== */
+#view-store .st-wrap {
+  background: transparent;
+}
+#view-store .st-card,
+#view-store .st-plan,
+#view-store #stApps,
+#view-store #stMerchGate {
+  background: linear-gradient(160deg, rgba(10, 18, 38, .92), rgba(7, 13, 31, .96)) !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 16px;
+}
+#view-store .st-plan.pop {
+  border-color: rgba(240, 185, 58, .48) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .52), 0 0 26px rgba(240, 185, 58, .12) !important;
+}
+#view-store .st-art {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #070d1f;
+  border: 1px solid rgba(240, 185, 58, .18);
+  aspect-ratio: 480 / 315;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#view-store .st-prod-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .28s ease;
+}
+#view-store .st-card:hover .st-prod-img {
+  transform: scale(1.03);
+}
+#view-store .st-ad-media {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  border: 1px solid rgba(240, 185, 58, .20);
+  background: #070d1f;
+  aspect-ratio: 480 / 315;
+}
+#view-store .st-ad-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#view-store .st-cat {
+  background: rgba(5, 10, 24, .84) !important;
+  border: 1px solid rgba(240, 185, 58, .35) !important;
+  color: var(--aq-gold2) !important;
+  backdrop-filter: blur(6px);
+}
+#view-store .st-sm-price {
+  color: var(--aq-gold2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 3. STORE GENESIS #001 NFT COLLECTIBLE SHOWCASE ===== */
+.aq-nft-section {
+  margin: 22px 0;
+  padding: 20px;
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 120% at 12% 0%, rgba(240, 185, 58, .12), transparent 56%),
+    radial-gradient(80% 100% at 92% 100%, rgba(56, 189, 248, .10), transparent 58%),
+    linear-gradient(155deg, rgba(10, 18, 38, .94), rgba(5, 10, 24, .98));
+  border: 1px solid rgba(240, 185, 58, .30);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .50), inset 0 1px 0 rgba(255, 255, 255, .07);
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.aq-nft-grid {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+.aq-nft-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 12px;
+  background: linear-gradient(145deg, #131f3d, #070d1f);
+  border: 1px solid rgba(240, 185, 58, .55);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, .62), 0 0 28px rgba(240, 185, 58, .16);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .16s ease-out;
+  overflow: hidden;
+  will-change: transform;
+}
+.aq-nft-card::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(118deg, transparent 36%, rgba(245, 198, 92, .22) 48%, rgba(56, 189, 248, .18) 54%, transparent 66%);
+  transform: translateX(-60%) rotate(8deg);
+  animation: aqHoloSweep 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes aqHoloSweep {
+  0%, 100% { transform: translateX(-65%) rotate(8deg); }
+  50% { transform: translateX(65%) rotate(8deg); }
+}
+.aq-nft-art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(240, 185, 58, .28);
+  background: #050a18;
+}
+.aq-nft-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.aq-nft-plate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(5, 10, 24, .82);
+  border: 1px solid rgba(255, 255, 255, .08);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.aq-nft-plate b { color: var(--aq-gold2); letter-spacing: .04em; }
+.aq-nft-plate span { color: var(--aq-cyan); }
+.aq-nft-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.aq-nft-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--aq-gold2);
+}
+.aq-nft-kicker img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.aq-nft-h {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--aq-text);
+  letter-spacing: -.01em;
+}
+.aq-nft-p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--aq-muted);
+}
+.aq-nft-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aq-nft-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--aq-line2);
+  color: var(--aq-text);
+}
+.aq-nft-tag.gold {
+  background: rgba(240, 185, 58, .12);
+  border-color: rgba(240, 185, 58, .40);
+  color: var(--aq-gold2);
+}
+.aq-nft-tag.cyan {
+  background: rgba(56, 189, 248, .12);
+  border-color: rgba(56, 189, 248, .36);
+  color: var(--aq-cyan);
+}
+.aq-nft-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.aq-nft-btn {
+  border: 0;
+  border-radius: 11px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  background: linear-gradient(180deg, #f5c65c, #e5a922);
+  color: #160e00;
+}
+.aq-nft-note {
+  font-size: 12px;
+  color: var(--aq-muted);
+}
+
+/* ===== 4. FULL-VIEWPORT IN-APP ARCADE SHELL ===== */
+#aqArcadeOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background:
+    radial-gradient(80% 50% at 15% 0%, rgba(240, 185, 58, .08), transparent 60%),
+    radial-gradient(70% 45% at 88% 100%, rgba(56, 189, 248, .07), transparent 60%),
+    var(--aq-bg0);
+  color: var(--aq-text);
+  font-family: "Roboto", system-ui, -apple-system, sans-serif;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#aqArcadeOverlay.open { display: flex; }
+#aqArcadeOverlay *, #aqArcadeOverlay *::before, #aqArcadeOverlay *::after { box-sizing: border-box; }
+
+.aqa-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(7, 13, 31, .94);
+  border-bottom: 1px solid var(--aq-line2);
+  backdrop-filter: blur(12px);
+  flex-shrink: 0;
+}
+.aqa-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.aqa-brand img {
+  width: 34px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.aqa-brand-tx {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.aqa-brand-tx b {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--aq-text);
+  white-space: nowrap;
+}
+.aqa-brand-tx small {
+  font-size: 10.5px;
+  color: var(--aq-gold2);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.aqa-hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.aqa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--aq-panel);
+  border: 1px solid var(--aq-line2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--aq-text);
+  white-space: nowrap;
+}
+.aqa-pill b { color: var(--aq-gold2); }
+.aqa-pill.clickable { cursor: pointer; border-color: rgba(240, 185, 58, .38); }
+.aqa-pill.clickable:hover { border-color: var(--aq-gold2); background: var(--aq-panel2); }
+.aqa-btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--aq-line2);
+  color: var(--aq-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aqa-btn-back:hover { border-color: var(--aq-gold); color: var(--aq-gold2); }
+
+.aqa-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: rgba(5, 10, 24, .88);
+  border-bottom: 1px solid var(--aq-line);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aqa-nav::-webkit-scrollbar { display: none; }
+.aqa-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--aq-panel);
+  border: 1px solid var(--aq-line);
+  color: var(--aq-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.aqa-tab:hover { color: var(--aq-text); border-color: var(--aq-line2); }
+.aqa-tab.active {
+  background: linear-gradient(160deg, rgba(240, 185, 58, .18), rgba(10, 18, 38, .96));
+  border-color: rgba(240, 185, 58, .62);
+  color: var(--aq-gold2);
+}
+.aqa-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+.aqa-main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 18px 28px;
+  position: relative;
+}
+.aqa-container {
+  max-width: 1380px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Shared Arcade Panels & Buttons */
+.aqa-card {
+  background: linear-gradient(160deg, rgba(10, 18, 38, .95), rgba(7, 13, 31, .98));
+  border: 1px solid var(--aq-line2);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .38);
+}
+.aqa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--aq-line2);
+  background: var(--aq-panel2);
+  color: var(--aq-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.aqa-btn:hover:not(:disabled) { border-color: var(--aq-gold); }
+.aqa-btn:active:not(:disabled) { transform: scale(.97); }
+.aqa-btn:disabled { opacity: .45; cursor: not-allowed; }
+.aqa-btn.gold {
+  background: linear-gradient(180deg, #f5c65c, #e5a922);
+  color: #160e00;
+  border-color: #f5c65c;
+  font-weight: 800;
+}
+.aqa-btn.cyan {
+  background: rgba(56, 189, 248, .15);
+  border-color: rgba(56, 189, 248, .48);
+  color: #bae6fd;
+}
+.aqa-btn.danger {
+  background: rgba(251, 113, 133, .16);
+  border-color: rgba(251, 113, 133, .50);
+  color: #fecdd3;
+}
+.aqa-btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+.aqa-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.aqa-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.aqa-h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--aq-text); }
+.aqa-h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--aq-gold2); }
+.aqa-muted { color: var(--aq-muted); font-size: 12.5px; }
+.aqa-num { font-variant-numeric: tabular-nums; }
+
+/* Micro-shake class triggered by 60fps FX */
+.aqa-shake { animation: aqaShake .26s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes aqaShake {
+  0%, 100% { transform: translate3d(0,0,0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  45% { transform: translate3d(5px, -2px, 0); }
+  70% { transform: translate3d(-3px, 1px, 0); }
+}
+
+/* Rewards Drawer */
+.aqa-drawer-back {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  background: rgba(2, 6, 16, .74);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+}
+.aqa-drawer {
+  width: min(440px, 100vw);
+  height: 100%;
+  background: var(--aq-bg1);
+  border-left: 1px solid rgba(240, 185, 58, .32);
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.aqa-prog-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.aqa-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--aq-gold), var(--aq-cyan));
+  transition: width .3s ease;
+}
+
+/* ===== GAME 1: WORLD CORPORATIONS ===== */
+.wc-layout {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 14px;
+  align-items: start;
+}
+.wc-map-wrap {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #0c1938, #050a18);
+  border: 1px solid rgba(240, 185, 58, .28);
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+.wc-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wc-fx-canvas, .bs-fx-canvas, .tcg-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+.wc-node { cursor: pointer; transition: opacity .15s; }
+.wc-node:hover circle.wc-ring { stroke-width: 3.2; }
+.wc-cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.wc-cmd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--aq-panel);
+  border: 1px solid var(--aq-line2);
+  cursor: pointer;
+  transition: border-color .15s, transform .15s;
+}
+.wc-cmd-card:hover { transform: translateY(-2px); border-color: var(--aq-gold); }
+.wc-cmd-card.selected { border-color: var(--aq-gold2); box-shadow: 0 0 20px rgba(240, 185, 58, .20); }
+.wc-cmd-av {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--aq-gold);
+  background: #070d1f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wc-cmd-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wc-log {
+  max-height: 185px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--aq-muted);
+}
+.wc-log-item {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .03);
+  border-left: 2px solid var(--aq-gold);
+}
+.wc-room-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aqa-input {
+  background: rgba(5, 10, 24, .85);
+  border: 1px solid var(--aq-line2);
+  color: var(--aq-text);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  width: 110px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* ===== GAME 2: QUESTION-POWERED BATTLESHIPS ===== */
+.bs-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.bs-boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.bs-board-wrap {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px;
+  background: radial-gradient(circle at 50% 50%, #0b1833, #050a18);
+  border: 1px solid rgba(56, 189, 248, .28);
+  overflow: hidden;
+}
+.bs-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  position: relative;
+  z-index: 2;
+  aspect-ratio: 1 / 1;
+}
+.bs-cell {
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, .18);
+  background: rgba(10, 22, 46, .75);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--aq-text);
+  padding: 0;
+  transition: background .12s, border-color .12s, transform .1s;
+}
+.bs-cell:hover:not(:disabled) { border-color: var(--aq-gold2); background: rgba(240, 185, 58, .18); }
+.bs-cell.ship { background: rgba(56, 189, 248, .32); border-color: rgba(56, 189, 248, .65); }
+.bs-cell.hit { background: rgba(251, 113, 133, .45); border-color: var(--aq-red); color: #fff; }
+.bs-cell.sunk { background: rgba(240, 185, 58, .42); border-color: var(--aq-gold2); color: #fff; }
+.bs-cell.miss { background: rgba(148, 163, 184, .18); border-color: rgba(148, 163, 184, .32); color: var(--aq-muted); }
+.bs-cell.scan-yes { box-shadow: inset 0 0 0 2px var(--aq-gold2); background: rgba(240, 185, 58, .22); }
+.bs-cell.scan-no { box-shadow: inset 0 0 0 2px var(--aq-cyan); }
+.bs-quiz-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bs-opt {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--aq-panel2);
+  border: 1px solid var(--aq-line2);
+  color: var(--aq-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.bs-opt:hover:not(:disabled) { border-color: var(--aq-gold); }
+.bs-opt.correct { background: rgba(74, 222, 128, .20); border-color: var(--aq-green); color: #dcfce7; }
+.bs-opt.wrong { background: rgba(251, 113, 133, .20); border-color: var(--aq-red); color: #ffe4e6; }
+
+/* ===== GAME 3: APOLLO FAMILY TRADING CARD GAME ===== */
+.tcg-arena {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.tcg-card {
+  position: relative;
+  border-radius: 16px;
+  padding: 11px;
+  background: linear-gradient(155deg, #121f3f, #070d1f);
+  border: 1.5px solid var(--aq-line2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .16s ease-out, box-shadow .18s ease;
+  will-change: transform;
+}
+.tcg-card.tier-Rare { border-color: rgba(56, 189, 248, .55); }
+.tcg-card.tier-Gold {
+  border-color: rgba(240, 185, 58, .75);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .50), 0 0 22px rgba(240, 185, 58, .18);
+}
+.tcg-card.tier-Ultra-Gold {
+  border-color: #f5c65c;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .58), 0 0 30px rgba(240, 185, 58, .30);
+}
+.tcg-card.tier-Gold::after,
+.tcg-card.tier-Ultra-Gold::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 36%, rgba(245, 198, 92, .24) 49%, rgba(56, 189, 248, .18) 54%, transparent 66%);
+  transform: translateX(-65%) rotate(8deg);
+  animation: aqHoloSweep 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.tcg-card.lunge-p { animation: tcgLungeP .32s cubic-bezier(.2,.8,.2,1); }
+.tcg-card.lunge-e { animation: tcgLungeE .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes tcgLungeP {
+  0%, 100% { transform: translate3d(0,0,0); }
+  40% { transform: translate3d(22px, -10px, 0) scale(1.04); }
+}
+@keyframes tcgLungeE {
+  0%, 100% { transform: translate3d(0,0,0); }
+  40% { transform: translate3d(-22px, 10px, 0) scale(1.04); }
+}
+.tcg-card-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tcg-card-name { font-size: 13.5px; font-weight: 800; color: var(--aq-text); }
+.tcg-hp {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--aq-green);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-art {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 11px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #15254d, #060c1d);
+  border: 1px solid rgba(255, 255, 255, .10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tcg-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+.tcg-hp-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .10);
+  overflow: hidden;
+}
+.tcg-hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--aq-green), var(--aq-cyan));
+  transition: width .35s cubic-bezier(.2,.8,.2,1);
+}
+.tcg-hp-fill.low { background: linear-gradient(90deg, var(--aq-red), var(--aq-gold)); }
+.tcg-move-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(5, 10, 24, .78);
+  border: 1px solid var(--aq-line2);
+  color: var(--aq-text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.tcg-move-btn:hover:not(:disabled) { border-color: var(--aq-gold2); background: rgba(240, 185, 58, .10); }
+.tcg-move-btn:disabled { opacity: .42; cursor: not-allowed; }
+.tcg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.tcg-pack-reveal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.tcg-pips { display: inline-flex; gap: 4px; align-items: center; }
+.tcg-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(240, 185, 58, .4);
+}
+.tcg-pip.on { background: var(--aq-gold2); box-shadow: 0 0 8px rgba(240, 185, 58, .65); }
+
+/* ===== RESPONSIVE (MOBILE 390x844 & TABLET) ===== */
+@media (max-width: 960px) {
+  .wc-layout, .bs-layout, .tcg-arena, .aq-nft-grid { grid-template-columns: 1fr; }
+  .wc-cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tcg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .aq-arcade-v2 { flex-direction: column; align-items: stretch; padding: 14px; gap: 12px; }
+  .aq-arcade-v2-r { justify-content: space-between; width: 100%; }
+  .aqa-topbar { padding: 8px 10px; gap: 6px; }
+  .aqa-brand-tx small { display: none; }
+  .aqa-hud { gap: 5px; }
+  .aqa-pill { padding: 5px 7px; font-size: 11px; }
+  .aqa-btn-back { padding: 6px 9px; font-size: 11.5px; }
+  .aqa-nav { padding: 8px 10px; gap: 6px; }
+  .aqa-tab { padding: 7px 10px; font-size: 12px; }
+  .aqa-main { padding: 10px 10px 24px; }
+  .bs-boards { grid-template-columns: 1fr; }
+  .bs-quiz-opts { grid-template-columns: 1fr; }
+  .tcg-pack-reveal { grid-template-columns: 1fr; }
+  .aq-nft-section { padding: 14px; }
+  .aq-nft-h { font-size: 18px; }
+}

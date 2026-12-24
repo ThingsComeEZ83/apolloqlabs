@@ -17134,8 +17134,8 @@ window.AQSocialVideos = {
     var addonsGrid = h('div', { class: 'st-grid3' });
     ADDONS.forEach(function (ad) {
       addonsGrid.appendChild(h('article', { class: 'st-card st-addon', id: ad.id },
+        h('div', { class: 'st-ad-media' }, h('img', { class: 'st-prod-img', src: 'brand/store/' + ad.id + '.webp', alt: ad.title, decoding: 'async' })),
         h('div', { class: 'st-ad-hd' },
-          h('span', { class: 'st-ad-ic', 'aria-hidden': 'true', text: ad.icon }),
           h('span', { class: 'st-cat', text: ad.cat })
         ),
         h('h3', { class: 'st-h3', text: ad.title }),
@@ -17172,7 +17172,7 @@ window.AQSocialVideos = {
         });
       }
       merchGrid.appendChild(h('article', { class: 'st-card st-merch', id: m.id },
-        h('div', { class: 'st-art' }, (m.art === 'hoodie' || m.art === 'deskmat' || m.art === 'tumbler') ? merchSvg(m.art) : genericSvg(m.art), h('span', { class: 'st-cat st-art-cat', text: m.cat })),
+        h('div', { class: 'st-art' }, h('img', { class: 'st-prod-img', src: 'brand/store/' + m.id + '.webp', alt: m.title, decoding: 'async' }), h('span', { class: 'st-cat st-art-cat', text: m.cat })),
         h('h3', { class: 'st-h3', text: m.title }),
         h('p', { class: 'st-desc', text: m.desc }),
         sizeRow,
@@ -43764,19 +43764,147 @@ if(document.body){enhance();new MutationObserver(queue).observe(document.body,{c
 else document.addEventListener('DOMContentLoaded',function(){enhance();new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});});
 })();
 
-/* ApolloQLabs Arcade (Store > Arcade, Learn card) 2026-12-23 */
-(function(){'use strict';
-function card(id,title,sub){var a=document.createElement('a');a.id=id;a.href='games/arcade3d.html';a.className='aq-arcade-card';
- a.innerHTML='<span class="aq-arcade-ic">🐕</span><span class="aq-arcade-tx"><b>'+title+'</b><small>'+sub+'</small></span><span class="aq-arcade-go">Play ›</span>';return a}
-function enhance(){
- var store=document.getElementById('view-store');
- if(store&&!document.getElementById('aqArcadeStore')){var wrap=store.querySelector('.st-wrap')||store;
-  wrap.insertBefore(card('aqArcadeStore','🎮 ApolloQLabs Arcade','7 real 3D games · training rewards · earn Pro days'),wrap.firstChild)}
- var learn=document.getElementById('view-learn');
- if(learn&&!document.getElementById('aqArcadeLearn')){var host=learn.querySelector('#learnBody')||learn;
-  host.insertBefore(card('aqArcadeLearn','🎮 Arcade rewards','Finish trainings, unlock Jupiter games, earn Pro days'),host.firstChild)}
-}
-var raf=0;function q(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;enhance()})}
-if(document.body){enhance();new MutationObserver(q).observe(document.body,{childList:true,subtree:true})}
-else document.addEventListener('DOMContentLoaded',function(){enhance();new MutationObserver(q).observe(document.body,{childList:true,subtree:true})});
+/* ApolloQLabs 2.0 In-App Arcade Bridge + Store Genesis #001 NFT Showcase */
+(function () {
+  'use strict';
+  var BUILD = '0.9.0-202612232103';
+  var loading = false;
+
+  function readSummary() {
+    try {
+      var raw = localStorage.getItem('apolloqlabs.arcade.v2');
+      if (raw) {
+        var o = JSON.parse(raw);
+        return { coins: Number(o.coins) || 250, streakDays: Number(o.streakDays) || 0, proDaysEarned: Number(o.proDaysEarned) || 0 };
+      }
+    } catch (_) {}
+    return { coins: 250, streakDays: 0, proDaysEarned: 0 };
+  }
+
+  function openInAppArcade(gameKey) {
+    if (window.AQArcadeApp) { window.AQArcadeApp.open(gameKey); return; }
+    if (loading) return;
+    loading = true;
+    var s = document.createElement('script');
+    s.src = 'arcade/arcade-app.js?v=' + encodeURIComponent(BUILD);
+    s.onload = function () { loading = false; if (window.AQArcadeApp) window.AQArcadeApp.open(gameKey); };
+    s.onerror = function () { loading = false; };
+    document.head.appendChild(s);
+  }
+
+  function makeArcadeCard(id, subNote) {
+    var sum = readSummary();
+    var a = document.createElement('a');
+    a.id = id;
+    a.href = '#arcade';
+    a.className = 'aq-arcade-v2';
+    a.innerHTML =
+      '<div class="aq-arcade-v2-l">' +
+        '<div class="aq-arcade-v2-logo"><img src="brand/png/emblem-header-96.png" alt="ApolloQLabs Logo" decoding="async"></div>' +
+        '<div class="aq-arcade-v2-tx">' +
+          '<div class="aq-arcade-v2-top"><span class="aq-arcade-v2-title">ApolloQLabs Arcade</span><span class="aq-arcade-v2-badge">2.0 In-App</span></div>' +
+          '<div class="aq-arcade-v2-games">' +
+            '<span class="aq-arcade-v2-chip">World Corporations</span>' +
+            '<span class="aq-arcade-v2-chip">Question Battleships</span>' +
+            '<span class="aq-arcade-v2-chip">Apollo Family TCG</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="aq-arcade-v2-r">' +
+        '<div class="aq-arcade-v2-stats">' +
+          '<span class="aq-arcade-v2-pill">Streak <b data-aq-st>' + sum.streakDays + 'd</b></span>' +
+          '<span class="aq-arcade-v2-pill">Coins <b data-aq-co>' + sum.coins + '</b></span>' +
+        '</div>' +
+        '<span class="aq-arcade-v2-go">Play ›</span>' +
+      '</div>';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      openInAppArcade();
+    });
+    return a;
+  }
+
+  function makeNftShowcase() {
+    var sec = document.createElement('section');
+    sec.id = 'aqStoreNftShowcase';
+    sec.className = 'aq-nft-section';
+    sec.setAttribute('aria-label', 'ApolloQLabs Genesis Digital Collectible Showcase');
+    sec.innerHTML =
+      '<div class="aq-nft-grid">' +
+        '<div class="aq-nft-card" id="aqNftTiltCard">' +
+          '<div class="aq-nft-art"><img src="brand/store/nft-genesis-001.webp" alt="ApolloQLabs Genesis #001 Black and Gold Collectible" decoding="async"></div>' +
+          '<div class="aq-nft-plate"><b>GENESIS #001</b><span>APOLLOQLABS 2.0</span></div>' +
+        '</div>' +
+        '<div class="aq-nft-info">' +
+          '<span class="aq-nft-kicker"><img src="brand/png/emblem-header-96.png" alt="ApolloQLabs Emblem" decoding="async">Digital Collectible Showcase</span>' +
+          '<h2 class="aq-nft-h">Genesis #001 · ApolloQLabs 2.0 Black &amp; Gold</h2>' +
+          '<p class="aq-nft-p">Founder-edition holographic orbital collectible badge honoring ApolloQLabs 2.0. Previewed inside Store and claimable via verified Arcade milestones when digital vault drops open.</p>' +
+          '<div class="aq-nft-meta">' +
+            '<span class="aq-nft-tag gold">Genesis #001 · Edition 1 of 100</span>' +
+            '<span class="aq-nft-tag cyan">Claimable via Arcade Milestones</span>' +
+            '<span class="aq-nft-tag">Coming Soon</span>' +
+          '</div>' +
+          '<div class="aq-nft-actions">' +
+            '<button type="button" class="aq-nft-btn" id="aqNftArcadeBtn">Track Milestones in Arcade ›</button>' +
+            '<span class="aq-nft-note">Showcase preview · No wallet connection or payment required</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var card = sec.querySelector('#aqNftTiltCard');
+    if (card) {
+      card.addEventListener('mousemove', function (e) {
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.setProperty('--rx', (-y * 12).toFixed(1) + 'deg');
+        card.style.setProperty('--ry', (x * 12).toFixed(1) + 'deg');
+      });
+      card.addEventListener('mouseleave', function () {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      });
+    }
+    var btn = sec.querySelector('#aqNftArcadeBtn');
+    if (btn) btn.addEventListener('click', function () { openInAppArcade(); });
+    return sec;
+  }
+
+  function refreshCards() {
+    var sum = readSummary();
+    document.querySelectorAll('.aq-arcade-v2 [data-aq-st]').forEach(function (el) { el.textContent = sum.streakDays + 'd'; });
+    document.querySelectorAll('.aq-arcade-v2 [data-aq-co]').forEach(function (el) { el.textContent = String(sum.coins); });
+  }
+
+  function enhance() {
+    var store = document.getElementById('view-store');
+    if (store) {
+      var wrap = store.querySelector('.st-wrap') || store;
+      if (!document.getElementById('aqArcadeStore')) {
+        wrap.insertBefore(makeArcadeCard('aqArcadeStore'), wrap.firstChild);
+      }
+      if (!document.getElementById('aqStoreNftShowcase')) {
+        var merchSec = document.getElementById('stMerch');
+        if (merchSec && merchSec.parentNode) merchSec.parentNode.insertBefore(makeNftShowcase(), merchSec);
+        else wrap.appendChild(makeNftShowcase());
+      }
+    }
+    var learn = document.getElementById('view-learn');
+    if (learn && !document.getElementById('aqArcadeLearn')) {
+      var host = learn.querySelector('#learnBody') || learn;
+      host.insertBefore(makeArcadeCard('aqArcadeLearn'), host.firstChild);
+    }
+  }
+
+  window.AQArcadeBridge = { open: openInAppArcade, refreshCards: refreshCards };
+
+  function checkHash() {
+    if (location.hash === '#arcade') openInAppArcade();
+  }
+  window.addEventListener('hashchange', checkHash);
+
+  var raf = 0;
+  function q() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; enhance(); }); }
+  if (document.body) { enhance(); checkHash(); new MutationObserver(q).observe(document.body, { childList: true, subtree: true }); }
+  else document.addEventListener('DOMContentLoaded', function () { enhance(); checkHash(); new MutationObserver(q).observe(document.body, { childList: true, subtree: true }); });
 })();
