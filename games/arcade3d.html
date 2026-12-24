@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><!-- build 0.9.0-202612231806 --><title>ApolloQLabs Arcade 3D</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><!-- build 0.9.0-202612231820 --><title>ApolloQLabs Arcade 3D</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#6db9f8 0%,#a8dcff 45%,#3f9e4d 46%,#2c7a38 100%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
@@ -49,16 +49,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#6db9f
 #toast{top:46%;left:50%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;text-shadow:0 4px 0 #0008,0 12px 30px #000;z-index:10;display:none;text-align:center;pointer-events:none}
 input.code{width:100%;padding:13px;border-radius:14px;border:1px solid #ffffff33;background:#07142e;color:#fff;font-size:16px;text-align:center;letter-spacing:3px;text-transform:uppercase;font-weight:900}
 .kv{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #ffffff14;font-size:13px}
+#bars{top:calc(64px + env(safe-area-inset-top));left:8px;z-index:6;background:rgba(7,16,38,.78);border:1px solid #ffffff2a;border-radius:14px;padding:6px 9px;font-size:11px;min-width:132px}
+.bar{height:8px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:3px 0}.bar i{display:block;height:100%;border-radius:99px;transition:width .3s}
+#hpbar i{background:linear-gradient(90deg,#22c55e,#a3e635)}#xpbar i{background:linear-gradient(90deg,#38bdf8,#a855f7)}
+#sysbtns{position:fixed;top:calc(64px + env(safe-area-inset-top));right:8px;z-index:8;display:flex;gap:6px}
+.sysbtn{width:42px;height:42px;border-radius:50%;border:1px solid #ffffff33;background:rgba(10,24,52,.88);color:#fff;font-size:17px;box-shadow:0 8px 18px #0008}
+#combo{top:118px;left:50%;transform:translateX(-50%);z-index:7;font-weight:900;font-size:20px;color:#ffd84d;text-shadow:0 3px 0 #0009;display:none}
 @media(max-height:620px){#title h1{font-size:34px}.card .face{font-size:26px}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div class="ui" id="top"><div id="brand"><img id="logo" alt=""><div><b>Apollo<i>QLabs</i> Arcade</b><small>3D WORLD · 7 GAMES</small></div></div>
 <div id="hud">🪙 <b id="coins">0</b> · ⭐ <b id="stars">0</b><br><span id="where">Hub</span></div></div>
-<div class="ui" id="msg"></div><div class="ui" id="actions"></div>
+<div class="ui" id="bars">❤️ HP<div class="bar" id="hpbar"><i style="width:100%"></i></div>⭐ Lv <b id="lvl">1</b> XP<div class="bar" id="xpbar"><i style="width:0%"></i></div><span id="questline">Quest: explore hub</span></div><div id="sysbtns"><button class="sysbtn" id="pauseBtn">⏸️</button><button class="sysbtn" id="musicBtn">🎵</button></div><div class="ui" id="combo"></div><div class="ui" id="msg"></div><div class="ui" id="actions"></div>
 <div class="ui" id="radar"><em></em></div><div class="ui" id="codec"></div><div class="ui" id="toast"></div>
 <div class="ui" id="joy"><div id="stick"></div></div>
 <div class="ui" id="btns"><button class="abtn" id="btnB">B<br><small>Menu</small></button><button class="abtn" id="btnA">A<br><small>Jump</small></button></div>
-<div class="ui" id="title"><h1>JUPITER'S<br><span>3D ARCADE</span></h1><p>Explore the castle town · jump through portals · 7 real games<br>Joe, Jen, Joey, Jupiter &amp; AI Ultra</p>
+<div class="ui" id="title"><h1>JUPITER'S<br><span>3D ARCADE</span></h1><p>REAL 3D WORLDS · levels · boss fights · multiplayer<br>Explore castle town · jump through portals · 7 games + Stealth Ops<br>Joe, Jen, Joey, Jupiter &amp; AI Ultra</p>
 <button class="big" id="playBtn">▶ &nbsp;PLAY</button><div style="height:10px"></div>
 <div class="row"><button class="ghost" id="charBtn">👤 Character</button><button class="ghost" id="gamesBtn">🎮 Games</button><button class="ghost" id="multiBtn">👥 Multiplayer</button></div></div>
 <div class="ui" id="sheet"></div>
@@ -68,7 +74,7 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), irnd=(a,b)=>Math.floor(rnd(a,b+1));
 const dist2=(x1,z1,x2,z2)=>{const dx=x1-x2,dz=z1-z2;return dx*dx+dz*dz};
 /* ---------- save / owner / unlocks ---------- */
-let S={coins:120,stars:0,level:0,char:'jupiter',pro:{trades:0,green:false,lesson:false,claimed:0},best:{}};
+let S={coins:120,stars:0,level:0,char:'jupiter',xp:0,wins:{},plays:{},diff:1,music:true,sfxOn:true,pro:{trades:0,green:false,lesson:false,claimed:0},best:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('apolloqlabs.arcade.v2')||'{}'))}catch(e){}
 let OWNER=false;
 const OWNER_UID='NJ8EjAUZiwbRpqY283oG0aCLJ1c2';
@@ -103,7 +109,10 @@ addEventListener('storage',()=>setOwner(scanOwner()));
 addEventListener('focus',()=>setOwner(scanOwner()));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setOwner(scanOwner())});
 try{const c=JSON.parse(localStorage.getItem('apolloqlabs.course.v1')||'null');if(c){let n=0;(function w(o){if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{if(o[k]===true||o[k]==='passed'||o[k]==='done')n++;w(o[k])})})(c);S.level=n>=24?3:n>=12?2:n>=4?1:0}}catch(e){}
-const save=()=>{try{localStorage.setItem('apolloqlabs.arcade.v2',JSON.stringify(S))}catch(e){} $('coins').textContent=S.coins;$('stars').textContent=S.stars};
+const save=()=>{try{localStorage.setItem('apolloqlabs.arcade.v2',JSON.stringify(S))}catch(e){} $('coins').textContent=S.coins;$('stars').textContent=S.stars;
+ const lv=1+Math.floor((S.xp||0)/100);$('lvl').textContent=lv;$('xpbar').firstElementChild.style.width=((S.xp||0)%100)+'%';
+ $('hpbar').firstElementChild.style.width=clamp((G&&G.hp!==undefined?G.hp:P.hp),0,100)+'%'};
+function gainXP(n,label){S.xp=(S.xp||0)+n;save();if(label)toast('⭐ +'+n+' XP · '+label)}
 const CAST={
  joe:{n:'Joe',face:'🧔',skin:[.98,.76,.58],body:[.45,.47,.5],legs:[.13,.25,.55],hair:[.16,.1,.06],desc:'Grey hoodie · headphones'},
  jen:{n:'Jen',face:'👩🏻',skin:[1,.82,.66],body:[.94,.87,.72],legs:[.16,.3,.6],hair:[.12,.07,.05],desc:'Glasses · cream sweater'},
@@ -122,8 +131,15 @@ const GAMES=[
 const unlocked=g=>OWNER||S.level>=g.lv;
 /* ---------- sound ---------- */
 let AC=null,muted=false;
-function beep(f=660,d=.12,type='square',v=.05){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function beep(f=660,d=.12,type='square',v=.05){if(muted||S.sfxOn===false&&v>.04)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const sfx={jump:()=>beep(520,.14,'square',.04),coin:()=>{beep(990,.08);setTimeout(()=>beep(1320,.14),70)},star:()=>[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.06),i*90)),hit:()=>beep(140,.2,'sawtooth',.06),pop:()=>beep(740,.07,'triangle',.05),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.07),i*130))};
+/* music: original chiptune loops per world */
+let musicTimer=null,musicStep=0;
+const TUNES={hub:[262,330,392,523,392,330,294,392],party:[392,523,659,784,659,523,587,659],adventures:[330,392,494,587,494,392,440,494],kart:[523,587,659,784,880,784,659,587],defender:[220,262,330,262,196,262,330,392],tycoon:[294,370,440,587,440,370,330,440],life:[262,330,392,440,392,330,294,262],royale:[196,247,294,392,330,294,247,196],stealth:[165,196,233,196,147,175,220,175],title:[262,330,392,523,494,392,330,294]};
+function musicTick(){if(!S.music||muted)return;const t=TUNES[mode]||TUNES.hub,n=t[musicStep%t.length];
+ beep(n,.22,'triangle',.028);if(musicStep%2===0)beep(n/2,.3,'sine',.035);if(musicStep%4===2)beep(n*1.5,.12,'square',.012);musicStep++}
+function startMusic(){if(musicTimer)return;musicTimer=setInterval(musicTick,240)}
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}startMusic()},{once:false});
 /* ---------- WebGL low-poly engine ---------- */
 const cv=$('gl');
 let gl=null;try{gl=cv.getContext('webgl',{antialias:true,alpha:false})||cv.getContext('experimental-webgl',{alpha:false})}catch(e){gl=null}
@@ -195,24 +211,30 @@ function char3d(x,y,z,ry,key,scale=1,walk=0){
  if(k.dog){bx(0,.55,0,.62,.55,1.05,k.body);bx(0,.85,.68,.58,.55,.55,k.skin);bx(-.3,1.05,.55,.2,.5,.2,k.hair);bx(.3,1.05,.55,.2,.5,.2,k.hair);
   bx(0,.68,.98,.34,.28,.22,[.72,.5,.3]);bx(0,.78,1.1,.16,.13,.08,C.black);bx(0,.62,.45,.66,.16,.5,C.blue);
   [[-.22,.38],[.22,.38],[-.22,-.38],[.22,-.38]].forEach((l,i)=>bx(l[0],.22,l[1]+(i%2?sw*.25:-sw*.25),.2,.45,.2,k.legs));
-  bx(0,.78,-.62,.16,.16,.5,k.hair,-.5);return}
+  bx(0,.78,-.62,.16,.16,.5,k.hair,-.5);bx(0,.52,1.02,.16,.22,.06,C.pink);[[-.25,1.15,.55],[.25,1.15,.55],[0,1.28,.4],[-.3,.85,.2],[.3,.85,.2]].forEach(c=>bx(c[0],c[1],c[2],.26,.26,.26,k.hair));return}
  bx(-.17,.42,sw*.22,.26,.84,.3,k.legs);bx(.17,.42,-sw*.22,.26,.84,.3,k.legs);
  bx(0,1.18,0,.78,.78,.46,k.body);
  bx(-.52,1.18,-sw*.3,.22,.72,.26,k.body);bx(.52,1.18,sw*.3,.22,.72,.26,k.body);
  bx(-.52,.78,-sw*.3,.2,.2,.22,k.skin);bx(.52,.78,sw*.3,.2,.2,.22,k.skin);
  bx(0,1.92,0,.58,.58,.54,k.skin);
- if(k.bot){bx(0,1.98,.29,.5,.2,.06,[1,.68,.1]);bx(0,1.2,.25,.3,.3,.06,C.gold);bx(0,2.32,0,.12,.24,.12,C.gold)}
+ if(k.bot){bx(0,1.98,.29,.5,.2,.06,[1,.68,.1]);bx(0,1.98,.33,.42,.07,.03,[1,.95,.6]);bx(0,1.2,.25,.3,.3,.06,C.gold);bx(-.12,1.08,.26,.08,.3,.04,C.gold);bx(.12,1.08,.26,.08,.3,.04,C.gold);bx(0,2.32,0,.12,.24,.12,C.gold);bx(0,2.5,0,.16,.16,.16,[1,.3,.3]);bx(-.17,.06,sw*.22+.08,.32,.12,.5,C.dark);bx(.17,.06,-sw*.22+.08,.32,.12,.5,C.dark)}
  else{bx(0,2.16,-.04,.62,.24,.58,k.hair);bx(0,1.9,-.28,.6,.62,.1,k.hair);
   bx(-.14,1.95,.28,.09,.09,.04,C.black);bx(.14,1.95,.28,.09,.09,.04,C.black);
   if(key==='jen'){bx(-.15,1.96,.29,.24,.2,.03,C.black);bx(.15,1.96,.29,.24,.2,.03,C.black)}
   if(key==='joe'){bx(-.36,1.72,0,.14,.34,.34,C.black);bx(.36,1.72,0,.14,.34,.34,C.black);bx(0,1.68,.27,.4,.22,.05,k.hair)}
-  if(key==='joey'){bx(0,2.28,0,.64,.14,.6,C.blue);bx(0,2.2,.42,.5,.07,.34,C.blue)}}
+  if(key==='joey'){bx(0,2.28,0,.64,.14,.6,C.blue);bx(0,2.2,.42,.5,.07,.34,C.blue)}
+  bx(0,1.78,.28,.18,.06,.04,[.65,.3,.25]);bx(0,1.86,.3,.09,.12,.05,k.skin);
+  bx(-.17,.06,sw*.22+.08,.3,.12,.48,C.white);bx(.17,.06,-sw*.22+.08,.3,.12,.48,C.white);
+  bx(0,1.02,0,.8,.12,.48,C.black);bx(0,1.02,.25,.18,.12,.04,C.gold);
+  if(key==='jen'){bx(0,1.98,.3,.56,.05,.03,C.black);bx(-.3,1.9,0,.08,.5,.4,k.hair);bx(.3,1.9,0,.08,.5,.4,k.hair)}
+  if(key==='joe'){bx(0,2.24,0,.66,.1,.2,C.black);bx(0,1.34,.24,.34,.34,.05,[.35,.37,.4])}
+  if(key==='aki'){bx(-.34,2.1,0,.18,.55,.3,k.hair);bx(.34,2.1,0,.18,.55,.3,k.hair);star3d(...L(.3,2.3,.2),.28*s,T*2)}}
 }
 function star3d(x,y,z,s=1,spin=0){ball(x,y,z,.62*s,[1,.82,.25]);box(x,y,z,.28*s,1.1*s,.28*s,C.gold,spin);box(x,y,z,1.1*s,.28*s,.28*s,C.gold,spin);ball(x,y,z,.3*s,[1,.9,.35])}
 function coin3d(x,y,z,spin=0){ball(x,y,z,.42,[1,.84,.3]);cyl(x,y-.32,z,.34,.14,C.gold,10);cyl(x,y-.2,z,.2,.16,[1,.92,.45],10)}
 /* ---------- game state ---------- */
 let mode='title',T=0,last=performance.now();
-const P={x:0,z:16,y:0,vy:0,ry:Math.PI,walk:0,hp:100};
+const P={x:0,z:16,y:0,vy:0,ry:Math.PI,walk:0,hp:100,jumps:0,coyote:0};
 let camYaw=Math.PI,camPitch=.42,camDist=13;
 let npcs=[],coinsArr=[],starsArr=[],portals=[],solids=[],quest={step:0};
 let G=null; /* per-game state */
@@ -234,7 +256,9 @@ let camDrag=null;
   if(Math.abs(dx)+Math.abs(dy)>1){camYaw-=dx*.0075;camPitch=clamp(camPitch+dy*.005,.08,1.15);camDrag.x=e.clientX;camDrag.y=e.clientY}}});
  const end=e=>{if(camDrag&&e.pointerId===camDrag.id)camDrag=null};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
-function jump(){if(P.y<=0.01){P.vy=8.2;sfx.jump();burst(P.x,.3,P.z,[1,1,1],8)}}
+function jump(){if(P.y<=0.01||P.coyote>0){P.vy=8.6;P.jumps=1;sfx.jump();burst(P.x,.3,P.z,[1,1,1],10)}
+ else if(P.jumps<2){P.vy=7.8;P.jumps=2;beep(760,.14,'square',.05);burst(P.x,P.y+.2,P.z,C.gold,16);toast('🌀 Double jump!')}
+ else if(P.jumps<3&&Math.abs(joy.x)+Math.abs(joy.y)>.4){P.vy=9.4;P.jumps=3;beep(980,.18,'square',.05);burst(P.x,P.y+.2,P.z,C.pink,22);toast('⭐ Triple jump!')}}
 function bindBtn(id,fn){const el=$(id);el.style.touchAction='none';
  el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}el.style.transform='translateY(4px) scale(.94)';fn()});
  const up=()=>el.style.transform='';el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
@@ -249,7 +273,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';cle
 function actions(list){const a=$('actions');a.innerHTML='';(list||[]).forEach(([label,fn,alt])=>{const b=document.createElement('button');b.className='act'+(alt?' alt':'');b.textContent=label;b.onclick=()=>{sfx.pop();fn()};a.appendChild(b)})}
 function sheet(html){const s=$('sheet');s.innerHTML=html;s.style.display='block'}
 function closeSheet(){$('sheet').style.display='none'}
-function reward(coins,stars,label){S.coins+=coins;S.stars+=stars;save();sfx.star();toast((stars?'⭐ +'+stars+'  ':'')+(coins?'🪙 +'+coins:''));if(label)msg('<b>'+label+'</b>',2600)}
+function reward(coins,stars,label){S.coins+=coins;S.stars+=stars;S.xp=(S.xp||0)+10+stars*15;if(label&&/Champion|winner|VICTORY|Badge|complete|Retired|Finished P1/.test(label)){S.wins[mode]=(S.wins[mode]||0)+1}save();sfx.star();toast((stars?'⭐ +'+stars+'  ':'')+(coins?'🪙 +'+coins:''));if(label)msg('<b>'+label+'</b>',2600)}
 /* ---------- worlds ---------- */
 function baseWorld(skyFog){
  V=[];particles=particles.filter(p=>p.life>0);
@@ -270,6 +294,17 @@ function skyDome(){const night=(mode==='defender'||mode==='stealth');
  if(!night){ball(-38,34,-62,4.5,[1,.92,.55]);ball(-38,34,-62,6.5,[1,.85,.4])}}
 function clouds(){skyDome();for(let i=0;i<7;i++){const x=((i*23+T*1.2)%130)-65,z=-30-(i*13)%50,y=17+(i%3)*3;ball(x,y,z,2.2,C.white);ball(x+2.4,y-.3,z,1.6,C.white);ball(x-2.4,y-.4,z,1.5,C.white)}}
 function lake(x,z,r){cyl(x,-.05,z,r,.12,C.water,14);cyl(x,.02,z,r*.7,.06,[.35,.7,1],12)}
+let remotePlayers=[];
+function lamp(x,z){cyl(x,0,z,.09,3.2,C.dark,6);ball(x,3.4,z,.34,[1,.88,.45]);blob(x+.3,z+.2,.8)}
+function fenceRun(x,z,n,ry=0){for(let i=0;i<n;i++){const[a,b]=rotY(i*1.6-n*.8,0,ry);box(x+a,.55,z+b,.16,1.1,.16,C.wood,ry)}const[c,d]=rotY(0,0,ry);box(x,.85,z,n*1.6,.14,.1,C.wood,ry);box(x,.45,z,n*1.6,.12,.1,C.wood,ry)}
+function rock(x,z,s=1){ball(x,.5*s,z,.9*s,[.48,.5,.55]);ball(x+.7*s,.35*s,z+.3*s,.55*s,[.4,.42,.48])}
+function signPost(x,z,ry,col){cyl(x,0,z,.1,2.2,C.wood,6);box(x,2.1,z,2,.7,.14,col,ry);star3d(x,2.1,z+.12,.4,T*2)}
+function propsWorld(){[[-8,14],[8,14],[-12,-2],[12,-2],[-6,-14],[6,-14]].forEach(p=>lamp(p[0],p[1]));
+ fenceRun(-14,18,7,.4);fenceRun(14,18,7,-.4);fenceRun(-22,-10,6,1.2);fenceRun(22,-10,6,-1.2);
+ [[-20,20,1.2],[21,19,1],[-27,4,1.4],[27,2,1.1],[9,-20,.9],[-9,-20,1]].forEach(r=>rock(r[0],r[1],r[2]));
+ signPost(3.4,12,-.3,C.gold);signPost(-3.4,-6,.3,C.teal);
+ for(let i=0;i<18;i++){const x=-24+(i*7)%48,z=-18+(i*11)%38;ball(x,.35,z,.22,[C.pink,C.gold,C.white,C.purple][i%4]);cyl(x,0,z,.05,.35,C.leaf,5)}
+ remotePlayers.forEach((r,i)=>{if(r.id!==myId)char3d(r.x||0,Math.abs(Math.sin(T*3+i))*.15,r.z||0,r.ry||0,CAST[r.char]?r.char:'aki',1,T*6+i)})}
 function buildHub(){
  ground(46);mountains(72);clouds();scatterTrees(34,42,3);lake(-24,14,8);lake(27,-20,6);
  /* castle */
@@ -302,7 +337,7 @@ function buildHub(){
   starsArr=[{x:0,z:-18,got:false},{x:-22,z:16,got:false},{x:23,z:15,got:false}]}
  coinsArr.forEach((c,i)=>{if(!c.got)coin3d(c.x,1+Math.sin(T*3+i)*.2,c.z,T*3+i)});
  starsArr.forEach((s,i)=>{if(!s.got)star3d(s.x,2+Math.sin(T*2+i)*.4,s.z,1,T*2)});
- solids=[{x:0,z:-26,r:10},{x:-16,z:-6,r:3},{x:16,z:-8,r:3},{x:-19,z:8,r:3},{x:19,z:7,r:3}];
+ propsWorld();solids=[{x:0,z:-26,r:10},{x:-16,z:-6,r:3},{x:16,z:-8,r:3},{x:-19,z:8,r:3},{x:19,z:7,r:3}];
 }
 function nearestPortal(){let best=null,bd=9;portals.forEach(p=>{const d=dist2(P.x,P.z,p.x,p.z);if(d<bd){bd=d;best=p}});return best}
 function hubInteract(){
@@ -393,10 +428,10 @@ function advBattle(m){m.max=m.max||m.hp;G.battle=m;sfx.hit();toast(m.e+' '+m.n+'
  msg((m.gym?'🏆 <b>Apollo Gym!</b> ':'Wild ')+'<b>'+m.e+' '+m.n+'</b> ('+m.t+') HP '+Math.ceil(m.hp)+'/'+m.max+'<br>Your '+G.party[0].e+' '+G.party[0].n+' HP '+Math.ceil(G.party[0].hp),0);
  actions([['⚔️ Attack',()=>advTurn(1)],['✨ Special',()=>advTurn(1.7)],['🔴 Q-Ball',advCatch,true],['🏃 Run',()=>{G.battle=null;actions([]);msg('Got away!',1400)}]])}
 function advTurn(mult){const m=G.battle,me=G.party[0];if(!m)return;
- const dmg=Math.round(me.atk*mult*rnd(.8,1.3));m.hp-=dmg;burst(P.x+Math.sin(P.ry)*5,1.5,P.z+Math.cos(P.ry)*5,[1,.6,.2],16);sfx.hit();
+ const effKey=me.t+'>'+m.t,eff=(window.__advEff&&window.__advEff[effKey])||1;if(eff>1)comboShow('⚡ Super effective!');const dmg=Math.round(me.atk*mult*eff*rnd(.8,1.3));m.hp-=dmg;burst(P.x+Math.sin(P.ry)*5,1.5,P.z+Math.cos(P.ry)*5,[1,.6,.2],16);sfx.hit();
  if(m.hp<=0){G.battle=null;actions([]);
   if(m.gym){G.badge=true;reward(60,3,'🏆 Apollo Badge! Champion!');sfx.win()}
-  else reward(12,0,'Defeated '+m.n+' +12 coins');return}
+  else{me.xp=(me.xp||0)+30;if(me.xp>=100){me.xp-=100;me.lv=(me.lv||5)+1;me.atk+=2;me.max+=6;me.hp=me.max;comboShow('⬆️ '+me.n+' Lv '+me.lv+'!')}reward(12,0,'Defeated '+m.n+' +12 coins')}return}
  me.hp-=Math.round(m.atk*rnd(.7,1.2));
  if(me.hp<=0){me.hp=me.max;G.battle=null;actions([]);P.x=0;P.z=18;msg('💤 Q-Center healed your party. Try again!',2800);return}
  advBattleRefresh()}
@@ -490,8 +525,10 @@ function tyLand(p){if(mode!=='tycoon'||!G)return;const i=G.turn,price=140+(p.pos
   if(p.you){msg('🏙️ <b>'+G.names[(p.pos/2)%10]+'</b> for $'+price+'? Cash $'+p.cash,0);
    actions([['Buy $'+price,()=>{p.cash-=price;G.own[p.pos]=i;sfx.coin();done('bought property')}],['Skip',()=>done('skipped'),true]]);return}
   if(p.cash>price+200){p.cash-=price;G.own[p.pos]=i;return done('bought property')}return done('passed')}
- if(owner!==undefined&&owner!==i){const rent=60+((p.pos%10)*12);p.cash-=rent;G.players[owner].cash+=rent;return done('paid $'+rent+' rent')}
- done(p.pos%5===0?'Chance: +$100':'collected +$40'),p.cash+=(p.pos%5===0?100:40)}
+ if(owner!==undefined&&owner!==i){const rent=Math.round((60+((p.pos%10)*12))*(1+((G.houses&&G.houses[p.pos])||0)*.9));p.cash-=rent;G.players[owner].cash+=rent;return done('paid $'+rent+' rent')}
+ if(owner===i){G.houses=G.houses||{};const h=G.houses[p.pos]||0;if(h<3&&p.cash>150){p.cash-=150;G.houses[p.pos]=h+1;return done('🏠 built house Lv '+(h+1)+' rent up!')}return done('own property')}
+ if(p.pos%5===0){const cards=[180,-120,250,-90,140],v=cards[irnd(0,4)];p.cash+=v;return done('🎴 Chance '+(v>=0?'+':'')+'$'+v)}
+ p.cash+=40;done('collected +$40')}
 /* LIFE */
 function startLife(g){
  const spaces=[];for(let i=0;i<22;i++){const t=i/21;spaces.push({x:Math.sin(t*9)*14,z:22-t*46})}
@@ -598,7 +635,7 @@ function showChars(){sheet('<h2>👤 Pick your player</h2><p>Locked cast + AI Ul
  '</div><div class="row" style="margin-top:12px"><button class="big" onclick="closeSheet()">Done</button></div>')}
 function pickChar(k){S.char=k;save();sfx.pop();showChars()}
 function showGames(){sheet('<h2>🎮 Arcade Games</h2><p>'+(OWNER?'👑 Owner: all unlocked.':'Earn games with trainings. Party/Kart Beginner · Defender/Tycoon/Royale Intermediate · Adventures/Life Advanced.')+'</p><div class="games">'+
- GAMES.map(g=>{const u=unlocked(g);return '<button class="game '+(u?'':'locked')+'" style="background:'+g.c+'" onclick="tryGame(\''+g.id+'\')"><span class="ic">'+g.ic+'</span><b>'+g.n+'</b><small>'+g.sub+'</small>'+(u?'':'<span class="lock">🔒 '+(g.lv===1?'Beginner':g.lv===2?'Intermediate':'Advanced')+'</span>')+'</button>'}).join('')+
+ GAMES.map(g=>{const u=unlocked(g);return '<button class="game '+(u?'':'locked')+'" style="background:'+g.c+'" onclick="tryGame(\''+g.id+'\')"><span class="ic">'+g.ic+'</span><b>'+g.n+'</b><small>'+g.sub+'<br>🏆 '+(S.wins[g.id]||0)+' wins · ▶ '+(S.plays[g.id]||0)+' plays · Lv '+(1+(S.wins[g.id]||0))+'</small>'+(u?'':'<span class="lock">🔒 '+(g.lv===1?'Beginner':g.lv===2?'Intermediate':'Advanced')+'</span>')+'</button>'}).join('')+
  '</div>'+proDaysHtml()+'<div class="row" style="margin-top:12px"><button class="ghost" onclick="showMulti()">👥 Multiplayer / Invite</button><button class="ghost" onclick="exitToHub()">🏰 3D Hub</button><a class="ghost" style="text-decoration:none" href="../#store">← Store</a></div>')}
 function tryGame(id){const g=GAMES.find(x=>x.id===id);if(!unlocked(g)){toast('🔒 Earn it in training');msg('🔒 <b>'+g.n+'</b> unlocks at '+(g.lv===1?'Beginner':g.lv===2?'Intermediate':'Advanced')+' training.',3000);return}startGame(id)}
 function proDaysHtml(){const p=S.pro,earned=Math.min(3,(p.trades>=5?1:0)+(p.green?1:0)+(p.lesson&&p.trades>=3?1:0));
@@ -642,7 +679,7 @@ function startPresence(){clearInterval(roomPoll);
  const tick=async()=>{if(!room)return;
   try{await fsWrite('arcadeRooms/'+room.code+'/players/'+myId,{id:myId,char:S.char,game:mode,x:Math.round(P.x*10)/10,z:Math.round(P.z*10)/10,updated:Date.now()});
    const r=await fetch(fsUrl('arcadeRooms/'+room.code+'/players'),{headers:authTok()?{Authorization:'Bearer '+authTok()}:{}});
-   if(r.ok){const j=await r.json();room.count=Math.max(1,(j.documents||[]).length);const e=$('roomCount');if(e)e.textContent=room.count}}
+   if(r.ok){const j=await r.json();room.count=Math.max(1,(j.documents||[]).length);remotePlayers=(j.documents||[]).map(d=>fsDec(d));const e=$('roomCount');if(e)e.textContent=room.count}}
   catch(e){}};
  tick();roomPoll=setInterval(tick,4000)}
 async function shareInvite(){if(!room)await createRoom();const url=inviteLink(room.code,mode==='hub'?'':mode);
@@ -671,7 +708,7 @@ function movePlayer(dt){
  if(keys[' ']){keys[' ']=false;actionA()}
  const bound=mode==='royale'?50:44;P.x=clamp(P.x,-bound,bound);P.z=clamp(P.z,-bound,bound);
  if(mode==='hub')solids.forEach(s=>{const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<s.r&&d>0){P.x=s.x+(P.x-s.x)/d*s.r;P.z=s.z+(P.z-s.z)/d*s.r}});
- if(!(mode==='royale'&&G&&G.drop>0&&P.y>0)){P.y+=P.vy*dt;P.vy-=22*dt;if(P.y<0){P.y=0;P.vy=0}}
+ if(!(mode==='royale'&&G&&G.drop>0&&P.y>0)){P.y+=P.vy*dt;P.vy-=22*dt;if(P.y<=0){if(P.vy<-9)burst(P.x,.25,P.z,C.sand,14);P.y=0;P.vy=0;P.jumps=0;P.coyote=.12}else P.coyote-=dt}
  if(mode==='hub'){
   coinsArr.forEach(c=>{if(!c.got&&dist2(P.x,P.z,c.x,c.z)<3.2){c.got=true;S.coins++;save();sfx.coin();burst(c.x,1.4,c.z,C.gold,12);
    if(coinsArr.filter(x=>x.got).length===8)msg('✅ Quest: 8 coins! Now grab a ⭐ star.',3000)}});
@@ -688,7 +725,7 @@ function drawSky(){const night=(mode==='defender'||mode==='stealth');
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
- movePlayer(dt);
+ if(paused){requestAnimationFrame(frame);last=now;return} movePlayer(dt); if(Math.random()<dt*4)save();
  if(G&&G.tick&&(mode!=='hub'&&mode!=='title'))G.tick(dt);
  V=[];
  if(mode==='title'||mode==='hub')buildHub();
@@ -736,6 +773,133 @@ function render(m,fog){
  gl.enableVertexAttribArray(aS);gl.vertexAttribPointer(aS,1,gl.FLOAT,false,stride,24);
  gl.drawArrays(gl.TRIANGLES,0,V.length/7);
 }
+
+/* ===== MAJOR UPGRADE: levels, AI, items, bosses, choices ===== */
+const DIFF=()=>S.diff||1;
+function comboShow(t){const e=$('combo');e.textContent=t;e.style.display='block';clearTimeout(comboShow.t);comboShow.t=setTimeout(()=>e.style.display='none',1600)}
+const _startGame=startGame;
+startGame=function(id){S.plays[id]=(S.plays[id]||0)+1;save();_startGame(id);enhance(id);startMusic()};
+const _startStealth=startStealth;
+startStealth=function(){_startStealth();enhance('stealth');startMusic()};
+function enhance(id){
+ if(!G)return;G.level=1+Math.floor((S.wins[id]||0));G.combo=0;
+ $('questline').textContent='Lv '+G.level+' · '+(S.wins[id]||0)+' wins · '+(DIFF()===0?'Easy':DIFF()===2?'Hard':'Normal');
+ const od=G.draw,ot=G.tick;
+ if(id==='party'){
+  G.items=['🍄 Mushroom +3','🐚 Shell steal 8','⭐ Star magnet','🧲 Coin magnet'];
+  G.players.forEach(p=>p.item=G.items[irnd(0,3)]);
+  msg('🎲 <b>Party Lv '+G.level+'</b> · Item: '+G.players[0].item+'<br>Shop, bonus stars, 3 minigames!',3600);
+  actions([['🎲 Roll dice',partyRoll],['🎒 Use item',()=>{const p=G.players[0],it=p.item;p.item='—';
+    if(it.includes('Mushroom')){p.pos=(p.pos+3)%24;toast('🍄 +3 spaces')}else if(it.includes('Shell')){const v=G.players[irnd(1,3)];v.coins=Math.max(0,v.coins-8);p.coins+=8;toast('🐚 Stole 8 coins')}
+    else if(it.includes('Star')){G.starAt=(p.pos+2)%24;toast('⭐ Star moved near you')}else{p.coins+=10;toast('🧲 +10 coins')}sfx.star()} ,true]]);
+  G.draw=()=>{od();for(let i=0;i<8;i++)lamp(Math.cos(i/8*6.28)*24,Math.sin(i/8*6.28)*24);
+   G.players.forEach((p,i)=>{const s=G.spaces[p.pos];star3d(s.x,4.4+Math.sin(T*3+i)*.3,s.z,.45,T*3)})};
+ }
+ if(id==='adventures'){
+  G.potions=3;G.quest='Catch 3 · beat Gym';G.party[0].lv=5;G.party[0].xp=0;
+  const eff={'Fire>Grass':1.6,'Grass>Water':1.6,'Water>Fire':1.6,'Electric>Water':1.6,'Ice>Grass':1.6,'Rock>Fire':1.6};
+  const _turn=advTurn;
+  window.__advEff=eff;
+  actions([['🧪 Potion x'+G.potions,()=>{if(G.potions>0){G.potions--;G.party.forEach(m=>m.hp=m.max);toast('🧪 Party healed');sfx.star()}else toast('No potions')}],['🗺️ Quest',()=>msg('🗺️ <b>Quest:</b> '+G.quest+'<br>Caught '+G.caught+' · Party Lv '+G.party[0].lv+' · Type chart: Fire>Grass>Water>Fire, Electric>Water',3600),true]]);
+  G.tick=dt=>{ot&&ot(dt);
+   if(G.battle&&!G.battle._scaled){G.battle._scaled=true;G.battle.hp*=DIFF()===2?1.35:DIFF()===0?.75:1;G.battle.max=G.battle.hp;G.battle.atk*=DIFF()===2?1.25:1}
+   if(!G.battle&&dist2(P.x,P.z,-14,-16)<9){G.party.forEach(m=>m.hp=m.max);if(Math.random()<dt)toast('🏥 Q-Center: healed')}
+   if(G.caught>=3)G.quest='Beat Apollo Gym (north)'};
+  G.draw=()=>{od();propsWorld();for(let i=0;i<6;i++){const a=T*.7+i;ball(Math.cos(a)*18,3+Math.sin(T*2+i),-8+Math.sin(a)*10,.4,MONS[i].c)}};
+ }
+ if(id==='kart'){
+  G.item=null;G.drift=0;G.itemAt=0;
+  msg('🏎️ <b>Kart Lv '+G.level+'</b> · Steer hard = drift boost · ⭐ pads give items · A = use item/boost',3800);
+  G.tick=dt=>{const before=G.prog;ot(dt);
+   const st=Math.abs(joy.x);if(st>.75&&G.speed>18){G.drift+=dt;if(G.drift>.7){G.boost=1.6;G.drift=0;comboShow('🔥 DRIFT BOOST!');sfx.star()}}else G.drift=Math.max(0,G.drift-dt*2);
+   if(!G.item&&Math.floor(G.prog/52)!==Math.floor(before/52)){G.item=['🐚 Shell','🍌 Banana','⭐ Star power','🍄 Mushroom'][irnd(0,3)];toast('🎁 Item: '+G.item+' — press A')}
+   G.rivals.forEach(r=>{r.lane=clamp(r.lane+Math.sin(T*.8+r.p*.02)*dt*2,-3.6,3.6);
+    if(r.p<G.prog-70)r.sp=Math.min(23,r.sp+dt);if(r.p>G.prog+70)r.sp=Math.max(16,r.sp-dt)});
+   if(G.item)msg('🏎️ Lap <b>'+G.lap+'/3</b> · P<b>'+G.pos+'/4</b> · Item '+G.item+' (A)',0)};
+  G.onA=()=>{if(G.item){const it=G.item;G.item=null;
+    if(it.includes('Shell')){const r=G.rivals.filter(r=>r.p>G.prog).sort((a,b)=>a.p-b.p)[0];if(r){r.p-=26;comboShow('🐚 Shell hit!')} }
+    else if(it.includes('Banana')){const r=G.rivals.filter(r=>r.p<G.prog).sort((a,b)=>b.p-a.p)[0];if(r){r.p-=18;comboShow('🍌 Banana slip!')}}
+    else{G.boost=2.2;comboShow(it+'!')}sfx.star()}else{G.boost=Math.max(G.boost,1);sfx.pop()}};
+  G.draw=()=>{od();for(let i=0;i<12;i++){const a=i/12*6.28;lamp(Math.cos(a)*42,Math.sin(a)*42)}propsWorld()};
+ }
+ if(id==='defender'){
+  G.combo=0;G.towers=[{x:-12,z:6},{x:12,z:6}];G.boss=false;
+  msg('🛡️ <b>Defender Lv '+G.level+'</b> · Combo chains · towers auto-fire · Boss every 3 waves',3800);
+  G.tick=dt=>{const sc=G.score;ot(dt);
+   if(G.score>sc){G.combo++;if(G.combo%5===0){G.score+=25;comboShow('🔥 COMBO x'+G.combo+' +25')}}
+   G.towers.forEach((t,i)=>{if(Math.random()<dt*.9){const c=G.candles.filter(c=>c.red)[0];if(c)G.shots.push({x:t.x,y:4,z:t.z})}});
+   if(G.wave%3===0&&!G.boss){G.boss=true;G.candles.push({x:0,y:11,z:-16,red:true,vy:.55,boss:true});toast('👹 BOSS CANDLE!')}
+   if(G.wave%3!==0)G.boss=false;
+   G.candles.forEach(c=>{if(c.boss&&c.y<5)c.vy=.25})};
+  G.draw=()=>{od();G.towers.forEach(t=>{tower(t.x,t.z,7,1.7);star3d(t.x,8.4,t.z,.7,T*3)});
+   G.candles.forEach(c=>{if(c.boss){ball(c.x,c.y+2.6,c.z,1.6,C.red);star3d(c.x,c.y+4.4,c.z,1,T*4)}})};
+ }
+ if(id==='tycoon'){
+  G.houses={};G.chance=['📈 Bull market +$180','📉 Bear market −$120','🎰 Jackpot +$250','🧾 Taxes −$90','🏦 Dividend +$140'];
+  msg('🏙️ <b>Tycoon Lv '+G.level+'</b> · Own property, land again = build house, rent x2/x3',3800);
+  G.draw=()=>{od();Object.keys(G.houses).forEach(k=>{const s=G.spaces[k];for(let i=0;i<G.houses[k];i++)house(s.x+(i-1)*1.6,s.z+2.4,0,C.wall,C.gold,.42)});propsWorld()};
+ }
+ if(id==='life'){
+  G.stock=0;G.promoted=false;
+  msg('🌈 <b>Life Lv '+G.level+'</b> · Choices matter: invest, promote, family, retire rich',3800);
+  const _spin=lifeSpin;
+  actions([['🎡 Spin',lifeSpin],['📈 Invest $50k',()=>{if(G.cash>=50){G.cash-=50;G.stock+=50;toast('📈 Invested $50k')}else toast('Need $50k')},true]]);
+  G.tick=dt=>{if(G.stock&&Math.random()<dt*.08){const v=Math.round(G.stock*rnd(-.18,.3));G.cash+=v;toast('📈 Stocks '+(v>=0?'+':'')+'$'+v+'k')}
+   if(!G.promoted&&G.pos>=10&&G.career){G.promoted=true;G.salary=Math.round(G.salary*1.6);comboShow('🎉 PROMOTED! Salary $'+G.salary+'k');sfx.star()}};
+  G.draw=()=>{od();propsWorld();for(let i=0;i<10;i++)lamp(-20+i*4.5,16-i*4)};
+ }
+ if(id==='royale'){
+  G.weapon={n:'Pistol',dmg:22};G.mats=60;G.zoneStage=1;
+  msg('👑 <b>Royale Lv '+G.level+'</b> · Loot weapons · build walls/ramps (mats '+G.mats+') · bots hunt + build',4000);
+  actions([['🧱 Wall (10)',()=>{if(G.mats>=10){G.mats-=10;royaleWall()}else toast('Need mats — loot!')}],['🪜 Ramp (15)',()=>{if(G.mats>=15){G.mats-=15;G.walls.push({x:P.x+Math.sin(P.ry)*3.4,z:P.z+Math.cos(P.ry)*3.4,ry:P.ry,ramp:true});P.y+=1.6;toast('🪜 Ramp!')}else toast('Need mats')},true],['🎁 Loot',()=>{royaleLoot();G.mats+=35;const w=[{n:'SMG',dmg:30},{n:'Rifle',dmg:42},{n:'Sniper',dmg:70},{n:'Shotgun',dmg:55}][irnd(0,3)];if(w.dmg>G.weapon.dmg){G.weapon=w;comboShow('🔫 '+w.n+'!')}}]]);
+  G.tick=dt=>{ot(dt);
+   G.bots.forEach(b=>{if(b.hp<=0)return;const d=Math.hypot(P.x-b.x,P.z-b.z);
+    if(d<26&&d>7){b.ry=Math.atan2(P.x-b.x,P.z-b.z);b.x+=Math.sin(b.ry)*dt*4.2;b.z+=Math.cos(b.ry)*dt*4.2}
+    if(d<20&&Math.random()<dt*.25)G.walls.push({x:b.x+Math.sin(b.ry)*3,z:b.z+Math.cos(b.ry)*3,ry:b.ry})});
+   if(G.storm<20&&G.zoneStage===1){G.zoneStage=2;comboShow('🌀 FINAL ZONE!');sfx.hit()}
+   msg('👑 Alive <b>'+G.alive+'</b> · ❤️ '+Math.max(0,Math.ceil(G.hp))+' · 🛡️ '+Math.ceil(G.shield)+' · 🔫 '+G.weapon.n+' · 🧱 '+G.mats,0)};
+  const _onA=G.onA;
+  G.onA=()=>{if(P.y>0)return;beep(160,.1,'sawtooth',.07);burst(P.x+Math.sin(P.ry)*3,1.6,P.z+Math.cos(P.ry)*3,C.gold,8);
+   let best=null,bd=G.weapon.n==='Sniper'?2600:520;G.bots.forEach(b=>{if(b.hp>0){const d=dist2(b.x,b.z,P.x,P.z);if(d<bd){bd=d;best=b}}});
+   if(best){best.hp-=G.weapon.dmg*(DIFF()===0?1.3:1);burst(best.x,1.6,best.z,C.red,20);
+    if(best.hp<=0){G.alive--;gainXP(20,'Elimination');reward(10,0,'☠️ Eliminated '+CAST[best.k].n+'! '+G.alive+' left')}}};
+  G.draw=()=>{od();G.walls.forEach(w=>{if(w.ramp)prism(w.x,0,w.z,4.4,3,4,C.wood,w.ry)});propsWorld()};
+ }
+ if(id==='stealth'){
+  G.crouch=false;G.cams=[{x:-10,z:-20,ry:0},{x:10,z:-20,ry:3}];G.rank='—';G.time=0;
+  codec('AI Ultra: A = crouch-dash (harder to see). Cameras sweep north. Rank by alert + time.');
+  G.tick=dt=>{G.time+=dt;ot(dt);
+   G.cams.forEach(c=>{c.ry+=Math.sin(T*.9+c.x)*dt*1.1;
+    const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),ang=Math.atan2(dx,dz);
+    let da=Math.abs(((ang-c.ry+Math.PI*3)%(Math.PI*2))-Math.PI);
+    if(d<13&&da<.42&&!G.crouch)G.alert=clamp(G.alert+dt*38,0,100)});
+   if(G.got&&P.z>13)G.rank=G.alert<25?'S':G.alert<55?'A':'B';
+   msg('🕵️ Alert <b>'+Math.round(G.alert)+'%</b> · '+(G.crouch?'🧎 Crouching':'🧍 Standing')+' · ⏱️ '+Math.round(G.time)+'s '+(G.got?'· 💾 Return south!':'· Reach core'),0)};
+  G.onA=()=>{G.crouch=!G.crouch;stealthAction();toast(G.crouch?'🧎 Crouch-dash':'🧍 Standing')};
+  G.draw=()=>{od();G.cams.forEach(c=>{cyl(c.x,0,c.z,.14,5,C.dark,6);box(c.x,5.2,c.z,.8,.6,.8,C.red,c.ry);
+    for(let i=0;i<4;i++){const a=c.ry+(i-1.5)*.14;flat(c.x+Math.sin(a)*6,.06,c.z+Math.cos(a)*6,2,12,[1,.3,.3],a)}});
+   for(let i=0;i<8;i++)lamp(-18+i*5,12)};
+ }
+ save();
+}
+/* pause / settings / help */
+let paused=false;
+function showPause(){paused=true;
+ sheet('<h2>⏸️ Paused — '+(mode==='hub'?'Castle Town':mode)+'</h2><p>⭐ Lv '+(1+Math.floor((S.xp||0)/100))+' · XP '+(S.xp||0)+' · 🪙 '+S.coins+' · ⭐ '+S.stars+(OWNER?' · 👑 Owner unlocked':'')+'</p>'+
+ '<div class="kv"><span>Difficulty</span><b>'+(DIFF()===0?'Easy':DIFF()===2?'Hard':'Normal')+'</b></div>'+
+ '<div class="row" style="margin:10px 0"><button class="ghost" onclick="setDiff(0)">Easy</button><button class="ghost" onclick="setDiff(1)">Normal</button><button class="ghost" onclick="setDiff(2)">Hard</button></div>'+
+ '<div class="row"><button class="ghost" onclick="toggleMusic()">🎵 Music '+(S.music?'ON':'OFF')+'</button><button class="ghost" onclick="toggleSfx()">🔊 SFX '+(S.sfxOn!==false?'ON':'OFF')+'</button></div>'+
+ '<p style="margin-top:12px">🕹️ Joystick move (camera-relative) · drag = camera · A = jump/action (double/triple jump!) · B = menu/hub<br>🏰 Hub: portals, NPC quests, coins/stars. 👥 Multiplayer: room codes + invite links.</p>'+
+ '<div class="row" style="margin-top:12px"><button class="big" onclick="resumeGame()">▶ Resume</button>'+(mode!=='hub'&&mode!=='title'?'<button class="ghost" onclick="resumeGame();startGame(\''+mode+'\')">↻ Restart</button>':'')+'<button class="ghost" onclick="resumeGame();showGames()">🎮 Games</button><button class="ghost" onclick="resumeGame();exitToHub()">🏰 Hub</button></div>')}
+function resumeGame(){paused=false;closeSheet()}
+function setDiff(d){S.diff=d;save();showPause()}
+function toggleMusic(){S.music=!S.music;save();$('musicBtn').textContent=S.music?'🎵':'🔇';showPause()}
+function toggleSfx(){S.sfxOn=S.sfxOn===false?true:false;save();showPause()}
+$('pauseBtn').onclick=()=>{sfx.pop();showPause()};
+$('musicBtn').onclick=()=>{S.music=!S.music;save();$('musicBtn').textContent=S.music?'🎵':'🔇';toast(S.music?'🎵 Music on':'🔇 Music off');startMusic()};
+if(!S.music)$('musicBtn').textContent='🔇';
+const _frameTick=()=>{};
+
 /* ---------- boot ---------- */
 $('logo').src='data:image/webp;base64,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';
 $('playBtn').onclick=()=>{sfx.win();exitToHub()};
