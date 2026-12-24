@@ -125,7 +125,7 @@ const GAMES=[
  {id:'adventures',n:"Jupiter's Adventures",ic:'⚡',sub:"Gotta Catch-'em All",lv:3,c:'linear-gradient(150deg,#06b6d4,#2563eb)'},
  {id:'kart',n:'Jupiter Kart',ic:'🏎️',sub:'3D race · boost',lv:1,c:'linear-gradient(150deg,#f97316,#ef4444)'},
  {id:'defender',n:'Chart Defender',ic:'🛡️',sub:'Blast red candles',lv:2,c:'linear-gradient(150deg,#0d9488,#164e63)'},
- {id:'tycoon',n:'Jupiter Tycoon',ic:'🏙️',sub:'Buy · rent · build',lv:2,c:'linear-gradient(150deg,#b45309,#78350f)'},
+ {id:'tycoon',n:'Jupiter Tycoon',ic:'🏙️',sub:'2D board · buy · build · trade',lv:2,c:'linear-gradient(150deg,#b45309,#78350f)'},
  {id:'life',n:'Jupiter Life Path',ic:'🌈',sub:'Career to retirement',lv:3,c:'linear-gradient(150deg,#6366f1,#a855f7)'},
  {id:'royale',n:'Jupiter Royale',ic:'👑',sub:'Battle island · build · storm',lv:2,c:'linear-gradient(150deg,#16a34a,#065f46)'}];
 const unlocked=g=>OWNER||S.level>=g.lv;
@@ -498,7 +498,7 @@ function startDef(g){
  G.onA=()=>{G.shots.push({x:P.x,y:2,z:P.z-1});beep(880,.09,'square',.05)};
 }
 /* TYCOON */
-function startTycoon(g){
+function startTycoon(g){location.href='tycoon.html'+(room?'?room='+room.code:'');return;
  const names=['Apollo HQ','Chip Fab','Rocket Pad','Data Center','AI Lab','Options Pit','Solar Farm','Bank Tower','Game Studio','Space Port'];
  const spaces=boardSpaces(20,18);
  G={spaces,turn:0,players:[{k:S.char,pos:0,cash:1500,you:true},{k:'jen',pos:0,cash:1500},{k:'joey',pos:0,cash:1500}],own:{},busy:false,names};
