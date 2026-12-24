@@ -889,7 +889,7 @@
               '<div><div class="tcg-card-name">' + esc(c.name) + '</div><div class="aqa-muted">' + esc(c.role) + '</div></div>' +
             '</div>' +
             '<div class="aqa-muted">' + esc(c.perk) + '</div>' +
-            '<button type="button" class="aqa-btn gold sm" data-start="' + idx + '">Command as ' + esc(c.name) + '</button>' +
+            '<button type="button" class="aqa-gbtn gold sm" data-start="' + idx + '">Command as ' + esc(c.name) + '</button>' +
           '</div>';
         }).join('');
         root.innerHTML =
@@ -897,9 +897,9 @@
             '<div class="aqa-between">' +
               '<div><h2 class="aqa-h2">World Corporations — Global Takeover</h2><p class="aqa-muted">RISK-style boardroom strategy across 20 corporate hubs & 5 sectors. Choose your Apollo commander.</p></div>' +
               '<div class="wc-room-bar">' +
-                '<button type="button" class="aqa-btn cyan sm" id="wcCreateRoom">Create Room</button>' +
+                '<button type="button" class="aqa-gbtn cyan sm" id="wcCreateRoom">Create Room</button>' +
                 '<input type="text" class="aqa-input" id="wcJoinCode" placeholder="CODE" maxlength="6">' +
-                '<button type="button" class="aqa-btn sm" id="wcJoinRoom">Join</button>' +
+                '<button type="button" class="aqa-gbtn sm" id="wcJoinRoom">Join</button>' +
               '</div>' +
             '</div>' +
             (G.roomMsg ? '<p class="aqa-muted" id="wcRoomStatus">' + esc(G.roomMsg) + '</p>' : '') +
@@ -956,8 +956,8 @@
             '<div class="aqa-h3">Takeover Target: ' + esc(WC_REGIONS[G.target].name) + '</div>' +
             '<div class="aqa-muted">Win Probability: <b class="aqa-num">' + pWin + '%</b> (' + G.units[G.selected] + ' vs ' + G.units[G.target] + ' units)</div>' +
             '<div class="aqa-row">' +
-              '<button type="button" class="aqa-btn gold sm" id="wcStrike">Strike</button>' +
-              '<button type="button" class="aqa-btn danger sm" id="wcBlitz">Blitz All</button>' +
+              '<button type="button" class="aqa-gbtn gold sm" id="wcStrike">Strike</button>' +
+              '<button type="button" class="aqa-gbtn danger sm" id="wcBlitz">Blitz All</button>' +
             '</div>' +
           '</div>';
       }
@@ -977,9 +977,9 @@
                 (G.phase === 'reinforce' ? '<span class="aqa-pill">Units Left: <b>' + G.reinforceLeft + '</b></span>' : '') +
               '</div>' +
               '<div class="aqa-row">' +
-                (G.phase === 'attack' ? '<button type="button" class="aqa-btn cyan sm" id="wcToFortify">Fortify ›</button>' : '') +
-                (G.phase !== 'reinforce' ? '<button type="button" class="aqa-btn gold sm" id="wcEndTurn">End Turn</button>' : '') +
-                '<button type="button" class="aqa-btn sm" id="wcRestart">New Match</button>' +
+                (G.phase === 'attack' ? '<button type="button" class="aqa-gbtn cyan sm" id="wcToFortify">Fortify ›</button>' : '') +
+                (G.phase !== 'reinforce' ? '<button type="button" class="aqa-gbtn gold sm" id="wcEndTurn">End Turn</button>' : '') +
+                '<button type="button" class="aqa-gbtn sm" id="wcRestart">New Match</button>' +
               '</div>' +
             '</div>' +
             '<div class="wc-map-wrap">' +
@@ -1313,10 +1313,10 @@
               '<span class="aqa-pill">Weapons: <b>' + (B.radarReady ? '2x2 RADAR + SHOT' : (B.shotsLeft > 0 ? (B.shotsLeft + ' SHOT' + (B.shotsLeft > 1 ? 'S' : '')) : 'ANSWER TO CHARGE')) + '</b></span>' +
             '</div>' +
             '<div class="wc-room-bar">' +
-              '<button type="button" class="aqa-btn sm" id="bsAutoDeploy">Auto-Deploy</button>' +
-              '<button type="button" class="aqa-btn cyan sm" id="bsCreateRoom">Create Room</button>' +
+              '<button type="button" class="aqa-gbtn sm" id="bsAutoDeploy">Auto-Deploy</button>' +
+              '<button type="button" class="aqa-gbtn cyan sm" id="bsCreateRoom">Create Room</button>' +
               '<input type="text" class="aqa-input" id="bsJoinCode" placeholder="CODE" maxlength="6">' +
-              '<button type="button" class="aqa-btn sm" id="bsJoinRoom">Join</button>' +
+              '<button type="button" class="aqa-gbtn sm" id="bsJoinRoom">Join</button>' +
             '</div>' +
           '</div>' +
           '<p class="aqa-muted">' + esc(B.status) + (B.roomMsg ? ' · ' + esc(B.roomMsg) : '') + '</p>' +
@@ -1345,7 +1345,7 @@
                 }).join('') +
               '</div>' +
               (B.qFeedback ? '<p class="aqa-muted">' + esc(B.qFeedback) + '</p>' : '') +
-              (B.over ? '<button type="button" class="aqa-btn gold" id="bsPlayAgain">Deploy New Fleet</button>' : '') +
+              (B.over ? '<button type="button" class="aqa-gbtn gold" id="bsPlayAgain">Deploy New Fleet</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -1632,8 +1632,8 @@
             '<span class="aqa-pill">Collected: <b>' + st.collection.length + ' / ' + TCG_CARDS.length + '</b></span>' +
           '</div>' +
           '<div class="aqa-row">' +
-            '<button type="button" class="aqa-btn sm' + (T.subtab === 'battle' ? ' gold' : '') + '" id="tcgTabBattle">Battle Arena</button>' +
-            '<button type="button" class="aqa-btn sm' + (T.subtab === 'collection' ? ' gold' : '') + '" id="tcgTabCol">Collection & Booster Packs</button>' +
+            '<button type="button" class="aqa-gbtn sm' + (T.subtab === 'battle' ? ' gold' : '') + '" id="tcgTabBattle">Battle Arena</button>' +
+            '<button type="button" class="aqa-gbtn sm' + (T.subtab === 'collection' ? ' gold' : '') + '" id="tcgTabCol">Collection & Booster Packs</button>' +
           '</div>' +
         '</div>';
 
@@ -1642,7 +1642,7 @@
         var pips = '';
         for (var p = 0; p < 6; p++) pips += '<span class="tcg-pip' + (p < T.pEnergy ? ' on' : '') + '"></span>';
         var bench = T.pTeam.map(function (f, i) {
-          return '<button type="button" class="aqa-btn sm' + (i === T.pIdx ? ' gold' : '') + '" data-swap="' + i + '"' + (f.hp <= 0 || i === T.pIdx ? ' disabled' : '') + '>' + esc(f.card.name.split(' — ')[0]) + ' (' + f.hp + 'HP)</button>';
+          return '<button type="button" class="aqa-gbtn sm' + (i === T.pIdx ? ' gold' : '') + '" data-swap="' + i + '"' + (f.hp <= 0 || i === T.pIdx ? ' disabled' : '') + '>' + esc(f.card.name.split(' — ')[0]) + ' (' + f.hp + 'HP)</button>';
         }).join('');
 
         root.innerHTML =
@@ -1651,7 +1651,7 @@
               '<div>' +
                 '<div class="aqa-between"><span class="aqa-h3">Your Active Card</span><span class="tcg-pips">' + pips + '</span></div>' +
                 renderCardHtml(pf.card, { hp: pf.hp, shield: pf.shield, playable: true, id: 'tcgPlayerCard' }) +
-                '<div class="aqa-row"><span>Bench:</span>' + bench + (T.over ? '<button type="button" class="aqa-btn gold sm" id="tcgRematch">Rematch</button>' : '') + '</div>' +
+                '<div class="aqa-row"><span>Bench:</span>' + bench + (T.over ? '<button type="button" class="aqa-gbtn gold sm" id="tcgRematch">Rematch</button>' : '') + '</div>' +
               '</div>' +
               '<div>' +
                 '<div class="aqa-between"><span class="aqa-h3">Rival Active Card</span><span class="aqa-muted">' + T.eTeam.filter(function (f) { return f.hp > 0; }).length + '/3 left</span></div>' +
@@ -1697,7 +1697,7 @@
             renderCardHtml(c) +
             '<div class="aqa-between">' +
               '<span class="aqa-muted">' + (owned ? (inDeck ? 'In 3-Card Squad' : 'Owned') : 'Locked — Rip Packs') + '</span>' +
-              (owned ? '<button type="button" class="aqa-btn sm' + (inDeck ? ' gold' : '') + '" data-deck="' + c.id + '">' + (inDeck ? 'Active' : 'Add to Squad') + '</button>' : '') +
+              (owned ? '<button type="button" class="aqa-gbtn sm' + (inDeck ? ' gold' : '') + '" data-deck="' + c.id + '">' + (inDeck ? 'Active' : 'Add to Squad') + '</button>' : '') +
             '</div>' +
           '</div>';
         }).join('');
@@ -1707,7 +1707,7 @@
             '<div class="aqa-card">' +
               '<div class="aqa-between">' +
                 '<div><div class="aqa-h3">3-Card Gold Booster Pack</div><div class="aqa-muted">Spend 120 Arcade Coins to pull Common, Rare, Gold & Ultra-Gold family cards.</div></div>' +
-                '<button type="button" class="aqa-btn gold" id="tcgRipPack"' + (st.coins < 120 ? ' disabled' : '') + '>Open Gold Pack (120 Coins)</button>' +
+                '<button type="button" class="aqa-gbtn gold" id="tcgRipPack"' + (st.coins < 120 ? ' disabled' : '') + '>Open Gold Pack (120 Coins)</button>' +
               '</div>' +
               packHtml +
               '<canvas class="tcg-fx-canvas" id="tcgPackFx"></canvas>' +
@@ -1833,7 +1833,7 @@
     back.className = 'aqa-drawer-back';
     back.innerHTML =
       '<div class="aqa-drawer">' +
-        '<div class="aqa-between"><h2 class="aqa-h2">Verified Pro Days</h2><button type="button" class="aqa-btn sm" id="aqaCloseDrawer">Close</button></div>' +
+        '<div class="aqa-between"><h2 class="aqa-h2">Verified Pro Days</h2><button type="button" class="aqa-gbtn sm" id="aqaCloseDrawer">Close</button></div>' +
         '<p class="aqa-muted">Earn up to <b>3 verified Pro Days per week</b> (resets Monday 00:00 CT). Progress syncs automatically to Firestore — zero manual claim buttons.</p>' +
         '<div class="aqa-card">' +
           '<div class="aqa-between"><b>1. Battleships Mastery (+1 Pro Day)</b><span>' + (st.milestones.shipMastery ? 'EARNED' : (st.weekStats.shipTotal + '/10 · ' + acc + '%')) + '</span></div>' +

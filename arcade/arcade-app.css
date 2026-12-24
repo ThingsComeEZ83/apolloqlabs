@@ -526,7 +526,7 @@
   padding: 14px 16px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, .38);
 }
-.aqa-btn {
+.aqa-gbtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -541,26 +541,26 @@
   cursor: pointer;
   transition: transform .12s, border-color .15s, background .15s;
 }
-.aqa-btn:hover:not(:disabled) { border-color: var(--aq-gold); }
-.aqa-btn:active:not(:disabled) { transform: scale(.97); }
-.aqa-btn:disabled { opacity: .45; cursor: not-allowed; }
-.aqa-btn.gold {
+.aqa-gbtn:hover:not(:disabled) { border-color: var(--aq-gold); }
+.aqa-gbtn:active:not(:disabled) { transform: scale(.97); }
+.aqa-gbtn:disabled { opacity: .45; cursor: not-allowed; }
+.aqa-gbtn.gold {
   background: linear-gradient(180deg, #f5c65c, #e5a922);
   color: #160e00;
   border-color: #f5c65c;
   font-weight: 800;
 }
-.aqa-btn.cyan {
+.aqa-gbtn.cyan {
   background: rgba(56, 189, 248, .15);
   border-color: rgba(56, 189, 248, .48);
   color: #bae6fd;
 }
-.aqa-btn.danger {
+.aqa-gbtn.danger {
   background: rgba(251, 113, 133, .16);
   border-color: rgba(251, 113, 133, .50);
   color: #fecdd3;
 }
-.aqa-btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+.aqa-gbtn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
 
 .aqa-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .aqa-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

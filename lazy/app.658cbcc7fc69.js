@@ -43767,7 +43767,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
 /* ApolloQLabs 2.0 In-App Arcade Bridge + Store Genesis #001 NFT Showcase */
 (function () {
   'use strict';
-  var BUILD = '0.9.0-202612232103';
+  var BUILD = '0.9.0-202612232118';
   var loading = false;
 
   function readSummary() {
