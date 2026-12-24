@@ -43911,7 +43911,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
 })();
 
 
-/* === ApolloQLabs Mobile 2.0 UX (7th Games tab, Bottom Pull Sheet, Swipe Dots, Phone Markets Long-Text Sheet) === */
+/* === ApolloQLabs Mobile 2.1 UX (Floating 5-Tab Pill + More Bottom Sheet, Sticky Trade CTA, Swipe Dots, Phone Markets Long-Text Sheet) === */
 (function () {
   'use strict';
   if (window.__AQ_MOBILE2_INIT) return;
@@ -43936,7 +43936,6 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     return el;
   }
 
-  /* 1. Reusable Mobile Bottom Pull Sheet */
   var sheetBackdrop = null, sheetEl = null, sheetTitleEl = null, sheetBodyEl = null;
   var dragStartY = 0, dragDeltaY = 0, dragging = false;
 
@@ -43959,22 +43958,16 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
 
     handleWrap.addEventListener('touchstart', function (e) {
       if (!e.touches || !e.touches.length) return;
-      dragging = true;
-      dragStartY = e.touches[0].clientY;
-      dragDeltaY = 0;
-      sheetEl.style.transition = 'none';
+      dragging = true; dragStartY = e.touches[0].clientY; dragDeltaY = 0; sheetEl.style.transition = 'none';
     }, { passive: true });
     handleWrap.addEventListener('touchmove', function (e) {
       if (!dragging || !e.touches || !e.touches.length) return;
-      dragDeltaY = Math.max(0, e.touches[0].clientY - dragStartY);
-      sheetEl.style.transform = 'translateY(' + dragDeltaY + 'px)';
+      dragDeltaY = Math.max(0, e.touches[0].clientY - dragStartY); sheetEl.style.transform = 'translateY(' + dragDeltaY + 'px)';
     }, { passive: true });
     handleWrap.addEventListener('touchend', function () {
       if (!dragging) return;
-      dragging = false;
-      sheetEl.style.transition = '';
-      sheetEl.style.transform = '';
-      if (dragDeltaY > 65) closeSheet();
+      dragging = false; sheetEl.style.transition = ''; sheetEl.style.transform = '';
+      if (dragDeltaY > 60) closeSheet();
     }, { passive: true });
 
     document.addEventListener('keydown', function (e) {
@@ -43987,37 +43980,141 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     ensureSheet();
     sheetTitleEl.textContent = (opts && opts.title) ? String(opts.title) : 'Details';
     sheetBodyEl.textContent = '';
-    if (opts && opts.bodyEl) {
-      sheetBodyEl.appendChild(opts.bodyEl);
-    } else if (opts && opts.bodyText) {
-      sheetBodyEl.appendChild(h('p', { text: String(opts.bodyText) }));
-    }
+    if (opts && opts.bodyEl) sheetBodyEl.appendChild(opts.bodyEl);
+    else if (opts && opts.bodyText) sheetBodyEl.appendChild(h('p', { text: String(opts.bodyText) }));
     sheetBackdrop.classList.add('open');
   }
-
-  function closeSheet() {
-    if (!sheetBackdrop) return;
-    sheetBackdrop.classList.remove('open');
-  }
-
+  function closeSheet() { if (sheetBackdrop) sheetBackdrop.classList.remove('open'); }
   window.AQMobileSheet = { open: openSheet, close: closeSheet };
 
-  /* 2. Wire 7th mobile tab (#navGamesBtn) */
   function wireGamesTab() {
     var btn = document.getElementById('navGamesBtn');
     if (!btn || btn.dataset.aqmWired) return;
     btn.dataset.aqmWired = '1';
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      if (window.AQArcadeApp && typeof window.AQArcadeApp.open === 'function') {
-        window.AQArcadeApp.open();
-      } else {
-        location.hash = '#games';
-      }
+      if (window.AQArcadeApp && typeof window.AQArcadeApp.open === 'function') window.AQArcadeApp.open();
+      else location.hash = '#games';
     });
   }
 
-  /* 3. Phone Markets Long-Text Rule: collapse long paragraphs into tap-to-open bottom sheet pills */
+  function openMoreSheet() {
+    var watchBtn = document.querySelector('#aqNav .aq-nav-btn[data-group="watch"]');
+    var storeBtn = document.querySelector('#aqNav .aq-nav-btn[data-group="store"]');
+    var calBtn = document.getElementById('calOpenBtn');
+    var bellBtn = document.getElementById('alertsBell');
+    var acctBtn = document.getElementById('acctBtn');
+    var watchLocked = !!(watchBtn && (watchBtn.getAttribute('data-tier-lock') || watchBtn.classList.contains('aq-tier-locked-btn')));
+    var calLocked = !!(calBtn && calBtn.getAttribute('data-tier-lock'));
+
+    function makeRow(icon, title, sub, badgeText, onClick) {
+      var titleEl = h('strong', null, title);
+      if (badgeText) titleEl.appendChild(h('span', { class: 'aq-tl-pro', text: badgeText }));
+      return h('button', {
+        type: 'button',
+        class: 'aqm-more-row',
+        onclick: function () { closeSheet(); if (typeof onClick === 'function') onClick(); }
+      },
+        h('span', { class: 'aqm-more-ic', 'aria-hidden': 'true', text: icon }),
+        h('span', { class: 'aqm-more-txt' }, titleEl, h('span', { text: sub })),
+        h('span', { class: 'aqm-more-chev', 'aria-hidden': 'true', text: '›' })
+      );
+    }
+
+    var list = h('div', { class: 'aqm-more-list' },
+      makeRow('🎮', 'Games', 'Battleships, World Corporations, Family TCG & Financial Crush', '', function () {
+        if (window.AQArcadeApp && typeof window.AQArcadeApp.open === 'function') window.AQArcadeApp.open();
+        else location.hash = '#games';
+      }),
+      makeRow('▶', 'Watch', 'YouTube lessons, Shorts & 12 Facebook Reels', watchLocked ? 'PRO' : '', function () {
+        if (watchBtn) watchBtn.click(); else location.hash = '#watch';
+      }),
+      makeRow('🛍️', 'Store', 'Memberships, 66 Apps, Add-Ons & Merch', '', function () {
+        if (storeBtn) storeBtn.click(); else location.hash = '#store';
+      }),
+      makeRow('📰', 'Market-Moving Reports', 'Economic calendar & Live X stock news', calLocked ? 'PRO' : '', function () {
+        if (calBtn) calBtn.click();
+      }),
+      makeRow('🔔', 'Notifications', 'Live Firestore alerts & updates', '', function () {
+        if (bellBtn) bellBtn.click();
+      }),
+      makeRow('👤', 'Profile & Account', 'Tier, My Stats, Sign in & Settings', '', function () {
+        if (acctBtn) acctBtn.click();
+      }),
+      h('p', { class: 'aqm-sheet-hint', text: '↓ Drag handle down to close' })
+    );
+    openSheet({ title: 'More', bodyEl: list });
+  }
+
+  function wireMoreTab() {
+    var nav = document.getElementById('aqNav');
+    if (!nav) return;
+    var moreBtn = document.getElementById('navMoreBtn');
+    if (!moreBtn) {
+      moreBtn = h('button', {
+        type: 'button',
+        id: 'navMoreBtn',
+        class: 'aq-nav-btn aq-nav-more',
+        'aria-label': 'More sections (Games, Watch, Store, Profile)',
+        onclick: openMoreSheet
+      });
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '19');
+      svg.setAttribute('height', '19');
+      svg.setAttribute('fill', 'currentColor');
+      svg.setAttribute('aria-hidden', 'true');
+      [5, 12, 19].forEach(function (cx) {
+        var c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('cx', String(cx)); c.setAttribute('cy', '12'); c.setAttribute('r', '2.1');
+        svg.appendChild(c);
+      });
+      moreBtn.appendChild(svg);
+      moreBtn.appendChild(h('span', { text: 'More' }));
+      nav.appendChild(moreBtn);
+    }
+    var watchActive = !!nav.querySelector('.aq-nav-btn[data-group="watch"].active, .aq-nav-btn[data-group="watch"][aria-current="page"]');
+    var storeActive = !!nav.querySelector('.aq-nav-btn[data-group="store"].active, .aq-nav-btn[data-group="store"][aria-current="page"]');
+    var hsh = (location.hash || '').toLowerCase();
+    moreBtn.classList.toggle('active', watchActive || storeActive || hsh === '#games' || hsh === '#watch' || hsh === '#store' || hsh === '#profile');
+  }
+
+  var stickyTradeEl = null, stickyTitleEl = null, stickySubEl = null;
+  function ensureStickyTrade() {
+    if (stickyTradeEl) return;
+    stickyTitleEl = h('strong', { text: 'Ready to paper trade?' });
+    stickySubEl = h('span', { text: 'Practice with fake money' });
+    stickyTradeEl = h('div', { class: 'aqm-sticky-trade', id: 'aqmStickyTrade' },
+      h('div', { class: 'aqm-sticky-meta' }, stickyTitleEl, stickySubEl),
+      h('button', {
+        type: 'button',
+        class: 'aqm-sticky-btn',
+        text: 'Paper Trade',
+        onclick: function () { var realBtn = document.getElementById('saveTrade'); if (realBtn) realBtn.click(); }
+      })
+    );
+    document.body.appendChild(stickyTradeEl);
+  }
+
+  function updateStickyTrade() {
+    if (window.innerWidth > 768) { if (stickyTradeEl) stickyTradeEl.classList.remove('show'); return; }
+    var dash = document.getElementById('view-dash');
+    var saveBtn = document.getElementById('saveTrade');
+    if (!dash || !saveBtn || getComputedStyle(dash).display === 'none') {
+      if (stickyTradeEl) stickyTradeEl.classList.remove('show'); return;
+    }
+    ensureStickyTrade();
+    var rect = saveBtn.getBoundingClientRect();
+    var inView = rect.top >= 60 && rect.bottom <= window.innerHeight - 70;
+    var ticker = (document.getElementById('payTicker') || {}).textContent || 'SPY';
+    var strat = (document.getElementById('stratName') || {}).textContent || 'Strategy';
+    stickyTitleEl.textContent = ticker.trim() + ' · ' + strat.trim();
+    stickyTradeEl.classList.toggle('show', !inView);
+  }
+  window.addEventListener('scroll', updateStickyTrade, { passive: true });
+  window.addEventListener('resize', updateStickyTrade, { passive: true });
+
   function labelForMarketNote(p) {
     var txt = (p.textContent || '').trim();
     if (/S&P 500 and ETF heatmaps/i.test(txt)) return 'Heatmaps & Gauges Info';
@@ -44033,26 +44130,23 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     var ps = vm.querySelectorAll('p');
     for (var i = 0; i < ps.length; i++) {
       var p = ps[i];
-      if (p.dataset.aqmNoteDone) continue;
-      if (p.closest('.aqm-sheet, [role="dialog"], .modal, .overlay')) continue;
+      if (p.dataset.aqmCollapsed || p.closest('.aqm-sheet, [role="dialog"], .modal, .overlay')) continue;
       var txt = (p.textContent || '').trim();
-      if (txt.length < 110) continue;
-      p.dataset.aqmNoteDone = '1';
+      if (txt.length < 95) continue;
+      p.dataset.aqmCollapsed = '1';
       p.classList.add('aqm-collapsed-note');
-      var label = labelForMarketNote(p);
-      (function (title, fullText, targetP) {
+      (function (title, bodyText, targetP) {
         var pill = h('button', {
           type: 'button',
           class: 'aqm-info-pill',
-          'aria-haspopup': 'dialog',
-          onclick: function () { openSheet({ title: title, bodyText: fullText }); }
+          'aria-label': title,
+          onclick: function () { openSheet({ title: title, bodyText: bodyText }); }
         }, h('span', { class: 'aqm-info-pill-ic', 'aria-hidden': 'true', text: 'i' }), h('span', { text: title }));
         if (targetP.parentNode) targetP.parentNode.insertBefore(pill, targetP);
-      })(label, txt, p);
+      })(labelForMarketNote(p), txt, p);
     }
   }
 
-  /* 4. Swipe dot indicators for #mTools and #presets */
   function attachSwipeDots(containerId, dotCount) {
     var el = document.getElementById(containerId);
     if (!el || el.dataset.aqmDots) return;
@@ -44061,8 +44155,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     var wrap = h('div', { class: 'aqm-swipe-dots', 'aria-hidden': 'true' });
     for (var i = 0; i < dotCount; i++) {
       var d = h('span', { class: 'aqm-swipe-dot' + (i === 0 ? ' active' : '') });
-      dots.push(d);
-      wrap.appendChild(d);
+      dots.push(d); wrap.appendChild(d);
     }
     if (el.parentNode) el.parentNode.insertBefore(wrap, el.nextSibling);
     var rafId = 0;
@@ -44071,8 +44164,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
       rafId = requestAnimationFrame(function () {
         rafId = 0;
         var max = Math.max(1, el.scrollWidth - el.clientWidth);
-        var ratio = Math.min(1, Math.max(0, el.scrollLeft / max));
-        var idx = Math.round(ratio * (dots.length - 1));
+        var idx = Math.round(Math.min(1, Math.max(0, el.scrollLeft / max)) * (dots.length - 1));
         for (var j = 0; j < dots.length; j++) dots[j].classList.toggle('active', j === idx);
       });
     }, { passive: true });
@@ -44080,27 +44172,23 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
 
   function runEnhancements() {
     wireGamesTab();
+    wireMoreTab();
     collapseMarketsNotes();
     attachSwipeDots('mTools', 3);
     attachSwipeDots('presets', 4);
+    updateStickyTrade();
   }
 
   var obsTimer = 0;
-  function schedule() {
-    if (obsTimer) return;
-    obsTimer = requestAnimationFrame(function () {
-      obsTimer = 0;
-      runEnhancements();
-    });
-  }
-
+  function schedule() { if (obsTimer) return; obsTimer = requestAnimationFrame(function () { obsTimer = 0; runEnhancements(); }); }
+  window.addEventListener('hashchange', schedule);
   if (document.body) {
     runEnhancements();
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current', 'style'] });
   } else {
     document.addEventListener('DOMContentLoaded', function () {
       runEnhancements();
-      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current', 'style'] });
     });
   }
 })();
