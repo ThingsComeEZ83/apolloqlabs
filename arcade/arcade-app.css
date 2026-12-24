@@ -2742,3 +2742,65 @@
   .aqa-bs-opt { min-height: 46px; touch-action: manipulation; }
   .aqa-tcg-bench-name { font-size: 10.5px; }
 }
+
+/* ===== MOBILE FULLSCREEN: whole game, one picture, no scroll (<=760px only; desktop untouched) ===== */
+@media (max-width: 760px) {
+  #aqArcadeOverlay { height: 100dvh; max-height: 100dvh; overflow: hidden; }
+  #aqArcadeOverlay .aqa-topbar { flex-direction: row !important; align-items: center; padding: 5px 8px !important; gap: 6px !important; flex: 0 0 auto; }
+  #aqArcadeOverlay .aqa-brand img { width: 24px; height: 24px; }
+  #aqArcadeOverlay .aqa-brand-tx small { display: none; }
+  #aqArcadeOverlay .aqa-brand-tx b { font-size: 13px; }
+  #aqArcadeOverlay .aqa-hud { flex: 1 1 auto; min-width: 0; width: auto; }
+  #aqArcadeOverlay .aqa-pill, #aqArcadeOverlay .aqa-btn-back { min-height: 30px; padding: 4px 8px; font-size: 10.5px; }
+  #aqArcadeOverlay .aqa-nav { flex: 0 0 auto; padding: 5px 8px !important; gap: 5px !important; }
+  #aqArcadeOverlay .aqa-tab { min-height: 32px; padding: 5px 10px !important; font-size: 11px !important; }
+  #aqArcadeOverlay .aqa-main { flex: 1 1 auto; min-height: 0; overflow: hidden !important; padding: 4px !important; display: flex; }
+  #aqArcadeOverlay .aqa-container { flex: 1 1 auto; min-height: 0; height: 100%; max-width: none; display: flex; flex-direction: column; }
+  #aqArcadeOverlay .aqa-container > div { min-height: 0; }
+  #aqArcadeOverlay .aqa-container > div:last-child { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  #aqArcadeOverlay .aqa-aiultra-chip { flex: 0 0 auto; margin-bottom: 4px !important; padding: 3px 9px !important; }
+  #aqArcadeOverlay canvas, #aqArcadeOverlay svg { max-height: 100%; }
+  /* every game root fills remaining height */
+  .aqa-fc-wrap, .aqa-db-wrap, .aqa-td-wrap, .aqa-cr-wrap { flex: 1 1 auto; min-height: 0; height: 100%; max-width: none; width: 100%; gap: 5px; padding: 0; }
+  /* Risked */
+  .aqa-wc-hud { flex: 0 0 auto; margin-bottom: 4px; }
+  .aqa-wc-prompt { flex: 0 0 auto; padding: 5px 8px; font-size: 10.5px; margin-bottom: 4px; }
+  .aqa-wc-bar { flex: 0 0 auto; margin-bottom: 4px; gap: 5px; }
+  .aqa-map-wrap { flex: 1 1 auto; min-height: 0; display: flex; }
+  .aqa-map-scroll, .aqa-map-inner { flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; }
+  .aqa-map-svg { width: 100%; height: 100%; }
+  .aqa-wc-bottom { flex: 0 0 auto; }
+  .aqa-wc-setup { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 10px !important; }
+  .aqa-cmd-av { width: 44px !important; height: 44px !important; }
+  /* Battleships */
+  .aqa-bs-admirals, .aqa-bs-top, .aqa-bs-qbox { flex: 0 0 auto; }
+  .aqa-bs-qbox { padding: 7px 9px; }
+  .aqa-bs-opts { grid-template-columns: 1fr 1fr !important; gap: 5px; }
+  .aqa-bs-opt { min-height: 38px !important; padding: 6px 8px; font-size: 11px; }
+  .aqa-bs-boards { flex: 1 1 auto; min-height: 0; grid-template-columns: 1fr 1fr !important; gap: 6px; }
+  .aqa-bs-board-wrap { min-height: 0; display: flex; flex-direction: column; }
+  .aqa-bs-grid10-wrap { flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; }
+  /* Financial Crush */
+  .aqa-fc-board-frame { flex: 1 1 auto; min-height: 0; width: auto; max-width: 100%; aspect-ratio: auto; margin: 0 auto; align-self: center; }
+  .aqa-fc-actions, .aqa-fc-hud, .aqa-fc-progwrap { flex: 0 0 auto; }
+  /* Debtris */
+  .aqa-db-stage { flex: 1 1 auto; min-height: 0; }
+  .aqa-db-board-wrap { min-height: 0; height: 100%; }
+  .aqa-db-board { max-height: 100%; }
+  .aqa-db-hud, .aqa-db-controls { flex: 0 0 auto; }
+  .aqa-db-ctl { min-height: 44px; }
+  /* Theta TD */
+  .aqa-td-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .aqa-td-stage { flex: 1 1 auto; min-height: 0; }
+  .aqa-td-stage canvas { width: 100%; height: 100%; }
+  .aqa-td-turrets { grid-template-columns: repeat(4, minmax(0,1fr)) !important; }
+  .aqa-td-tbtn { min-height: 42px; }
+  /* Runner */
+  .aqa-cr-stage { flex: 1 1 auto; min-height: 0; display: flex; }
+  .aqa-cr-canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+  .aqa-cr-touch .aqa-gbtn { min-height: 46px; }
+  /* TCG */
+  .aqa-tcg-mat { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px; }
+  .aqa-mat-half { grid-template-columns: 72px 1fr 64px; gap: 6px; }
+  .aqa-tcg-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+}
