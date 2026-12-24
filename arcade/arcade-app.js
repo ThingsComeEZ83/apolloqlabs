@@ -3900,6 +3900,54 @@
     };
   }
 
+  // ===== MODULAR EXTERNAL GAME LOADER (60 FPS CANVAS GAMES) =====
+  var _loadedModScripts = {};
+  function getSiteBuildTag() {
+    try {
+      var m = document.querySelector('meta[name="apolloqlabs-build"]');
+      if (m && m.content) return m.content;
+    } catch (_) {}
+    return ASSET_V;
+  }
+  function mountExternalGame(key, scriptPath, mount) {
+    var helpers = { Store: Store, SFX: SFX, assetUrl: assetUrl, esc: esc, clamp: clamp };
+    if (window.AQGamesModules && typeof window.AQGamesModules[key] === 'function') {
+      return window.AQGamesModules[key](mount, helpers);
+    }
+    var cancelled = false;
+    var innerCtrl = null;
+    mount.innerHTML = '<div class="aqa-card aqa-loading-card"><b>Loading Game Engine…</b></div>';
+    function finish() {
+      if (cancelled || activeGame !== key) return;
+      if (window.AQGamesModules && typeof window.AQGamesModules[key] === 'function') {
+        mount.innerHTML = '';
+        innerCtrl = window.AQGamesModules[key](mount, helpers);
+      }
+    }
+    if (_loadedModScripts[scriptPath]) {
+      _loadedModScripts[scriptPath].then(finish);
+    } else {
+      _loadedModScripts[scriptPath] = new Promise(function (resolve) {
+        var s = document.createElement('script');
+        s.src = scriptPath + '?v=' + encodeURIComponent(getSiteBuildTag());
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = function () {
+          if (!cancelled) mount.innerHTML = '<div class="aqa-card"><b>Could not load game module. Please refresh.</b></div>';
+          resolve();
+        };
+        document.head.appendChild(s);
+      });
+      _loadedModScripts[scriptPath].then(finish);
+    }
+    return {
+      destroy: function () {
+        cancelled = true;
+        if (innerCtrl && innerCtrl.destroy) innerCtrl.destroy();
+      }
+    };
+  }
+
   function buildOverlay() {
     if (overlay) return overlay;
     overlay = document.createElement('div');
@@ -3934,6 +3982,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'thetatd' ? ' active' : '') + '" data-game="thetatd">Theta Tower Defense</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
 
@@ -3967,6 +4016,7 @@
     if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
+    else if (activeGame === 'thetatd') activeCtrl = mountExternalGame('thetatd', 'arcade/theta-td.js', mount);
     else activeCtrl = createFamilyTCG(mount, fxEngine);
   }
 
@@ -4022,7 +4072,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'thetatd'].indexOf(gameKey) >= 0) activeGame = gameKey;
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
