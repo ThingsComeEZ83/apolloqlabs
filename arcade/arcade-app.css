@@ -2804,3 +2804,80 @@
   .aqa-mat-half { grid-template-columns: 72px 1fr 64px; gap: 6px; }
   .aqa-tcg-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
 }
+
+
+/* ===== AAA VISUAL READABILITY, LUMINOUS RIMS, AUDIO BUTTONS & COMBAT ANIMATIONS ===== */
+.aqa-audio-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1.5px solid rgba(240, 185, 58, 0.45);
+  background: rgba(10, 18, 38, 0.92);
+  color: #e2e8f0;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.aqa-audio-btn[aria-pressed="true"] {
+  border-color: #f5c65c;
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(240, 185, 58, 0.28);
+}
+.aqa-audio-btn:active { transform: scale(0.95); }
+.aqa-bs-coord, .aqa-coord {
+  color: #fef08a !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.aqa-cell.ship, .aqa-bs-cell.ship {
+  box-shadow: inset 0 0 0 1.5px rgba(245, 198, 92, 0.72), 0 0 10px rgba(56, 189, 248, 0.25);
+}
+.aqa-cell.hit, .aqa-bs-cell.hit {
+  box-shadow: inset 0 0 0 2px #fde047, 0 0 14px rgba(251, 113, 133, 0.75) !important;
+}
+.aqa-cell.sunk, .aqa-bs-cell.sunk {
+  box-shadow: inset 0 0 0 2px #ffffff, 0 0 18px rgba(250, 204, 21, 0.9) !important;
+}
+.aqa-cell.miss, .aqa-bs-cell.miss {
+  box-shadow: inset 0 0 0 1.5px rgba(125, 211, 252, 0.85) !important;
+}
+.aqa-map-wrap svg path {
+  stroke: rgba(255, 255, 255, 0.58) !important;
+  stroke-width: 1.8px !important;
+}
+.aqa-map-wrap svg circle {
+  filter: drop-shadow(0 0 6px rgba(245, 198, 92, 0.55));
+}
+.aqa-map-wrap svg text {
+  font-weight: 900 !important;
+  paint-order: stroke;
+  stroke: #020617;
+  stroke-width: 3px;
+}
+@keyframes aqaDieRoll {
+  0% { transform: scale(0.55) rotate(-22deg); opacity: 0.4; }
+  60% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.aqa-die, .aqa-wc-die {
+  animation: aqaDieRoll 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 12px rgba(245, 198, 92, 0.4);
+  font-weight: 900;
+}
+.aqa-tcg-card {
+  box-shadow: 0 0 0 1.5px rgba(245, 198, 92, 0.55), 0 8px 24px rgba(0, 0, 0, 0.65);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.aqa-tcg-hand .aqa-tcg-card:hover,
+.aqa-tcg-hand .aqa-tcg-card.playable {
+  box-shadow: 0 0 0 2px #fde047, 0 0 20px rgba(240, 185, 58, 0.55);
+  transform: translateY(-4px);
+}
+@keyframes aqaHitFlash {
+  0% { filter: brightness(2.8) saturate(1.4); transform: translateX(-6px) scale(0.96); }
+  40% { filter: brightness(1.8); transform: translateX(6px) scale(1.03); }
+  100% { filter: brightness(1); transform: translateX(0) scale(1); }
+}
+.aqa-hit-flash { animation: aqaHitFlash 0.36s ease-out; }
+@media (max-width: 640px) {
+  .aqa-audio-btn { min-height: 44px; padding: 0 10px; font-size: 12px; }
+}

@@ -71,64 +71,236 @@
     return '<img src="' + src + '" alt="' + esc(label) + '" decoding="async">';
   }
 
-  // ===== WEB AUDIO SYNTHESIZED SFX (TOGGLEABLE MUTE) =====
+  // ===== AAA WEB AUDIO SYNTHESIZED SFX + PROCEDURAL DARK-SYNTH AMBIENT MUSIC =====
   var SFX = (function () {
-    var ctx = null, muted = false;
+    var ctx = null, master = null, noiseBuf = null;
+    var muted = false, musicOn = true, musicTimer = 0, musicStep = 0, musicActive = false;
     try { muted = localStorage.getItem('aq.arcade.muted') === '1'; } catch (_) {}
+    try { var mv = localStorage.getItem('aq.arcade.music'); if (mv !== null) musicOn = mv === '1'; } catch (_) {}
+
     function ensure() {
-      if (muted) return null;
       if (!ctx) {
         var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) try { ctx = new AC(); } catch (_) {}
+        if (AC) {
+          try {
+            ctx = new AC();
+            master = ctx.createGain();
+            master.gain.value = 0.58;
+            master.connect(ctx.destination);
+          } catch (_) { ctx = null; }
+        }
       }
-      if (ctx && ctx.state === 'suspended') try { ctx.resume(); } catch (_) {}
+      if (ctx && ctx.state === 'suspended') {
+        try { ctx.resume(); } catch (_) {}
+      }
       return ctx;
     }
-    function tone(freq, dur, type, gain, freq2) {
-      var c = ensure(); if (!c) return;
+
+    function getNoiseBuf(c) {
+      if (noiseBuf) return noiseBuf;
+      var len = Math.floor(c.sampleRate * 0.6);
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = buf;
+      return buf;
+    }
+
+    function tone(freq, dur, type, gain, freq2, delay) {
+      if (muted) return;
+      var c = ensure(); if (!c || !master) return;
       try {
-        var now = c.currentTime;
+        var now = c.currentTime + (delay || 0);
         var o = c.createOscillator();
         var g = c.createGain();
         o.type = type || 'triangle';
-        o.frequency.setValueAtTime(freq, now);
-        if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, now + dur);
-        g.gain.setValueAtTime(gain || 0.08, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        o.connect(g); g.connect(c.destination);
-        o.start(now); o.stop(now + dur + 0.01);
+        o.frequency.setValueAtTime(Math.max(20, freq), now);
+        if (freq2) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), now + dur);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gain || 0.16, now + Math.min(0.012, dur * 0.2));
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        o.connect(g); g.connect(master);
+        o.start(now); o.stop(now + dur + 0.02);
       } catch (_) {}
     }
-    return {
+
+    function noise(dur, filterFreq, filterType, gain, q, delay) {
+      if (muted) return;
+      var c = ensure(); if (!c || !master) return;
+      try {
+        var now = c.currentTime + (delay || 0);
+        var srcN = c.createBufferSource();
+        srcN.buffer = getNoiseBuf(c);
+        var flt = c.createBiquadFilter();
+        flt.type = filterType || 'lowpass';
+        flt.frequency.setValueAtTime(filterFreq || 800, now);
+        flt.Q.value = q || 1.2;
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gain || 0.18, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        srcN.connect(flt); flt.connect(g); g.connect(master);
+        srcN.start(now); srcN.stop(now + dur + 0.02);
+      } catch (_) {}
+    }
+
+    // Subtle procedural Black & Gold dark-synth ambient loop (zero external files, zero distortion)
+    var BASS_NOTES = [110, 110, 87.31, 87.31, 98, 98, 82.41, 82.41]; // A2, F2, G2, E2
+    var ARP_NOTES  = [220, 261.63, 329.63, 392, 329.63, 261.63, 293.66, 329.63];
+    function playMusicPulse() {
+      if (!musicActive || !musicOn || document.hidden) return;
+      var c = ensure(); if (!c || !master || c.state !== 'running') return;
+      try {
+        var now = c.currentTime;
+        var bar = Math.floor(musicStep / 4) % BASS_NOTES.length;
+        // Soft warm dark-synth sub-bass every 2 steps
+        if (musicStep % 2 === 0) {
+          var ob = c.createOscillator(), fb = c.createBiquadFilter(), gb = c.createGain();
+          ob.type = 'sawtooth';
+          ob.frequency.setValueAtTime(BASS_NOTES[bar], now);
+          fb.type = 'lowpass'; fb.frequency.setValueAtTime(260, now);
+          gb.gain.setValueAtTime(0.0001, now);
+          gb.gain.linearRampToValueAtTime(0.042, now + 0.04);
+          gb.gain.exponentialRampToValueAtTime(0.0008, now + 0.52);
+          ob.connect(fb); fb.connect(gb); gb.connect(master);
+          ob.start(now); ob.stop(now + 0.55);
+        }
+        // Subtle shimmering arpeggio pulse
+        var oa = c.createOscillator(), fa = c.createBiquadFilter(), ga = c.createGain();
+        oa.type = 'triangle';
+        var note = ARP_NOTES[musicStep % ARP_NOTES.length] * (bar % 2 === 1 ? 0.89 : 1);
+        oa.frequency.setValueAtTime(note, now);
+        fa.type = 'lowpass'; fa.frequency.setValueAtTime(920, now);
+        ga.gain.setValueAtTime(0.0001, now);
+        ga.gain.linearRampToValueAtTime(0.024, now + 0.02);
+        ga.gain.exponentialRampToValueAtTime(0.0008, now + 0.30);
+        oa.connect(fa); fa.connect(ga); ga.connect(master);
+        oa.start(now); oa.stop(now + 0.32);
+        musicStep = (musicStep + 1) % 32;
+      } catch (_) {}
+    }
+
+    function startMusic() {
+      musicActive = true;
+      if (!musicOn) return;
+      if (!musicTimer) musicTimer = setInterval(playMusicPulse, 285);
+    }
+    function stopMusic() {
+      musicActive = false;
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+    }
+
+    // Unlock AudioContext cleanly on first user gesture
+    function onFirstGesture() {
+      ensure();
+      if (musicActive && musicOn && !musicTimer) musicTimer = setInterval(playMusicPulse, 285);
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+      try { window.addEventListener(ev, onFirstGesture, { passive: true, capture: true }); } catch (_) {}
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+      else if (!document.hidden && musicActive && musicOn && !musicTimer) { musicTimer = setInterval(playMusicPulse, 285); }
+    });
+
+    var api = {
       isMuted: function () { return muted; },
+      isMusicOn: function () { return musicOn; },
       toggle: function () {
         muted = !muted;
         try { localStorage.setItem('aq.arcade.muted', muted ? '1' : '0'); } catch (_) {}
+        if (!muted) api.play('click');
         return muted;
       },
+      toggleMusic: function () {
+        musicOn = !musicOn;
+        try { localStorage.setItem('aq.arcade.music', musicOn ? '1' : '0'); } catch (_) {}
+        if (musicOn) { ensure(); startMusic(); } else { if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; } }
+        return musicOn;
+      },
+      startMusic: startMusic,
+      stopMusic: stopMusic,
       play: function (kind) {
         if (muted) return;
-        if (kind === 'click') tone(520, 0.05, 'sine', 0.04, 680);
-        else if (kind === 'takeover') { tone(320, 0.14, 'sawtooth', 0.07, 640); setTimeout(function () { tone(660, 0.18, 'triangle', 0.08, 880); }, 70); }
-        else if (kind === 'radar') tone(920, 0.24, 'sine', 0.06, 1320);
-        else if (kind === 'fire') tone(380, 0.12, 'sawtooth', 0.06, 140);
-        else if (kind === 'hit') { tone(180, 0.20, 'square', 0.09, 55); tone(540, 0.12, 'triangle', 0.05, 220); }
-        else if (kind === 'miss') tone(260, 0.14, 'sine', 0.05, 160);
-        else if (kind === 'sunk') { tone(150, 0.34, 'sawtooth', 0.11, 42); setTimeout(function () { tone(440, 0.22, 'triangle', 0.07, 660); }, 110); }
-        else if (kind === 'slam') tone(210, 0.15, 'square', 0.08, 78);
-        else if (kind === 'crit') { tone(587, 0.12, 'triangle', 0.09, 880); setTimeout(function () { tone(1174, 0.18, 'sine', 0.08, 1318); }, 80); }
-        else if (kind === 'pack') { tone(440, 0.12, 'triangle', 0.08, 660); setTimeout(function () { tone(660, 0.14, 'triangle', 0.08, 880); }, 90); setTimeout(function () { tone(880, 0.26, 'sine', 0.09, 1320); }, 180); }
-        else if (kind === 'dice') { tone(360, 0.05, 'triangle', 0.06, 540); setTimeout(function () { tone(480, 0.06, 'triangle', 0.06, 680); }, 45); }
-        else if (kind === 'prize') { [587, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.16, 'triangle', 0.08); }, i * 65); }); }
-        else if (kind === 'win') { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.20, 'triangle', 0.08); }, i * 90); }); }
+        switch (kind) {
+          case 'click':
+            tone(620, 0.045, 'triangle', 0.11, 860); break;
+          case 'place':
+            tone(340, 0.09, 'triangle', 0.16, 560); tone(680, 0.08, 'sine', 0.10, 920, 0.04); break;
+          case 'upgrade':
+            tone(440, 0.10, 'triangle', 0.16, 660); tone(660, 0.12, 'triangle', 0.16, 880, 0.06); tone(880, 0.18, 'sine', 0.15, 1320, 0.12); break;
+          case 'sell':
+            tone(740, 0.08, 'sine', 0.14, 520); tone(980, 0.11, 'triangle', 0.12, 1240, 0.05); break;
+          case 'shoot':
+            tone(640, 0.085, 'sawtooth', 0.13, 210); noise(0.05, 1800, 'highpass', 0.09); break;
+          case 'laser':
+            tone(1120, 0.09, 'sawtooth', 0.10, 380); tone(760, 0.07, 'sine', 0.09, 1380); break;
+          case 'mortar':
+          case 'cannon':
+          case 'fire':
+            tone(175, 0.22, 'sawtooth', 0.22, 46); noise(0.19, 650, 'lowpass', 0.24, 1.5); break;
+          case 'cryo':
+            tone(880, 0.18, 'sine', 0.13, 240); noise(0.16, 2600, 'bandpass', 0.14, 2.2); break;
+          case 'hit':
+          case 'cardHit':
+          case 'slam':
+            tone(195, 0.15, 'square', 0.19, 58); noise(0.11, 950, 'lowpass', 0.18); break;
+          case 'crit':
+            tone(587, 0.11, 'triangle', 0.18, 880); tone(880, 0.14, 'sawtooth', 0.15, 1318, 0.05); tone(1318, 0.20, 'sine', 0.16, 1760, 0.11); break;
+          case 'explosion':
+          case 'sunk':
+          case 'airstrike':
+          case 'ko':
+            tone(130, 0.36, 'sawtooth', 0.24, 34); noise(0.38, 520, 'lowpass', 0.30, 1.1); tone(95, 0.28, 'triangle', 0.18, 38, 0.04); break;
+          case 'jump':
+            tone(290, 0.12, 'triangle', 0.15, 640); break;
+          case 'doubleJump':
+            tone(460, 0.11, 'triangle', 0.16, 860); tone(690, 0.12, 'sine', 0.13, 1180, 0.04); break;
+          case 'slide':
+            noise(0.12, 1600, 'bandpass', 0.14, 1.4); tone(260, 0.10, 'sawtooth', 0.09, 120); break;
+          case 'coin':
+            tone(988, 0.07, 'sine', 0.14, 1318); tone(1318, 0.12, 'triangle', 0.14, 1568, 0.05); break;
+          case 'shield':
+            tone(440, 0.15, 'sine', 0.16, 880); tone(880, 0.18, 'triangle', 0.14, 1320, 0.06); break;
+          case 'combo':
+          case 'takeover':
+            tone(440, 0.10, 'triangle', 0.16, 660); tone(660, 0.14, 'triangle', 0.16, 990, 0.06); break;
+          case 'dice':
+            noise(0.05, 2400, 'bandpass', 0.14, 2.0); tone(420, 0.05, 'triangle', 0.12, 620); noise(0.06, 2800, 'bandpass', 0.14, 2.0, 0.06); tone(540, 0.06, 'triangle', 0.12, 760, 0.06); break;
+          case 'splash':
+          case 'miss':
+            noise(0.22, 1450, 'bandpass', 0.19, 1.6); tone(280, 0.14, 'sine', 0.10, 130); break;
+          case 'radar':
+            tone(980, 0.24, 'sine', 0.13, 1480); tone(1480, 0.16, 'sine', 0.08, 1480, 0.12); break;
+          case 'cardPlay':
+            noise(0.06, 2200, 'highpass', 0.10); tone(380, 0.09, 'triangle', 0.14, 640); break;
+          case 'lineClear':
+            tone(523, 0.10, 'triangle', 0.16, 784); tone(784, 0.14, 'sine', 0.15, 1046, 0.06); break;
+          case 'hardDrop':
+            tone(160, 0.09, 'sawtooth', 0.18, 62); noise(0.07, 700, 'lowpass', 0.16); break;
+          case 'waveStart':
+            tone(220, 0.16, 'sawtooth', 0.15, 330); tone(330, 0.22, 'triangle', 0.16, 440, 0.11); break;
+          case 'waveClear':
+          case 'prize':
+          case 'pack':
+            [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.15, f * 1.03, i * 0.065); }); break;
+          case 'win':
+            [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.16, f * 1.02, i * 0.08); }); break;
+          case 'lose':
+            [330, 293, 246, 196].forEach(function (f, i) { tone(f, 0.20, 'sawtooth', 0.15, f * 0.92, i * 0.10); }); break;
+          default:
+            tone(520, 0.06, 'triangle', 0.10, 680);
+        }
       }
     };
+    window.AQGamesSFX = api;
+    return api;
   })();
 
   // ===== 60 FPS DELTA-TIME CANVAS FX ENGINE =====
   function createFXEngine() {
     var canvas = null, ctx = null, rafId = 0, lastTs = 0, running = false;
-    var particles = [], rings = [], arcs = [], floats = [], fires = [];
+    var particles = [], rings = [], arcs = [], slashes = [], floats = [], banners = [], fires = [];
     var radarAngle = 0, showRadar = false, showOcean = false, oceanPhase = 0, fireSpawnAcc = 0;
     var w = 1, h = 1;
 
@@ -230,7 +402,9 @@
           }
         }
 
-        // Ballistic Missile / Strike Arcs
+        // Additive Bloom Layer: Ballistic Arcs, Shockwaves, Energy Slashes & Particles
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (var i = arcs.length - 1; i >= 0; i--) {
           var a = arcs[i];
           a.t += dt / a.dur;
@@ -240,18 +414,35 @@
           var my = Math.min(a.y1, a.y2) - a.lift;
           var cxp = (1 - p) * (1 - p) * a.x1 + 2 * (1 - p) * p * mx + p * p * a.x2;
           var cyp = (1 - p) * (1 - p) * a.y1 + 2 * (1 - p) * p * my + p * p * a.y2;
-          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p * 0.35);
           ctx.strokeStyle = a.color;
-          ctx.globalAlpha = 1 - p * 0.45;
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.quadraticCurveTo(mx, my, cxp, cyp); ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(a.x1, a.y1);
-          ctx.quadraticCurveTo(mx, my, cxp, cyp);
-          ctx.stroke();
-          ctx.fillStyle = '#fff';
-          ctx.beginPath();
-          ctx.arc(cxp, cyp, 3.8, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.quadraticCurveTo(mx, my, cxp, cyp); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cxp, cyp, 6.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Glowing Energy Slashes (TCG / Combat Impact)
+        for (var s = slashes.length - 1; s >= 0; s--) {
+          var sl = slashes[s];
+          sl.t += dt / sl.dur;
+          if (sl.t >= 1) { slashes.splice(s, 1); continue; }
+          var sa = 1 - sl.t;
+          ctx.save();
+          ctx.translate(sl.x, sl.y);
+          ctx.rotate(sl.ang);
+          ctx.globalAlpha = sa;
+          ctx.strokeStyle = sl.color;
+          ctx.lineWidth = 10 * sa;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-sl.len * sl.t, 0); ctx.lineTo(sl.len * (0.4 + 0.6 * sl.t), 0); ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.8 * sa;
+          ctx.beginPath(); ctx.moveTo(-sl.len * sl.t, 0); ctx.lineTo(sl.len * (0.4 + 0.6 * sl.t), 0); ctx.stroke();
           ctx.restore();
         }
 
@@ -261,14 +452,13 @@
           rg.t += dt / rg.dur;
           if (rg.t >= 1) { rings.splice(j, 1); continue; }
           var rNow = rg.r0 + (rg.r1 - rg.r0) * rg.t;
-          ctx.save();
+          ctx.globalAlpha = (1 - rg.t) * 0.95;
           ctx.strokeStyle = rg.color;
-          ctx.globalAlpha = (1 - rg.t) * 0.9;
-          ctx.lineWidth = rg.lw * (1 - rg.t * 0.5);
-          ctx.beginPath();
-          ctx.arc(rg.x, rg.y, rNow, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+          ctx.lineWidth = (rg.lw + 2) * (1 - rg.t * 0.45);
+          ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6 * (1 - rg.t);
+          ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow * 0.88, 0, Math.PI * 2); ctx.stroke();
         }
 
         // Particles
@@ -279,27 +469,56 @@
           pt.x += pt.vx * dt;
           pt.y += pt.vy * dt;
           pt.vy += pt.g * dt;
-          ctx.save();
           ctx.globalAlpha = Math.max(0, 1 - pt.t);
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, Math.max(0.5, pt.sz * (1 - pt.t * 0.35)), 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, Math.max(0.8, pt.sz * (1 - pt.t * 0.3)), 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
+        ctx.restore();
 
-        // Floating Combat Numbers
+        // Bold Outlined Floating Combat Numbers
         for (var f = floats.length - 1; f >= 0; f--) {
           var fl = floats[f];
           fl.t += dt / fl.dur;
           if (fl.t >= 1) { floats.splice(f, 1); continue; }
-          fl.y -= 36 * dt;
+          fl.y -= 42 * dt;
           ctx.save();
-          ctx.globalAlpha = 1 - fl.t;
-          ctx.font = '800 17px Roboto, system-ui, sans-serif';
+          ctx.globalAlpha = Math.max(0, 1 - fl.t * fl.t);
+          ctx.font = '900 22px Roboto, system-ui, sans-serif';
           ctx.textAlign = 'center';
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 5;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(fl.text, fl.x, fl.y);
           ctx.fillStyle = fl.color;
           ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.restore();
+        }
+
+        // AAA Action Banners (WARSHIP SUNK! / CAPTURED! / KNOCKOUT!)
+        for (var bn = banners.length - 1; bn >= 0; bn--) {
+          var b = banners[bn];
+          b.t += dt / b.dur;
+          if (b.t >= 1) { banners.splice(bn, 1); continue; }
+          var ba = b.t < 0.15 ? (b.t / 0.15) : (b.t > 0.78 ? (1 - b.t) / 0.22 : 1);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, ba));
+          var bw = Math.min(w - 24, 340), bh = b.sub ? 56 : 42;
+          var bx = (w - bw) * 0.5, by = 14;
+          ctx.fillStyle = 'rgba(5, 10, 24, 0.94)';
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = b.color;
+          ctx.font = '900 18px Roboto, system-ui, sans-serif';
+          ctx.fillText(b.text, w * 0.5, by + (b.sub ? 25 : 27));
+          if (b.sub) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 12px Roboto, system-ui, sans-serif';
+            ctx.fillText(b.sub, w * 0.5, by + 44);
+          }
           ctx.restore();
         }
       }
@@ -313,7 +532,7 @@
         ctx = canvas ? canvas.getContext('2d') : null;
         showRadar = !!(opts && opts.radar);
         showOcean = !!(opts && opts.ocean);
-        particles.length = 0; rings.length = 0; arcs.length = 0; floats.length = 0;
+        if (!(opts && opts.preserveFx)) { particles.length = 0; rings.length = 0; arcs.length = 0; slashes.length = 0; floats.length = 0; banners.length = 0; }
         if (opts && Array.isArray(opts.fires)) fires = opts.fires.slice();
         else fires = [];
         if (!canvas || !ctx) return;
@@ -365,8 +584,17 @@
       arc: function (nx1, ny1, nx2, ny2, color, dur) {
         arcs.push({ x1: nx1 * w, y1: ny1 * h, x2: nx2 * w, y2: ny2 * h, lift: 42, color: color, t: 0, dur: dur || 0.32 });
       },
+      slash: function (nx, ny, color) {
+        var x = nx * w, y = ny * h;
+        slashes.push({ x: x, y: y, ang: -0.58, len: 56, color: color || '#f5c65c', t: 0, dur: 0.28 });
+        slashes.push({ x: x, y: y, ang: 0.58, len: 52, color: '#ffffff', t: 0, dur: 0.26 });
+      },
+      banner: function (text, sub, color, dur) {
+        banners.length = 0;
+        banners.push({ text: text, sub: sub || '', color: color || '#f5c65c', t: 0, dur: dur || 1.65 });
+      },
       floatText: function (nx, ny, text, color) {
-        floats.push({ x: nx * w, y: ny * h, text: text, color: color || '#f5c65c', t: 0, dur: 0.92 });
+        floats.push({ x: nx * w, y: ny * h, text: text, color: color || '#f5c65c', t: 0, dur: 1.05 });
       }
     };
   }
@@ -991,7 +1219,6 @@
 
       var nx1 = fromReg.lx / 1100, ny1 = fromReg.ly / 560;
       var nx2 = toReg.lx / 1100, ny2 = toReg.ly / 560;
-      fx.arc(nx1, ny1, nx2, ny2, WC_COMMANDERS[atkCmd].color, 0.34);
 
       var captured = false;
       if (def <= 0) {
@@ -1008,16 +1235,12 @@
           G.targetId = null;
           Store.award(14, 24, { streak: true });
         }
+        SFX.play('explosion');
         SFX.play('takeover');
-        fx.burst(nx2, ny2, WC_COMMANDERS[atkCmd].color, 30, 185);
-        fx.ring(nx2, ny2, '#f5c65c', 64, 0.56);
-        fx.floatText(nx2, ny2 - 0.04, 'CAPTURED!', '#f5c65c');
-        triggerShake(root.querySelector('.aqa-map-wrap'));
         addLog(WC_COMMANDERS[atkCmd].name + ' captured ' + toReg.name + '!');
       } else {
         SFX.play('dice');
-        fx.burst(nx2, ny2, '#fb7185', 14, 120);
-        fx.floatText(nx2, ny2 - 0.03, '-' + totalDefLoss + ' DEF', '#fb7185');
+        SFX.play('hit');
         addLog('Clash at ' + toReg.name + ': Attacker -' + totalAtkLoss + ', Defender -' + totalDefLoss + '.');
       }
 
@@ -1034,6 +1257,21 @@
       }
       checkWinner();
       render();
+      // Fire 60 FPS AAA Canvas FX AFTER render() so attack tracer, sparks, shockwaves & capture banner play live!
+      fx.arc(nx1, ny1, nx2, ny2, WC_COMMANDERS[atkCmd].color, 0.36);
+      if (captured) {
+        fx.explosion(nx2, ny2, true);
+        fx.burst(nx2, ny2, WC_COMMANDERS[atkCmd].color, 36, 200);
+        fx.ring(nx2, ny2, '#f5c65c', 78, 0.56);
+        fx.floatText(nx2, ny2 - 0.04, 'CAPTURED!', '#f5c65c');
+        fx.banner(toReg.name.toUpperCase() + ' CAPTURED!', WC_COMMANDERS[atkCmd].name + ' claims territory', '#f5c65c', 1.6);
+        triggerShake(root.querySelector('.aqa-map-wrap'));
+      } else {
+        fx.burst(nx2, ny2, '#fb7185', 22, 145);
+        fx.ring(nx2, ny2, '#fb7185', 46, 0.38);
+        fx.floatText(nx2, ny2 - 0.03, '-' + totalDefLoss + ' DEF · -' + totalAtkLoss + ' ATK', '#fb7185');
+        triggerShake(root.querySelector('.aqa-map-wrap'));
+      }
     }
 
     function runAITurns() {
@@ -1486,7 +1724,7 @@
           '<div class="aqa-log">' + G.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>' +
         '</div>';
 
-      fx.attach(root.querySelector('#wcFxCanvas'), { radar: false });
+      fx.attach(root.querySelector('#wcFxCanvas'), { radar: false, preserveFx: true });
 
       root.querySelectorAll('[data-rid]').forEach(function (el) {
         el.addEventListener('click', function () { onRegionClick(el.getAttribute('data-rid')); });
@@ -2099,6 +2337,7 @@
         if (res.hit) {
           fx.explosion(res.nx, res.ny, res.sunk);
           fx.floatText(res.nx, res.ny, res.sunk ? (res.sunkName.toUpperCase() + ' SUNK!') : ('HIT ' + res.coord + '!'), res.sunk ? '#facc15' : '#fb7185');
+          if (res.sunk) fx.banner(res.sunkName.toUpperCase() + ' SUNK!', 'Direct Naval Destruction!', '#facc15', 1.8);
         } else {
           fx.splash(res.nx, res.ny);
           fx.floatText(res.nx, res.ny, 'MISS ' + res.coord, '#bae6fd');
@@ -2553,39 +2792,52 @@
       if (mv.heal) T.pActive.hp = Math.min(T.pActive.maxHp, T.pActive.hp + mv.heal);
       if (mv.energy) T.pActive.energy = Math.min(5, T.pActive.energy + mv.energy);
 
-      var pEl = root.querySelector('.aqa-mat-p-active .aqa-tcg-card');
-      if (pEl) { pEl.classList.add('slam-up'); }
-      SFX.play(res.crit || res.weakHit ? 'crit' : 'slam');
-      fx.burst(0.5, 0.28, res.crit ? '#f5c65c' : '#38bdf8', res.crit ? 34 : 22, 175);
-      fx.ring(0.5, 0.28, res.crit ? '#f5c65c' : '#fb7185', 58, 0.48);
-      fx.floatText(0.5, 0.22, '-' + res.dmg + (res.weakHit ? ' WEAK!' : res.crit ? ' CRIT!' : ''), res.crit || res.weakHit ? '#f5c65c' : '#fb7185');
-      if (mv.heal) fx.floatText(0.5, 0.68, '+' + mv.heal + ' HP', '#4ade80');
-      triggerShake(root.querySelector('.aqa-tcg-mat'));
+      SFX.play(res.crit || res.weakHit ? 'crit' : 'cardHit');
       T.log.unshift(T.pActive.card.name + ' used ' + mv.name + ' for ' + res.dmg + ' dmg' + (res.weakHit ? ' (Weakness!)' : '') + '!');
 
+      var didKO = false, didWin = false;
       // Check Enemy KO -> Draw Prize Card!
       if (T.eActive.hp <= 0) {
+        didKO = true;
         T.eDiscard.push(T.eActive);
         T.pPrizes = Math.max(0, T.pPrizes - 1);
+        SFX.play('ko');
         SFX.play('prize');
-        fx.burst(0.14, 0.66, '#f5c65c', 30, 170);
-        fx.floatText(0.18, 0.62, 'PRIZE CARD DRAWN!', '#f5c65c');
         T.log.unshift('KNOCKOUT! You drew a Gold Prize Card (' + (3 - T.pPrizes) + '/3 collected)!');
         if (T.pPrizes === 0 || (!T.eBench.length && !T.eDeck.length)) {
+          didWin = true;
           T.winner = 'player';
           T.eActive = null;
           T.busy = false;
           SFX.play('win');
           Store.award(90, 150, { tcgWin: true, streak: true });
           T.log.unshift('VICTORY! Collected all 3 Prize Cards (+90 Coins & +150 XP).');
-          render();
-          return;
+        } else {
+          T.eActive = T.eBench.shift() || T.eDeck.shift() || null;
         }
-        T.eActive = T.eBench.shift() || T.eDeck.shift() || null;
       }
 
-      T.phase = 'AI_TURN';
+      if (!didWin) T.phase = 'AI_TURN';
       render();
+
+      // Fire 60 FPS AAA Combat FX AFTER render() so lunge, projectile, slash, shake & KO banner play live!
+      var pEl = root.querySelector('.aqa-mat-p-active .aqa-tcg-card');
+      if (pEl) { pEl.classList.add('slam-up'); }
+      var eEl = root.querySelector('.aqa-mat-e-active .aqa-tcg-card');
+      if (eEl) { eEl.classList.add('aqa-hit-flash'); }
+      fx.arc(0.5, 0.72, 0.5, 0.26, res.crit ? '#f5c65c' : '#38bdf8', 0.24);
+      fx.slash(0.5, 0.28, res.crit || res.weakHit ? '#f5c65c' : '#fb7185');
+      fx.burst(0.5, 0.28, res.crit ? '#f5c65c' : '#38bdf8', res.crit ? 40 : 28, 195);
+      fx.ring(0.5, 0.28, res.crit ? '#f5c65c' : '#fb7185', 74, 0.48);
+      fx.floatText(0.5, 0.22, '-' + res.dmg + (res.weakHit ? ' WEAK!' : res.crit ? ' CRIT!' : ''), res.crit || res.weakHit ? '#f5c65c' : '#fb7185');
+      if (mv.heal) fx.floatText(0.5, 0.68, '+' + mv.heal + ' HP', '#4ade80');
+      if (didKO) {
+        fx.explosion(0.5, 0.28, true);
+        fx.burst(0.14, 0.66, '#f5c65c', 36, 185);
+        fx.banner(didWin ? 'VICTORY! ALL 3 PRIZES!' : 'KNOCKOUT! PRIZE CARD!', (3 - T.pPrizes) + '/3 Gold Prize Cards Collected', '#f5c65c', 1.7);
+      }
+      triggerShake(root.querySelector('.aqa-tcg-mat'));
+      if (didWin) return;
       var tcgTok = T.matchId;
       if (T.aiTimer) clearTimeout(T.aiTimer);
       T.aiTimer = setTimeout(function () {
@@ -2823,7 +3075,7 @@
           '</div>' +
           '<div class="aqa-log">' + T.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
 
-        fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false });
+        fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false, preserveFx: true });
         bindTilt(root);
 
         root.querySelectorAll('[data-mv]').forEach(function (b) {
@@ -2863,7 +3115,7 @@
               return '<div class="aqa-pull-wrap">' + renderCardHtml(p.card, { uid: 'pk' + pi }) + '<div class="aqa-pull-tag">' + (p.dup ? 'Duplicate → +35 Coins' : 'NEW CARD!') + '</div></div>';
             }).join('') + '</div>' : '') +
           '</div>';
-        fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false });
+        fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false, preserveFx: true });
         bindTilt(root);
         var rip = root.querySelector('#tcgRipPack');
         if (rip) rip.addEventListener('click', openBoosterPack);
@@ -4058,6 +4310,7 @@
     var st = Store.get();
     var ov = buildOverlay();
     var muted = SFX.isMuted();
+    var musicOn = SFX.isMusicOn();
     ov.innerHTML =
       '<header class="aqa-topbar">' +
         '<div class="aqa-brand">' +
@@ -4068,7 +4321,8 @@
           '<span class="aqa-pill">Coins: <b id="aqaCoins">' + st.coins + '</b></span>' +
           '<span class="aqa-pill">Streak: <b id="aqaStreak">' + st.streakDays + 'd</b></span>' +
           '<button type="button" class="aqa-pill clickable" id="aqaProPill">Pro Days: <b>' + st.proDaysEarned + '/3</b></button>' +
-          '<button type="button" class="aqa-pill clickable" id="aqaMuteBtn">' + (muted ? 'SFX Off' : 'SFX On') + '</button>' +
+          '<button type="button" class="aqa-gbtn sm aqa-audio-btn" id="aqaMuteBtn" aria-pressed="' + (!muted) + '">' + (muted ? '🔇 Muted' : '🔊 SFX On') + '</button>' +
+          '<button type="button" class="aqa-gbtn sm aqa-audio-btn" id="aqaMusicBtn" aria-pressed="' + musicOn + '">' + (musicOn ? '🎵 Music On' : '🎵 Music Off') + '</button>' +
           '<button type="button" class="aqa-btn-back" id="aqaCloseBtn">← Dashboard</button>' +
         '</div>' +
       '</header>' +
@@ -4087,7 +4341,15 @@
     ov.querySelector('#aqaProPill').addEventListener('click', function () { drawerOpen = true; renderRewardsDrawer(); });
     ov.querySelector('#aqaMuteBtn').addEventListener('click', function () {
       var m = SFX.toggle();
-      ov.querySelector('#aqaMuteBtn').textContent = m ? 'SFX Off' : 'SFX On';
+      var b = ov.querySelector('#aqaMuteBtn');
+      b.textContent = m ? '🔇 Muted' : '🔊 SFX On';
+      b.setAttribute('aria-pressed', String(!m));
+    });
+    ov.querySelector('#aqaMusicBtn').addEventListener('click', function () {
+      var on = SFX.toggleMusic();
+      var b = ov.querySelector('#aqaMusicBtn');
+      b.textContent = on ? '🎵 Music On' : '🎵 Music Off';
+      b.setAttribute('aria-pressed', String(on));
     });
     ov.querySelectorAll('[data-game]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -4201,12 +4463,14 @@
       try { history.replaceState(null, '', '#games'); } catch (_) {}
     }
     Store.syncPull();
+    SFX.startMusic();
     renderShell();
   }
 
   function closeArcade() {
     if (activeCtrl && activeCtrl.destroy) activeCtrl.destroy();
     activeCtrl = null;
+    SFX.stopMusic();
     fxEngine.stop();
     if (overlay) overlay.classList.remove('open');
     document.documentElement.style.overflow = '';

@@ -11,7 +11,7 @@
   var DOUBLE_JUMP_VEL = -690;
   var FAST_DROP_VEL = 1120;
   var PLAYER_X = 185;
-  var PLAYER_R = 26;
+  var PLAYER_R = 32;
   var BEST_KEY = 'aq.runner.best.v1';
 
   var CHARS = {
@@ -59,39 +59,19 @@
   }
 
   function createRunnerSfx(SFX) {
-    var ctx = null;
-    function getCtx() {
-      if (SFX && SFX.isMuted && SFX.isMuted()) return null;
-      if (!ctx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) try { ctx = new AC(); } catch (_) {}
-      }
-      if (ctx && ctx.state === 'suspended') try { ctx.resume(); } catch (_) {}
-      return ctx;
-    }
-    function tone(f1, f2, dur, type, vol) {
-      var c = getCtx(); if (!c) return;
-      try {
-        var now = c.currentTime;
-        var o = c.createOscillator(), g = c.createGain();
-        o.type = type || 'triangle';
-        o.frequency.setValueAtTime(f1, now);
-        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + dur);
-        g.gain.setValueAtTime(vol || 0.055, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        o.connect(g); g.connect(c.destination);
-        o.start(now); o.stop(now + dur + 0.01);
-      } catch (_) {}
+    function play(k) {
+      var s = window.AQGamesSFX || SFX;
+      if (s && s.play) s.play(k);
     }
     return {
-      jump:   function () { tone(310, 620, 0.12, 'triangle', 0.055); },
-      djump:  function () { tone(480, 960, 0.14, 'sine', 0.06); },
-      slide:  function () { tone(260, 130, 0.10, 'sawtooth', 0.035); },
-      coin:   function (mult) { var b = 720 + Math.min(5, mult || 1) * 90; tone(b, b * 1.35, 0.09, 'sine', 0.05); },
-      shield: function () { tone(440, 880, 0.16, 'sine', 0.06); setTimeout(function () { tone(880, 1320, 0.14, 'triangle', 0.05); }, 60); },
-      breakS: function () { tone(380, 110, 0.24, 'sawtooth', 0.085); },
-      bank:   function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, f * 1.04, 0.15, 'triangle', 0.065); }, i * 65); }); },
-      hit:    function () { tone(190, 52, 0.30, 'sawtooth', 0.09); }
+      jump:   function () { play('jump'); },
+      djump:  function () { play('doubleJump'); },
+      slide:  function () { play('slide'); },
+      coin:   function (mult) { play(mult >= 3 ? 'combo' : 'coin'); },
+      shield: function () { play('shield'); },
+      breakS: function () { play('explosion'); },
+      bank:   function () { play('win'); },
+      hit:    function () { play('lose'); }
     };
   }
 
@@ -130,6 +110,10 @@
       invulnT: 0,
       shakeT: 0,
       shakeAmt: 0,
+      hitStopT: 0,
+      bannerT: 0,
+      bannerText: '',
+      bannerColor: '#f0b93a',
       worldT: 0,
       bgScroll: 0,
       starsScroll: 0
@@ -156,7 +140,13 @@
     var drones = [];
     var checkpoints = [];
     var particles = [];
+    var rings = [];
     var floats = [];
+    function showBanner(text, color) {
+      state.bannerText = text;
+      state.bannerColor = color || '#f5c65c';
+      state.bannerT = 1.9;
+    }
 
     // Pre-generate static parallax skyline & stars
     var stars = [];
@@ -468,17 +458,23 @@
       if (state.shield) {
         state.shield = false;
         state.invulnT = 1.1;
+        state.hitStopT = 0.038;
         sound.breakS();
-        addShake(7, 0.3);
-        addBurst(player.x, player.y, '#38bdf8', 22, 165);
-        addFloat(player.x, player.y - 40, 'HEDGE SHIELD SAVED!', '#38bdf8');
+        addShake(9, 0.35);
+        rings.push({ x: player.x, y: player.y, r: 10, maxR: 115, color: '#38bdf8', t: 0, dur: 0.45 });
+        addBurst(player.x, player.y, '#38bdf8', 32, 210);
+        addBurst(player.x, player.y, '#ffffff', 12, 150);
+        addFloat(player.x, player.y - 46, 'HEDGE SHIELD SAVED!', '#38bdf8');
+        showBanner('SHIELD ABSORBED HIT!', '#38bdf8');
         syncHud();
         return;
       }
       state.mode = 'gameover';
+      state.hitStopT = 0.042;
       sound.hit();
-      addShake(11, 0.45);
-      addBurst(player.x, player.y, '#fb7185', 28, 185);
+      addShake(13, 0.48);
+      rings.push({ x: player.x, y: player.y, r: 10, maxR: 120, color: '#fb7185', t: 0, dur: 0.48 });
+      addBurst(player.x, player.y, '#fb7185', 38, 225);
       renderGameOverOverlay(reason);
     }
 
@@ -494,6 +490,12 @@
 
     function step(dt) {
       state.worldT += dt;
+      if (state.bannerT > 0) state.bannerT = Math.max(0, state.bannerT - dt);
+      if (state.hitStopT > 0) {
+        state.hitStopT = Math.max(0, state.hitStopT - dt);
+        if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
+        return;
+      }
       if (state.shakeT > 0) {
         state.shakeT = Math.max(0, state.shakeT - dt);
         if (state.shakeT === 0) state.shakeAmt = 0;
@@ -556,9 +558,10 @@
             player.jumpsUsed = 0;
             player.coyoteT = 0.095;
             if (!wasOnGround) {
-              player.squashX = 1.2;
-              player.squashY = 0.82;
-              addBurst(player.x, pl.y, pl.bullish ? '#4ade80' : '#fb7185', 5, 70);
+              player.squashX = 1.28;
+              player.squashY = 0.74;
+              addBurst(player.x, pl.y, '#e2e8f0', 8, 95);
+              addBurst(player.x, pl.y, pl.bullish ? '#4ade80' : '#fb7185', 7, 110);
             }
           }
         }
@@ -608,8 +611,13 @@
           var pts = 25 * state.mult;
           state.score += pts;
           sound.coin(state.mult);
-          addBurst(c.x, c.y, '#fde68a', 7, 95);
-          addFloat(c.x, c.y - 12, '+' + pts, '#fde68a');
+          addBurst(c.x, c.y, '#fde047', 12, 130);
+          addBurst(c.x, c.y, '#ffffff', 5, 85);
+          rings.push({ x: c.x, y: c.y, r: 6, maxR: 36, color: '#fde047', t: 0, dur: 0.28 });
+          addFloat(c.x, c.y - 16, '+' + pts, '#fde047');
+          if (state.streak === 5 || state.streak === 10 || state.streak === 15 || state.streak === 20) {
+            showBanner('COMBO ×' + state.mult + ' STREAK!', '#fde047');
+          }
         }
         if (c.collected || c.x < -40) coins.splice(ci, 1);
       }
@@ -672,13 +680,22 @@
           state.bankedCoins += 20;
           Store.award(20, 30, { streak: true });
           sound.bank();
-          addBurst(player.x, player.y - 20, '#4ade80', 24, 165);
-          addFloat(player.x, player.y - 52, cp.distMark + 'm PROFIT BANKED! +20', '#4ade80');
+          rings.push({ x: player.x, y: player.y, r: 12, maxR: 130, color: '#4ade80', t: 0, dur: 0.5 });
+          addBurst(player.x, player.y - 20, '#4ade80', 34, 200);
+          addFloat(player.x, player.y - 56, cp.distMark + 'm PROFIT BANKED! +20', '#4ade80');
+          showBanner(cp.distMark + 'm CHECKPOINT · +20 COINS!', '#4ade80');
         }
         if (cp.x < -80) checkpoints.splice(chi, 1);
       }
 
-      // Particles & floats
+      // Rings, particles & floats
+      for (var ri = rings.length - 1; ri >= 0; ri--) {
+        rings[ri].t += dt / rings[ri].dur;
+        if (rings[ri].t >= 1) rings.splice(ri, 1);
+      }
+      if (player.sliding && player.onGround && Math.random() < 0.75) {
+        particles.push({ x: player.x - 16, y: player.y + 18, vx: -180 - Math.random() * 90, vy: -30 - Math.random() * 50, r: 3 + Math.random() * 2, color: '#fef08a', t: 0, dur: 0.24 });
+      }
       for (var ki = particles.length - 1; ki >= 0; ki--) {
         var ptc = particles[ki];
         ptc.t += dt / ptc.dur;
@@ -753,117 +770,178 @@
         ctx.restore();
       }
 
-      // 3. Glowing Candlestick Ledges
+      // 2b. AAA Speed-Streak Wind Lines
+      if (state.mode === 'playing') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 198, 92, 0.14)';
+        ctx.lineWidth = 1.6;
+        for (var sl = 0; sl < 9; sl++) {
+          var sx2 = LOGICAL_W - ((state.worldT * (state.speed * 1.35) + sl * 173) % (LOGICAL_W + 180));
+          var sy2 = 46 + ((sl * 53) % (LOGICAL_H - 130));
+          ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.lineTo(sx2 + 65 + (sl % 3) * 28, sy2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. High-Contrast Neon Candlestick Ledges
       for (var pi = 0; pi < platforms.length; pi++) {
         var pl = platforms[pi];
-        var col = pl.bullish ? '#22c55e' : '#ef4444';
-        var hi = pl.bullish ? '#86efac' : '#fca5a5';
-        var bodyTop = pl.bullish ? 'rgba(22,163,74,0.32)' : 'rgba(220,38,38,0.30)';
+        var col = pl.bullish ? '#10b981' : '#f43f5e';
+        var hi = pl.bullish ? '#86efac' : '#fda4af';
+        var bodyTop = pl.bullish ? 'rgba(16,185,129,0.48)' : 'rgba(244,63,94,0.46)';
 
         // Upper candlestick wick
         ctx.strokeStyle = hi;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(pl.wickX, pl.y - pl.wickTop); ctx.lineTo(pl.wickX, pl.y); ctx.stroke();
 
         // Candlestick body
         var grad = ctx.createLinearGradient(0, pl.y, 0, LOGICAL_H);
         grad.addColorStop(0, bodyTop);
-        grad.addColorStop(1, 'rgba(6,10,20,0.95)');
+        grad.addColorStop(1, 'rgba(5,10,24,0.96)');
         ctx.fillStyle = grad;
         ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
 
-        // Glowing top support bar
+        // Glowing neon top support rail + white specular edge
         ctx.fillStyle = col;
-        ctx.fillRect(pl.x, pl.y, pl.w, 6);
+        ctx.fillRect(pl.x, pl.y, pl.w, 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pl.x, pl.y, pl.w, 2.5);
         ctx.strokeStyle = hi;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2;
         ctx.strokeRect(pl.x + 1, pl.y + 1, pl.w - 2, pl.h);
       }
 
-      // 4. Gold Premium Coins
+      // 4. Big Gleaming 3D-Spinning Gold Premium Coins (additive halo)
       for (var ci = 0; ci < coins.length; ci++) {
         var c = coins[ci];
-        var cy = c.y + Math.sin(state.worldT * 5 + c.bob) * 4;
+        var cy = c.y + Math.sin(state.worldT * 5.2 + c.bob) * 5;
+        var cr = Math.max(15, c.r + 4);
+        var spinX = Math.max(0.28, Math.abs(Math.cos(state.worldT * 4.5 + c.bob)));
         ctx.save();
-        ctx.fillStyle = '#f0b93a';
-        ctx.shadowColor = '#f0b93a';
-        ctx.shadowBlur = 10;
-        ctx.beginPath(); ctx.arc(c.x, cy, c.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fef3c7';
-        ctx.font = '900 10px system-ui,sans-serif';
+        ctx.translate(c.x, cy);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var cg = ctx.createRadialGradient(0, 0, 2, 0, 0, cr * 1.9);
+        cg.addColorStop(0, 'rgba(253, 224, 71, 0.7)');
+        cg.addColorStop(1, 'rgba(240, 185, 58, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(0, 0, cr * 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.scale(spinX, 1);
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, cr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(0, 0, cr * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 13px system-ui,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('$', c.x, cy + 3.5);
+        ctx.fillText('$', 0, 4.5);
         ctx.restore();
       }
 
-      // 5. Power-ups (Hedge Shield & IV Magnet)
+      // 5. Glowing Power-ups (Hedge Shield & IV Magnet)
       for (var pwi = 0; pwi < powerups.length; pwi++) {
         var pw = powerups[pwi];
-        var py = pw.y + Math.sin(state.worldT * 4.5) * 5;
+        var py = pw.y + Math.sin(state.worldT * 4.5) * 6;
         var pCol = pw.kind === 'shield' ? '#38bdf8' : '#c084fc';
+        var pR = Math.max(19, pw.r + 4);
         ctx.save();
-        ctx.fillStyle = pCol + '33';
+        ctx.translate(pw.x, py);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var pwg = ctx.createRadialGradient(0, 0, 3, 0, 0, pR * 2);
+        pwg.addColorStop(0, pCol + '99');
+        pwg.addColorStop(1, pCol + '00');
+        ctx.fillStyle = pwg;
+        ctx.beginPath(); ctx.arc(0, 0, pR * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#09152b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, pR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.strokeStyle = pCol;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(pw.x, py, pw.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, pR - 3, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 11px system-ui,sans-serif';
+        ctx.font = '900 11px system-ui,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(pw.kind === 'shield' ? 'H' : 'IV', pw.x, py + 4);
+        ctx.fillText(pw.kind === 'shield' ? 'SHLD' : 'MAG', 0, 4);
         ctx.restore();
       }
 
-      // 6. Margin-Call Laser Beams
+      // 6. High-Contrast Pulsing Margin-Call Laser Beams
       for (var li = 0; li < lasers.length; li++) {
         var lz = lasers[li];
+        var lPulse = 0.75 + Math.sin(state.worldT * 22 + li) * 0.25;
         ctx.save();
-        ctx.fillStyle = 'rgba(251,113,133,0.28)';
-        ctx.fillRect(lz.x - 4, lz.y - 4, lz.w + 8, lz.h + 8);
-        ctx.fillStyle = '#fb7185';
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255, 46, 85, ' + (0.45 * lPulse).toFixed(2) + ')';
+        ctx.fillRect(lz.x - 8, lz.y - 8, lz.w + 16, lz.h + 16);
+        ctx.fillStyle = '#ff2e55';
         ctx.fillRect(lz.x, lz.y, lz.w, lz.h);
-        ctx.fillStyle = '#fff1f2';
-        ctx.fillRect(lz.x + 2, lz.y + 4, lz.w - 4, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(lz.x + 2, lz.y + 3, lz.w - 4, Math.max(4, lz.h * 0.35));
         ctx.restore();
       }
 
-      // 7. Clock Monster Drones
+      // 7. High-Contrast Clock Monster Drones with Spinning Danger Spikes
       for (var di = 0; di < drones.length; di++) {
         var dr = drones[di];
+        var dR = Math.max(24, dr.r + 4);
         ctx.save();
         ctx.translate(dr.x, dr.y);
-        ctx.beginPath(); ctx.arc(0, 0, dr.r, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+        ctx.save();
+        ctx.rotate(state.worldT * 4.5);
+        ctx.fillStyle = '#ff2e55';
+        for (var sp = 0; sp < 8; sp++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath(); ctx.moveTo(dR - 2, -4); ctx.lineTo(dR + 8, 0); ctx.lineTo(dR - 2, 4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(0, 0, dR, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
         if (imgs.drone.complete && imgs.drone.naturalWidth > 0) {
-          ctx.drawImage(imgs.drone, -dr.r, -dr.r, dr.r * 2, dr.r * 2);
+          ctx.drawImage(imgs.drone, -dR, -dR, dR * 2, dR * 2);
         } else {
-          ctx.fillStyle = '#fb7185'; ctx.fillRect(-dr.r, -dr.r, dr.r * 2, dr.r * 2);
+          ctx.fillStyle = '#fb7185'; ctx.fillRect(-dR, -dR, dR * 2, dR * 2);
         }
         ctx.restore();
         ctx.save();
-        ctx.strokeStyle = '#fb7185';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(dr.x, dr.y, dr.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(dr.x, dr.y, dR, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ff2e55';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(dr.x, dr.y, dR + 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
-      // 8. Player Sprite (Jupiter or Joey Dec 17 official portrait inside glowing jet-aura badge!)
+      // 8. Large Unmistakable Hero Sprite (Jupiter / Joey / AI Ultra) with Additive Halo & Double Rim
       var ch = CHARS[state.charId];
       var pImg = imgs[state.charId];
-      var effR = player.sliding ? 17 : PLAYER_R;
+      var effR = player.sliding ? 21 : PLAYER_R;
+      var idleBreath = player.onGround ? (1 + Math.sin(state.worldT * 7) * 0.03) : 1;
       ctx.save();
       ctx.translate(player.x, player.y);
-      ctx.rotate(player.tilt);
-      ctx.scale(player.squashX, player.squashY);
+      ctx.rotate(player.sliding ? -0.18 : player.tilt);
+      ctx.scale(player.squashX * (player.sliding ? 1.28 : idleBreath), player.squashY * (player.sliding ? 0.72 : idleBreath));
 
       if (state.invulnT > 0 && Math.floor(state.worldT * 16) % 2 === 0) {
         ctx.globalAlpha = 0.55;
       }
 
-      // Jet aura halo
-      var aura = ctx.createRadialGradient(0, 0, effR * 0.4, 0, 0, effR + 14);
+      // Additive bloom jet aura halo
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var aura = ctx.createRadialGradient(0, 0, effR * 0.35, 0, 0, effR + 22);
       aura.addColorStop(0, ch.glow);
+      aura.addColorStop(0.55, ch.color + '44');
       aura.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = aura;
-      ctx.beginPath(); ctx.arc(0, 0, effR + 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, effR + 22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
 
       // Portrait circle
       ctx.save();
@@ -875,39 +953,75 @@
       }
       ctx.restore();
 
-      // Crisp gold/cyan ring
-      ctx.strokeStyle = ch.color;
-      ctx.lineWidth = 3;
+      // Luminous double rim outline (white + gold/cyan)
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4.2;
       ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = ch.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, effR + 2.5, 0, Math.PI * 2); ctx.stroke();
 
-      // Hedge Shield Bubble
+      // Glowing Cyan Hedge Shield Bubble
       if (state.shield) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = '#38bdf8';
-        ctx.fillStyle = 'rgba(56,189,248,0.16)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, effR + 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(56,189,248,0.22)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, effR + 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8, 6]);
+        ctx.rotate(state.worldT * 3);
+        ctx.beginPath(); ctx.arc(0, 0, effR + 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
 
-      // 9. Particles & Floating Popups
+      // 9. Additive Shockwave Rings, Particles & Bold Outlined Floating Popups
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var ri = 0; ri < rings.length; ri++) {
+        var rg = rings[ri];
+        var rNow = rg.r + (rg.maxR - rg.r) * rg.t;
+        ctx.globalAlpha = Math.max(0, 1 - rg.t);
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = 5 * (1 - rg.t * 0.5);
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow, 0, Math.PI * 2); ctx.stroke();
+      }
       for (var ki = 0; ki < particles.length; ki++) {
         var ptc = particles[ki];
-        ctx.save();
-        ctx.globalAlpha = 1 - ptc.t;
+        ctx.globalAlpha = Math.max(0, 1 - ptc.t);
         ctx.fillStyle = ptc.color;
-        ctx.beginPath(); ctx.arc(ptc.x, ptc.y, ptc.r * (1 - ptc.t * 0.4), 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.beginPath(); ctx.arc(ptc.x, ptc.y, ptc.r * (1 - ptc.t * 0.35), 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
       for (var fi = 0; fi < floats.length; fi++) {
         var fl = floats[fi];
         ctx.save();
-        ctx.globalAlpha = 1 - fl.t;
-        ctx.font = '800 13px system-ui,sans-serif';
+        ctx.globalAlpha = Math.max(0, 1 - fl.t);
+        ctx.font = '900 18px system-ui,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#020617';
-        ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 4.5;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(fl.text, fl.x, fl.y);
         ctx.fillStyle = fl.color;
         ctx.fillText(fl.text, fl.x, fl.y);
+        ctx.restore();
+      }
+      if (state.bannerT > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, state.bannerT * 1.5);
+        var bw = 380, bh = 44, bx = (LOGICAL_W - bw) / 2, by = 18;
+        ctx.fillStyle = 'rgba(5, 10, 24, 0.92)';
+        ctx.strokeStyle = state.bannerColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = state.bannerColor;
+        ctx.font = '900 18px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.bannerText, LOGICAL_W / 2, by + 28);
         ctx.restore();
       }
 

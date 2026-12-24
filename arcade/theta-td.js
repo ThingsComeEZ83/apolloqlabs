@@ -58,10 +58,10 @@
   var TURRET_ORDER = ['theta', 'call', 'condor', 'put'];
 
   var ENEMY_TYPES = {
-    candle: { name: 'Red Candle Creep', color: '#ef4444', rim: '#fca5a5', hp: 62,  speed: 68,  reward: 14, radius: 13, armor: 0 },
-    spike:  { name: 'IV Spike Sprinter', color: '#f59e0b', rim: '#fde68a', hp: 46,  speed: 112, reward: 16, radius: 11, armor: 0 },
-    brute:  { name: 'Margin Call Brute', color: '#c084fc', rim: '#f5d0fe', hp: 195, speed: 46,  reward: 28, radius: 17, armor: 0.28 },
-    boss:   { name: 'Clock Monster',     color: '#fb7185', rim: '#fef08a', hp: 920, speed: 38,  reward: 120, radius: 24, armor: 0.34, isBoss: true }
+    candle: { name: 'Red Candle Creep', color: '#ff3b5c', rim: '#ffffff', hp: 62,  speed: 68,  reward: 14, radius: 19, armor: 0 },
+    spike:  { name: 'IV Spike Sprinter', color: '#fbbf24', rim: '#fef08a', hp: 46,  speed: 112, reward: 16, radius: 17, armor: 0 },
+    brute:  { name: 'Margin Call Brute', color: '#d946ef', rim: '#fae8ff', hp: 195, speed: 46,  reward: 28, radius: 24, armor: 0.28 },
+    boss:   { name: 'Clock Monster',     color: '#fb7185', rim: '#fef08a', hp: 920, speed: 38,  reward: 120, radius: 33, armor: 0.34, isBoss: true }
   };
 
   function buildWavePlan(waveNum) {
@@ -85,42 +85,28 @@
   }
 
   function createLocalTone(SFX) {
-    var ctx = null;
-    function getCtx() {
-      if (SFX && SFX.isMuted && SFX.isMuted()) return null;
-      if (!ctx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) try { ctx = new AC(); } catch (_) {}
-      }
-      if (ctx && ctx.state === 'suspended') try { ctx.resume(); } catch (_) {}
-      return ctx;
-    }
-    function beep(f1, f2, dur, type, vol) {
-      var c = getCtx(); if (!c) return;
-      try {
-        var now = c.currentTime;
-        var o = c.createOscillator(), g = c.createGain();
-        o.type = type || 'triangle';
-        o.frequency.setValueAtTime(f1, now);
-        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + dur);
-        g.gain.setValueAtTime(vol || 0.05, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        o.connect(g); g.connect(c.destination);
-        o.start(now); o.stop(now + dur + 0.01);
-      } catch (_) {}
+    function play(k) {
+      var s = window.AQGamesSFX || SFX;
+      if (s && s.play) s.play(k);
     }
     return {
-      laser:   function () { beep(760, 420, 0.06, 'sawtooth', 0.032); },
-      plasma:  function () { beep(520, 880, 0.09, 'triangle', 0.045); },
-      pulse:   function () { beep(240, 110, 0.16, 'sine', 0.06); },
-      mortar:  function () { beep(160, 48, 0.22, 'sawtooth', 0.075); },
-      coin:    function () { beep(980, 1320, 0.07, 'sine', 0.035); },
-      build:   function () { beep(440, 660, 0.11, 'triangle', 0.055); },
-      upgrade: function () { beep(523, 784, 0.12, 'triangle', 0.06); setTimeout(function () { beep(784, 1046, 0.14, 'sine', 0.055); }, 65); },
-      wave:    function () { beep(310, 465, 0.24, 'sawtooth', 0.065); },
-      boss:    function () { beep(140, 72, 0.42, 'sawtooth', 0.095); },
-      vault:   function () { beep(190, 65, 0.24, 'square', 0.08); },
-      win:     function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, f * 1.03, 0.18, 'triangle', 0.065); }, i * 85); }); }
+      laser:     function () { play('laser'); },
+      plasma:    function () { play('shoot'); },
+      pulse:     function () { play('cryo'); },
+      mortar:    function () { play('mortar'); },
+      explosion: function () { play('explosion'); },
+      hit:       function () { play('hit'); },
+      crit:      function () { play('crit'); },
+      coin:      function () { play('coin'); },
+      build:     function () { play('place'); },
+      upgrade:   function () { play('upgrade'); },
+      sell:      function () { play('sell'); },
+      wave:      function () { play('waveStart'); },
+      waveClear: function () { play('waveClear'); },
+      boss:      function () { play('explosion'); play('waveStart'); },
+      vault:     function () { play('explosion'); },
+      win:       function () { play('win'); },
+      lose:      function () { play('lose'); }
     };
   }
 
@@ -182,6 +168,7 @@
       betweenTimer: 0,
       shakeT: 0,
       shakeAmt: 0,
+      hitStopT: 0,
       bannerText: '',
       bannerSub: '',
       bannerT: 0,
@@ -575,9 +562,11 @@
       e.hp -= dmg;
       e.hitFlash = 0.14;
       if (isCrit) {
-        addFloat(e.x, e.y - e.radius - 8, 'CRIT -' + dmg, '#4ade80');
-      } else if (dmg >= 22 || e.isBoss) {
-        addFloat(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, '-' + dmg, '#f8fafc');
+        sound.crit();
+        addFloat(e.x, e.y - e.radius - 10, 'CRIT -' + dmg + '!', '#4ade80');
+        rings.push({ x: e.x, y: e.y, maxR: 34, color: '#4ade80', t: 0, dur: 0.28 });
+      } else if (dmg >= 16 || e.isBoss) {
+        addFloat(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 6, '-' + dmg, '#ffffff');
       }
       if (e.hp <= 0) {
         state.gold += e.reward;
@@ -585,10 +574,14 @@
         state.score += e.reward * 10;
         if (srcTurret) srcTurret.kills++;
         sound.coin();
-        addBurst(e.x, e.y, e.isBoss ? '#fde68a' : e.color, e.isBoss ? 34 : 12, e.isBoss ? 175 : 105);
-        addFloat(e.x, e.y - 12, '+' + e.reward + 'g', '#f0b93a');
+        if (e.isBoss) sound.explosion();
+        addBurst(e.x, e.y, e.isBoss ? '#fde68a' : e.color, e.isBoss ? 48 : 18, e.isBoss ? 220 : 135);
+        addBurst(e.x, e.y, '#ffffff', e.isBoss ? 16 : 6, 95);
+        rings.push({ x: e.x, y: e.y, maxR: e.isBoss ? 92 : 36, color: e.isBoss ? '#fef08a' : e.color, t: 0, dur: e.isBoss ? 0.52 : 0.30 });
+        addFloat(e.x, e.y - 14, '+' + e.reward + 'g', '#fde047');
         if (e.isBoss) {
-          addShake(9, 0.5);
+          state.hitStopT = 0.042;
+          addShake(11, 0.55);
           showBanner('CLOCK MONSTER DEFEATED!', '+' + e.reward + 'g Bounty Collected', '#4ade80');
         }
         elGold.textContent = state.gold + 'g';
@@ -603,7 +596,12 @@
 
     function stepSimulation(dt) {
       if (state.paused) return;
-      state.dashOffset = (state.dashOffset + dt * 52) % 44;
+      if (state.hitStopT > 0) {
+        state.hitStopT = Math.max(0, state.hitStopT - dt);
+        if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
+        return;
+      }
+      state.dashOffset = (state.dashOffset + dt * 56) % 44;
       state.pulseT += dt;
       for (var mi = 0; mi < ambMotes.length; mi++) {
         var m = ambMotes[mi];
@@ -635,7 +633,7 @@
           var gXp = state.wave % 5 === 0 ? 60 : 22;
           state.coinsEarned += gCoins;
           Store.award(gCoins, gXp, { streak: true });
-          sound.win();
+          sound.waveClear();
           addFloat(LOGICAL_W * 0.5, 160, 'WAVE ' + state.wave + ' CLEARED! +' + waveBonus + 'g', '#4ade80');
 
           if (!state.endless && state.wave >= state.maxWaves) {
@@ -681,12 +679,14 @@
           state.vaultHp = Math.max(0, state.vaultHp - dmgVault);
           enemies.splice(i, 1);
           sound.vault();
-          addShake(8, 0.35);
+          state.hitStopT = 0.032;
+          addShake(9, 0.38);
           addBurst(WAYPOINTS[WAYPOINTS.length - 1].x, WAYPOINTS[WAYPOINTS.length - 1].y, '#fb7185', 18, 120);
           addFloat(WAYPOINTS[WAYPOINTS.length - 1].x - 24, WAYPOINTS[WAYPOINTS.length - 1].y - 26, '-' + dmgVault + ' VAULT HP', '#fb7185');
           elHp.textContent = state.vaultHp + ' / ' + state.maxVaultHp;
           if (state.vaultHp <= 0 && state.status !== 'gameover') {
             state.status = 'gameover';
+            sound.lose();
             showEndOverlay(false);
             syncHud();
           }
@@ -804,10 +804,14 @@
           pr.x = pr.sx + (pr.tx - pr.sx) * p0;
           pr.y = pr.sy + (pr.ty - pr.sy) * p0 - Math.sin(p0 * Math.PI) * 58;
           if (pr.t >= 1) {
-            rings.push({ x: pr.tx, y: pr.ty, maxR: pr.splash, color: pr.color, t: 0, dur: 0.36 });
-            addBurst(pr.tx, pr.ty, '#fb7185', 16, 130);
-            addBurst(pr.tx, pr.ty, '#fde68a', 8, 95);
-            addShake(4, 0.16);
+            sound.explosion();
+            rings.push({ x: pr.tx, y: pr.ty, maxR: pr.splash * 1.15, color: '#fb7185', t: 0, dur: 0.42 });
+            rings.push({ x: pr.tx, y: pr.ty, maxR: pr.splash * 0.72, color: '#fef08a', t: 0, dur: 0.32 });
+            addBurst(pr.tx, pr.ty, '#fb7185', 22, 165);
+            addBurst(pr.tx, pr.ty, '#fde68a', 14, 125);
+            addBurst(pr.tx, pr.ty, 'rgba(148,163,184,0.65)', 10, 80);
+            state.hitStopT = 0.025;
+            addShake(6, 0.22);
             for (var ej = 0; ej < enemies.length; ej++) {
               var em = enemies[ej];
               if (em.hp > 0 && Math.hypot(em.x - pr.tx, em.y - pr.ty) <= pr.splash + em.radius) {
@@ -949,13 +953,13 @@
       ctx.strokeStyle = '#040814';
       ctx.lineWidth = 44;
       ctx.stroke();
-      // Outer gold bevel rim
-      ctx.strokeStyle = 'rgba(240, 185, 58, 0.58)';
-      ctx.lineWidth = 40;
+      // Outer gold bevel rim (high-contrast AAA)
+      ctx.strokeStyle = 'rgba(245, 198, 92, 0.88)';
+      ctx.lineWidth = 46;
       ctx.stroke();
       // Main brushed steel-navy track deck
-      ctx.strokeStyle = '#111d36';
-      ctx.lineWidth = 35;
+      ctx.strokeStyle = '#122140';
+      ctx.lineWidth = 40;
       ctx.stroke();
       // Inner recessed lane
       ctx.strokeStyle = '#0a1226';
@@ -1143,15 +1147,34 @@
             ctx.restore();
           }
 
-          // Armored mechanical base plinth
-          ctx.fillStyle = '#091224';
-          ctx.strokeStyle = lvl === 3 ? '#fef08a' : def.color;
-          ctx.lineWidth = lvl === 3 ? 2.6 : 2;
+          // Idle breathing luminous glow under turret (additive)
+          var breath = 1 + Math.sin(state.pulseT * 3.8 + pi) * 0.08;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          var tg = ctx.createRadialGradient(0, 0, 4, 0, 0, 36 * breath);
+          tg.addColorStop(0, def.color + '66');
+          tg.addColorStop(0.6, def.color + '22');
+          tg.addColorStop(1, def.color + '00');
+          ctx.fillStyle = tg;
+          ctx.beginPath(); ctx.arc(0, 0, 36 * breath, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          // Scale up turret assembly ~35% for unmistakable desktop & phone readability
+          ctx.scale(1.32, 1.32);
+
+          // Armored mechanical base plinth with bright luminous rim
+          ctx.fillStyle = '#0a142a';
+          ctx.strokeStyle = lvl === 3 ? '#fef08a' : '#ffffff';
+          ctx.lineWidth = lvl === 3 ? 2.8 : 2.2;
           drawOct(0, 0, 22);
           ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = def.color;
+          ctx.lineWidth = 2.4;
+          drawOct(0, 0, 19.5);
+          ctx.stroke();
 
           // Brushed inner metallic plate
-          ctx.fillStyle = '#13203d';
+          ctx.fillStyle = '#16284c';
           ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
 
           // Type-specific multi-part turret geometry
@@ -1281,36 +1304,52 @@
         ctx.restore();
       }
 
-      // 6. Shockwave Rings
+      // 6. Additive Bloom Shockwave & Cryo Rings
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (var ri = 0; ri < rings.length; ri++) {
         var rg = rings[ri];
         var rNow = rg.maxR * rg.t;
-        ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - rg.t);
         ctx.strokeStyle = rg.color;
-        ctx.lineWidth = 3.5 * (1 - rg.t * 0.6);
+        ctx.lineWidth = 6.5 * (1 - rg.t * 0.5);
         ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow * 0.85, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
+        ctx.lineWidth = 2.4 * (1 - rg.t * 0.5);
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rNow * 0.88, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // 7. Crackling Theta Beams
+      // 7. Jagged Crackling Golden Theta Lightning Arcs
       for (var bi = 0; bi < beams.length; bi++) {
         var bm = beams[bi];
         var ba = Math.max(0, 1 - bm.t);
-        ctx.save();
+        var segs = 6;
+        var dxB = bm.x2 - bm.x1, dyB = bm.y2 - bm.y1;
+        var lenB = Math.max(1, Math.hypot(dxB, dyB));
+        var nxB = -dyB / lenB, nyB = dxB / lenB;
+        var pts = [{ x: bm.x1, y: bm.y1 }];
+        for (var sg = 1; sg < segs; sg++) {
+          var frac = sg / segs;
+          var jit = (Math.sin(state.pulseT * 48 + sg * 3.7 + bi) * 9 + (Math.random() - 0.5) * 6);
+          pts.push({ x: bm.x1 + dxB * frac + nxB * jit, y: bm.y1 + dyB * frac + nyB * jit });
+        }
+        pts.push({ x: bm.x2, y: bm.y2 });
+
         ctx.globalAlpha = ba;
-        ctx.strokeStyle = bm.color;
-        ctx.lineWidth = 6 * ba;
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
-        ctx.strokeStyle = '#fef9c3';
-        ctx.lineWidth = 2.2 * ba;
-        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
-        ctx.restore();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = bm.color;
+        ctx.lineWidth = 9 * ba;
+        ctx.beginPath();
+        pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.2 * ba;
+        ctx.beginPath();
+        pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.stroke();
       }
+      ctx.restore();
 
       // 8. Stylized Enemies + Status VFX + Clock Monster Boss
       for (var ei = 0; ei < enemies.length; ei++) {
@@ -1389,92 +1428,120 @@
           ctx.stroke();
 
           // Menacing glowing eyes
-          ctx.fillStyle = '#fb7185';
-          ctx.beginPath(); ctx.arc(-7, -5, 3.2, 0, Math.PI * 2); ctx.arc(7, -5, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(-9, -6, 4.5, 0, Math.PI * 2); ctx.arc(9, -6, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff1e56';
+          ctx.beginPath(); ctx.arc(-9, -6, 2.5, 0, Math.PI * 2); ctx.arc(9, -6, 2.5, 0, Math.PI * 2); ctx.fill();
         } else if (e.type === 'brute') {
-          // Margin Call Brute — heavy armored violet hex juggernaut
-          ctx.fillStyle = flash ? '#ffffff' : '#3b1764';
-          ctx.strokeStyle = e.shred > 0 ? '#fb7185' : '#e879f9';
-          ctx.lineWidth = 2.6;
+          // Margin Call Brute — heavy armored neon-violet hex juggernaut with luminous rim
+          var bBob = 1 + Math.sin(state.pulseT * 6 + ei) * 0.05;
+          ctx.scale(bBob, bBob);
+          ctx.fillStyle = flash ? '#ffffff' : '#581c87';
+          ctx.strokeStyle = e.shred > 0 ? '#fb7185' : '#ffffff';
+          ctx.lineWidth = 3.2;
           drawHex(0, 0, e.radius);
           ctx.fill(); ctx.stroke();
-          // Metallic armor sheen
-          ctx.fillStyle = 'rgba(245, 208, 254, 0.25)';
-          drawHex(0, -2, e.radius * 0.62);
-          ctx.fill();
+          ctx.strokeStyle = '#e879f9';
+          ctx.lineWidth = 2.4;
+          drawHex(0, 0, e.radius - 3);
+          ctx.stroke();
           ctx.fillStyle = '#f5d0fe';
-          ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
         } else if (e.type === 'spike') {
-          // IV Spike Sprinter — razor amber-gold chevron dart
+          // IV Spike Sprinter — bright razor amber-gold chevron dart with white rim
           ctx.save();
           ctx.rotate(e.angle);
           ctx.fillStyle = flash ? '#ffffff' : '#f59e0b';
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(14, 0);
-          ctx.lineTo(-9, -9);
-          ctx.lineTo(-4, 0);
-          ctx.lineTo(-9, 9);
+          ctx.moveTo(22, 0);
+          ctx.lineTo(-14, -13);
+          ctx.lineTo(-6, 0);
+          ctx.lineTo(-14, 13);
           ctx.closePath();
           ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(4, 0, 4.5, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         } else {
-          // Red Candle Creep — glowing bearish candlestick body + wicks
-          ctx.strokeStyle = '#fca5a5';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, 15); ctx.stroke();
-          ctx.fillStyle = flash ? '#ffffff' : '#ef4444';
-          ctx.strokeStyle = '#fecaca';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.roundRect(-8, -10, 16, 20, 4); ctx.fill(); ctx.stroke();
-          // Visor
+          // Red Candle Creep — bold glowing bearish candlestick body + luminous white rim
+          var cBob = Math.sin(state.pulseT * 8 + ei) * 1.8;
+          ctx.translate(0, cBob);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke();
+          ctx.fillStyle = flash ? '#ffffff' : '#ff2e55';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.roundRect(-12, -15, 24, 30, 5); ctx.fill(); ctx.stroke();
+          // Glowing golden visor eyes
           ctx.fillStyle = '#fef08a';
-          ctx.fillRect(-4, -3, 8, 3);
+          ctx.fillRect(-7, -5, 14, 5);
         }
 
-        // Crisp bevelled HP Bar above enemy
-        var barW = e.isBoss ? 52 : Math.max(26, e.radius * 2.1);
-        var barH = e.isBoss ? 6 : 4.5;
-        var by = -e.radius - (e.isBoss ? 14 : 10);
+        // Thick high-contrast bevelled HP Bar above enemy
+        var barW = e.isBoss ? 72 : Math.max(42, e.radius * 2.2);
+        var barH = e.isBoss ? 9 : 7;
+        var by = -e.radius - (e.isBoss ? 18 : 14);
         var hpP = Math.max(0, e.hp / e.maxHp);
-        ctx.fillStyle = 'rgba(5, 10, 24, 0.9)';
-        ctx.fillRect(-barW / 2 - 1, by - 1, barW + 2, barH + 2);
-        ctx.fillStyle = hpP > 0.5 ? '#4ade80' : (hpP > 0.25 ? '#f59e0b' : '#fb7185');
+        ctx.fillStyle = '#020617';
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-barW / 2 - 2, by - 2, barW + 4, barH + 4);
+        ctx.strokeRect(-barW / 2 - 2, by - 2, barW + 4, barH + 4);
+        ctx.fillStyle = hpP > 0.5 ? '#4ade80' : (hpP > 0.25 ? '#fbbf24' : '#ff3b5c');
         ctx.fillRect(-barW / 2, by, barW * hpP, barH);
         ctx.restore();
       }
 
-      // 9. Glowing Projectiles & Trails
+      // 9. Vivid Additive Projectiles, Trails & Mortar Target Reticles
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (var pj = 0; pj < projectiles.length; pj++) {
         var pr = projectiles[pj];
+        if (pr.kind === 'mortar') {
+          // Pulsing target reticle at mortar landing zone
+          ctx.save();
+          ctx.globalAlpha = 0.55 + Math.sin(state.pulseT * 18) * 0.25;
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.arc(pr.tx, pr.ty, pr.splash * (0.45 + 0.55 * pr.t), 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pr.tx - 10, pr.ty); ctx.lineTo(pr.tx + 10, pr.ty);
+          ctx.moveTo(pr.tx, pr.ty - 10); ctx.lineTo(pr.tx, pr.ty + 10);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (pr.trail && pr.trail.length > 1) {
           for (var ti = 1; ti < pr.trail.length; ti++) {
             var frac = ti / pr.trail.length;
-            ctx.save();
-            ctx.globalAlpha = frac * 0.65;
+            ctx.globalAlpha = frac * 0.85;
             ctx.strokeStyle = pr.color;
-            ctx.lineWidth = (pr.kind === 'mortar' ? 6 : 4) * frac;
+            ctx.lineWidth = (pr.kind === 'mortar' ? 10 : 7) * frac;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(pr.trail[ti - 1].x, pr.trail[ti - 1].y);
             ctx.lineTo(pr.trail[ti].x, pr.trail[ti].y);
             ctx.stroke();
-            ctx.restore();
           }
         }
-        ctx.save();
-        var prR = pr.kind === 'mortar' ? 6.5 : (pr.isCrit ? 6 : 4.5);
-        var pg = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, prR * 2.1);
+        ctx.globalAlpha = 1;
+        var prR = pr.kind === 'mortar' ? 10.5 : (pr.isCrit ? 9.5 : 7.5);
+        var pg = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, prR * 2.4);
         pg.addColorStop(0, '#ffffff');
         pg.addColorStop(0.45, pr.color);
         pg.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.arc(pr.x, pr.y, prR * 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, prR * 2.4, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(pr.x, pr.y, prR * 0.6, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, prR * 0.65, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
 
       // 10. Impact Particles & Floating Damage/Gold Text
       for (var ki = 0; ki < particles.length; ki++) {
@@ -1490,10 +1557,13 @@
         var fl = floats[fi];
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - fl.t);
-        ctx.font = '900 13px system-ui,sans-serif';
+        var isBig = fl.text.indexOf('CRIT') >= 0 || fl.text.indexOf('WAVE') >= 0;
+        ctx.font = (isBig ? '900 20px' : '900 16px') + ' system-ui,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#050a18';
-        ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 4.5;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(fl.text, fl.x, fl.y);
         ctx.fillStyle = fl.color;
         ctx.fillText(fl.text, fl.x, fl.y);
         ctx.restore();

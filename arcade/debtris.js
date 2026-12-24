@@ -30,48 +30,19 @@
   function fmtSigned(n) { return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
 
   function createAudio(SFX) {
-    var AC = null;
-    function ctx() {
-      if (SFX && SFX.isMuted && SFX.isMuted()) return null;
-      if (!AC) {
-        var C = window.AudioContext || window.webkitAudioContext;
-        if (C) AC = new C();
-      }
-      if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (_) {} }
-      return AC;
-    }
-    function tone(f, d, type, vol, slide) {
-      var c = ctx(); if (!c) return;
-      try {
-        var now = c.currentTime;
-        var o = c.createOscillator(), g = c.createGain();
-        o.type = type || 'triangle';
-        o.frequency.setValueAtTime(f, now);
-        if (slide) o.frequency.exponentialRampToValueAtTime(slide, now + d);
-        g.gain.setValueAtTime(vol || 0.045, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + d);
-        o.connect(g); g.connect(c.destination);
-        o.start(now); o.stop(now + d + 0.015);
-      } catch (_) {}
+    function play(k) {
+      var s = window.AQGamesSFX || SFX;
+      if (s && s.play) s.play(k);
     }
     return {
-      move:   function () { tone(260, 0.035, 'triangle', 0.025, 300); },
-      rot:    function () { tone(420, 0.05, 'triangle', 0.035, 560); },
-      drop:   function () { tone(165, 0.08, 'sawtooth', 0.05, 70); },
-      lock:   function () { tone(210, 0.05, 'sine', 0.035, 130); },
-      hold:   function () { tone(350, 0.06, 'sine', 0.035, 480); },
-      clear:  function (n) {
-        var base = n >= 4 ? 587 : 440;
-        tone(base, 0.11, 'triangle', 0.055, base * 1.5);
-        if (n >= 2) setTimeout(function () { tone(base * 1.25, 0.13, 'sine', 0.05, base * 1.75); }, 65);
-        if (n >= 4) setTimeout(function () { tone(base * 1.5, 0.18, 'triangle', 0.06, base * 2.0); }, 130);
-      },
-      payoff: function () {
-        tone(523, 0.12, 'triangle', 0.06, 659);
-        setTimeout(function () { tone(659, 0.14, 'triangle', 0.06, 784); }, 90);
-        setTimeout(function () { tone(784, 0.24, 'sine', 0.07, 1046); }, 180);
-      },
-      over:   function () { tone(260, 0.34, 'sawtooth', 0.06, 85); }
+      move:   function () { play('click'); },
+      rot:    function () { play('place'); },
+      drop:   function () { play('hardDrop'); },
+      lock:   function () { play('hit'); },
+      hold:   function () { play('shield'); },
+      clear:  function (n) { play(n >= 4 ? 'crit' : (n >= 2 ? 'combo' : 'lineClear')); },
+      payoff: function () { play('win'); },
+      over:   function () { play('lose'); }
     };
   }
 
