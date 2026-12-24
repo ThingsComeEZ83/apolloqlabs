@@ -1195,3 +1195,66 @@
 .aqa-bs-adm-meta strong[data-adm-t="jen"] { color: #fb7185; }
 .aqa-bs-adm-meta strong[data-adm-t="joey"] { color: #38bdf8; }
 .aqa-bs-adm-meta strong[data-adm-t="jupiter"] { color: #4ade80; }
+
+
+/* ===== PHASE 2: WORLD CORP PROMPT, 3D DICE ROLL, TCG ART CROP & STORE BANNER ===== */
+.aqa-wc-prompt {
+  margin: 6px 0 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(240,185,58,.18), rgba(56,189,248,.12));
+  border: 1px solid rgba(240,185,58,.48);
+  color: #fde68a;
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-align: center;
+  box-shadow: 0 0 18px rgba(240,185,58,.14);
+}
+.aqa-wc-prompt[data-phase="attack"] {
+  background: linear-gradient(90deg, rgba(251,113,133,.20), rgba(240,185,58,.14));
+  border-color: rgba(251,113,133,.55);
+  color: #fecdd3;
+}
+.aqa-wc-prompt[data-phase="fortify"] {
+  background: linear-gradient(90deg, rgba(74,222,128,.16), rgba(56,189,248,.14));
+  border-color: rgba(74,222,128,.50);
+  color: #bbf7d0;
+}
+@keyframes aqaDieRoll {
+  0% { transform: scale(.72) rotate(-18deg); opacity: .5; }
+  65% { transform: scale(1.1) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.aqa-die.roll {
+  animation: aqaDieRoll .32s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.aqa-pk-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+.aq-arcade-v2.has-banner {
+  position: relative;
+  overflow: hidden;
+  background-image: url('../brand/store/banner-cover-cast.webp');
+  background-size: cover;
+  background-position: center 22%;
+}
+.aq-arcade-v2.has-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(5,10,24,.94) 0%, rgba(5,10,24,.76) 55%, rgba(5,10,24,.90) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.aq-arcade-v2.has-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+.aqa-tcg-mat > .aqa-fx-canvas, .aqa-map-wrap > .aqa-fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }

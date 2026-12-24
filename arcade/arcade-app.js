@@ -31,17 +31,32 @@
     });
   }
 
-  // ===== REAL APOLLO FAMILY PORTRAIT ASSETS =====
+  // ===== REAL APOLLO FAMILY & COMIC SCENE ASSETS (52-ASSET VERIFIED PACK) =====
   var FAMILY_PORTRAITS = {
     joe: 'arcade/assets/joe.webp',
-    'joe-alt': 'arcade/assets/joe-alt.webp',
+    'joe-alt': 'arcade/assets/joe-card.webp',
+    'joe-card': 'arcade/assets/joe-card.webp',
     jen: 'arcade/assets/jen.webp',
-    'jen-alt': 'arcade/assets/jen-alt.webp',
+    'jen-alt': 'arcade/assets/jen-card.webp',
+    'jen-card': 'arcade/assets/jen-card.webp',
     joey: 'arcade/assets/joey.webp',
+    'joey-card': 'arcade/assets/joey-card.webp',
+    'joey-comic': 'arcade/assets/joey-comic.webp',
+    'joey-comic-card': 'arcade/assets/joey-comic-card.webp',
     jupiter: 'arcade/assets/jupiter.webp',
-    'jupiter-alt': 'arcade/assets/jupiter-alt.webp',
+    'jupiter-card': 'arcade/assets/jupiter-card.webp',
+    'jupiter-alt': 'arcade/assets/jupiter-comic-card.webp',
+    'jupiter-comic': 'arcade/assets/jupiter-comic.webp',
+    'jupiter-comic-card': 'arcade/assets/jupiter-comic-card.webp',
     duo: 'arcade/assets/joey-jupiter.webp',
-    family: 'arcade/assets/family-pack.webp'
+    'duo-card': 'arcade/assets/joey-jupiter-duo-card.webp',
+    'scene-cast': 'arcade/assets/card-cover-cast.webp',
+    'scene-clock': 'arcade/assets/card-clock-monster.webp',
+    'scene-holo': 'arcade/assets/card-hologram-joe.webp',
+    'scene-desk': 'arcade/assets/card-joe-workstation.webp',
+    'scene-laptop': 'arcade/assets/card-jupiter-laptop.webp',
+    'scene-surprise': 'arcade/assets/card-family-surprise.webp',
+    family: 'arcade/assets/card-cover-cast.webp'
   };
 
   function avatarMarkup(who, alt) {
@@ -750,11 +765,13 @@
 
   function createWorldCorp(root, fx) {
     var G = {
+      matchId: 1,
+      busy: false,
       screen: 'setup',
       playerCmd: 0,
       turn: 1,
       activeCmd: 0,
-      phase: 'reinforce', // reinforce | attack | fortify
+      phase: 'reinforce', // reinforce | attack | fortify | ai | gameover
       reinforceLeft: 0,
       selectedId: null,
       targetId: null,
@@ -812,14 +829,16 @@
     }
 
     function tradeCardSet() {
+      if (G.busy || G.winner !== null) return;
       var idxs = findTradeableSet();
       if (!idxs || G.phase !== 'reinforce') return;
       idxs.sort(function (a, b) { return b - a; }).forEach(function (idx) { G.cards.splice(idx, 1); });
       var bonus = nextSetBonus();
       G.setsTraded++;
       G.reinforceLeft += bonus;
-      SFX.play('prize');
-      fx.burst(0.5, 0.35, '#f5c65c', 26, 175);
+      SFX.play('pack');
+      fx.burst(0.5, 0.35, '#f5c65c', 36, 195);
+      fx.ring(0.5, 0.35, '#f5c65c', 82, 0.62);
       fx.floatText(0.5, 0.30, '+' + bonus + ' SET BONUS!', '#f5c65c');
       addLog('Traded Territory Card Set for +' + bonus + ' armies!');
       render();
@@ -846,6 +865,8 @@
     }
 
     function startMatch(cmdIdx) {
+      G.matchId++;
+      G.busy = false;
       G.playerCmd = cmdIdx;
       G.screen = 'play';
       G.turn = 1;
@@ -981,6 +1002,11 @@
     }
 
     function runAITurns() {
+      if (G.busy || G.winner !== null) return;
+      G.busy = true;
+      G.phase = 'ai';
+      var tok = G.matchId;
+      try {
       awardTerritoryCardIfEarned();
       G.clash = null;
       for (var c = 0; c < 4; c++) {
@@ -1023,13 +1049,18 @@
             if (d <= 0) {
               var mv = Math.max(1, Math.floor((a - 1) * 0.6));
               G.owners[bestTo] = c; G.units[bestTo] = mv; G.units[bestFrom] = a - mv;
+              var fR = regionById(bestFrom), tR = regionById(bestTo);
+              if (fR && tR) {
+                fx.arc(fR.lx / 1100, fR.ly / 560, tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 0.36);
+                fx.ring(tR.lx / 1100, tR.ly / 560, WC_COMMANDERS[c].color, 44, 0.45);
+              }
               addLog(WC_COMMANDERS[c].name + ' seized ' + regionById(bestTo).name + '.');
             }
             checkWinner();
           }
         }
       }
-      if (G.winner === null) {
+      if (G.winner === null && tok === G.matchId) {
         G.turn++;
         G.activeCmd = G.playerCmd;
         G.phase = 'reinforce';
@@ -1037,12 +1068,17 @@
         G.targetId = null;
         G.reinforceLeft = calcReinforce(G.playerCmd).total;
         addLog('Turn ' + G.turn + ': Deploy +' + G.reinforceLeft + ' armies.');
+      } else if (G.winner !== null) {
+        G.phase = 'gameover';
       }
-      render();
+      } finally {
+        G.busy = false;
+      }
+      if (tok === G.matchId) render();
     }
 
     function onRegionClick(rid) {
-      if (G.winner !== null) return;
+      if (G.busy || G.winner !== null) return;
       var owner = G.owners[rid];
       var reg = regionById(rid);
       if (G.phase === 'reinforce') {
@@ -1114,7 +1150,7 @@
       for (var i = 0; i < 9; i++) {
         cells += '<span class="aqa-pip' + (pips.indexOf(i) >= 0 ? ' on' : '') + '"></span>';
       }
-      return '<div class="aqa-die ' + kind + '" aria-label="' + kind + ' die ' + val + '">' + cells + '</div>';
+      return '<div class="aqa-die roll ' + kind + '" aria-label="' + kind + ' die ' + val + '">' + cells + '</div>';
     }
 
     function render() {
@@ -1286,6 +1322,15 @@
             '</div>';
           }).join('') +
         '</div>' +
+        (G.winner === null ? '<div class="aqa-wc-prompt" data-phase="' + G.phase + '">' +
+          (G.phase === 'reinforce'
+            ? 'REINFORCE: TAP YOUR TERRITORIES (' + G.reinforceLeft + ' LEFT)'
+            : G.phase === 'attack'
+              ? (G.selectedId ? 'TARGET READY: TAP A RED-BORDERED RIVAL TERRITORY TO CLASH!' : 'ATTACK: SELECT OWNED TERRITORY (≥2 ARMIES) → ADJACENT RIVAL')
+              : G.phase === 'fortify'
+                ? 'FORTIFY: MOVE ARMIES BETWEEN CONNECTED TERRITORIES OR END TURN'
+                : 'RIVAL COMMANDERS EXECUTING TURNS…') +
+        '</div>' : '') +
         '<div class="aqa-wc-bar">' +
           '<div class="aqa-phase-pills">' +
             '<span class="aqa-phase' + (G.phase === 'reinforce' ? ' on' : '') + '">1. Reinforce' + (G.phase === 'reinforce' ? ' (' + G.reinforceLeft + ')' : '') + '</span>' +
@@ -1391,7 +1436,7 @@
     }
 
     render();
-    return { destroy: function () { fx.stop(); } };
+    return { destroy: function () { G.matchId++; G.busy = false; fx.stop(); } };
   }
 
   // =========================================================================
@@ -1575,7 +1620,8 @@
       var idx = Math.floor(Math.random() * BS_QUESTIONS.length);
       if (BS_QUESTIONS.length > 1 && idx === prev) idx = (idx + 1) % BS_QUESTIONS.length;
       B.qIdx = idx;
-      var q = BS_QUESTIONS[B.qIdx];
+      var q = B.currentQ || BS_QUESTIONS[B.qIdx];
+      B.currentQ = q;
       var arr = q.a.map(function (txt, i) { return { txt: txt, ok: i === q.ok }; });
       for (var i = arr.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
@@ -1773,7 +1819,7 @@
     function answerOption(optIdx) {
       if (B.qAnswered || B.winner || B.busy) return;
       clearPending();
-      var q = BS_QUESTIONS[B.qIdx];
+      var q = B.currentQ || BS_QUESTIONS[B.qIdx];
       var ok = optIdx === B.qCorrectIdx;
       B.qAnswered = true;
       B.promptPulse = false;
@@ -2058,7 +2104,7 @@
     window.addEventListener('keydown', onKey);
 
     function render() {
-      var q = BS_QUESTIONS[B.qIdx];
+      var q = B.currentQ || BS_QUESTIONS[B.qIdx];
       var eAlive = B.eShips.filter(function (s) { return s.hits < s.len; }).length;
       var pAlive = B.pShips.filter(function (s) { return s.hits < s.len; }).length;
       var optLetters = ['A', 'B', 'C', 'D'];
@@ -2195,69 +2241,77 @@
   };
 
   var TCG_CARDS = [
-    { id: 'joe-1', name: 'Joe — Quant Architect', type: 'quant', tier: 'Rare', hp: 110, retreat: 1, art: 'joe', moves: [
+    { id: 'joe-1', name: 'Joe — Quant Architect', type: 'quant', tier: 'Rare', hp: 112, retreat: 1, art: 'joe-card', moves: [
       { name: 'Delta Strike', cost: 1, dmg: 30, desc: 'Clean precision hit' },
-      { name: 'Probability Surge', cost: 2, dmg: 50, crit: 0.45, desc: '45% probability +20 dmg' }
+      { name: 'Probability Surge', cost: 2, dmg: 52, crit: 0.45, desc: '45% probability +20 dmg' }
     ]},
-    { id: 'jen-1', name: 'Jen — Boardroom Ace', type: 'shield', tier: 'Rare', hp: 115, retreat: 1, art: 'jen', moves: [
+    { id: 'jen-1', name: 'Jen — Boardroom Ace', type: 'shield', tier: 'Rare', hp: 116, retreat: 1, art: 'jen-card', moves: [
       { name: 'Executive Edge', cost: 1, dmg: 25, shield: 15, desc: 'Deals 25 & +15 Shield' },
-      { name: 'Capital Shield', cost: 2, dmg: 40, heal: 25, desc: 'Deals 40 & heals 25 HP' }
+      { name: 'Capital Shield', cost: 2, dmg: 42, heal: 25, desc: 'Deals 42 & heals 25 HP' }
     ]},
-    { id: 'joey-1', name: 'Joey — Venkman Buster', type: 'proton', tier: 'Gold', hp: 105, retreat: 1, art: 'joey', moves: [
-      { name: 'Proton Stream', cost: 1, dmg: 30, desc: 'Rapid cyan proton beam' },
-      { name: 'Ghost Trap Slam', cost: 2, dmg: 55, crit: 0.35, desc: 'High-impact slam' }
+    { id: 'joey-1', name: 'Joey — Venkman Buster', type: 'proton', tier: 'Gold', hp: 110, retreat: 1, art: 'joey-card', moves: [
+      { name: 'Proton Stream', cost: 1, dmg: 32, desc: 'Rapid cyan proton beam' },
+      { name: 'Ghost Trap Slam', cost: 2, dmg: 56, crit: 0.35, desc: 'High-impact slam' }
     ]},
-    { id: 'jupiter-1', name: 'Jupiter — Alpha Hound', type: 'crown', tier: 'Gold', hp: 120, retreat: 1, art: 'jupiter', moves: [
-      { name: 'Royal Bark', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
-      { name: 'Golden Crown Blitz', cost: 2, dmg: 50, heal: 15, desc: 'Deals 50 & heals 15 HP' }
+    { id: 'jupiter-1', name: 'Jupiter — Alpha Hound', type: 'crown', tier: 'Gold', hp: 122, retreat: 1, art: 'jupiter-card', moves: [
+      { name: 'Royal Bark', cost: 1, dmg: 30, shield: 12, desc: 'Deals 30 & +12 Shield' },
+      { name: 'Golden Crown Blitz', cost: 2, dmg: 52, heal: 15, desc: 'Deals 52 & heals 15 HP' }
     ]},
-    { id: 'duo-1', name: 'Joey & Jupiter — Tag Team', type: 'crown', tier: 'Ultra-Gold', hp: 140, retreat: 2, art: 'duo', moves: [
+    { id: 'duo-1', name: 'Joey & Jupiter — Tag Team', type: 'crown', tier: 'Ultra-Gold', hp: 142, retreat: 2, art: 'duo-card', moves: [
       { name: 'Twin Proton Dash', cost: 1, dmg: 35, desc: 'Synchronized family strike' },
-      { name: 'Apollo Family Finale', cost: 3, dmg: 75, crit: 0.50, desc: '50% probability +25 dmg' }
+      { name: 'Apollo Family Finale', cost: 3, dmg: 76, crit: 0.50, desc: '50% probability +25 dmg' }
     ]},
-    { id: 'jupiter-2', name: 'Jupiter — Proton Pup', type: 'proton', tier: 'Gold', hp: 110, retreat: 1, art: 'jupiter-alt', moves: [
-      { name: 'Paw Pounce', cost: 1, dmg: 30, energy: 1, desc: 'Deals 30 & +1 Energy' },
-      { name: 'Ecto Howl', cost: 2, dmg: 50, shield: 15, desc: 'Deals 50 & +15 Shield' }
+    { id: 'boss-clock', name: 'Clock Monster — Theta Titan', type: 'quant', tier: 'Ultra-Gold', hp: 145, retreat: 2, art: 'scene-clock', moves: [
+      { name: 'Time Decay Crush', cost: 1, dmg: 34, shield: 10, desc: 'Deals 34 & +10 Shield' },
+      { name: 'Expiration Shockwave', cost: 3, dmg: 78, crit: 0.45, desc: '45% probability +20 dmg' }
     ]},
-    { id: 'joe-2', name: 'Joe — Iron Condor Pro', type: 'quant', tier: 'Gold', hp: 125, retreat: 1, art: 'joe-alt', moves: [
-      { name: 'Theta Harvest', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
-      { name: 'Defined-Risk Lock', cost: 2, dmg: 45, shield: 20, desc: 'Deals 45 & +20 Shield' }
-    ]},
-    { id: 'jen-2', name: 'Jen — Risk Shield', type: 'shield', tier: 'Gold', hp: 130, retreat: 2, art: 'jen-alt', moves: [
-      { name: 'Hedge Matrix', cost: 1, dmg: 25, shield: 20, desc: 'Deals 25 & +20 Shield' },
-      { name: 'Portfolio Rally', cost: 2, dmg: 40, heal: 30, desc: 'Deals 40 & heals 30 HP' }
-    ]},
-    { id: 'joey-2', name: 'Joey — Trap Deployer', type: 'proton', tier: 'Rare', hp: 100, retreat: 1, art: 'joey', moves: [
-      { name: 'Volt Snare', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
-      { name: 'Overcharge Pack', cost: 2, dmg: 50, energy: 1, desc: 'Deals 50 & +1 Energy' }
-    ]},
-    { id: 'joe-3', name: 'Joe — Genesis Founder', type: 'quant', tier: 'Ultra-Gold', hp: 138, retreat: 2, art: 'joe-alt', moves: [
+    { id: 'joe-holo', name: 'Hologram Joe — Blueprint', type: 'quant', tier: 'Ultra-Gold', hp: 138, retreat: 2, art: 'scene-holo', moves: [
       { name: 'Black & Gold Beam', cost: 1, dmg: 35, energy: 1, desc: 'Deals 35 & +1 Energy' },
-      { name: 'Apollo Orbital Strike', cost: 3, dmg: 70, shield: 20, desc: 'Deals 70 & +20 Shield' }
+      { name: 'Apollo Orbital Strike', cost: 3, dmg: 72, shield: 20, desc: 'Deals 72 & +20 Shield' }
     ]},
-    { id: 'jen-3', name: 'Jen — Sovereign Crown', type: 'shield', tier: 'Ultra-Gold', hp: 136, retreat: 2, art: 'jen-alt', moves: [
-      { name: 'Gold Compass', cost: 1, dmg: 30, heal: 20, desc: 'Deals 30 & heals 20 HP' },
-      { name: 'Apex Strategy', cost: 3, dmg: 65, shield: 25, desc: 'Deals 65 & +25 Shield' }
+    { id: 'cast-1', name: 'Apollo Family — Full Cast', type: 'crown', tier: 'Ultra-Gold', hp: 144, retreat: 2, art: 'scene-cast', moves: [
+      { name: 'United Rally', cost: 1, dmg: 32, heal: 18, desc: 'Deals 32 & heals 18 HP' },
+      { name: 'Genesis Overdrive', cost: 3, dmg: 76, shield: 20, desc: 'Deals 76 & +20 Shield' }
     ]},
-    { id: 'jupiter-3', name: 'Jupiter — King of Paws', type: 'crown', tier: 'Ultra-Gold', hp: 135, retreat: 2, art: 'jupiter', moves: [
+    { id: 'joe-2', name: 'Joe — Command Desk', type: 'quant', tier: 'Gold', hp: 126, retreat: 1, art: 'scene-desk', moves: [
+      { name: 'Theta Harvest', cost: 1, dmg: 28, energy: 1, desc: 'Deals 28 & +1 Energy' },
+      { name: 'Defined-Risk Lock', cost: 2, dmg: 48, shield: 20, desc: 'Deals 48 & +20 Shield' }
+    ]},
+    { id: 'jupiter-2', name: 'Jupiter — Laptop Guardian', type: 'crown', tier: 'Gold', hp: 118, retreat: 1, art: 'scene-laptop', moves: [
+      { name: 'Cozy Recharge', cost: 1, dmg: 26, energy: 1, desc: 'Deals 26 & +1 Energy' },
+      { name: 'Midnight Watch', cost: 2, dmg: 50, heal: 18, desc: 'Deals 50 & heals 18 HP' }
+    ]},
+    { id: 'family-surprise', name: 'Parts Bin — Chaos Surge', type: 'proton', tier: 'Gold', hp: 120, retreat: 1, art: 'scene-surprise', moves: [
+      { name: 'Spark Burst', cost: 1, dmg: 32, desc: 'Sudden voltage burst' },
+      { name: 'Overload Cascade', cost: 2, dmg: 58, crit: 0.40, desc: '40% probability +20 dmg' }
+    ]},
+    { id: 'joey-2', name: 'Joey — Comic Striker', type: 'proton', tier: 'Gold', hp: 114, retreat: 1, art: 'joey-comic-card', moves: [
+      { name: 'Volt Snare', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
+      { name: 'Overcharge Pack', cost: 2, dmg: 52, energy: 1, desc: 'Deals 52 & +1 Energy' }
+    ]},
+    { id: 'jupiter-3', name: 'Jupiter — Comic Hound', type: 'crown', tier: 'Gold', hp: 124, retreat: 1, art: 'jupiter-comic-card', moves: [
       { name: 'Crown Gleam', cost: 1, dmg: 30, heal: 15, desc: 'Deals 30 & heals 15 HP' },
-      { name: 'Alpha Roar', cost: 3, dmg: 70, crit: 0.45, desc: '45% probability +20 dmg' }
+      { name: 'Alpha Roar', cost: 2, dmg: 55, crit: 0.40, desc: '40% probability +20 dmg' }
+    ]},
+    { id: 'jen-2', name: 'Jen — Sovereign Shield', type: 'shield', tier: 'Ultra-Gold', hp: 136, retreat: 2, art: 'jen', moves: [
+      { name: 'Gold Compass', cost: 1, dmg: 30, heal: 20, desc: 'Deals 30 & heals 20 HP' },
+      { name: 'Apex Strategy', cost: 3, dmg: 68, shield: 25, desc: 'Deals 68 & +25 Shield' }
     ]},
     { id: 'joey-3', name: 'Joey — Venkman Leader', type: 'proton', tier: 'Ultra-Gold', hp: 132, retreat: 2, art: 'joey', moves: [
       { name: 'Neutrona Lash', cost: 1, dmg: 35, desc: 'High-speed proton hit' },
       { name: 'Cross the Streams', cost: 3, dmg: 75, crit: 0.40, desc: 'Massive 75 dmg blast' }
     ]},
-    { id: 'joe-4', name: 'Joe — Market Scout', type: 'quant', tier: 'Common', hp: 95, retreat: 1, art: 'joe', moves: [
-      { name: 'Tape Read', cost: 1, dmg: 25, desc: 'Quick tactical hit' },
-      { name: 'Spread Sweep', cost: 2, dmg: 40, desc: 'Solid 40 damage' }
+    { id: 'joe-4', name: 'Joe — Market Scout', type: 'quant', tier: 'Common', hp: 98, retreat: 1, art: 'joe', moves: [
+      { name: 'Tape Read', cost: 1, dmg: 26, desc: 'Quick tactical hit' },
+      { name: 'Spread Sweep', cost: 2, dmg: 44, desc: 'Solid 44 damage' }
     ]},
-    { id: 'jen-4', name: 'Jen — Morning Brief', type: 'shield', tier: 'Common', hp: 98, retreat: 1, art: 'jen', moves: [
-      { name: 'Checklist Jab', cost: 1, dmg: 20, heal: 15, desc: 'Deals 20 & heals 15 HP' },
-      { name: 'Calm Execution', cost: 2, dmg: 40, shield: 15, desc: 'Deals 40 & +15 Shield' }
+    { id: 'jen-4', name: 'Jen — Morning Brief', type: 'shield', tier: 'Common', hp: 100, retreat: 1, art: 'jen-card', moves: [
+      { name: 'Checklist Jab', cost: 1, dmg: 22, heal: 15, desc: 'Deals 22 & heals 15 HP' },
+      { name: 'Calm Execution', cost: 2, dmg: 42, shield: 15, desc: 'Deals 42 & +15 Shield' }
     ]},
-    { id: 'jupiter-4', name: 'Jupiter — Good Boy', type: 'crown', tier: 'Common', hp: 96, retreat: 1, art: 'jupiter-alt', moves: [
+    { id: 'jupiter-4', name: 'Jupiter — Good Boy', type: 'crown', tier: 'Common', hp: 98, retreat: 1, art: 'jupiter', moves: [
       { name: 'Tail Wag', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
-      { name: 'Zoomie Rush', cost: 2, dmg: 45, desc: 'Fast 45 damage' }
+      { name: 'Zoomie Rush', cost: 2, dmg: 46, desc: 'Fast 46 damage' }
     ]}
   ];
 
@@ -2267,6 +2321,9 @@
 
   function createFamilyTCG(root, fx) {
     var T = {
+      matchId: 1,
+      aiTimer: 0,
+      phase: 'PLAYER_MAIN', // PLAYER_MAIN | ATTACK_ANIM | KNOCKOUT_PRIZE | AI_TURN | GAME_OVER
       tab: 'battle', // battle | packs | collection
       pDeck: [], pHand: [], pActive: null, pBench: [], pDiscard: [], pPrizes: 3,
       eDeck: [], eActive: null, eBench: [], eDiscard: [], ePrizes: 3,
@@ -2294,6 +2351,9 @@
     }
 
     function startBattle() {
+      if (T.aiTimer) { clearTimeout(T.aiTimer); T.aiTimer = 0; }
+      T.matchId++;
+      T.phase = 'PLAYER_MAIN';
       var st = Store.get();
       var pAll = buildShuffledDeck(st.deck);
       var ePool = TCG_CARDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 6).map(function (c) { return makeInstance(c.id); });
@@ -2326,9 +2386,10 @@
       T.energyAttachedThisTurn = true;
       T.attachMode = false;
       SFX.play('click');
-      fx.burst(0.5, 0.65, '#f5c65c', 16, 120);
-      fx.floatText(0.5, 0.60, '+1 ⚡ ENERGY', '#f5c65c');
-      T.log.unshift('Attached ⚡ Energy to ' + target.card.name + ' (' + target.energy + ' total).');
+      fx.burst(0.5, 0.72, '#f5c65c', 16, 125);
+      fx.ring(0.5, 0.72, '#f5c65c', 48, 0.45);
+      fx.floatText(0.5, 0.66, '+1 ⚡ ENERGY', '#f5c65c');
+      T.log.unshift('Attached +1 ⚡ Energy to ' + target.card.name + '.');
       render();
     }
 
@@ -2424,16 +2485,21 @@
         T.eActive = T.eBench.shift() || T.eDeck.shift() || null;
       }
 
+      T.phase = 'AI_TURN';
       render();
-      var tcgTok = T.matchId || 0;
-      setTimeout(function () {
-        if ((T.matchId || 0) !== tcgTok) return;
-        try { aiTurn(); } catch (_) { T.busy = false; render(); }
-      }, 650);
+      var tcgTok = T.matchId;
+      if (T.aiTimer) clearTimeout(T.aiTimer);
+      T.aiTimer = setTimeout(function () {
+        T.aiTimer = 0;
+        if (T.matchId !== tcgTok) return;
+        try { aiTurn(); } catch (_) { T.busy = false; T.phase = 'PLAYER_MAIN'; render(); }
+      }, 560);
     }
 
     function aiTurn() {
-      if (T.winner || !T.eActive) { T.busy = false; render(); return; }
+      var tok = T.matchId;
+      try {
+      if (T.winner || !T.eActive) { T.busy = false; T.phase = T.winner ? 'GAME_OVER' : 'PLAYER_MAIN'; render(); return; }
       // AI draws & deploys bench if needed, attaches 1 energy
       if (T.eBench.length < 3 && T.eDeck.length) T.eBench.push(T.eDeck.shift());
       T.eActive.energy = Math.min(5, T.eActive.energy + 1);
@@ -2477,8 +2543,11 @@
       } else {
         T.log.unshift('Turn ' + T.turn + ': Attach +1 ⚡ Energy and attack!');
       }
-      T.busy = false;
-      render();
+      T.phase = T.winner ? 'GAME_OVER' : 'PLAYER_MAIN';
+      } finally {
+        T.busy = false;
+      }
+      if (tok === T.matchId) render();
     }
 
     function openBoosterPack() {
@@ -2739,7 +2808,7 @@
     }
 
     startBattle();
-    return { destroy: function () { fx.stop(); } };
+    return { destroy: function () { T.matchId++; if (T.aiTimer) { clearTimeout(T.aiTimer); T.aiTimer = 0; } T.busy = false; fx.stop(); } };
   }
 
   // =========================================================================
@@ -2872,8 +2941,8 @@
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
-    if (location.hash !== '#arcade') {
-      try { history.replaceState(null, '', '#arcade'); } catch (_) {}
+    if (location.hash !== '#games') {
+      try { history.replaceState(null, '', '#games'); } catch (_) {}
     }
     Store.syncPull();
     renderShell();
@@ -2885,7 +2954,7 @@
     fxEngine.stop();
     if (overlay) overlay.classList.remove('open');
     document.documentElement.style.overflow = '';
-    if (location.hash === '#arcade') {
+    if (location.hash === '#games' || location.hash === '#arcade') {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     }
   }
