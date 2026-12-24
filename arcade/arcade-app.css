@@ -2881,3 +2881,52 @@
 @media (max-width: 640px) {
   .aqa-audio-btn { min-height: 44px; padding: 0 10px; font-size: 12px; }
 }
+
+/* Mobile 390x844 topbar & Theta TD turret button polish (zero clipping / zero overlap) */
+@media (max-width: 640px) {
+  .aqa-topbar {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    height: auto !important;
+  }
+  .aqa-brand { flex: 1 1 auto; min-width: 0; }
+  .aqa-brand-tx b { font-size: 13px !important; white-space: nowrap; }
+  .aqa-hud {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    justify-content: flex-start !important;
+    overflow: visible !important;
+  }
+  .aqa-pill {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  .aqa-audio-btn {
+    min-height: 36px !important;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+  .aqa-btn-back {
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    margin-left: auto !important;
+  }
+  .td-tbtn, .aqa-td-tbtn {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    padding: 6px !important;
+  }
+  .td-tbtn .td-tcost, .aqa-td-tbtn .aqa-td-cost {
+    position: static !important;
+    margin-left: 0 !important;
+    font-size: 11px !important;
+  }
+}
