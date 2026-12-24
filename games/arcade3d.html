@@ -186,21 +186,30 @@ let camYaw=Math.PI,camPitch=.42,camDist=13;
 let npcs=[],coinsArr=[],starsArr=[],portals=[],solids=[],quest={step:0};
 let G=null; /* per-game state */
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let joy={x:0,y:0,id:null};
+let joy={x:0,y:0,id:null},joyT={x:0,y:0};
 const joyEl=$('joy'),stick=$('stick');
 joyEl.addEventListener('pointerdown',e=>{joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e)});
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e)});
-const joyEnd=e=>{if(e.pointerId===joy.id){joy={x:0,y:0,id:null};stick.style.transform=''}};
+const joyEnd=e=>{if(e.pointerId===joy.id){joy.id=null;joyT={x:0,y:0};stick.style.transform=''}};
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
-function joyMove(e){const r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),mx=38,s=m>mx?mx/m:1;
- stick.style.transform=`translate(${dx*s}px,${dy*s}px)`;joy.x=dx*s/mx;joy.y=dy*s/mx}
+function joyMove(e){const r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),mx=40,s=m>mx?mx/m:1;
+ stick.style.transform=`translate(${dx*s}px,${dy*s}px)`;
+ let nx=dx*s/mx,ny=dy*s/mx;const nm=Math.hypot(nx,ny),dz=.16;
+ if(nm<dz){joyT.x=0;joyT.y=0}else{const sc=Math.pow((nm-dz)/(1-dz),1.25)/nm;joyT.x=nx*sc;joyT.y=ny*sc}}
 let camDrag=null;
-[cv,cv2].filter(Boolean).forEach(el=>el.addEventListener('pointerdown',e=>{camDrag={id:e.pointerId,x:e.clientX,y:e.clientY}}));
-[cv,cv2].filter(Boolean).forEach(el=>el.addEventListener('pointermove',e=>{if(camDrag&&e.pointerId===camDrag.id){camYaw-=(e.clientX-camDrag.x)*.008;camPitch=clamp(camPitch+(e.clientY-camDrag.y)*.006,.08,1.15);camDrag.x=e.clientX;camDrag.y=e.clientY}}));
-[cv,cv2].filter(Boolean).forEach(el=>el.addEventListener('pointerup',()=>camDrag=null));
+[cv,cv2].filter(Boolean).forEach(el=>{el.style.touchAction='none';
+ el.addEventListener('pointerdown',e=>{camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ el.addEventListener('pointermove',e=>{if(camDrag&&e.pointerId===camDrag.id){const dx=e.clientX-camDrag.x,dy=e.clientY-camDrag.y;
+  if(Math.abs(dx)+Math.abs(dy)>1){camYaw-=dx*.0075;camPitch=clamp(camPitch+dy*.005,.08,1.15);camDrag.x=e.clientX;camDrag.y=e.clientY}}});
+ const end=e=>{if(camDrag&&e.pointerId===camDrag.id)camDrag=null};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
 function jump(){if(P.y<=0.01){P.vy=8.2;sfx.jump();burst(P.x,.3,P.z,[1,1,1],8)}}
-$('btnA').addEventListener('pointerdown',e=>{e.preventDefault();actionA()});
-$('btnB').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='hub'||mode==='title')showGames();else exitToHub()});
+function bindBtn(id,fn){const el=$(id);el.style.touchAction='none';
+ el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}el.style.transform='translateY(4px) scale(.94)';fn()});
+ const up=()=>el.style.transform='';el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('contextmenu',e=>e.preventDefault())}
+bindBtn('btnA',()=>actionA());
+bindBtn('btnB',()=>{if(mode==='hub'||mode==='title')showGames();else exitToHub()});
 let particles=[];
 function burst(x,y,z,col,n=16){for(let i=0;i<n;i++)particles.push({x,y,z,vx:rnd(-3,3),vy:rnd(2,6),vz:rnd(-3,3),life:rnd(.5,1),col})}
 function msg(html,ms=0){const m=$('msg');m.innerHTML=html;m.style.display='block';clearTimeout(msg.t);if(ms)msg.t=setTimeout(()=>m.style.display='none',ms)}
@@ -385,7 +394,7 @@ function startKart(g){
   G.rivals.forEach(r=>place(r.p,r.lane,r.k,false))};
  G.tick=dt=>{if(G.finished)return;
   G.speed=lerp(G.speed,21+(G.boost>0?13:0),dt*1.6);G.boost-=dt;
-  G.angle+=joy.x*dt*2.4;G.prog+=G.speed*dt;
+  {let st=joy.x;if(keys['a']||keys['arrowleft'])st-=1;if(keys['d']||keys['arrowright'])st+=1;G.angle-=clamp(st,-1,1)*dt*2.2;G.angle=clamp(G.angle,-1.15,1.15)}G.prog+=G.speed*dt;
   if(Math.floor(G.prog/26)!==Math.floor((G.prog-G.speed*dt)/26)&&Math.abs(Math.sin(G.angle))<.5){G.boost=1.4;sfx.star();toast('⭐ BOOST!')}
   G.rivals.forEach(r=>r.p+=r.sp*dt*(1+Math.sin(T+r.lane)*.04));
   const total=34*6.283;G.lap=Math.min(3,Math.floor(G.prog/total)+1);
@@ -614,14 +623,15 @@ async function copyInvite(){if(!room)await createRoom();try{await navigator.clip
  if(rc)setTimeout(()=>{joinRoom(rc);if(gm&&GAMES.some(g=>g.id===gm))setTimeout(()=>tryGame(gm),600)},800)})();
 /* ---------- movement + render loop ---------- */
 function movePlayer(dt){
+ const k=Math.min(1,dt*14);joy.x+=(joyT.x-joy.x)*k;joy.y+=(joyT.y-joy.y)*k;
  if(mode==='title')return;
  let ix=joy.x,iz=joy.y;
  if(keys['a']||keys['arrowleft'])ix-=1;if(keys['d']||keys['arrowright'])ix+=1;
  if(keys['w']||keys['arrowup'])iz-=1;if(keys['s']||keys['arrowdown'])iz+=1;
  const m=Math.hypot(ix,iz);
  const drive=(mode==='kart');
- if(m>.12&&!drive){
-  const a=Math.atan2(ix,-iz)+camYaw+Math.PI;
+ if(m>.05&&!drive){
+  const a=camYaw-Math.atan2(ix,-iz);
   const sp=(mode==='royale'?9:7.5);
   P.x+=Math.sin(a)*sp*dt*Math.min(1,m);P.z+=Math.cos(a)*sp*dt*Math.min(1,m);
   let da=((a-P.ry+Math.PI*3)%(Math.PI*2))-Math.PI;P.ry+=da*Math.min(1,dt*10);
