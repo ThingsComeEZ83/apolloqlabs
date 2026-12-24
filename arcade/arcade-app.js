@@ -59,8 +59,12 @@
     family: 'arcade/assets/card-cover-cast.webp'
   };
 
+  var ASSET_V = '0.9.0-202612240010';
+  function assetUrl(path) {
+    return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'v=' + ASSET_V;
+  }
   function avatarMarkup(who, alt) {
-    var src = FAMILY_PORTRAITS[who] || FAMILY_PORTRAITS.joe;
+    var src = assetUrl(FAMILY_PORTRAITS[who] || FAMILY_PORTRAITS.joe);
     var label = alt || (who === 'duo' ? 'Joey and Jupiter' : who === 'family' ? 'Apollo Family' : who.replace('-alt', ''));
     return '<img src="' + src + '" alt="' + esc(label) + '" decoding="async">';
   }
@@ -2753,8 +2757,8 @@
           '<div class="aqa-tcg-pack-stage">' +
             '<canvas class="aqa-fx-canvas" id="tcgFxCanvas"></canvas>' +
             '<div class="aqa-pack-foil" id="tcgRipPack">' +
-              '<div class="aqa-pack-badge"><img src="brand/png/emblem-header-96.png" alt="ApolloQLabs"><span>SERIES 1 · GOLD EDITION</span></div>' +
-              '<div class="aqa-pack-cover"><img src="arcade/assets/family-pack.webp" alt="Apollo Family Gold Booster Pack" decoding="async"></div>' +
+              '<div class="aqa-pack-badge"><img src="brand/png/emblem-header-96.png?v=0.9.0-202612240010" alt="ApolloQLabs"><span>SERIES 1 · GOLD EDITION</span></div>' +
+              '<div class="aqa-pack-cover"><img src="' + assetUrl(FAMILY_PORTRAITS['scene-cast']) + '" alt="Apollo Family Gold Booster Pack" decoding="async"></div>' +
               '<div class="aqa-pack-title">APOLLO FAMILY<br>GOLD BOOSTER</div>' +
               '<div class="aqa-pack-sub">3 Full-Art Holographic Cards · 60 Coins</div>' +
               '<button type="button" class="aqa-gbtn aqa-gbtn-gold">Rip Open Pack</button>' +
@@ -2817,6 +2821,1085 @@
   var overlay = null, activeGame = 'battleships', activeCtrl = null, drawerOpen = false;
   var fxEngine = createFXEngine();
 
+
+  // ===== GAME #4: FINANCIAL CRUSH (MOBILE-FIRST 60 FPS OPTIONS MATCH-3) =====
+  function createFinancialCrush(mount, fx) {
+    var FC_KEY = 'apolloqlabs.fc.v1';
+    var ROWS = 8, COLS = 8;
+    var TILES = [
+      { id: 'call',  label: 'CALL',  sym: '↗', c1: '#4ade80', c2: '#16a34a', c3: '#14532d', glow: '#4ade80', text: '#ffffff', round: false },
+      { id: 'put',   label: 'PUT',   sym: '↘', c1: '#f87171', c2: '#dc2626', c3: '#7f1d1d', glow: '#fb7185', text: '#ffffff', round: false },
+      { id: 'cash',  label: 'CASH',  sym: '$', c1: '#fde047', c2: '#eab308', c3: '#a16207', glow: '#fbbf24', text: '#1c1300', round: true  },
+      { id: 'delta', label: 'DELTA', sym: 'Δ', c1: '#60a5fa', c2: '#2563eb', c3: '#1e3a8a', glow: '#38bdf8', text: '#ffffff', round: false },
+      { id: 'theta', label: 'THETA', sym: 'Θ', c1: '#c084fc', c2: '#9333ea', c3: '#581c87', glow: '#a855f7', text: '#ffffff', round: false }
+    ];
+    var LEVELS = [
+      { num: 1, name: 'Opening Bell',   target: 2400,  goalType: 0, goalCount: 12, moves: 18 },
+      { num: 2, name: 'Delta Neutral',  target: 3400,  goalType: 3, goalCount: 14, moves: 18 },
+      { num: 3, name: 'Theta Harvest',  target: 4500,  goalType: 4, goalCount: 16, moves: 19 },
+      { num: 4, name: 'Cash-Secured',   target: 5600,  goalType: 2, goalCount: 18, moves: 20 },
+      { num: 5, name: 'Put Protection', target: 6800,  goalType: 1, goalCount: 20, moves: 20 },
+      { num: 6, name: 'Gamma Squeeze',  target: 8200,  goalType: 0, goalCount: 22, moves: 21 },
+      { num: 7, name: 'Iron Condor',    target: 9800,  goalType: 4, goalCount: 24, moves: 22 },
+      { num: 8, name: 'Apollo Master',  target: 12000, goalType: 3, goalCount: 28, moves: 24 }
+    ];
+    var TIPS = [
+      { sym: 'SPX ▲', up: true,  key: 'Δ Delta', text: 'premium move per $1 in the underlying' },
+      { sym: 'QQQ ▲', up: true,  key: '↗ Call',  text: 'right to buy 100 shares at the strike before expiration' },
+      { sym: 'SPY ▼', up: false, key: '↘ Put',   text: 'right to sell 100 shares at the strike to hedge downside' },
+      { sym: 'VIX ▲', up: true,  key: 'Θ Theta', text: 'daily time decay working in favor of option sellers' },
+      { sym: 'IWM ▲', up: true,  key: '$ Cash',  text: 'dry powder backing cash-secured puts and risk control' },
+      { sym: 'NVDA ▲', up: true, key: 'Δ Delta', text: 'approximates the probability an option finishes in the money' }
+    ];
+
+    var saved = { best: 0, levelBest: {}, stars: {}, unlocked: 1 };
+    try {
+      var raw = localStorage.getItem(FC_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          saved.best = Number(p.best) || 0;
+          saved.levelBest = p.levelBest || {};
+          saved.stars = p.stars || {};
+          saved.unlocked = Math.max(1, Number(p.unlocked) || 1);
+        }
+      }
+    } catch (_) {}
+    function persist() {
+      try { localStorage.setItem(FC_KEY, JSON.stringify(saved)); } catch (_) {}
+    }
+
+    var levelIdx = 0;
+    var score = 0;
+    var goalProg = 0;
+    var moves = LEVELS[0].moves;
+    var shuffles = 3;
+    var combo = 0;
+    var status = 'playing'; // playing | won | lost
+    var busy = false;
+    var board = []; // 8x8 of { type, special, x, y, tx, ty, scale, alpha, flash }
+    var selected = null; // { r, c }
+    var hintPair = null; // [{r,c},{r,c}]
+    var hintTimer = 0;
+    var swapAnim = null; // { r1,c1,r2,c2, t, dur, revert }
+    var particles = [];
+    var popups = [];
+    var rings = [];
+    var dragStart = null;
+    var tipIdx = 0;
+    var tipTimer = 0;
+    var rafId = 0;
+    var lastTs = 0;
+    var destroyed = false;
+    var modalEl = null;
+
+    var canvas, ctx, boardPx = 360, cellPx = 45, padPx = 4;
+    var ui = {};
+
+    function curLvl() { return LEVELS[levelIdx]; }
+
+    function makeTile(type, r, c, startY) {
+      return {
+        type: type,
+        special: null,
+        x: c,
+        y: startY !== undefined ? startY : r,
+        tx: c,
+        ty: r,
+        scale: 1,
+        alpha: 1,
+        flash: 0
+      };
+    }
+
+    function randomTypeNoMatch(grid, r, c) {
+      var tries = 0;
+      while (tries < 20) {
+        var t = Math.floor(Math.random() * TILES.length);
+        var hMatch = c >= 2 && grid[r][c - 1] && grid[r][c - 2] && grid[r][c - 1].type === t && grid[r][c - 2].type === t;
+        var vMatch = r >= 2 && grid[r - 1][c] && grid[r - 2][c] && grid[r - 1][c].type === t && grid[r - 2][c].type === t;
+        if (!hMatch && !vMatch) return t;
+        tries++;
+      }
+      return Math.floor(Math.random() * TILES.length);
+    }
+
+    function findMatches(grid) {
+      var matched = [];
+      var marks = [];
+      for (var r = 0; r < ROWS; r++) {
+        marks[r] = [];
+        for (var c = 0; c < COLS; c++) marks[r][c] = false;
+      }
+      var runs = [];
+      // Horizontal
+      for (var r = 0; r < ROWS; r++) {
+        var c = 0;
+        while (c < COLS) {
+          var cell = grid[r][c];
+          if (!cell) { c++; continue; }
+          var t = cell.type, end = c + 1;
+          while (end < COLS && grid[r][end] && grid[r][end].type === t) end++;
+          if (end - c >= 3) {
+            var cells = [];
+            for (var k = c; k < end; k++) { marks[r][k] = true; cells.push({ r: r, c: k }); }
+            runs.push({ dir: 'h', len: end - c, type: t, cells: cells });
+          }
+          c = end;
+        }
+      }
+      // Vertical
+      for (var c = 0; c < COLS; c++) {
+        var r = 0;
+        while (r < ROWS) {
+          var cell = grid[r][c];
+          if (!cell) { r++; continue; }
+          var t = cell.type, end = r + 1;
+          while (end < ROWS && grid[end][c] && grid[end][c].type === t) end++;
+          if (end - r >= 3) {
+            var cells = [];
+            for (var k = r; k < end; k++) { marks[k][c] = true; cells.push({ r: k, c: c }); }
+            runs.push({ dir: 'v', len: end - r, type: t, cells: cells });
+          }
+          r = end;
+        }
+      }
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          if (marks[r][c]) matched.push({ r: r, c: c });
+        }
+      }
+      return { cells: matched, runs: runs };
+    }
+
+    function findValidMove(grid) {
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          var dirs = [[0, 1], [1, 0]];
+          for (var d = 0; d < dirs.length; d++) {
+            var nr = r + dirs[d][0], nc = c + dirs[d][1];
+            if (nr >= ROWS || nc >= COLS) continue;
+            var a = grid[r][c], b = grid[nr][nc];
+            if (!a || !b) continue;
+            if (a.special === 'qcore' || b.special === 'qcore') return [{ r: r, c: c }, { r: nr, c: nc }];
+            if (a.type === b.type) continue;
+            grid[r][c] = b; grid[nr][nc] = a;
+            var m = findMatches(grid);
+            grid[r][c] = a; grid[nr][nc] = b;
+            if (m.cells.length > 0) return [{ r: r, c: c }, { r: nr, c: nc }];
+          }
+        }
+      }
+      return null;
+    }
+
+    function initBoard() {
+      var tries = 0;
+      do {
+        board = [];
+        for (var r = 0; r < ROWS; r++) {
+          board[r] = [];
+          for (var c = 0; c < COLS; c++) {
+            var t = randomTypeNoMatch(board, r, c);
+            board[r][c] = makeTile(t, r, c, r - 2.5 - Math.random() * 1.5);
+          }
+        }
+        tries++;
+      } while (!findValidMove(board) && tries < 15);
+    }
+
+    function reshuffleBoard(freeAuto) {
+      if (!freeAuto) {
+        if (shuffles <= 0 || busy || status !== 'playing') return;
+        shuffles--;
+        SFX.play('click');
+      }
+      var types = [];
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          if (board[r][c]) types.push(board[r][c].type);
+        }
+      }
+      var attempts = 0;
+      do {
+        for (var i = types.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = types[i]; types[i] = types[j]; types[j] = tmp;
+        }
+        var idx = 0;
+        for (var r = 0; r < ROWS; r++) {
+          for (var c = 0; c < COLS; c++) {
+            var sp = board[r][c] ? board[r][c].special : null;
+            board[r][c] = makeTile(types[idx++ % types.length], r, c, r - 0.6);
+            board[r][c].special = sp;
+          }
+        }
+        attempts++;
+      } while ((findMatches(board).cells.length > 0 || !findValidMove(board)) && attempts < 30);
+      if (findMatches(board).cells.length > 0 || !findValidMove(board)) initBoard();
+      hintPair = null;
+      selected = null;
+      spawnPopup(COLS / 2, ROWS / 2, freeAuto ? 'AUTO SHUFFLE' : 'BOARD SHUFFLED', '#fbbf24');
+      updateHud();
+    }
+
+    function spawnParticles(c, r, color, count) {
+      var px = padPx + (c + 0.5) * cellPx;
+      var py = padPx + (r + 0.5) * cellPx;
+      for (var i = 0; i < (count || 10); i++) {
+        var ang = (Math.PI * 2 * i) / (count || 10) + Math.random() * 0.5;
+        var spd = 55 + Math.random() * 145;
+        particles.push({
+          x: px, y: py,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 20,
+          r: 2.2 + Math.random() * 3.2,
+          color: color,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7
+        });
+      }
+      rings.push({ x: px, y: py, r: cellPx * 0.2, maxR: cellPx * 0.95, color: color, life: 0.32, maxLife: 0.32 });
+    }
+
+    function spawnPopup(c, r, text, color) {
+      popups.push({
+        x: padPx + (c + 0.5) * cellPx,
+        y: padPx + (r + 0.4) * cellPx,
+        text: text,
+        color: color || '#fde68a',
+        life: 0.95,
+        maxLife: 0.95
+      });
+    }
+
+    function setTipForType(typeIdx) {
+      var map = { 0: 1, 1: 2, 2: 4, 3: 0, 4: 3 };
+      if (map[typeIdx] !== undefined) tipIdx = map[typeIdx];
+      renderTicker();
+    }
+
+    function renderTicker() {
+      if (!ui.ticker) return;
+      var t = TIPS[tipIdx % TIPS.length];
+      ui.ticker.innerHTML =
+        '<span class="aqa-fc-tick-sym' + (t.up ? '' : ' dn') + '">' + esc(t.sym) + '</span>' +
+        '<span class="aqa-fc-tick-key">' + esc(t.key) + '</span>' +
+        '<span class="aqa-fc-tick-txt">— ' + esc(t.text) + '</span>';
+    }
+
+    function calcStars(sc, tgt) {
+      if (sc >= Math.round(tgt * 1.6)) return 3;
+      if (sc >= Math.round(tgt * 1.25)) return 2;
+      if (sc >= tgt) return 1;
+      return 0;
+    }
+
+    function updateHud() {
+      var lv = curLvl();
+      if (score > saved.best) { saved.best = score; persist(); }
+      var lvBest = Math.max(score, saved.levelBest[lv.num] || 0);
+      if (lvBest > (saved.levelBest[lv.num] || 0)) { saved.levelBest[lv.num] = lvBest; persist(); }
+
+      if (ui.score) ui.score.textContent = score.toLocaleString();
+      if (ui.goalVal) ui.goalVal.textContent = Math.min(goalProg, lv.goalCount) + ' / ' + lv.goalCount;
+      if (ui.movesVal) ui.movesVal.textContent = String(moves);
+      if (ui.movesPill) ui.movesPill.classList.toggle('low', moves <= 5);
+      if (ui.targetTxt) ui.targetTxt.textContent = 'LVL ' + lv.num + ' · TARGET ' + lv.target.toLocaleString();
+      if (ui.bestTxt) ui.bestTxt.textContent = 'BEST ' + saved.best.toLocaleString();
+      if (ui.shuffleBtn) {
+        ui.shuffleBtn.disabled = shuffles <= 0 || status !== 'playing';
+        var lbl = ui.shuffleBtn.querySelector('.aqa-fc-act-lbl');
+        if (lbl) lbl.textContent = 'SHUFFLE ×' + shuffles;
+      }
+      if (ui.progFill) {
+        var maxScore = Math.round(lv.target * 1.6);
+        var pct = Math.min(100, Math.round((score / maxScore) * 100));
+        ui.progFill.style.width = pct + '%';
+      }
+      var st = calcStars(score, lv.target);
+      if (ui.stars) {
+        for (var i = 0; i < 3; i++) ui.stars[i].classList.toggle('lit', st >= i + 1);
+      }
+    }
+
+    function showResultOverlay(won) {
+      var old = ui.frame.querySelector('.aqa-fc-result-banner');
+      if (old) old.remove();
+      var lv = curLvl();
+      var stars = won ? Math.max(1, calcStars(score, lv.target)) : 0;
+      if (won) {
+        if (stars > (saved.stars[lv.num] || 0)) saved.stars[lv.num] = stars;
+        if (lv.num >= saved.unlocked && lv.num < LEVELS.length) saved.unlocked = lv.num + 1;
+        persist();
+        var coinsEarned = 40 + stars * 20;
+        Store.award(coinsEarned, 35 + stars * 15, { streak: true });
+        SFX.play('win');
+      } else {
+        SFX.play('miss');
+      }
+      var starStr = won ? ('★'.repeat(stars) + '☆'.repeat(3 - stars)) : '☆☆☆';
+      var div = document.createElement('div');
+      div.className = 'aqa-fc-result-banner';
+      div.innerHTML =
+        '<h3>' + (won ? ('Level ' + lv.num + ' Cleared!') : 'Out of Moves') + '</h3>' +
+        '<div class="aqa-fc-result-stars">' + starStr + '</div>' +
+        '<div class="aqa-fc-result-sub">' +
+          (won
+            ? ('Score ' + score.toLocaleString() + ' · +' + (40 + stars * 20) + ' Games Coins earned.')
+            : ('Score ' + score.toLocaleString() + ' / Target ' + lv.target.toLocaleString() + ' · Goal ' + Math.min(goalProg, lv.goalCount) + '/' + lv.goalCount + '.')) +
+        '</div>' +
+        '<div class="aqa-fc-result-btns">' +
+          '<button type="button" class="aqa-gbtn sm" data-fc-act="retry">Replay</button>' +
+          (won && levelIdx < LEVELS.length - 1
+            ? '<button type="button" class="aqa-gbtn sm primary" data-fc-act="next">Next Level →</button>'
+            : '') +
+        '</div>';
+      div.querySelector('[data-fc-act="retry"]').addEventListener('click', function () { startLevel(levelIdx); });
+      var nxt = div.querySelector('[data-fc-act="next"]');
+      if (nxt) nxt.addEventListener('click', function () { startLevel(levelIdx + 1); });
+      ui.frame.appendChild(div);
+    }
+
+    function checkEndState() {
+      var lv = curLvl();
+      if (status !== 'playing') return;
+      if (score >= lv.target && goalProg >= lv.goalCount) {
+        status = 'won';
+        if (moves > 0) {
+          score += moves * 150;
+          spawnPopup(COLS / 2, ROWS / 2, '+' + (moves * 150) + ' MOVE BONUS', '#4ade80');
+        }
+        updateHud();
+        setTimeout(function () { if (!destroyed) showResultOverlay(true); }, 360);
+      } else if (moves <= 0) {
+        status = 'lost';
+        updateHud();
+        setTimeout(function () { if (!destroyed) showResultOverlay(false); }, 360);
+      }
+    }
+
+    function expandSpecials(toClearSet) {
+      var queue = [];
+      toClearSet.forEach(function (k) { queue.push(k); });
+      while (queue.length > 0) {
+        var key = queue.shift();
+        var parts = key.split(',');
+        var r = Number(parts[0]), c = Number(parts[1]);
+        var tile = board[r] && board[r][c];
+        if (!tile || !tile.special) continue;
+        if (tile.special === 'row') {
+          for (var cc = 0; cc < COLS; cc++) {
+            var nk = r + ',' + cc;
+            if (!toClearSet.has(nk)) { toClearSet.add(nk); queue.push(nk); }
+          }
+          spawnPopup(c, r, 'LINE CLEAR!', '#fbbf24');
+        } else if (tile.special === 'col') {
+          for (var rr = 0; rr < ROWS; rr++) {
+            var nk = rr + ',' + c;
+            if (!toClearSet.has(nk)) { toClearSet.add(nk); queue.push(nk); }
+          }
+          spawnPopup(c, r, 'COLUMN CLEAR!', '#38bdf8');
+        } else if (tile.special === 'bomb') {
+          for (var dr = -1; dr <= 1; dr++) {
+            for (var dc = -1; dc <= 1; dc++) {
+              var rr = r + dr, cc = c + dc;
+              if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+                var nk = rr + ',' + cc;
+                if (!toClearSet.has(nk)) { toClearSet.add(nk); queue.push(nk); }
+              }
+            }
+          }
+          spawnPopup(c, r, 'VOLATILITY BURST!', '#fb7185');
+        }
+      }
+    }
+
+    function resolveMatches(pivot) {
+      var res = findMatches(board);
+      if (res.cells.length === 0) {
+        busy = false;
+        combo = 0;
+        if (status === 'playing' && !findValidMove(board)) {
+          reshuffleBoard(true);
+        }
+        checkEndState();
+        return;
+      }
+
+      combo++;
+      var lv = curLvl();
+      var clearSet = new Set();
+      res.cells.forEach(function (p) { clearSet.add(p.r + ',' + p.c); });
+
+      // Detect special tile creations
+      var spawnSpecial = null;
+      var cellCounts = {};
+      res.runs.forEach(function (run) {
+        run.cells.forEach(function (p) {
+          var k = p.r + ',' + p.c;
+          cellCounts[k] = (cellCounts[k] || 0) + 1;
+        });
+      });
+      for (var i = 0; i < res.runs.length; i++) {
+        var run = res.runs[i];
+        var anchor = pivot && run.cells.some(function (p) { return p.r === pivot.r && p.c === pivot.c; })
+          ? pivot : run.cells[Math.floor(run.cells.length / 2)];
+        if (run.len >= 5) {
+          spawnSpecial = { r: anchor.r, c: anchor.c, type: run.type, special: 'qcore' };
+          break;
+        } else if (run.cells.some(function (p) { return cellCounts[p.r + ',' + p.c] > 1; })) {
+          spawnSpecial = { r: anchor.r, c: anchor.c, type: run.type, special: 'bomb' };
+        } else if (run.len === 4 && !spawnSpecial) {
+          spawnSpecial = { r: anchor.r, c: anchor.c, type: run.type, special: run.dir === 'h' ? 'row' : 'col' };
+        }
+      }
+
+      expandSpecials(clearSet);
+
+      var sumR = 0, sumC = 0, cnt = 0, primaryType = 0;
+      clearSet.forEach(function (k) {
+        var parts = k.split(',');
+        var r = Number(parts[0]), c = Number(parts[1]);
+        var tile = board[r][c];
+        if (!tile) return;
+        sumR += r; sumC += c; cnt++;
+        primaryType = tile.type;
+        if (tile.type === lv.goalType) goalProg++;
+        var def = TILES[tile.type];
+        spawnParticles(c, r, def.glow, 9);
+        board[r][c] = null;
+      });
+
+      if (spawnSpecial) {
+        var nt = makeTile(spawnSpecial.type, spawnSpecial.r, spawnSpecial.c, spawnSpecial.r);
+        nt.special = spawnSpecial.special;
+        nt.scale = 1.25;
+        board[spawnSpecial.r][spawnSpecial.c] = nt;
+      }
+
+      var gained = Math.round(cnt * 60 * (1 + (combo - 1) * 0.45));
+      score += gained;
+      var cx = cnt ? sumC / cnt : 3.5;
+      var cy = cnt ? sumR / cnt : 3.5;
+      spawnPopup(cx, cy, combo > 1 ? (combo + '× COMBO +' + gained) : ('+' + gained), combo > 1 ? '#fbbf24' : '#f8fafc');
+      SFX.play(combo >= 2 ? 'crit' : 'takeover');
+      setTipForType(primaryType);
+      updateHud();
+
+      // Drop & refill
+      for (var c = 0; c < COLS; c++) {
+        var writeR = ROWS - 1;
+        for (var r = ROWS - 1; r >= 0; r--) {
+          if (board[r][c]) {
+            if (writeR !== r) {
+              board[writeR][c] = board[r][c];
+              board[writeR][c].ty = writeR;
+              board[r][c] = null;
+            }
+            writeR--;
+          }
+        }
+        var dropOffset = 1;
+        for (var r = writeR; r >= 0; r--) {
+          var t = Math.floor(Math.random() * TILES.length);
+          board[r][c] = makeTile(t, r, c, -dropOffset);
+          dropOffset++;
+        }
+      }
+
+      setTimeout(function () {
+        if (!destroyed) resolveMatches(null);
+      }, 270);
+    }
+
+    function executeSwap(r1, c1, r2, c2) {
+      if (busy || status !== 'playing') return;
+      if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+      var a = board[r1][c1], b = board[r2][c2];
+      if (!a || !b) return;
+      busy = true;
+      selected = null;
+      hintPair = null;
+      SFX.play('click');
+
+      // Q-Core special swap clears all tiles of the partner's type
+      if (a.special === 'qcore' || b.special === 'qcore') {
+        moves--;
+        var targetType = a.special === 'qcore' ? b.type : a.type;
+        var clearSet = new Set([r1 + ',' + c1, r2 + ',' + c2]);
+        for (var rr = 0; rr < ROWS; rr++) {
+          for (var cc = 0; cc < COLS; cc++) {
+            if (board[rr][cc] && board[rr][cc].type === targetType) clearSet.add(rr + ',' + cc);
+          }
+        }
+        var lv = curLvl();
+        var cnt = 0;
+        clearSet.forEach(function (k) {
+          var ps = k.split(',');
+          var rr = Number(ps[0]), cc = Number(ps[1]);
+          var tl = board[rr][cc];
+          if (!tl) return;
+          cnt++;
+          if (tl.type === lv.goalType) goalProg++;
+          spawnParticles(cc, rr, TILES[tl.type].glow, 11);
+          board[rr][cc] = null;
+        });
+        var gained = cnt * 110;
+        score += gained;
+        spawnPopup(c2, r2, 'APOLLO Q CORE +' + gained, '#fde047');
+        SFX.play('airstrike');
+        setTipForType(targetType);
+        updateHud();
+        for (var c = 0; c < COLS; c++) {
+          var wR = ROWS - 1;
+          for (var r = ROWS - 1; r >= 0; r--) {
+            if (board[r][c]) {
+              if (wR !== r) { board[wR][c] = board[r][c]; board[wR][c].ty = wR; board[r][c] = null; }
+              wR--;
+            }
+          }
+          var dOff = 1;
+          for (var r = wR; r >= 0; r--) {
+            board[r][c] = makeTile(Math.floor(Math.random() * TILES.length), r, c, -dOff++);
+          }
+        }
+        setTimeout(function () { if (!destroyed) resolveMatches(null); }, 290);
+        return;
+      }
+
+      // Swap temporarily to check validity
+      board[r1][c1] = b; board[r2][c2] = a;
+      var m = findMatches(board);
+      if (m.cells.length > 0) {
+        a.tx = c2; a.ty = r2;
+        b.tx = c1; b.ty = r1;
+        moves--;
+        combo = 0;
+        updateHud();
+        swapAnim = { r1: r1, c1: c1, r2: r2, c2: c2, t: 0, dur: 0.16, revert: false };
+      } else {
+        // Revert back
+        board[r1][c1] = a; board[r2][c2] = b;
+        SFX.play('miss');
+        swapAnim = { r1: r1, c1: c1, r2: r2, c2: c2, t: 0, dur: 0.22, revert: true };
+      }
+    }
+
+    function startLevel(idx) {
+      levelIdx = clamp(idx, 0, LEVELS.length - 1);
+      var lv = curLvl();
+      score = 0;
+      goalProg = 0;
+      moves = lv.moves;
+      shuffles = 3;
+      combo = 0;
+      status = 'playing';
+      busy = false;
+      selected = null;
+      hintPair = null;
+      swapAnim = null;
+      particles = [];
+      popups = [];
+      rings = [];
+      var oldBanner = ui.frame && ui.frame.querySelector('.aqa-fc-result-banner');
+      if (oldBanner) oldBanner.remove();
+      var gDef = TILES[lv.goalType];
+      if (ui.goalDot) {
+        ui.goalDot.textContent = gDef.sym;
+        ui.goalDot.style.background = 'linear-gradient(180deg,' + gDef.c1 + ',' + gDef.c2 + ')';
+        ui.goalDot.classList.toggle('cash', !!gDef.round);
+      }
+      initBoard();
+      updateHud();
+      renderTicker();
+    }
+
+    function closeModal() {
+      if (modalEl) { modalEl.remove(); modalEl = null; }
+    }
+
+    function openLevelsSheet() {
+      closeModal();
+      var back = document.createElement('div');
+      back.className = 'aqa-fc-modal-back';
+      var cardsHtml = LEVELS.map(function (lv, idx) {
+        var st = saved.stars[lv.num] || 0;
+        var gDef = TILES[lv.goalType];
+        return '<button type="button" class="aqa-fc-lvl-btn' + (idx === levelIdx ? ' active' : '') + '" data-lvl="' + idx + '">' +
+          '<span class="l-top"><span>L' + lv.num + ' · ' + esc(lv.name) + '</span><span class="l-stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span></span>' +
+          '<span class="l-meta">Target ' + lv.target.toLocaleString() + ' · ' + lv.goalCount + ' ' + gDef.label + ' · ' + lv.moves + ' moves</span>' +
+        '</button>';
+      }).join('');
+      back.innerHTML =
+        '<div class="aqa-fc-sheet" role="dialog" aria-label="Financial Crush Levels">' +
+          '<div class="aqa-fc-sheet-head"><h3>Financial Crush Levels</h3><button type="button" class="aqa-gbtn sm" data-fc-close>Close</button></div>' +
+          '<div class="aqa-fc-levels-grid">' + cardsHtml + '</div>' +
+        '</div>';
+      back.addEventListener('click', function (e) { if (e.target === back) closeModal(); });
+      back.querySelector('[data-fc-close]').addEventListener('click', closeModal);
+      back.querySelectorAll('[data-lvl]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = Number(btn.getAttribute('data-lvl'));
+          closeModal();
+          SFX.play('click');
+          startLevel(i);
+        });
+      });
+      modalEl = back;
+      overlay.appendChild(back);
+    }
+
+    function openGreeksSheet() {
+      closeModal();
+      var rows = [
+        { t: TILES[0], title: 'CALL (↗)', desc: 'Gives the buyer the right to purchase 100 shares at the strike price before expiration. Benefits from upward price moves.' },
+        { t: TILES[1], title: 'PUT (↘)', desc: 'Gives the buyer the right to sell 100 shares at the strike price before expiration. Used to hedge downside or sell for cash-secured income.' },
+        { t: TILES[2], title: 'CASH ($)', desc: 'Capital reserve used to secure short puts, manage margin, and keep risk sized cleanly across positions.' },
+        { t: TILES[3], title: 'DELTA (Δ)', desc: 'Measures how much an option premium moves per $1 move in the stock, and approximates the probability of finishing in the money.' },
+        { t: TILES[4], title: 'THETA (Θ)', desc: 'Measures daily time decay. Every day closer to expiration, extrinsic value erodes — favoring disciplined option sellers.' }
+      ];
+      var back = document.createElement('div');
+      back.className = 'aqa-fc-modal-back';
+      back.innerHTML =
+        '<div class="aqa-fc-sheet" role="dialog" aria-label="Options Greeks Guide">' +
+          '<div class="aqa-fc-sheet-head"><h3>Options & Greeks Guide</h3><button type="button" class="aqa-gbtn sm" data-fc-close>Close</button></div>' +
+          '<div class="aqa-fc-greek-list">' +
+            rows.map(function (r) {
+              return '<div class="aqa-fc-greek-row">' +
+                '<div class="aqa-fc-greek-badge t-' + r.t.id + (r.t.round ? ' cash' : '') + '">' + r.t.sym + '</div>' +
+                '<div class="aqa-fc-greek-body"><b>' + esc(r.title) + '</b><p>' + esc(r.desc) + '</p></div>' +
+              '</div>';
+            }).join('') +
+            '<div class="aqa-fc-greek-row">' +
+              '<div class="aqa-fc-greek-badge t-qcore">Q</div>' +
+              '<div class="aqa-fc-greek-body"><b>Power-Ups (4, L/T & 5 Matches)</b><p>Match 4 for a Line Clear, L/T for a 3×3 Volatility Burst, or 5-in-a-row for an Apollo Q Core that sweeps every tile of the swapped type.</p></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      back.addEventListener('click', function (e) { if (e.target === back) closeModal(); });
+      back.querySelector('[data-fc-close]').addEventListener('click', closeModal);
+      modalEl = back;
+      overlay.appendChild(back);
+    }
+
+    function roundRectPath(c, x, y, w, h, rad) {
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad);
+      c.arcTo(x, y + h, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    function drawTile(tile, drawX, drawY, size, isSelected, isHint, timeSec) {
+      var def = TILES[tile.type];
+      var pad = Math.max(2.5, size * 0.065);
+      var s = (size - pad * 2) * tile.scale;
+      var cx = drawX + size * 0.5;
+      var cy = drawY + size * 0.5;
+      var x = cx - s * 0.5;
+      var y = cy - s * 0.5;
+      var rad = def.round ? s * 0.5 : s * 0.24;
+
+      ctx.save();
+      // Drop shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 3;
+
+      // Body gradient
+      var grad = ctx.createLinearGradient(x, y, x, y + s);
+      if (tile.special === 'qcore') {
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#f59e0b');
+        grad.addColorStop(1, '#78350f');
+      } else {
+        grad.addColorStop(0, def.c1);
+        grad.addColorStop(0.58, def.c2);
+        grad.addColorStop(1, def.c3);
+      }
+
+      if (def.round || tile.special === 'qcore') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.49, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      } else {
+        roundRectPath(ctx, x, y, s, s, rad);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Glossy top specular sheen
+      ctx.shadowColor = 'transparent';
+      ctx.save();
+      if (def.round || tile.special === 'qcore') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.47, 0, Math.PI * 2);
+        ctx.clip();
+      } else {
+        roundRectPath(ctx, x + 1, y + 1, s - 2, s - 2, rad);
+        ctx.clip();
+      }
+      var sheen = ctx.createLinearGradient(x, y, x, y + s * 0.52);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.42)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0.0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(x, y, s, s * 0.48);
+      ctx.restore();
+
+      // Special power-up aura
+      if (tile.special === 'row' || tile.special === 'col') {
+        ctx.strokeStyle = 'rgba(253,224,71,0.92)';
+        ctx.lineWidth = 2.4;
+        roundRectPath(ctx, x + 1.5, y + 1.5, s - 3, s - 3, rad);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(253,224,71,0.88)';
+        if (tile.special === 'row') {
+          ctx.fillRect(x + 4, cy - 1.5, s - 8, 3);
+        } else {
+          ctx.fillRect(cx - 1.5, y + 4, 3, s - 8);
+        }
+      } else if (tile.special === 'bomb') {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.42 + Math.sin(timeSec * 8) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (tile.special === 'qcore') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.44, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Crisp symbol & label
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = tile.special === 'qcore' ? '#1c1300' : def.text;
+      if (tile.special === 'qcore') {
+        ctx.font = '900 ' + Math.round(s * 0.5) + 'px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Q', cx, cy - s * 0.04);
+        ctx.font = '900 ' + Math.round(s * 0.16) + 'px system-ui, -apple-system, sans-serif';
+        ctx.fillText('CORE', cx, cy + s * 0.28);
+      } else {
+        ctx.font = '900 ' + Math.round(s * 0.40) + 'px system-ui, -apple-system, sans-serif';
+        ctx.fillText(def.sym, cx, cy - s * 0.12);
+        ctx.font = '800 ' + Math.round(s * 0.185) + 'px system-ui, -apple-system, sans-serif';
+        ctx.fillText(def.label, cx, cy + s * 0.26);
+      }
+
+      // Selection / Hint ring
+      if (isSelected) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, drawX + 1.5, drawY + 1.5, size - 3, size - 3, size * 0.24);
+        ctx.stroke();
+      } else if (isHint) {
+        var pulse = 0.5 + 0.5 * Math.sin(timeSec * 7);
+        ctx.strokeStyle = 'rgba(253,224,71,' + (0.45 + pulse * 0.55) + ')';
+        ctx.lineWidth = 2.5 + pulse * 1.5;
+        roundRectPath(ctx, drawX + 2, drawY + 2, size - 4, size - 4, size * 0.24);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      var rect = canvas.getBoundingClientRect();
+      var w = Math.max(240, Math.floor(rect.width));
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(w * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      boardPx = w;
+      padPx = Math.max(4, Math.floor(w * 0.015));
+      cellPx = (boardPx - padPx * 2) / COLS;
+    }
+
+    function cellFromEvent(e) {
+      var rect = canvas.getBoundingClientRect();
+      var x = e.clientX - rect.left - padPx;
+      var y = e.clientY - rect.top - padPx;
+      var c = Math.floor(x / cellPx);
+      var r = Math.floor(y / cellPx);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+      return { r: r, c: c };
+    }
+
+    function step(ts) {
+      if (destroyed) return;
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      var timeSec = ts / 1000;
+
+      // Cycle tip ticker every 7s
+      tipTimer += dt;
+      if (tipTimer >= 7) {
+        tipTimer = 0;
+        tipIdx = (tipIdx + 1) % TIPS.length;
+        renderTicker();
+      }
+
+      // Swap animation
+      if (swapAnim) {
+        swapAnim.t += dt;
+        var p = Math.min(1, swapAnim.t / swapAnim.dur);
+        if (swapAnim.revert) {
+          var back = p < 0.5 ? p * 2 : (1 - p) * 2;
+          var a = board[swapAnim.r1][swapAnim.c1];
+          var b = board[swapAnim.r2][swapAnim.c2];
+          if (a && b) {
+            a.x = swapAnim.c1 + (swapAnim.c2 - swapAnim.c1) * back * 0.55;
+            a.y = swapAnim.r1 + (swapAnim.r2 - swapAnim.r1) * back * 0.55;
+            b.x = swapAnim.c2 + (swapAnim.c1 - swapAnim.c2) * back * 0.55;
+            b.y = swapAnim.r2 + (swapAnim.r1 - swapAnim.r2) * back * 0.55;
+          }
+          if (p >= 1) {
+            if (a) { a.x = swapAnim.c1; a.y = swapAnim.r1; }
+            if (b) { b.x = swapAnim.c2; b.y = swapAnim.r2; }
+            swapAnim = null;
+            busy = false;
+          }
+        } else {
+          if (p >= 1) {
+            var piv = { r: swapAnim.r2, c: swapAnim.c2 };
+            swapAnim = null;
+            resolveMatches(piv);
+          }
+        }
+      }
+
+      // Smooth spring lerp for tile positions & scale
+      var lerpK = 1 - Math.exp(-18 * dt);
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          var tl = board[r] && board[r][c];
+          if (!tl) continue;
+          if (!swapAnim || !swapAnim.revert) {
+            tl.x += (tl.tx - tl.x) * lerpK;
+            tl.y += (tl.ty - tl.y) * lerpK;
+          }
+          tl.scale += (1 - tl.scale) * lerpK;
+        }
+      }
+
+      // Render background grid
+      ctx.clearRect(0, 0, boardPx, boardPx);
+      ctx.fillStyle = '#070d1f';
+      roundRectPath(ctx, 0, 0, boardPx, boardPx, 11);
+      ctx.fill();
+
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          ctx.fillStyle = ((r + c) % 2 === 0) ? 'rgba(30,41,72,0.42)' : 'rgba(15,23,46,0.42)';
+          roundRectPath(ctx, padPx + c * cellPx + 1.5, padPx + r * cellPx + 1.5, cellPx - 3, cellPx - 3, cellPx * 0.18);
+          ctx.fill();
+        }
+      }
+
+      // Draw tiles
+      for (var r = 0; r < ROWS; r++) {
+        for (var c = 0; c < COLS; c++) {
+          var tl = board[r] && board[r][c];
+          if (!tl) continue;
+          var isSel = selected && selected.r === r && selected.c === c;
+          var isHnt = hintPair && ((hintPair[0].r === r && hintPair[0].c === c) || (hintPair[1].r === r && hintPair[1].c === c));
+          drawTile(tl, padPx + tl.x * cellPx, padPx + tl.y * cellPx, cellPx, isSel, isHnt, timeSec);
+        }
+      }
+
+      // Draw shockwave rings
+      for (var i = rings.length - 1; i >= 0; i--) {
+        var rg = rings[i];
+        rg.life -= dt;
+        if (rg.life <= 0) { rings.splice(i, 1); continue; }
+        var prog = 1 - rg.life / rg.maxLife;
+        ctx.save();
+        ctx.strokeStyle = rg.color;
+        ctx.globalAlpha = (1 - prog) * 0.7;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, rg.r + (rg.maxR - rg.r) * prog, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw particles
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var pt = particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 260 * dt;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw floating popups
+      for (var i = popups.length - 1; i >= 0; i--) {
+        var pp = popups[i];
+        pp.life -= dt;
+        if (pp.life <= 0) { popups.splice(i, 1); continue; }
+        pp.y -= 34 * dt;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (pp.life / pp.maxLife) * 1.4);
+        ctx.font = '900 14px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(3,7,18,0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeText(pp.text, pp.x, pp.y);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.restore();
+      }
+
+      rafId = requestAnimationFrame(step);
+    }
+
+    // Build DOM
+    mount.innerHTML =
+      '<section class="aqa-fc-wrap" aria-label="Financial Crush Match-3">' +
+        '<div class="aqa-fc-hud">' +
+          '<div class="aqa-fc-scorebox">' +
+            '<span class="aqa-fc-score-lbl">Score</span>' +
+            '<span class="aqa-fc-score-val" id="aqaFcScore">0</span>' +
+          '</div>' +
+          '<div class="aqa-fc-goalpill">' +
+            '<span class="aqa-fc-score-lbl">Goal</span>' +
+            '<span class="aqa-fc-pv"><span class="aqa-fc-goal-dot" id="aqaFcGoalDot">↗</span><span id="aqaFcGoalVal">0 / 12</span></span>' +
+          '</div>' +
+          '<div class="aqa-fc-movespill" id="aqaFcMovesPill">' +
+            '<span class="aqa-fc-score-lbl">Moves</span>' +
+            '<span class="aqa-fc-pv" id="aqaFcMovesVal">18</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="aqa-fc-progwrap">' +
+          '<div class="aqa-fc-progtrack">' +
+            '<div class="aqa-fc-progfill" id="aqaFcProgFill"></div>' +
+            '<span class="aqa-fc-star s1">★</span>' +
+            '<span class="aqa-fc-star s2">★</span>' +
+            '<span class="aqa-fc-star s3">★</span>' +
+          '</div>' +
+          '<div class="aqa-fc-progmeta">' +
+            '<span id="aqaFcTargetTxt">LVL 1 · TARGET 2,400</span>' +
+            '<b id="aqaFcBestTxt">BEST 0</b>' +
+          '</div>' +
+        '</div>' +
+        '<div class="aqa-fc-board-frame" id="aqaFcFrame">' +
+          '<canvas class="aqa-fc-canvas" id="aqaFcCanvas" aria-label="8 by 8 Financial Crush board"></canvas>' +
+        '</div>' +
+        '<div class="aqa-fc-actions">' +
+          '<button type="button" class="aqa-fc-act" id="aqaFcHint"><span class="aqa-fc-act-ic">◎</span><span class="aqa-fc-act-lbl">HINT</span></button>' +
+          '<button type="button" class="aqa-fc-act" id="aqaFcShuffle"><span class="aqa-fc-act-ic">⇄</span><span class="aqa-fc-act-lbl">SHUFFLE ×3</span></button>' +
+          '<button type="button" class="aqa-fc-act" id="aqaFcRestart"><span class="aqa-fc-act-ic">↻</span><span class="aqa-fc-act-lbl">RESTART</span></button>' +
+          '<button type="button" class="aqa-fc-act" id="aqaFcLevels"><span class="aqa-fc-act-ic">▦</span><span class="aqa-fc-act-lbl">LEVELS</span></button>' +
+          '<button type="button" class="aqa-fc-act" id="aqaFcGreeks"><span class="aqa-fc-act-ic">?</span><span class="aqa-fc-act-lbl">GREEKS</span></button>' +
+        '</div>' +
+        '<div class="aqa-fc-ticker" id="aqaFcTicker" aria-live="polite"></div>' +
+      '</section>';
+
+    ui.score = mount.querySelector('#aqaFcScore');
+    ui.goalDot = mount.querySelector('#aqaFcGoalDot');
+    ui.goalVal = mount.querySelector('#aqaFcGoalVal');
+    ui.movesPill = mount.querySelector('#aqaFcMovesPill');
+    ui.movesVal = mount.querySelector('#aqaFcMovesVal');
+    ui.progFill = mount.querySelector('#aqaFcProgFill');
+    ui.stars = mount.querySelectorAll('.aqa-fc-star');
+    ui.targetTxt = mount.querySelector('#aqaFcTargetTxt');
+    ui.bestTxt = mount.querySelector('#aqaFcBestTxt');
+    ui.frame = mount.querySelector('#aqaFcFrame');
+    ui.shuffleBtn = mount.querySelector('#aqaFcShuffle');
+    ui.ticker = mount.querySelector('#aqaFcTicker');
+    canvas = mount.querySelector('#aqaFcCanvas');
+    ctx = canvas.getContext('2d');
+
+    // Pointer swipe & tap-to-swap
+    canvas.addEventListener('pointerdown', function (e) {
+      if (busy || status !== 'playing') return;
+      var cell = cellFromEvent(e);
+      if (!cell) return;
+      dragStart = { r: cell.r, c: cell.c, x: e.clientX, y: e.clientY, swiped: false };
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragStart || dragStart.swiped || busy || status !== 'playing') return;
+      var dx = e.clientX - dragStart.x;
+      var dy = e.clientY - dragStart.y;
+      var thresh = Math.max(16, cellPx * 0.34);
+      if (Math.abs(dx) < thresh && Math.abs(dy) < thresh) return;
+      dragStart.swiped = true;
+      var nr = dragStart.r, nc = dragStart.c;
+      if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+      else nr += dy > 0 ? 1 : -1;
+      if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        executeSwap(dragStart.r, dragStart.c, nr, nc);
+      }
+    });
+    canvas.addEventListener('pointerup', function (e) {
+      if (!dragStart) return;
+      var wasSwiped = dragStart.swiped;
+      var cell = { r: dragStart.r, c: dragStart.c };
+      dragStart = null;
+      if (wasSwiped || busy || status !== 'playing') return;
+      if (!selected) {
+        selected = cell;
+        SFX.play('click');
+      } else if (selected.r === cell.r && selected.c === cell.c) {
+        selected = null;
+      } else if (Math.abs(selected.r - cell.r) + Math.abs(selected.c - cell.c) === 1) {
+        executeSwap(selected.r, selected.c, cell.r, cell.c);
+      } else {
+        selected = cell;
+        SFX.play('click');
+      }
+    });
+
+    // Action buttons
+    mount.querySelector('#aqaFcHint').addEventListener('click', function () {
+      if (busy || status !== 'playing') return;
+      SFX.play('click');
+      hintPair = findValidMove(board);
+      if (!hintPair) reshuffleBoard(true);
+    });
+    ui.shuffleBtn.addEventListener('click', function () { reshuffleBoard(false); });
+    mount.querySelector('#aqaFcRestart').addEventListener('click', function () { SFX.play('click'); startLevel(levelIdx); });
+    mount.querySelector('#aqaFcLevels').addEventListener('click', function () { SFX.play('click'); openLevelsSheet(); });
+    mount.querySelector('#aqaFcGreeks').addEventListener('click', function () { SFX.play('click'); openGreeksSheet(); });
+
+    // Expose safe read-only state hook for automated QA
+    canvas.__fcDebug = {
+      getHint: function () { return findValidMove(board); },
+      getState: function () { return { score: score, goalProg: goalProg, moves: moves, shuffles: shuffles, level: levelIdx + 1, status: status }; }
+    };
+
+    var onResize = function () { resizeCanvas(); };
+    window.addEventListener('resize', onResize);
+    resizeCanvas();
+    startLevel(0);
+    rafId = requestAnimationFrame(step);
+
+    return {
+      destroy: function () {
+        destroyed = true;
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('resize', onResize);
+        closeModal();
+      }
+    };
+  }
+
   function buildOverlay() {
     if (overlay) return overlay;
     overlay = document.createElement('div');
@@ -2835,7 +3918,7 @@
     ov.innerHTML =
       '<header class="aqa-topbar">' +
         '<div class="aqa-brand">' +
-          '<img src="brand/png/emblem-header-96.png" alt="ApolloQLabs Logo" decoding="async">' +
+          '<img src="brand/png/emblem-header-96.png?v=0.9.0-202612240010" alt="ApolloQLabs Logo" decoding="async">' +
           '<div class="aqa-brand-tx"><b>ApolloQLabs Games</b><small>2.0 Black & Gold</small></div>' +
         '</div>' +
         '<div class="aqa-hud">' +
@@ -2850,6 +3933,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
 
@@ -2882,6 +3966,7 @@
     mount.innerHTML = '';
     if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
+    else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
     else activeCtrl = createFamilyTCG(mount, fxEngine);
   }
 
@@ -2937,7 +4022,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['worldcorp', 'battleships', 'tcg'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush'].indexOf(gameKey) >= 0) activeGame = gameKey;
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';
