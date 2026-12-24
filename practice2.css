@@ -491,25 +491,32 @@
 
 /* Position cards grid + Desktop 8 / 12 / 16 Density Modes */
 #view-sim #simPositions .sim-posgrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  width: 100% !important;
+  gap: 14px !important;
 }
 #view-sim #simPositions[data-p2-density="8"] .sim-posgrid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
 }
 #view-sim #simPositions[data-p2-density="12"] .sim-posgrid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
 }
 #view-sim #simPositions[data-p2-density="16"] .sim-posgrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
 }
 
 /* Enhanced Position Card */
 #view-sim article.sim-pos.p2-card {
+  min-height: 0 !important;
+  height: auto !important;
+  max-width: none !important;
+  width: auto !important;
+  margin: 0 !important;
   background: var(--p2-glass) !important;
   border: 1px solid var(--p2-hair) !important;
   border-radius: 18px !important;
