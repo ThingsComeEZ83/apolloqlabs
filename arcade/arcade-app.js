@@ -109,6 +109,8 @@
         else if (kind === 'slam') tone(210, 0.15, 'square', 0.08, 78);
         else if (kind === 'crit') { tone(587, 0.12, 'triangle', 0.09, 880); setTimeout(function () { tone(1174, 0.18, 'sine', 0.08, 1318); }, 80); }
         else if (kind === 'pack') { tone(440, 0.12, 'triangle', 0.08, 660); setTimeout(function () { tone(660, 0.14, 'triangle', 0.08, 880); }, 90); setTimeout(function () { tone(880, 0.26, 'sine', 0.09, 1320); }, 180); }
+        else if (kind === 'dice') { tone(360, 0.05, 'triangle', 0.06, 540); setTimeout(function () { tone(480, 0.06, 'triangle', 0.06, 680); }, 45); }
+        else if (kind === 'prize') { [587, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.16, 'triangle', 0.08); }, i * 65); }); }
         else if (kind === 'win') { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.20, 'triangle', 0.08); }, i * 90); }); }
       }
     };
@@ -606,429 +608,716 @@
   };
 
   // =========================================================================
-  // GAME 1: WORLD CORPORATIONS (RISK-Style Global Corporate Takeover)
+  // GAME 1: WORLD CORPORATIONS (Faithful Classic RISK + Corporate/Family Twist)
   // =========================================================================
   var WC_COMMANDERS = [
-    { id: 'joe', name: 'Joe', role: 'Quant Founder', color: '#f0b93a', perk: '+1 bonus capital on Tech Hubs', avatar: 'joe' },
-    { id: 'jen', name: 'Jen', role: 'Chief Strategist', color: '#fb7185', perk: '+1 defense tie-break probability edge', avatar: 'jen' },
-    { id: 'joey', name: 'Joey', role: 'Venkman Buster', color: '#38bdf8', perk: '+1 attack surge on first strike', avatar: 'joey' },
-    { id: 'jupiter', name: 'Jupiter', role: 'Alpha Hound', color: '#4ade80', perk: '+1 extra unit on sector capture', avatar: 'jupiter' }
+    { id: 'joe', name: 'Joe', title: 'Quant Founder', color: '#f0b93a', bg: 'rgba(240,185,58,.24)', perk: '+1 Reinforce on 8+ hubs' },
+    { id: 'jen', name: 'Jen', title: 'Chief Strategist', color: '#fb7185', bg: 'rgba(251,113,133,.24)', perk: 'Strong Fortify Control' },
+    { id: 'joey', name: 'Joey', title: 'Venkman Striker', color: '#38bdf8', bg: 'rgba(56,189,248,.24)', perk: 'Bold Blitz Momentum' },
+    { id: 'jupiter', name: 'Jupiter', title: 'Alpha Hound', color: '#4ade80', bg: 'rgba(74,222,128,.24)', perk: 'Relentless Pack Defense' }
   ];
 
-  var WC_CONTINENTS = [
-    { id: 'am', name: 'Americas', bonus: 4, color: '#f0b93a' },
-    { id: 'eu', name: 'Europe', bonus: 3, color: '#38bdf8' },
-    { id: 'ap', name: 'Asia-Pacific', bonus: 4, color: '#4ade80' },
-    { id: 'gf', name: 'Global Finance', bonus: 3, color: '#fb7185' },
-    { id: 'co', name: 'Cloud & Orbit', bonus: 3, color: '#c084fc' }
-  ];
+  var WC_CONTINENTS = {
+    na: { name: 'North America', short: 'NA', bonus: 5, tint: '#38bdf8', ids: ['alaska','wna','ena','greenland'] },
+    sa: { name: 'South America', short: 'SA', bonus: 2, tint: '#fb923c', ids: ['venezuela','brazil','argentina'] },
+    eu: { name: 'Europe', short: 'EU', bonus: 5, tint: '#818cf8', ids: ['uk','neu','weu','eeu'] },
+    af: { name: 'Africa', short: 'AF', bonus: 3, tint: '#f59e0b', ids: ['naf','egypt','caf','saf'] },
+    as: { name: 'Asia', short: 'AS', bonus: 7, tint: '#34d399', ids: ['ural','siberia','kamchatka','mideast','india','china'] },
+    au: { name: 'Australia', short: 'AU', bonus: 2, tint: '#f472b6', ids: ['indonesia','wau','eau'] }
+  };
 
   var WC_REGIONS = [
-    // Americas (4)
-    { id: 0, name: 'Silicon Valley', cont: 'am', tech: true, x: 118, y: 158, adj: [1, 2, 16] },
-    { id: 1, name: 'Wall Street', cont: 'am', x: 222, y: 162, adj: [0, 2, 3, 4, 12] },
-    { id: 2, name: 'Chicago Desk', cont: 'am', x: 170, y: 120, adj: [0, 1, 16] },
-    { id: 3, name: 'Sao Paulo Hub', cont: 'am', x: 256, y: 312, adj: [1, 12, 13] },
-    // Europe (4)
-    { id: 4, name: 'London City', cont: 'eu', x: 382, y: 132, adj: [1, 5, 6, 12, 17] },
-    { id: 5, name: 'Frankfurt DAX', cont: 'eu', x: 452, y: 146, adj: [4, 6, 7, 13] },
-    { id: 6, name: 'Nordic Compute', cont: 'eu', tech: true, x: 448, y: 86, adj: [4, 5, 17] },
-    { id: 7, name: 'Zurich Vault', cont: 'eu', x: 438, y: 202, adj: [5, 13, 14] },
-    // Asia-Pacific (4)
-    { id: 8, name: 'Tokyo Nikkei', cont: 'ap', tech: true, x: 748, y: 166, adj: [9, 10, 18, 19] },
-    { id: 9, name: 'Shenzhen Fab', cont: 'ap', tech: true, x: 658, y: 214, adj: [8, 10, 11, 14, 15] },
-    { id: 10, name: 'Singapore Port', cont: 'ap', x: 644, y: 294, adj: [8, 9, 11, 15] },
-    { id: 11, name: 'Sydney ASX', cont: 'ap', x: 742, y: 356, adj: [9, 10, 19] },
-    // Global Finance (4)
-    { id: 12, name: 'Cayman Clearing', cont: 'gf', x: 318, y: 238, adj: [1, 3, 4, 13] },
-    { id: 13, name: 'Dubai DIFC', cont: 'gf', x: 520, y: 248, adj: [3, 5, 7, 12, 14, 15] },
-    { id: 14, name: 'Mumbai NSE', cont: 'gf', x: 586, y: 254, adj: [7, 9, 13, 15] },
-    { id: 15, name: 'Hong Kong Desk', cont: 'gf', x: 618, y: 176, adj: [9, 10, 13, 14, 18] },
-    // Cloud & Orbit (4)
-    { id: 16, name: 'LEO Sat-West', cont: 'co', tech: true, x: 185, y: 54, adj: [0, 2, 17] },
-    { id: 17, name: 'Arctic Fiber', cont: 'co', tech: true, x: 430, y: 36, adj: [4, 6, 16, 18] },
-    { id: 18, name: 'Orbital Relay', cont: 'co', tech: true, x: 648, y: 74, adj: [8, 15, 17, 19] },
-    { id: 19, name: 'Pacific Cloud', cont: 'co', tech: true, x: 768, y: 262, adj: [8, 11, 18] }
+    // North America (+5)
+    { id:'alaska', name:'Alaska', corp:'Arctic Energy', cont:'na', lx:112, ly:100, pts:'55,75 145,62 175,112 130,140 62,126', adj:['wna','kamchatka'] },
+    { id:'wna', name:'W. North America', short:'W. NA', corp:'Silicon Cloud', cont:'na', lx:172, ly:178, pts:'130,140 175,112 225,126 225,216 175,256 146,232 118,175', adj:['alaska','ena','venezuela'] },
+    { id:'ena', name:'E. North America', short:'E. NA', corp:'Wall St. HQ', cont:'na', lx:280, ly:174, pts:'225,126 305,112 342,145 318,214 252,248 225,216', adj:['wna','greenland','venezuela'] },
+    { id:'greenland', name:'Greenland', short:'Greenland', corp:'Nordic Vault', cont:'na', lx:380, ly:72, pts:'322,38 418,32 436,78 386,112 332,96', adj:['ena','uk'] },
+    // South America (+2)
+    { id:'venezuela', name:'Venezuela', short:'Venezuela', corp:'Caribe Trade', cont:'sa', lx:258, ly:296, pts:'212,268 286,262 316,296 294,332 232,326 205,296', adj:['wna','ena','brazil','argentina'] },
+    { id:'brazil', name:'Brazil', short:'Brazil', corp:'Sao Paulo Hub', cont:'sa', lx:346, ly:362, pts:'294,332 316,296 376,326 392,382 342,424', adj:['venezuela','argentina','naf'] },
+    { id:'argentina', name:'Argentina', short:'Argentina', corp:'Andes Mining', cont:'sa', lx:294, ly:444, pts:'254,328 294,332 342,424 298,496 266,488 258,412', adj:['venezuela','brazil'] },
+    // Europe (+5)
+    { id:'uk', name:'UK & Iceland', short:'UK/Iceland', corp:'London Clearing', cont:'eu', lx:474, ly:112, pts:'442,84 504,78 514,132 456,144 438,118', adj:['greenland','neu','weu'] },
+    { id:'neu', name:'N. Europe', short:'N. Europe', corp:'Frankfurt Quant', cont:'eu', lx:572, ly:94, pts:'524,62 606,56 616,124 548,136 520,114', adj:['uk','weu','eeu'] },
+    { id:'weu', name:'W. Europe', short:'W. Europe', corp:'Zurich Reserve', cont:'eu', lx:506, ly:184, pts:'462,152 548,136 566,192 522,226 458,214 452,180', adj:['uk','neu','eeu','naf'] },
+    { id:'eeu', name:'E. Europe', short:'E. Europe', corp:'Baltic Rail', cont:'eu', lx:614, ly:174, pts:'548,136 616,124 662,134 656,214 584,224 566,192', adj:['neu','weu','ural','mideast'] },
+    // Africa (+3)
+    { id:'naf', name:'N. Africa', short:'N. Africa', corp:'Atlas Freight', cont:'af', lx:506, ly:292, pts:'456,246 564,242 574,316 514,344 452,318 442,276', adj:['brazil','weu','egypt','caf'] },
+    { id:'egypt', name:'Egypt', short:'Egypt', corp:'Suez Logistics', cont:'af', lx:604, ly:288, pts:'564,242 632,248 646,306 574,316', adj:['naf','caf','mideast'] },
+    { id:'caf', name:'Central Africa', short:'C. Africa', corp:'Lagos Fintech', cont:'af', lx:592, ly:360, pts:'514,344 574,316 646,306 664,376 602,404 532,392', adj:['naf','egypt','saf'] },
+    { id:'saf', name:'S. Africa', short:'S. Africa', corp:'Cape Metals', cont:'af', lx:592, ly:446, pts:'532,392 602,404 656,408 626,488 564,492 536,442', adj:['caf'] },
+    // Asia (+7)
+    { id:'ural', name:'Ural', short:'Ural', corp:'Eurasia Grid', cont:'as', lx:716, ly:152, pts:'662,134 736,76 774,142 746,204 656,214', adj:['eeu','siberia','mideast','india','china'] },
+    { id:'siberia', name:'Siberia', short:'Siberia', corp:'Steppe Power', cont:'as', lx:818, ly:106, pts:'736,76 868,54 892,126 838,158 774,142', adj:['ural','kamchatka','china'] },
+    { id:'kamchatka', name:'Japan & Kamchatka', short:'Kamchatka', corp:'Tokyo Exchange', cont:'as', lx:954, ly:128, pts:'868,54 992,66 1024,132 978,196 912,188 892,126', adj:['siberia','china','alaska'] },
+    { id:'mideast', name:'Middle East', short:'Mid East', corp:'Dubai Capital', cont:'as', lx:696, ly:260, pts:'632,248 656,214 746,204 756,276 704,316 646,306', adj:['eeu','egypt','ural','india'] },
+    { id:'india', name:'India', short:'India', corp:'Mumbai Desk', cont:'as', lx:794, ly:272, pts:'746,204 824,208 836,278 794,346 756,276', adj:['mideast','ural','china','indonesia'] },
+    { id:'china', name:'China', short:'China', corp:'Shanghai Fab', cont:'as', lx:876, ly:220, pts:'774,142 838,158 892,126 912,188 946,246 892,296 836,278 824,208 746,204', adj:['ural','siberia','kamchatka','india','indonesia'] },
+    // Australia (+2)
+    { id:'indonesia', name:'Indonesia', short:'Indonesia', corp:'Singapore Port', cont:'au', lx:892, ly:358, pts:'836,332 918,324 946,368 896,392 842,374', adj:['india','china','wau','eau'] },
+    { id:'wau', name:'W. Australia', short:'W. Aus', corp:'Perth Minerals', cont:'au', lx:894, ly:454, pts:'864,414 934,408 938,492 872,494 848,454', adj:['indonesia','eau'] },
+    { id:'eau', name:'E. Australia', short:'E. Aus', corp:'Sydney Clearing', cont:'au', lx:988, ly:458, pts:'934,408 1018,412 1036,474 996,512 938,492', adj:['indonesia','wau'] }
+  ];
+
+  // Classic RISK dashed sea lanes across oceans
+  var WC_SEA_LANES = [
+    { d: 'M 62,102 Q 20,100 10,102 M 1090,115 Q 1052,118 1016,120', label: 'Alaska <-> Kamchatka' },
+    { d: 'M 304,122 Q 326,104 344,96' },
+    { d: 'M 426,76 Q 442,80 452,90' },
+    { d: 'M 378,342 Q 416,320 452,302' },
+    { d: 'M 488,220 Q 486,236 488,248' },
+    { d: 'M 192,248 Q 206,260 218,270' },
+    { d: 'M 862,286 Q 876,308 882,330' },
+    { d: 'M 812,324 Q 832,338 846,348' },
+    { d: 'M 892,388 Q 894,402 894,412' },
+    { d: 'M 936,380 Q 958,396 972,412' }
+  ];
+
+  var WC_CARD_TYPES = [
+    { key: 'infantry', label: 'Analyst', icon: '♟' },
+    { key: 'cavalry', label: 'Director', icon: '♞' },
+    { key: 'artillery', label: 'VP', icon: '♜' }
   ];
 
   function createWorldCorp(root, fx) {
     var G = {
-      started: false,
-      playerIdx: 0,
+      screen: 'setup',
+      playerCmd: 0,
       turn: 1,
+      activeCmd: 0,
       phase: 'reinforce', // reinforce | attack | fortify
-      reinforceLeft: 4,
-      selected: -1,
-      target: -1,
-      firstStrikeUsed: false,
-      owners: [],
-      units: [],
+      reinforceLeft: 0,
+      selectedId: null,
+      targetId: null,
+      conqueredThisTurn: false,
+      cards: [], // { region, type }
+      setsTraded: 0,
+      clash: null, // { fromId, toId, atkCmd, defCmd, atkDice, defDice, atkLoss, defLoss, captured, rolling, summary }
+      owners: {},
+      units: {},
       log: [],
-      winner: -1,
-      roomMsg: ''
+      winner: null,
+      roomMsg: '',
+      roomCode: ''
     };
 
-    function winProbability(atkUnits, defUnits, atkCmd, defCmd) {
-      var a = Math.max(1, atkUnits - 1) + (atkCmd === 'joey' && !G.firstStrikeUsed ? 0.6 : 0);
-      var d = Math.max(1, defUnits) + (defCmd === 'jen' ? 0.35 : 0);
-      var p = a / (a + d * 0.92);
-      return Math.round(clamp(p * 100, 12, 96));
+    function regionById(id) {
+      return WC_REGIONS.find(function (r) { return r.id === id; });
+    }
+
+    function rollDice(count) {
+      var arr = [];
+      for (var i = 0; i < count; i++) arr.push(1 + Math.floor(Math.random() * 6));
+      arr.sort(function (a, b) { return b - a; });
+      return arr;
     }
 
     function calcReinforce(ownerIdx) {
-      var owned = 0, tech = 0;
-      for (var i = 0; i < WC_REGIONS.length; i++) {
-        if (G.owners[i] === ownerIdx) { owned++; if (WC_REGIONS[i].tech) tech++; }
-      }
-      var base = Math.max(3, Math.floor(owned / 3));
-      WC_CONTINENTS.forEach(function (c) {
-        var regs = WC_REGIONS.filter(function (r) { return r.cont === c.id; });
-        if (regs.every(function (r) { return G.owners[r.id] === ownerIdx; })) base += c.bonus;
+      var owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === ownerIdx; });
+      var base = Math.max(3, Math.floor(owned.length / 3));
+      var contBonus = 0;
+      Object.keys(WC_CONTINENTS).forEach(function (k) {
+        var c = WC_CONTINENTS[k];
+        if (c.ids.every(function (id) { return G.owners[id] === ownerIdx; })) contBonus += c.bonus;
       });
-      if (WC_COMMANDERS[ownerIdx].id === 'joe' && tech >= 2) base += 1;
-      return base;
+      var perk = (ownerIdx === 0 && owned.length >= 8) ? 1 : 0;
+      return { base: base, contBonus: contBonus, perk: perk, total: base + contBonus + perk };
+    }
+
+    function findTradeableSet() {
+      if (G.cards.length < 3) return null;
+      var byType = { infantry: [], cavalry: [], artillery: [] };
+      G.cards.forEach(function (c, i) { byType[c.type].push(i); });
+      if (byType.infantry.length >= 3) return byType.infantry.slice(0, 3);
+      if (byType.cavalry.length >= 3) return byType.cavalry.slice(0, 3);
+      if (byType.artillery.length >= 3) return byType.artillery.slice(0, 3);
+      if (byType.infantry.length >= 1 && byType.cavalry.length >= 1 && byType.artillery.length >= 1) {
+        return [byType.infantry[0], byType.cavalry[0], byType.artillery[0]];
+      }
+      return null;
+    }
+
+    function nextSetBonus() {
+      var table = [4, 6, 8, 10, 12, 15];
+      return table[Math.min(G.setsTraded, table.length - 1)];
+    }
+
+    function tradeCardSet() {
+      var idxs = findTradeableSet();
+      if (!idxs || G.phase !== 'reinforce') return;
+      idxs.sort(function (a, b) { return b - a; }).forEach(function (idx) { G.cards.splice(idx, 1); });
+      var bonus = nextSetBonus();
+      G.setsTraded++;
+      G.reinforceLeft += bonus;
+      SFX.play('prize');
+      fx.burst(0.5, 0.35, '#f5c65c', 26, 175);
+      fx.floatText(0.5, 0.30, '+' + bonus + ' SET BONUS!', '#f5c65c');
+      addLog('Traded Territory Card Set for +' + bonus + ' armies!');
+      render();
+    }
+
+    function isConnectedOwned(startId, endId, ownerIdx) {
+      if (startId === endId) return false;
+      var q = [startId], seen = {};
+      seen[startId] = true;
+      while (q.length) {
+        var cur = q.shift();
+        var reg = regionById(cur);
+        if (!reg) continue;
+        for (var i = 0; i < reg.adj.length; i++) {
+          var nb = reg.adj[i];
+          if (nb === endId && G.owners[nb] === ownerIdx) return true;
+          if (!seen[nb] && G.owners[nb] === ownerIdx) {
+            seen[nb] = true;
+            q.push(nb);
+          }
+        }
+      }
+      return false;
     }
 
     function startMatch(cmdIdx) {
-      G.started = true;
-      G.playerIdx = cmdIdx;
+      G.playerCmd = cmdIdx;
+      G.screen = 'play';
       G.turn = 1;
+      G.activeCmd = cmdIdx;
       G.phase = 'reinforce';
-      G.selected = -1;
-      G.target = -1;
-      G.firstStrikeUsed = false;
-      G.winner = -1;
-      G.owners = [];
-      G.units = [];
-      var order = [];
-      for (var i = 0; i < WC_REGIONS.length; i++) order.push(i);
-      order.sort(function () { return Math.random() - 0.5; });
-      order.forEach(function (rid, idx) {
-        G.owners[rid] = idx % 4;
-        G.units[rid] = idx % 4 === cmdIdx ? 4 : 3;
+      G.selectedId = null;
+      G.targetId = null;
+      G.conqueredThisTurn = false;
+      G.cards = [];
+      G.setsTraded = 0;
+      G.clash = null;
+      G.winner = null;
+      G.log = [];
+
+      // Balanced shuffled RISK distribution (6 territories per commander = 24 total)
+      var shuffled = WC_REGIONS.map(function (r) { return r.id; }).sort(function () { return Math.random() - 0.5; });
+      shuffled.forEach(function (id, idx) {
+        var owner = idx % 4;
+        G.owners[id] = owner;
+        G.units[id] = 3 + (owner === cmdIdx && idx < 8 ? 1 : 0);
       });
-      G.reinforceLeft = calcReinforce(cmdIdx);
-      G.log = ['Turn 1: ' + WC_COMMANDERS[cmdIdx].name + ' commands ' + G.reinforceLeft + ' capital units. Deploy onto your regions!'];
+      G.reinforceLeft = calcReinforce(cmdIdx).total;
+      addLog(WC_COMMANDERS[cmdIdx].name + ' enters Classic RISK World Map. Deploy +' + G.reinforceLeft + ' armies.');
       SFX.play('takeover');
       render();
     }
 
     function addLog(msg) {
-      G.log.unshift(msg);
-      if (G.log.length > 24) G.log.length = 24;
+      G.log.unshift('T' + G.turn + ' · ' + msg);
+      if (G.log.length > 7) G.log.pop();
     }
 
     function checkWinner() {
-      var first = G.owners[0];
-      if (G.owners.every(function (o) { return o === first; })) {
-        G.winner = first;
-        if (first === G.playerIdx) {
-          SFX.play('win');
-          Store.award(160, 120, { streak: true, corpWin: true });
-          addLog('GLOBAL MONOPOLY! +160 Coins · +120 XP · Streak Credited!');
-        } else {
-          addLog(WC_COMMANDERS[first].name + ' achieved global takeover.');
-        }
+      var counts = [0, 0, 0, 0];
+      WC_REGIONS.forEach(function (r) { counts[G.owners[r.id]]++; });
+      var playerTerr = counts[G.playerCmd];
+      if (playerTerr === WC_REGIONS.length || counts.every(function (c, i) { return i === G.playerCmd || c === 0; })) {
+        G.winner = G.playerCmd;
+        SFX.play('win');
+        Store.award(95, 160, { corpWin: true, streak: true });
+        addLog('GLOBAL DOMINATION! +95 Coins & +160 XP.');
         return true;
       }
-      if (!G.owners.some(function (o) { return o === G.playerIdx; })) {
-        G.winner = G.owners[0];
-        addLog('All your regions were acquired. Launch a new boardroom campaign!');
+      if (playerTerr === 0) {
+        G.winner = -1;
+        Store.award(20, 40, { streak: true });
+        addLog('Eliminated by rival corporations. +20 Coins for tactical practice.');
         return true;
       }
       return false;
     }
 
-    function resolveStrike(fromId, toId, blitz) {
-      var atkOwner = G.owners[fromId], defOwner = G.owners[toId];
-      var atkCmd = WC_COMMANDERS[atkOwner].id, defCmd = WC_COMMANDERS[defOwner].id;
-      var loops = blitz ? 20 : 1;
-      var captured = false;
-
-      while (loops-- > 0 && G.units[fromId] > 1 && G.units[toId] > 0) {
-        var aDice = Math.min(3, G.units[fromId] - 1);
-        var dDice = Math.min(2, G.units[toId]);
-        var aRolls = [], dRolls = [];
-        for (var i = 0; i < aDice; i++) aRolls.push(1 + Math.floor(Math.random() * 6));
-        for (var j = 0; j < dDice; j++) dRolls.push(1 + Math.floor(Math.random() * 6));
-        if (atkCmd === 'joey' && !G.firstStrikeUsed) { aRolls[0] = Math.min(6, aRolls[0] + 1); G.firstStrikeUsed = true; }
-        aRolls.sort(function (a, b) { return b - a; });
-        dRolls.sort(function (a, b) { return b - a; });
-        var pairs = Math.min(aRolls.length, dRolls.length);
-        for (var k = 0; k < pairs; k++) {
-          var defWins = defCmd === 'jen' ? (dRolls[k] >= aRolls[k]) : (dRolls[k] > aRolls[k]);
-          if (defWins) G.units[fromId]--;
-          else G.units[toId]--;
-        }
-      }
-
-      var rFrom = WC_REGIONS[fromId], rTo = WC_REGIONS[toId];
-      fx.arc(rFrom.x / 840, rFrom.y / 420, rTo.x / 840, rTo.y / 420, WC_COMMANDERS[atkOwner].color, 0.34);
-
-      if (G.units[toId] <= 0) {
-        captured = true;
-        G.owners[toId] = atkOwner;
-        var move = Math.max(1, G.units[fromId] - 1);
-        G.units[fromId] -= move;
-        G.units[toId] = move + (atkCmd === 'jupiter' ? 1 : 0);
-        fx.ring(rTo.x / 840, rTo.y / 420, WC_COMMANDERS[atkOwner].color, 64, 0.55);
-        fx.burst(rTo.x / 840, rTo.y / 420, WC_COMMANDERS[atkOwner].color, 22, 165);
-        fx.floatText(rTo.x / 840, rTo.y / 420 - 0.04, 'ACQUIRED!', '#f5c65c');
-        triggerShake(root.querySelector('.wc-map-wrap'));
-        SFX.play('takeover');
-        if (atkOwner === G.playerIdx) {
-          Store.award(20, 15, { streak: true });
-          addLog('Acquired ' + rTo.name + '! (+20 Coins)');
-        } else {
-          addLog(WC_COMMANDERS[atkOwner].name + ' acquired ' + rTo.name + '.');
-        }
-        G.selected = toId;
-        G.target = -1;
-        checkWinner();
-      } else {
-        fx.burst(rTo.x / 840, rTo.y / 420, '#fb7185', 12, 110);
-        SFX.play('hit');
-        addLog('Clash at ' + rTo.name + ': ' + G.units[fromId] + ' vs ' + G.units[toId] + ' units left.');
-      }
-      return captured;
+    function awardTerritoryCardIfEarned() {
+      if (!G.conqueredThisTurn) return;
+      G.conqueredThisTurn = false;
+      var t = WC_CARD_TYPES[Math.floor(Math.random() * WC_CARD_TYPES.length)];
+      var r = WC_REGIONS[Math.floor(Math.random() * WC_REGIONS.length)];
+      G.cards.push({ region: r.short || r.name, type: t.key, icon: t.icon, label: t.label });
+      addLog('Earned Territory Card: ' + t.icon + ' ' + (r.short || r.name) + ' (' + G.cards.length + ' held).');
     }
 
-    function runAITurns() {
-      if (G.winner >= 0) return;
-      for (var ai = 0; ai < 4; ai++) {
-        if (ai === G.playerIdx) continue;
-        var mine = [];
-        for (var i = 0; i < WC_REGIONS.length; i++) if (G.owners[i] === ai) mine.push(i);
-        if (!mine.length) continue;
-        var reinf = calcReinforce(ai);
-        // Deploy to border regions
-        var borders = mine.filter(function (id) { return WC_REGIONS[id].adj.some(function (n) { return G.owners[n] !== ai; }); });
-        var targetDeploy = (borders.length ? borders : mine)[Math.floor(Math.random() * (borders.length || mine.length))];
-        G.units[targetDeploy] += reinf;
-        // Up to 2 tactical attacks
-        for (var step = 0; step < 2; step++) {
-          var bestFrom = -1, bestTo = -1, bestDiff = 0;
-          mine.forEach(function (id) {
-            if (G.owners[id] !== ai || G.units[id] < 3) return;
-            WC_REGIONS[id].adj.forEach(function (n) {
-              if (G.owners[n] !== ai) {
-                var diff = G.units[id] - G.units[n];
-                if (diff > bestDiff) { bestDiff = diff; bestFrom = id; bestTo = n; }
-              }
-            });
-          });
-          if (bestFrom >= 0 && bestTo >= 0) resolveStrike(bestFrom, bestTo, false);
+    // Classic RISK 3 RED Attacker Dice vs 2 WHITE Defender Dice
+    function resolveRiskRoll(fromId, toId, blitz) {
+      var atk = G.units[fromId], def = G.units[toId];
+      if (atk < 2) return;
+      var atkCmd = G.owners[fromId], defCmd = G.owners[toId];
+      var fromReg = regionById(fromId), toReg = regionById(toId);
+      var totalAtkLoss = 0, totalDefLoss = 0;
+      var lastAtkDice = [], lastDefDice = [];
+      var rounds = blitz ? 16 : 1;
+
+      for (var r = 0; r < rounds && atk > 1 && def > 0; r++) {
+        var aCount = Math.min(3, atk - 1);
+        var dCount = Math.min(2, def);
+        var aDice = rollDice(aCount);
+        var dDice = rollDice(dCount);
+        lastAtkDice = aDice;
+        lastDefDice = dDice;
+        var pairs = Math.min(aDice.length, dDice.length);
+        for (var p = 0; p < pairs; p++) {
+          if (aDice[p] > dDice[p]) { def--; totalDefLoss++; }
+          else { atk--; totalAtkLoss++; }
         }
       }
-      if (checkWinner()) { render(); return; }
-      G.turn++;
-      G.phase = 'reinforce';
-      G.selected = -1;
-      G.target = -1;
-      G.firstStrikeUsed = false;
-      G.reinforceLeft = calcReinforce(G.playerIdx);
-      addLog('Turn ' + G.turn + ': Deploy ' + G.reinforceLeft + ' capital units.');
+
+      G.units[fromId] = atk;
+      G.units[toId] = def;
+
+      var nx1 = fromReg.lx / 1100, ny1 = fromReg.ly / 560;
+      var nx2 = toReg.lx / 1100, ny2 = toReg.ly / 560;
+      fx.arc(nx1, ny1, nx2, ny2, WC_COMMANDERS[atkCmd].color, 0.34);
+
+      var captured = false;
+      if (def <= 0) {
+        captured = true;
+        var moveIn = Math.min(Math.max(1, lastAtkDice.length), atk - 1);
+        if (atk > 3) moveIn = Math.max(moveIn, Math.floor((atk - 1) * 0.65));
+        G.owners[toId] = atkCmd;
+        G.units[toId] = moveIn;
+        G.units[fromId] = atk - moveIn;
+        if (atkCmd === G.playerCmd) {
+          G.conqueredThisTurn = true;
+          G.selectedId = toId;
+          G.targetId = null;
+          Store.award(14, 24, { streak: true });
+        }
+        SFX.play('takeover');
+        fx.burst(nx2, ny2, WC_COMMANDERS[atkCmd].color, 30, 185);
+        fx.ring(nx2, ny2, '#f5c65c', 64, 0.56);
+        fx.floatText(nx2, ny2 - 0.04, 'CAPTURED!', '#f5c65c');
+        triggerShake(root.querySelector('.aqa-map-wrap'));
+        addLog(WC_COMMANDERS[atkCmd].name + ' captured ' + toReg.name + '!');
+      } else {
+        SFX.play('dice');
+        fx.burst(nx2, ny2, '#fb7185', 14, 120);
+        fx.floatText(nx2, ny2 - 0.03, '-' + totalDefLoss + ' DEF', '#fb7185');
+        addLog('Clash at ' + toReg.name + ': Attacker -' + totalAtkLoss + ', Defender -' + totalDefLoss + '.');
+      }
+
+      if (atkCmd === G.playerCmd || defCmd === G.playerCmd) {
+        G.clash = {
+          fromId: fromId, toId: toId,
+          fromName: fromReg.name, toName: toReg.name,
+          atkCmd: atkCmd, defCmd: defCmd,
+          atkDice: lastAtkDice, defDice: lastDefDice,
+          atkLoss: totalAtkLoss, defLoss: totalDefLoss,
+          captured: captured,
+          canContinue: !captured && G.owners[fromId] === G.playerCmd && G.units[fromId] >= 2 && G.owners[toId] !== G.playerCmd
+        };
+      }
+      checkWinner();
       render();
     }
 
-    function onNodeClick(rid) {
-      if (G.winner >= 0) return;
-      SFX.play('click');
-      if (G.phase === 'reinforce') {
-        if (G.owners[rid] !== G.playerIdx) return;
-        if (G.reinforceLeft > 0) {
-          G.units[rid]++;
-          G.reinforceLeft--;
-          var r = WC_REGIONS[rid];
-          fx.ring(r.x / 840, r.y / 420, '#f5c65c', 36, 0.38);
-          fx.floatText(r.x / 840, r.y / 420 - 0.03, '+1', '#f5c65c');
-          if (G.reinforceLeft === 0) {
-            G.phase = 'attack';
-            addLog('All units deployed. Select an owned region (>1 unit) to launch takeovers!');
-          }
-          render();
+    function runAITurns() {
+      awardTerritoryCardIfEarned();
+      G.clash = null;
+      for (var c = 0; c < 4; c++) {
+        if (c === G.playerCmd || G.winner !== null) continue;
+        var owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === c; });
+        if (!owned.length) continue;
+        G.activeCmd = c;
+        var reinf = calcReinforce(c).total;
+        // Place reinforcements on border territories
+        var borders = owned.filter(function (r) {
+          return r.adj.some(function (nb) { return G.owners[nb] !== c; });
+        });
+        var pool = borders.length ? borders : owned;
+        for (var i = 0; i < reinf; i++) {
+          var pick = pool[Math.floor(Math.random() * pool.length)];
+          G.units[pick.id]++;
         }
+        // Up to 2 tactical RISK attacks per AI commander
+        for (var step = 0; step < 2 && G.winner === null; step++) {
+          var bestFrom = null, bestTo = null, bestEdge = 0;
+          owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === c; });
+          owned.forEach(function (r) {
+            if (G.units[r.id] < 3) return;
+            r.adj.forEach(function (nb) {
+              if (G.owners[nb] !== c) {
+                var edge = G.units[r.id] - G.units[nb];
+                if (edge > bestEdge) { bestEdge = edge; bestFrom = r.id; bestTo = nb; }
+              }
+            });
+          });
+          if (bestFrom && bestTo && bestEdge >= 1) {
+            var a = G.units[bestFrom], d = G.units[bestTo];
+            for (var rr = 0; rr < 3 && a > 1 && d > 0; rr++) {
+              var ad = rollDice(Math.min(3, a - 1)), dd = rollDice(Math.min(2, d));
+              for (var pp = 0; pp < Math.min(ad.length, dd.length); pp++) {
+                if (ad[pp] > dd[pp]) d--; else a--;
+              }
+            }
+            G.units[bestFrom] = a; G.units[bestTo] = d;
+            if (d <= 0) {
+              var mv = Math.max(1, Math.floor((a - 1) * 0.6));
+              G.owners[bestTo] = c; G.units[bestTo] = mv; G.units[bestFrom] = a - mv;
+              addLog(WC_COMMANDERS[c].name + ' seized ' + regionById(bestTo).name + '.');
+            }
+            checkWinner();
+          }
+        }
+      }
+      if (G.winner === null) {
+        G.turn++;
+        G.activeCmd = G.playerCmd;
+        G.phase = 'reinforce';
+        G.selectedId = null;
+        G.targetId = null;
+        G.reinforceLeft = calcReinforce(G.playerCmd).total;
+        addLog('Turn ' + G.turn + ': Deploy +' + G.reinforceLeft + ' armies.');
+      }
+      render();
+    }
+
+    function onRegionClick(rid) {
+      if (G.winner !== null) return;
+      var owner = G.owners[rid];
+      var reg = regionById(rid);
+      if (G.phase === 'reinforce') {
+        if (owner !== G.playerCmd || G.reinforceLeft <= 0) return;
+        G.units[rid]++;
+        G.reinforceLeft--;
+        SFX.play('click');
+        fx.ring(reg.lx / 1100, reg.ly / 560, WC_COMMANDERS[G.playerCmd].color, 34, 0.34);
+        fx.floatText(reg.lx / 1100, reg.ly / 560 - 0.02, '+1', '#4ade80');
+        if (G.reinforceLeft === 0) {
+          G.phase = 'attack';
+          G.selectedId = rid;
+          addLog('All armies deployed. Attack Phase: select your territory, then an adjacent rival.');
+        }
+        render();
         return;
       }
       if (G.phase === 'attack') {
-        if (G.owners[rid] === G.playerIdx) {
-          G.selected = G.units[rid] > 1 ? rid : -1;
-          G.target = -1;
-          render();
-        } else if (G.selected >= 0 && WC_REGIONS[G.selected].adj.indexOf(rid) >= 0) {
-          G.target = rid;
-          render();
+        if (owner === G.playerCmd) {
+          if (G.units[rid] >= 2) {
+            G.selectedId = rid;
+            G.targetId = null;
+            G.clash = null;
+            SFX.play('click');
+            render();
+          }
+          return;
+        }
+        if (G.selectedId) {
+          var sel = regionById(G.selectedId);
+          if (sel && sel.adj.indexOf(rid) >= 0 && G.units[G.selectedId] >= 2) {
+            G.targetId = rid;
+            resolveRiskRoll(G.selectedId, rid, false);
+          }
         }
         return;
       }
       if (G.phase === 'fortify') {
-        if (G.owners[rid] !== G.playerIdx) return;
-        if (G.selected < 0) {
-          if (G.units[rid] > 1) { G.selected = rid; render(); }
-        } else if (G.selected === rid) {
-          G.selected = -1; render();
-        } else if (WC_REGIONS[G.selected].adj.indexOf(rid) >= 0) {
-          var mv = Math.max(1, Math.floor((G.units[G.selected] - 1) / 2));
-          G.units[G.selected] -= mv;
-          G.units[rid] += mv;
-          var rf = WC_REGIONS[G.selected], rt = WC_REGIONS[rid];
-          fx.arc(rf.x / 840, rf.y / 420, rt.x / 840, rt.y / 420, '#38bdf8', 0.35);
-          addLog('Fortified ' + rt.name + ' with +' + mv + ' units.');
-          G.selected = -1;
+        if (owner !== G.playerCmd) return;
+        if (!G.selectedId) {
+          if (G.units[rid] >= 2) { G.selectedId = rid; SFX.play('click'); render(); }
+          return;
+        }
+        if (G.selectedId === rid) { G.selectedId = null; render(); return; }
+        if (isConnectedOwned(G.selectedId, rid, G.playerCmd) && G.units[G.selectedId] >= 2) {
+          var moveAmt = Math.max(1, Math.floor((G.units[G.selectedId] - 1) / 2));
+          G.units[G.selectedId] -= moveAmt;
+          G.units[rid] += moveAmt;
+          SFX.play('takeover');
+          fx.arc(regionById(G.selectedId).lx / 1100, regionById(G.selectedId).ly / 560, reg.lx / 1100, reg.ly / 560, '#4ade80', 0.32);
+          addLog('Fortified ' + reg.name + ' (+' + moveAmt + ' armies).');
+          G.selectedId = null;
           runAITurns();
         }
       }
     }
 
+    function renderDieHtml(val, kind) {
+      var pipMap = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
+      var pips = pipMap[val] || [4];
+      var cells = '';
+      for (var i = 0; i < 9; i++) {
+        cells += '<span class="aqa-pip' + (pips.indexOf(i) >= 0 ? ' on' : '') + '"></span>';
+      }
+      return '<div class="aqa-die ' + kind + '" aria-label="' + kind + ' die ' + val + '">' + cells + '</div>';
+    }
+
     function render() {
-      if (!G.started) {
-        var cards = WC_COMMANDERS.map(function (c, idx) {
-          return '<div class="wc-cmd-card" data-cmd="' + idx + '">' +
-            '<div class="aqa-row">' +
-              '<div class="wc-cmd-av">' + avatarMarkup(c.avatar, c.name) + '</div>' +
-              '<div><div class="tcg-card-name">' + esc(c.name) + '</div><div class="aqa-muted">' + esc(c.role) + '</div></div>' +
-            '</div>' +
-            '<div class="aqa-muted">' + esc(c.perk) + '</div>' +
-            '<button type="button" class="aqa-gbtn gold sm" data-start="' + idx + '">Command as ' + esc(c.name) + '</button>' +
-          '</div>';
-        }).join('');
+      if (G.screen === 'setup') {
         root.innerHTML =
-          '<div class="aqa-card">' +
-            '<div class="aqa-between">' +
-              '<div><h2 class="aqa-h2">World Corporations — Global Takeover</h2><p class="aqa-muted">RISK-style boardroom strategy across 20 corporate hubs & 5 sectors. Choose your Apollo commander.</p></div>' +
-              '<div class="wc-room-bar">' +
-                '<button type="button" class="aqa-gbtn cyan sm" id="wcCreateRoom">Create Room</button>' +
-                '<input type="text" class="aqa-input" id="wcJoinCode" placeholder="CODE" maxlength="6">' +
-                '<button type="button" class="aqa-gbtn sm" id="wcJoinRoom">Join</button>' +
+          '<div class="aqa-panel aqa-wc-setup">' +
+            '<div class="aqa-wc-setup-head">' +
+              '<div>' +
+                '<div class="aqa-kicker">CLASSIC RISK WORLD MAP · 6 CONTINENTS · 24 TERRITORIES</div>' +
+                '<h3>World Corporations — Choose Your Commander</h3>' +
+                '<p>Authentic RISK gameplay: reinforce with 6-continent bonuses &amp; Territory Card Sets, roll 3 Red vs 2 White dice in head-to-head clashes, and fortify connected borders.</p>' +
+              '</div>' +
+              '<div class="aqa-room-box">' +
+                '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcCreateRoom">Create Live Room</button>' +
+                '<input type="text" id="wcJoinInput" placeholder="Room Code" maxlength="6" class="aqa-input">' +
+                '<button type="button" class="aqa-gbtn" id="wcJoinRoom">Join</button>' +
               '</div>' +
             '</div>' +
-            (G.roomMsg ? '<p class="aqa-muted" id="wcRoomStatus">' + esc(G.roomMsg) + '</p>' : '') +
-            '<div class="wc-cmd-grid">' + cards + '</div>' +
+            (G.roomMsg ? '<div class="aqa-notice">' + esc(G.roomMsg) + '</div>' : '') +
+            '<div class="aqa-cmd-grid">' +
+              WC_COMMANDERS.map(function (c, i) {
+                return '<button type="button" class="aqa-cmd-card" data-cmd="' + i + '" data-cmd-id="' + c.id + '">' +
+                  '<div class="aqa-cmd-av">' + avatarMarkup(c.id, c.name) + '</div>' +
+                  '<div class="aqa-cmd-name">' + esc(c.name) + '</div>' +
+                  '<div class="aqa-cmd-title">' + esc(c.title) + '</div>' +
+                  '<div class="aqa-cmd-perk">' + esc(c.perk) + '</div>' +
+                '</button>';
+              }).join('') +
+            '</div>' +
           '</div>';
-
-        root.querySelectorAll('[data-start]').forEach(function (b) {
-          b.addEventListener('click', function () { startMatch(Number(b.getAttribute('data-start'))); });
-        });
-        root.querySelectorAll('[data-cmd]').forEach(function (el) {
-          el.addEventListener('click', function (e) {
-            if (e.target.closest('button')) return;
-            startMatch(Number(el.getAttribute('data-cmd')));
-          });
+        root.querySelectorAll('[data-cmd]').forEach(function (btn) {
+          btn.addEventListener('click', function () { startMatch(Number(btn.getAttribute('data-cmd'))); });
         });
         bindRoomButtons();
         return;
       }
 
-      // Build SVG edges + nodes
-      var edges = '';
-      var seen = {};
-      WC_REGIONS.forEach(function (r) {
-        r.adj.forEach(function (n) {
-          var key = r.id < n ? (r.id + '-' + n) : (n + '-' + r.id);
-          if (seen[key]) return;
-          seen[key] = true;
-          var rn = WC_REGIONS[n];
-          var hl = (G.selected === r.id && G.target === n) || (G.selected === n && G.target === r.id);
-          edges += '<line x1="' + r.x + '" y1="' + r.y + '" x2="' + rn.x + '" y2="' + rn.y + '" stroke="' + (hl ? '#f5c65c' : 'rgba(174,189,210,0.28)') + '" stroke-width="' + (hl ? 3 : 1.5) + '" stroke-dasharray="' + (hl ? '' : '4 4') + '"/>';
-        });
+      // Compute faction stats + each commander's capital HQ (largest owned territory)
+      var stats = WC_COMMANDERS.map(function (c, i) {
+        var owned = WC_REGIONS.filter(function (r) { return G.owners[r.id] === i; });
+        var totalUnits = owned.reduce(function (s, r) { return s + (G.units[r.id] || 0); }, 0);
+        var hq = null;
+        owned.forEach(function (r) { if (!hq || G.units[r.id] > G.units[hq.id]) hq = r; });
+        return { cmd: c, idx: i, hubs: owned.length, units: totalUnits, inc: calcReinforce(i).total, hqId: hq ? hq.id : null };
       });
 
-      var nodes = WC_REGIONS.map(function (r) {
-        var ow = G.owners[r.id];
-        var col = WC_COMMANDERS[ow].color;
-        var isSel = G.selected === r.id;
-        var isTgt = G.target === r.id;
-        var isAdj = G.selected >= 0 && WC_REGIONS[G.selected].adj.indexOf(r.id) >= 0 && G.owners[r.id] !== G.playerIdx && G.phase === 'attack';
-        return '<g class="wc-node" data-rid="' + r.id + '">' +
-          (isSel || isTgt ? '<circle cx="' + r.x + '" cy="' + r.y + '" r="24" fill="none" stroke="#f5c65c" stroke-width="2.5" stroke-dasharray="5 3"/>' : '') +
-          '<circle class="wc-ring" cx="' + r.x + '" cy="' + r.y + '" r="17" fill="#070d1f" stroke="' + (isAdj ? '#fb7185' : col) + '" stroke-width="' + (isSel ? 3.5 : 2.4) + '"/>' +
-          '<circle cx="' + r.x + '" cy="' + r.y + '" r="12" fill="' + col + '" fill-opacity="0.22"/>' +
-          '<text x="' + r.x + '" y="' + (r.y + 4) + '" text-anchor="middle" fill="#eef2f8" font-size="12" font-weight="800">' + G.units[r.id] + '</text>' +
-          '<text x="' + r.x + '" y="' + (r.y + 30) + '" text-anchor="middle" fill="#aebdd2" font-size="9.5" font-weight="700">' + esc(r.name) + '</text>' +
+      var selReg = G.selectedId ? regionById(G.selectedId) : null;
+      var attackable = {};
+      if (G.phase === 'attack' && selReg && G.units[selReg.id] >= 2) {
+        selReg.adj.forEach(function (nb) { if (G.owners[nb] !== G.playerCmd) attackable[nb] = true; });
+      }
+      var fortifiable = {};
+      if (G.phase === 'fortify' && selReg && G.units[selReg.id] >= 2) {
+        WC_REGIONS.forEach(function (r) {
+          if (r.id !== selReg.id && G.owners[r.id] === G.playerCmd && isConnectedOwned(selReg.id, r.id, G.playerCmd)) fortifiable[r.id] = true;
+        });
+      }
+
+      // Build SVG Continent Polygons + Sea Lanes + Territory Pills + Capital HQ Badges
+      var seaSvg = WC_SEA_LANES.map(function (lane) {
+        return '<path d="' + lane.d + '" class="aqa-sea-lane"/>';
+      }).join('');
+
+      var polySvg = WC_REGIONS.map(function (r) {
+        var o = G.owners[r.id];
+        var cmd = WC_COMMANDERS[o];
+        var cont = WC_CONTINENTS[r.cont];
+        var isSel = G.selectedId === r.id;
+        var isAtk = !!attackable[r.id];
+        var isFort = !!fortifiable[r.id];
+        var cls = 'aqa-terr' + (isSel ? ' sel' : '') + (isAtk ? ' atk' : '') + (isFort ? ' fort' : '');
+        return '<g class="' + cls + '" data-rid="' + r.id + '">' +
+          '<polygon points="' + r.pts + '" fill="' + cmd.color + '" fill-opacity="' + (isSel ? '0.46' : isAtk ? '0.36' : '0.26') + '" stroke="' + (isSel ? '#ffffff' : isAtk ? '#fb7185' : cmd.color) + '" stroke-width="' + (isSel ? '3.2' : isAtk ? '2.6' : '1.8') + '" stroke-linejoin="round"/>' +
+          '<polygon points="' + r.pts + '" fill="' + cont.tint + '" fill-opacity="0.10" pointer-events="none"/>' +
         '</g>';
       }).join('');
 
-      var probHtml = '';
-      if (G.phase === 'attack' && G.selected >= 0 && G.target >= 0) {
-        var pWin = winProbability(G.units[G.selected], G.units[G.target], WC_COMMANDERS[G.playerIdx].id, WC_COMMANDERS[G.owners[G.target]].id);
-        probHtml =
-          '<div class="aqa-card">' +
-            '<div class="aqa-h3">Takeover Target: ' + esc(WC_REGIONS[G.target].name) + '</div>' +
-            '<div class="aqa-muted">Win Probability: <b class="aqa-num">' + pWin + '%</b> (' + G.units[G.selected] + ' vs ' + G.units[G.target] + ' units)</div>' +
-            '<div class="aqa-row">' +
-              '<button type="button" class="aqa-gbtn gold sm" id="wcStrike">Strike</button>' +
-              '<button type="button" class="aqa-gbtn danger sm" id="wcBlitz">Blitz All</button>' +
+      // HQ Avatar Circles on Capital Territories (offset cleanly above-left of pill so zero collision)
+      var hqDefs = '';
+      var hqSvg = stats.map(function (st) {
+        if (!st.hqId) return '';
+        var r = regionById(st.hqId);
+        var cx = r.lx, cy = r.ly - 22;
+        if (cy < 20) cy = r.ly + 24;
+        var clipId = 'wc-hq-' + st.cmd.id;
+        hqDefs += '<clipPath id="' + clipId + '"><circle cx="' + cx + '" cy="' + cy + '" r="11"/></clipPath>';
+        var imgHref = st.cmd.id === 'joey' ? 'arcade/assets/joey.webp' : (st.cmd.id === 'jupiter' ? 'arcade/assets/jupiter.webp' : '');
+        return '<g class="aqa-hq-badge" pointer-events="none">' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="12.5" fill="#050b19" stroke="' + st.cmd.color + '" stroke-width="2"/>' +
+          (imgHref
+            ? '<image href="' + imgHref + '" x="' + (cx - 11) + '" y="' + (cy - 11) + '" width="22" height="22" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + clipId + ')"/>'
+            : '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" fill="' + st.cmd.color + '" font-size="11" font-weight="900">' + st.cmd.name[0] + '</text>') +
+        '</g>';
+      }).join('');
+
+      // Compact non-overlapping Territory Label Pills (SVG rect + text + unit badge)
+      var pillsSvg = WC_REGIONS.map(function (r) {
+        var o = G.owners[r.id];
+        var cmd = WC_COMMANDERS[o];
+        var lbl = r.short || r.name;
+        var isSel = G.selectedId === r.id;
+        var isAtk = !!attackable[r.id];
+        var pw = Math.max(66, lbl.length * 5.6 + 26);
+        var ph = 20;
+        var px = r.lx - pw / 2;
+        var py = r.ly - ph / 2;
+        return '<g class="aqa-map-pill" data-rid="' + r.id + '">' +
+          '<rect x="' + px.toFixed(1) + '" y="' + py.toFixed(1) + '" width="' + pw.toFixed(1) + '" height="' + ph + '" rx="10" fill="rgba(5,10,24,0.92)" stroke="' + (isSel ? '#ffffff' : isAtk ? '#fb7185' : cmd.color) + '" stroke-width="' + (isSel || isAtk ? '1.8' : '1.2') + '"/>' +
+          '<circle cx="' + (px + 10.5).toFixed(1) + '" cy="' + r.ly + '" r="7.2" fill="' + cmd.color + '"/>' +
+          '<text x="' + (px + 10.5).toFixed(1) + '" y="' + (r.ly + 3.4).toFixed(1) + '" text-anchor="middle" fill="#050a18" font-size="9.5" font-weight="900">' + G.units[r.id] + '</text>' +
+          '<text x="' + (px + 21).toFixed(1) + '" y="' + (r.ly + 3.3).toFixed(1) + '" text-anchor="start" fill="#eef2f8" font-size="9.2" font-weight="700">' + esc(lbl) + '</text>' +
+        '</g>';
+      }).join('');
+
+      var canTrade = !!findTradeableSet();
+      var clashHtml = '';
+      if (G.clash) {
+        var cl = G.clash;
+        var aCmd = WC_COMMANDERS[cl.atkCmd], dCmd = WC_COMMANDERS[cl.defCmd];
+        var pairsHtml = '';
+        var pairs = Math.min(cl.atkDice.length, cl.defDice.length);
+        for (var p = 0; p < pairs; p++) {
+          var aWin = cl.atkDice[p] > cl.defDice[p];
+          pairsHtml += '<span class="aqa-clash-pair ' + (aWin ? 'atk-w' : 'def-w') + '">' +
+            'R' + cl.atkDice[p] + (aWin ? ' &gt; ' : ' &le; ') + 'W' + cl.defDice[p] + ' → ' + (aWin ? 'Def -1' : 'Atk -1') +
+          '</span>';
+        }
+        clashHtml =
+          '<div class="aqa-clash-overlay">' +
+            '<div class="aqa-clash-card">' +
+              '<div class="aqa-clash-top">' +
+                '<div class="aqa-clash-side">' +
+                  '<div class="aqa-clash-av" data-cmd-id="' + aCmd.id + '">' + avatarMarkup(aCmd.id, aCmd.name) + '</div>' +
+                  '<div><div class="aqa-clash-who" data-cmd-id="' + aCmd.id + '">' + esc(aCmd.name) + ' (ATK)</div><div class="aqa-clash-loc">' + esc(cl.fromName) + ' · ' + G.units[cl.fromId] + ' armies</div></div>' +
+                '</div>' +
+                '<div class="aqa-clash-vs">' + (cl.captured ? 'CAPTURED!' : 'CLASH') + '</div>' +
+                '<div class="aqa-clash-side right">' +
+                  '<div><div class="aqa-clash-who" data-cmd-id="' + dCmd.id + '">' + esc(dCmd.name) + ' (DEF)</div><div class="aqa-clash-loc">' + esc(cl.toName) + ' · ' + G.units[cl.toId] + ' armies</div></div>' +
+                  '<div class="aqa-clash-av" data-cmd-id="' + dCmd.id + '">' + avatarMarkup(dCmd.id, dCmd.name) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="aqa-dice-row">' +
+                '<div class="aqa-dice-group"><div class="aqa-dice-lbl">Attacker (Red Dice)</div><div class="aqa-dice-tray">' + cl.atkDice.map(function (v) { return renderDieHtml(v, 'red'); }).join('') + '</div></div>' +
+                '<div class="aqa-dice-pairs">' + pairsHtml + '</div>' +
+                '<div class="aqa-dice-group"><div class="aqa-dice-lbl">Defender (White Dice)</div><div class="aqa-dice-tray">' + cl.defDice.map(function (v) { return renderDieHtml(v, 'white'); }).join('') + '</div></div>' +
+              '</div>' +
+              '<div class="aqa-clash-foot">' +
+                '<div class="aqa-clash-res">Casualties: Atk -' + cl.atkLoss + ' · Def -' + cl.defLoss + '</div>' +
+                '<div class="aqa-clash-acts">' +
+                  (cl.canContinue ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcRollAgain">Roll Again</button><button type="button" class="aqa-gbtn aqa-gbtn-danger" id="wcBlitz">Blitz All-In</button>' : '') +
+                  '<button type="button" class="aqa-gbtn" id="wcCloseClash">Close</button>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
           '</div>';
       }
 
-      var standings = WC_COMMANDERS.map(function (c, i) {
-        var cnt = G.owners.filter(function (o) { return o === i; }).length;
-        return '<div class="aqa-between"><span>' + esc(c.name) + (i === G.playerIdx ? ' (You)' : '') + '</span><b class="aqa-num">' + cnt + ' hubs</b></div>';
-      }).join('');
-
       root.innerHTML =
-        '<div class="wc-layout">' +
-          '<div class="aqa-card">' +
-            '<div class="aqa-between">' +
-              '<div class="aqa-row">' +
-                '<span class="aqa-pill">Turn <b>' + G.turn + '</b></span>' +
-                '<span class="aqa-pill">Phase: <b>' + G.phase.toUpperCase() + '</b></span>' +
-                (G.phase === 'reinforce' ? '<span class="aqa-pill">Units Left: <b>' + G.reinforceLeft + '</b></span>' : '') +
+        '<div class="aqa-wc-hud">' +
+          stats.map(function (st) {
+            var isMe = st.idx === G.playerCmd;
+            var isActive = st.idx === G.activeCmd && G.winner === null;
+            return '<div class="aqa-wc-stat' + (isMe ? ' me' : '') + (isActive ? ' active' : '') + '" data-cmd-id="' + st.cmd.id + '">' +
+              '<div class="aqa-wc-av">' + avatarMarkup(st.cmd.id, st.cmd.name) + '</div>' +
+              '<div class="aqa-wc-meta">' +
+                '<div class="aqa-wc-nm">' + esc(st.cmd.name) + (isMe ? ' <span>YOU</span>' : '') + '</div>' +
+                '<div class="aqa-wc-nums">' + st.hubs + ' terr · ' + st.units + ' armies · +' + st.inc + '/t</div>' +
               '</div>' +
-              '<div class="aqa-row">' +
-                (G.phase === 'attack' ? '<button type="button" class="aqa-gbtn cyan sm" id="wcToFortify">Fortify ›</button>' : '') +
-                (G.phase !== 'reinforce' ? '<button type="button" class="aqa-gbtn gold sm" id="wcEndTurn">End Turn</button>' : '') +
-                '<button type="button" class="aqa-gbtn sm" id="wcRestart">New Match</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="wc-map-wrap">' +
-              '<svg class="wc-map-svg" viewBox="0 0 840 420" role="img" aria-label="World Corporations Global Map">' +
-                edges + nodes +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div class="aqa-wc-bar">' +
+          '<div class="aqa-phase-pills">' +
+            '<span class="aqa-phase' + (G.phase === 'reinforce' ? ' on' : '') + '">1. Reinforce' + (G.phase === 'reinforce' ? ' (' + G.reinforceLeft + ')' : '') + '</span>' +
+            '<span class="aqa-phase' + (G.phase === 'attack' ? ' on' : '') + '">2. Attack (3R vs 2W)</span>' +
+            '<span class="aqa-phase' + (G.phase === 'fortify' ? ' on' : '') + '">3. Fortify</span>' +
+          '</div>' +
+          '<div class="aqa-wc-actions">' +
+            (G.phase === 'reinforce' && canTrade ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcTradeSet">Trade 3 Cards (+' + nextSetBonus() + ')</button>' : '') +
+            '<span class="aqa-cards-pill" title="Conquer a territory to earn a RISK Card">Cards: ' + G.cards.length + (G.cards.length ? ' (' + G.cards.map(function (c) { return c.icon; }).join('') + ')' : '') + '</span>' +
+            (G.phase === 'attack' ? '<button type="button" class="aqa-gbtn" id="wcToFortify">Fortify Phase →</button>' : '') +
+            (G.phase === 'fortify' ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcEndTurn">End Turn</button>' : '') +
+            '<button type="button" class="aqa-gbtn" id="wcReset">New Match</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="aqa-map-wrap">' +
+          '<div class="aqa-map-scroll">' +
+            '<div class="aqa-map-inner">' +
+              '<svg class="aqa-map-svg" viewBox="0 0 1100 560" role="img" aria-label="World Corporations Classic RISK 6-Continent Map">' +
+                '<defs>' +
+                  '<radialGradient id="wcOcean" cx="50%" cy="45%" r="65%">' +
+                    '<stop offset="0%" stop-color="#0b1f40"/><stop offset="65%" stop-color="#061228"/><stop offset="100%" stop-color="#030916"/>' +
+                  '</radialGradient>' +
+                  '<pattern id="wcGrid" width="55" height="56" patternUnits="userSpaceOnUse">' +
+                    '<path d="M 55 0 L 0 0 0 56" fill="none" stroke="rgba(56,189,248,0.065)" stroke-width="1"/>' +
+                  '</pattern>' +
+                  hqDefs +
+                '</defs>' +
+                '<rect width="1100" height="560" fill="url(#wcOcean)"/>' +
+                '<rect width="1100" height="560" fill="url(#wcGrid)"/>' +
+                '<ellipse cx="550" cy="280" rx="510" ry="248" fill="none" stroke="rgba(240,185,58,0.08)" stroke-dasharray="6 8"/>' +
+                '<line x1="0" y1="280" x2="1100" y2="280" stroke="rgba(240,185,58,0.09)" stroke-dasharray="4 6"/>' +
+                seaSvg +
+                polySvg +
+                hqSvg +
+                pillsSvg +
+                // Classic 6-Continent Bonus Legend in South Pacific empty ocean
+                '<g class="aqa-cont-legend" transform="translate(18, 476)">' +
+                  '<rect width="218" height="68" rx="10" fill="rgba(4,9,22,0.88)" stroke="rgba(240,185,58,0.28)"/>' +
+                  '<text x="12" y="18" fill="#f5c65c" font-size="9.5" font-weight="800" letter-spacing="0.08em">CONTINENT BONUSES</text>' +
+                  '<text x="12" y="36" fill="#38bdf8" font-size="9.5" font-weight="700">NA +5</text>' +
+                  '<text x="78" y="36" fill="#fb923c" font-size="9.5" font-weight="700">SA +2</text>' +
+                  '<text x="144" y="36" fill="#818cf8" font-size="9.5" font-weight="700">EU +5</text>' +
+                  '<text x="12" y="54" fill="#f59e0b" font-size="9.5" font-weight="700">AF +3</text>' +
+                  '<text x="78" y="54" fill="#34d399" font-size="9.5" font-weight="700">AS +7</text>' +
+                  '<text x="144" y="54" fill="#f472b6" font-size="9.5" font-weight="700">AU +2</text>' +
+                '</g>' +
               '</svg>' +
-              '<canvas class="wc-fx-canvas" id="wcFxCanvas"></canvas>' +
             '</div>' +
           '</div>' +
-          '<div class="aqa-card">' +
-            '<div class="aqa-h3">Command HUD</div>' +
-            '<div class="aqa-muted">' + (G.phase === 'reinforce' ? 'Tap your regions to deploy capital units.' : (G.phase === 'attack' ? 'Tap your region (>1 unit), then tap an adjacent rival hub.' : 'Tap your region (>1), then an adjacent owned hub to transfer units, or End Turn.')) + '</div>' +
-            probHtml +
-            '<div class="aqa-h3">Global Control</div>' +
-            '<div class="aqa-muted">' + standings + '</div>' +
-            '<div class="aqa-h3">Sector Bonuses</div>' +
-            '<div class="aqa-muted">' + WC_CONTINENTS.map(function (c) { return c.name + ' (+' + c.bonus + ')'; }).join(' · ') + '</div>' +
-            '<div class="aqa-h3">Battle Log</div>' +
-            '<div class="wc-log">' + G.log.map(function (l) { return '<div class="wc-log-item">' + esc(l) + '</div>'; }).join('') + '</div>' +
+          '<canvas class="aqa-fx-canvas" id="wcFxCanvas"></canvas>' +
+          clashHtml +
+          (G.winner !== null ? '<div class="aqa-banner-win"><h4>' + (G.winner === G.playerCmd ? 'GLOBAL TAKEOVER COMPLETE!' : 'CORPORATE DEFEAT') + '</h4><button type="button" class="aqa-gbtn aqa-gbtn-gold" id="wcPlayAgain">Play Again</button></div>' : '') +
+        '</div>' +
+        '<div class="aqa-wc-bottom">' +
+          '<div class="aqa-wc-intel">' +
+            (selReg
+              ? '<strong>' + esc(selReg.name) + '</strong> (' + esc(selReg.corp) + ') · ' + G.units[selReg.id] + ' armies · ' +
+                (G.phase === 'attack' ? 'Click any glowing red adjacent rival territory to roll 3 Red vs 2 White dice.' :
+                 G.phase === 'fortify' ? 'Click any glowing green connected territory you own to fortify.' : 'Deploy armies.')
+              : (G.phase === 'reinforce' ? 'Click any territory you own to deploy +' + G.reinforceLeft + ' armies.' : 'Select one of your territories with 2+ armies to act.')) +
           '</div>' +
+          '<div class="aqa-log">' + G.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>' +
         '</div>';
 
-      var canvas = root.querySelector('#wcFxCanvas');
-      fx.attach(canvas, { radar: false });
+      fx.attach(root.querySelector('#wcFxCanvas'), { radar: false });
 
-      root.querySelectorAll('.wc-node').forEach(function (el) {
-        el.addEventListener('click', function () { onNodeClick(Number(el.getAttribute('data-rid'))); });
+      root.querySelectorAll('[data-rid]').forEach(function (el) {
+        el.addEventListener('click', function () { onRegionClick(el.getAttribute('data-rid')); });
       });
-      var bStrike = root.querySelector('#wcStrike');
-      if (bStrike) bStrike.addEventListener('click', function () { resolveStrike(G.selected, G.target, false); render(); });
-      var bBlitz = root.querySelector('#wcBlitz');
-      if (bBlitz) bBlitz.addEventListener('click', function () { resolveStrike(G.selected, G.target, true); render(); });
-      var bFort = root.querySelector('#wcToFortify');
-      if (bFort) bFort.addEventListener('click', function () { G.phase = 'fortify'; G.selected = -1; G.target = -1; render(); });
-      var bEnd = root.querySelector('#wcEndTurn');
-      if (bEnd) bEnd.addEventListener('click', function () { runAITurns(); });
-      var bNew = root.querySelector('#wcRestart');
-      if (bNew) bNew.addEventListener('click', function () { G.started = false; render(); });
+      var trBtn = root.querySelector('#wcTradeSet');
+      if (trBtn) trBtn.addEventListener('click', tradeCardSet);
+      var fBtn = root.querySelector('#wcToFortify');
+      if (fBtn) fBtn.addEventListener('click', function () { G.phase = 'fortify'; G.selectedId = null; G.targetId = null; G.clash = null; render(); });
+      var eBtn = root.querySelector('#wcEndTurn');
+      if (eBtn) eBtn.addEventListener('click', runAITurns);
+      var rBtn = root.querySelector('#wcReset');
+      if (rBtn) rBtn.addEventListener('click', function () { G.screen = 'setup'; render(); });
+      var paBtn = root.querySelector('#wcPlayAgain');
+      if (paBtn) paBtn.addEventListener('click', function () { startMatch(G.playerCmd); });
+
+      var raBtn = root.querySelector('#wcRollAgain');
+      if (raBtn && G.clash) raBtn.addEventListener('click', function () { resolveRiskRoll(G.clash.fromId, G.clash.toId, false); });
+      var blBtn = root.querySelector('#wcBlitz');
+      if (blBtn && G.clash) blBtn.addEventListener('click', function () { resolveRiskRoll(G.clash.fromId, G.clash.toId, true); });
+      var clBtn = root.querySelector('#wcCloseClash');
+      if (clBtn) clBtn.addEventListener('click', function () { G.clash = null; render(); });
     }
 
     function bindRoomButtons() {
-      var bC = root.querySelector('#wcCreateRoom');
-      var bJ = root.querySelector('#wcJoinRoom');
-      if (bC) bC.addEventListener('click', function () {
-        Rooms.create('worldcorp', { turn: 1 }).then(function (r) { G.roomMsg = r.msg; render(); });
+      var cBtn = root.querySelector('#wcCreateRoom');
+      var jBtn = root.querySelector('#wcJoinRoom');
+      var inp = root.querySelector('#wcJoinInput');
+      if (cBtn) cBtn.addEventListener('click', function () {
+        Rooms.create('worldcorp', { turn: 1 }).then(function (res) {
+          G.roomCode = res.code || ''; G.roomMsg = res.msg; render();
+        });
       });
-      if (bJ) bJ.addEventListener('click', function () {
-        var inp = root.querySelector('#wcJoinCode');
-        Rooms.join('worldcorp', inp ? inp.value : '').then(function (r) { G.roomMsg = r.msg; render(); });
+      if (jBtn) jBtn.addEventListener('click', function () {
+        Rooms.join('worldcorp', inp ? inp.value : '').then(function (res) {
+          G.roomMsg = res.msg; render();
+        });
       });
     }
 
@@ -1037,46 +1326,16 @@
   }
 
   // =========================================================================
-  // GAME 2: QUESTION-POWERED BATTLESHIPS (42 Options Questions + 60 FPS Radar)
+  // GAME 2: QUESTION-POWERED BATTLESHIPS (Faithful Classic 10x10 + Q&A Twist)
   // =========================================================================
   var BS_QUESTIONS = [
-    { q: 'You sell a $50 cash-secured put for $2.00 credit. What is your breakeven price at expiration?', opts: ['$48.00', '$52.00', '$50.00', '$46.00'], a: 0, exp: 'CSP Breakeven = Strike ($50) - Credit ($2) = $48.00.' },
-    { q: 'A 0.25 Delta short put implies roughly what Probability of Profit (PoP) at expiration?', opts: ['~75%', '~25%', '~50%', '~90%'], a: 0, exp: 'Short option PoP approximates 1 - |Delta| (~75% for 0.25 Delta).' },
-    { q: 'Which Greek measures option value decay per calendar day as expiration approaches?', opts: ['Theta', 'Vega', 'Gamma', 'Rho'], a: 0, exp: 'Theta measures time decay per day, favoring net option sellers.' },
-    { q: 'You own 100 shares at $100 and sell a $105 call for $2.50. What is your maximum profit per share?', opts: ['$7.50', '$5.00', '$2.50', 'Unlimited'], a: 0, exp: 'Max profit = ($105 - $100) capital gain + $2.50 premium = $7.50.' },
-    { q: 'What is the maximum loss on a $5-wide bull put credit spread collected for $1.50?', opts: ['$350 per contract', '$500 per contract', '$150 per contract', 'Unlimited'], a: 0, exp: 'Max Loss = (Width $5 - Credit $1.50) x 100 = $350.' },
-    { q: 'When IV Rank is 80%+, implied volatility is:', opts: ['Near its 1-year high, enriching option premiums', 'At its 1-year low', 'Guaranteed to rise further', 'Zero for weekly options'], a: 0, exp: 'High IV Rank means options are expensive relative to the past 52 weeks.' },
-    { q: 'Which Greek measures sensitivity to a 1% change in Implied Volatility?', opts: ['Vega', 'Delta', 'Theta', 'Gamma'], a: 0, exp: 'Vega quantifies how much an option price moves per 1% IV change.' },
-    { q: 'An Iron Condor combines which two defined-risk spreads?', opts: ['Bull put spread + Bear call spread', 'Long straddle + Short put', 'Covered call + Cash put', 'Calendar + Diagonal'], a: 0, exp: 'Iron Condor sells an OTM bull put spread and an OTM bear call spread.' },
-    { q: 'What happens to a short call option if the stock closes $0.05 above the strike at expiration?', opts: ['Automatic assignment (sell 100 shares at strike)', 'Expires worthless', 'Rolls automatically to next month', 'Converts to a put'], a: 0, exp: 'Options $0.01+ ITM at expiration are subject to automatic exercise/assignment.' },
-    { q: 'Gamma is highest for options that are:', opts: ['At-the-money near expiration', 'Deep out-of-the-money with 180 DTE', 'Deep in-the-money with 1 year left', 'Always constant'], a: 0, exp: 'ATM options near expiration experience rapid Delta acceleration (Gamma risk).' },
-    { q: 'Rolling a short put "down and out" means:', opts: ['Closing current put and opening a lower strike at a later expiration', 'Buying shares on margin', 'Raising the strike for the same date', 'Converting to a long call'], a: 0, exp: 'Down = lower strike (more cushion); Out = later date (more time/credit).' },
-    { q: 'With a $5,000 account, risking 2% max per defined-risk trade caps loss at:', opts: ['$100', '$250', '$500', '$50'], a: 0, exp: '2% of $5,000 = $100 maximum planned risk per position.' },
-    { q: 'Buying a $100 call for $4.00 gives what breakeven price at expiration?', opts: ['$104.00', '$96.00', '$100.00', '$108.00'], a: 0, exp: 'Long Call Breakeven = Strike ($100) + Debit ($4) = $104.00.' },
-    { q: 'How much cash collateral is required for one $12 cash-secured put (ignoring premium offset)?', opts: ['$1,200', '$120', '$2,400', '$600'], a: 0, exp: '1 contract = 100 shares x $12 strike = $1,200 collateral.' },
-    { q: 'A bear call credit spread profits most when the stock:', opts: ['Stays below the short call strike at expiration', 'Rallies sharply above both strikes', 'Doubles in implied volatility', 'Pays a special dividend'], a: 0, exp: 'If the stock finishes below the short call, both calls expire worthless and you keep the credit.' },
-    { q: 'What does "IV Crush" after an earnings release do to short options?', opts: ['Drops option prices rapidly, helping sellers', 'Increases option prices', 'Eliminates strike prices', 'Doubles Delta'], a: 0, exp: 'Post-earnings uncertainty vanishes, collapsing Vega value.' },
-    { q: 'For a debit vertical call spread ($100/$105) bought for $2.00, what is the max profit?', opts: ['$300 per contract', '$200 per contract', '$500 per contract', 'Unlimited'], a: 0, exp: 'Max Profit = (Width $5 - Debit $2) x 100 = $300.' },
-    { q: 'Which strategy is known as "The Wheel"?', opts: ['Sell CSPs until assigned, then sell Covered Calls on the shares', 'Buy weekly 0DTE straddles', 'Short naked calls only', 'Hold cash indefinitely'], a: 0, exp: 'The Wheel cycles between cash-secured puts and covered calls to collect income.' },
-    { q: 'Delta of an at-the-money (ATM) call option is closest to:', opts: ['+0.50', '+1.00', '+0.10', '-0.50'], a: 0, exp: 'ATM calls sit near +0.50 Delta (~50% probability of finishing ITM).' },
-    { q: 'Taking profits at 50% of max credit on a 45-DTE credit spread helps by:', opts: ['Reducing late-expiration Gamma risk and freeing capital faster', 'Increasing max loss', 'Paying extra assignment fees', 'Extending DTE'], a: 0, exp: 'Closing at 50% max profit avoids late-cycle Gamma whipsaws.' },
-    { q: 'If a put option has a bid of $1.15 and ask of $1.25, the mid-price is:', opts: ['$1.20', '$1.15', '$1.25', '$1.30'], a: 0, exp: 'Mid-price = ($1.15 + $1.25) / 2 = $1.20; limit orders near mid reduce slippage.' },
-    { q: 'A wide bid-ask spread on an option chain indicates:', opts: ['Lower liquidity and higher execution cost', 'Guaranteed higher profit', 'Higher Delta', 'Zero Theta decay'], a: 0, exp: 'Liquid chains have tight spreads (pennies wide), minimizing slippage.' },
-    { q: 'What is intrinsic value of a $45 call when the stock trades at $48?', opts: ['$3.00', '$0.00', '$45.00', '$48.00'], a: 0, exp: 'Call Intrinsic Value = max(0, Stock $48 - Strike $45) = $3.00.' },
-    { q: 'Extrinsic value equals:', opts: ['Option Price minus Intrinsic Value', 'Strike minus Stock Price', 'Delta times Gamma', 'Volume minus Open Interest'], a: 0, exp: 'Extrinsic value is the time + volatility premium above intrinsic value.' },
-    { q: 'An option with zero intrinsic value is:', opts: ['Out-of-the-money (OTM) or At-the-money (ATM)', 'Deep in-the-money', 'Always expiring today', 'Impossible to trade'], a: 0, exp: 'Only ITM options carry intrinsic value; OTM options are 100% extrinsic.' },
-    { q: 'Selling a covered call caps upside above the short strike in exchange for:', opts: ['Upfront premium income and slight downside cushion', 'Eliminating all stock downside risk', 'Doubling dividend yield', 'Free margin'], a: 0, exp: 'Covered call premium offsets small dips while capping gains above strike.' },
-    { q: 'Which DTE window is widely favored by credit-spread sellers for smooth Theta decay?', opts: ['30–45 DTE', '0–1 DTE', '365+ DTE', '720 DTE'], a: 0, exp: '30–45 DTE balances strong Theta decay with manageable Gamma.' },
-    { q: 'If you are short a $100/$95 bull put spread and the stock drops to $90 at expiration, you lose:', opts: ['Max defined loss ($500 minus credit received)', 'Unlimited amount', 'Only the credit received', '$0'], a: 0, exp: 'The long $95 put caps maximum loss at the spread width minus credit.' },
-    { q: 'Open Interest represents:', opts: ['Total active option contracts not yet closed or exercised', 'Contracts traded in the last minute', 'Number of stockholders', 'Daily price range'], a: 0, exp: 'High Open Interest signals strong participation and better fills.' },
-    { q: 'A protective put paired with 100 shares of stock creates:', opts: ['A defined downside floor while keeping upside open', 'Unlimited downside risk', 'Zero cost insurance', 'A short straddle'], a: 0, exp: 'The long put acts like insurance below the put strike.' },
-    { q: 'Which market regime favors buying debit spreads over selling credit spreads?', opts: ['Low IV Rank with strong directional conviction', 'Extreme IV Rank above 90%', 'Flat sideways drift', 'Zero volume'], a: 0, exp: 'Low IV makes debit spreads cheaper and limits Vega drag.' },
-    { q: 'Expected Move for an expiration is derived primarily from:', opts: ['At-the-money straddle implied volatility pricing', 'Last year dividend', 'CEO tweet count', '52-week low only'], a: 0, exp: 'The ATM straddle prices the market consensus ~1 standard deviation move.' },
-    { q: 'One standard deviation (1 SD) move encompasses roughly what probability range?', opts: ['~68%', '~99%', '~20%', '~50%'], a: 0, exp: 'A normal 1-SD range covers roughly 68% of outcomes.' },
-    { q: 'Early assignment risk on a short call spikes right before:', opts: ['An ex-dividend date when extrinsic value is less than the dividend', 'A 3-day holiday weekend only', 'Market open every Monday', 'Stock splits'], a: 0, exp: 'Call holders may exercise early to capture a dividend exceeding remaining extrinsic value.' },
-    { q: 'Positive Theta means:', opts: ['Time decay adds value to your position each day, all else equal', 'Time decay hurts your position', 'Stock must rally 10%', 'IV must double'], a: 0, exp: 'Net option sellers benefit from positive Theta.' },
-    { q: 'A bull call debit spread has:', opts: ['Long lower-strike call + Short higher-strike call', 'Short lower call + Long higher call', 'Two short puts', 'Long put + Short stock'], a: 0, exp: 'Buying the lower strike and selling the higher strike lowers cost and defines risk.' },
-    { q: 'Why use limit orders instead of market orders on multi-leg options?', opts: ['Prevents bad fills across wide bid-ask spreads', 'Guarantees instant profit', 'Removes commissions', 'Changes expiration date'], a: 0, exp: 'Limit orders protect your entry/exit price near the natural mid.' },
+    { q: 'Selling a 30-Delta Cash-Secured Put roughly implies what probability of expiring out of the money?', opts: ['~70% probability OTM', '~30% probability OTM', '~50% probability OTM', '~95% probability OTM'], a: 0, exp: 'Delta approximates ITM probability; 100% - 30% = ~70% probability of expiring OTM.' },
+    { q: 'Which Greek measures time-decay working in favor of an options seller?', opts: ['Theta', 'Gamma', 'Vega', 'Rho'], a: 0, exp: 'Positive Theta means time decay erodes the short option value each day.' },
+    { q: 'In a vertical Bull Put Spread (defined risk), your maximum loss equals:', opts: ['Strike width minus net credit received', 'Unlimited downside', 'Net credit received only', 'Underlying stock price times 100'], a: 0, exp: 'The long put caps downside at the width between strikes minus the credit collected.' },
+    { q: 'High Implied Volatility (IV) Rank generally favors which options approach?', opts: ['Selling premium / credit strategies', 'Buying expensive far-OTM lottos', 'Ignoring bid-ask spreads', 'Holding naked short calls into earnings'], a: 0, exp: 'Elevated IV inflates option premiums, giving defined-risk credit sellers a statistical edge.' },
+    { q: 'What is the primary purpose of buying the protective wing in an Iron Condor?', opts: ['Define maximum risk and lower margin', 'Increase Theta decay', 'Guarantee assignment', 'Eliminate commissions'], a: 0, exp: 'The long wings strictly cap maximum loss on both the call and put sides.' },
+    { q: 'When does Gamma risk accelerate most sharply for a short option near the strike?', opts: ['In the final week before expiration', '180 days before expiration', 'Only on weekends', 'When IV is 0%'], a: 0, exp: 'Near expiration, ATM Gamma spikes, causing Delta to swing rapidly on small price moves.' },
+    { q: 'A Covered Call combines 100 shares of stock with:', opts: ['1 short OTM Call', '1 long Put', '2 short Puts', '1 short Straddle'], a: 0, exp: 'Selling 1 call against 100 owned shares collects premium in exchange for capping upside.' },
     { q: 'If Delta is -0.30 on a long put and the stock falls $1.00, the put gains approximately:', opts: ['$0.30', '$1.00', '$0.00', '-$0.30'], a: 0, exp: 'Negative Delta gains value when the underlying price drops.' },
     { q: 'Position sizing across uncorrelated tickers helps:', opts: ['Prevent one sector shock from wiping out multiple trades at once', 'Guarantee 100% win rate', 'Eliminate Theta', 'Increase slippage'], a: 0, exp: 'Diversification prevents correlated drawdowns.' },
     { q: 'A short put spread and a long call spread at the same strikes share similar:', opts: ['Directional bullish exposure', 'Bearish exposure', 'Zero Delta', 'Unlimited risk'], a: 0, exp: 'Both profit when the underlying finishes above the strikes.' },
@@ -1084,43 +1343,85 @@
     { q: 'Why keep cash reserves when selling cash-secured puts?', opts: ['To fund assignment cleanly without forced liquidation', 'To boost Vega', 'To avoid taxes', 'To increase Gamma'], a: 0, exp: 'Cash reserves keep assignment stress-free and allow smoothly transitioning to covered calls.' }
   ];
 
+  // Classic 5-Ship Battleship Fleet on 10x10 A-J / 1-10 Grid
   var BS_SHIPS = [
-    { name: 'Flagship', len: 5 },
-    { name: 'Cruiser', len: 4 },
-    { name: 'Destroyer', len: 3 },
-    { name: 'Frigate', len: 3 },
-    { name: 'Scout', len: 2 }
+    { key: 'carrier', name: 'Carrier', len: 5 },
+    { key: 'battleship', name: 'Battleship', len: 4 },
+    { key: 'cruiser', name: 'Cruiser', len: 3 },
+    { key: 'submarine', name: 'Submarine', len: 3 },
+    { key: 'destroyer', name: 'Destroyer', len: 2 }
   ];
+
+  var BS_COLS = ['A','B','C','D','E','F','G','H','I','J'];
+
+  function renderWarshipGroup(ship, sunk) {
+    var horiz = ship.horiz;
+    var len = ship.len;
+    var col = ship.cells[0] % 10;
+    var row = Math.floor(ship.cells[0] / 10);
+    var tx = col * 40, ty = row * 40;
+    var L = len * 40;
+    var hullFill = sunk ? '#331c22' : '#253550';
+    var hullStroke = sunk ? '#fb7185' : '#94b3d8';
+    var accent = sunk ? '#fb7185' : '#f0b93a';
+    var body = '';
+
+    if (ship.key === 'carrier') {
+      body = '<polygon points="5,9 ' + (L - 12) + ',5 ' + (L - 3) + ',20 ' + (L - 12) + ',35 5,31" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
+        '<line x1="16" y1="20" x2="' + (L - 18) + '" y2="20" stroke="' + accent + '" stroke-width="1.6" stroke-dasharray="8 6"/>' +
+        '<rect x="' + (L * 0.56) + '" y="6" width="26" height="9" rx="2" fill="#0d182d" stroke="' + accent + '" stroke-width="1.4"/>' +
+        '<polygon points="34,15 44,12 40,18" fill="#cbd5e1"/><polygon points="68,25 78,22 74,28" fill="#cbd5e1"/>';
+    } else if (ship.key === 'battleship') {
+      body = '<path d="M 7,13 L ' + (L - 22) + ',7 Q ' + (L - 2) + ',20 ' + (L - 22) + ',33 L 7,27 Q 2,20 7,13 Z" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
+        '<rect x="' + (L * 0.36) + '" y="12" width="34" height="16" rx="4" fill="#0f1d36" stroke="' + accent + '" stroke-width="1.4"/>' +
+        '<circle cx="34" cy="20" r="6" fill="#475d80" stroke="' + accent + '" stroke-width="1.3"/><line x1="19" y1="18" x2="32" y2="18" stroke="#e2e8f0" stroke-width="1.6"/><line x1="19" y1="22" x2="32" y2="22" stroke="#e2e8f0" stroke-width="1.6"/>' +
+        '<circle cx="' + (L - 36) + '" cy="20" r="6" fill="#475d80" stroke="' + accent + '" stroke-width="1.3"/><line x1="' + (L - 34) + '" y1="18" x2="' + (L - 19) + '" y2="18" stroke="#e2e8f0" stroke-width="1.6"/><line x1="' + (L - 34) + '" y1="22" x2="' + (L - 19) + '" y2="22" stroke="#e2e8f0" stroke-width="1.6"/>';
+    } else if (ship.key === 'submarine') {
+      body = '<rect x="5" y="10" width="' + (L - 10) + '" height="20" rx="10" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
+        '<rect x="' + (L * 0.42) + '" y="14" width="22" height="12" rx="6" fill="#0d182d" stroke="' + accent + '" stroke-width="1.5"/>' +
+        '<circle cx="' + (L * 0.42 + 11) + '" cy="20" r="2.6" fill="' + accent + '"/>';
+    } else {
+      body = '<path d="M 7,12 L ' + (L - 18) + ',8 Q ' + (L - 3) + ',20 ' + (L - 18) + ',32 L 7,28 Q 3,20 7,12 Z" fill="' + hullFill + '" stroke="' + hullStroke + '" stroke-width="2"/>' +
+        '<rect x="' + (L * 0.34) + '" y="13" width="' + (L * 0.28) + '" height="14" rx="3" fill="#0f1d36" stroke="' + accent + '" stroke-width="1.3"/>' +
+        '<circle cx="' + (L - 26) + '" cy="20" r="5" fill="#475d80" stroke="' + accent + '" stroke-width="1.2"/>';
+    }
+
+    var tf = horiz
+      ? 'translate(' + tx + ',' + ty + ')'
+      : 'translate(' + (tx + 40) + ',' + ty + ') rotate(90)';
+    return '<g class="aqa-ship-art' + (sunk ? ' sunk' : '') + '" transform="' + tf + '">' + body + '</g>';
+  }
 
   function createBattleships(root, fx) {
     var B = {
       pGrid: [], eGrid: [], pShips: [], eShips: [],
       pShots: {}, eShots: {}, scans: {},
-      streak: 0, shotsLeft: 0, radarReady: false,
-      qIdx: 0, qAnswered: false, qFeedback: '',
-      status: 'Answer an options question to charge your weapons!',
-      over: false, won: false, aiQueue: [], roomMsg: ''
+      streak: 0, shotsLeft: 0, radarReady: false, radarMode: false,
+      salvoReady: false,
+      placing: false, placeIdx: 0, placeHoriz: true,
+      qIdx: 0, qShuffled: [], qCorrectIdx: 0, qAnswered: false, qFeedback: '',
+      sunkBanner: '',
+      winner: null, roomMsg: '', log: []
     };
 
     function placeRandomFleet() {
-      var grid = new Array(64).fill(-1);
+      var grid = new Array(100).fill(-1);
       var ships = [];
-      BS_SHIPS.forEach(function (s, sIdx) {
+      BS_SHIPS.forEach(function (s, si) {
         var placed = false, tries = 0;
-        while (!placed && tries++ < 200) {
+        while (!placed && tries++ < 300) {
           var horiz = Math.random() < 0.5;
-          var r = Math.floor(Math.random() * (horiz ? 8 : 9 - s.len));
-          var c = Math.floor(Math.random() * (horiz ? 9 - s.len : 8));
-          var cells = [];
-          var ok = true;
-          for (var i = 0; i < s.len; i++) {
-            var idx = (r + (horiz ? 0 : i)) * 8 + (c + (horiz ? i : 0));
+          var r = Math.floor(Math.random() * (horiz ? 10 : 11 - s.len));
+          var c = Math.floor(Math.random() * (horiz ? 11 - s.len : 10));
+          var cells = [], ok = true;
+          for (var k = 0; k < s.len; k++) {
+            var idx = (r + (horiz ? 0 : k)) * 10 + (c + (horiz ? k : 0));
             if (grid[idx] !== -1) { ok = false; break; }
             cells.push(idx);
           }
           if (ok) {
-            cells.forEach(function (idx) { grid[idx] = sIdx; });
-            ships.push({ name: s.name, len: s.len, cells: cells, hits: 0 });
+            cells.forEach(function (idx) { grid[idx] = si; });
+            ships.push({ key: s.key, name: s.name, len: s.len, horiz: horiz, cells: cells, hits: 0 });
             placed = true;
           }
         }
@@ -1130,6 +1431,15 @@
 
     function nextQuestion() {
       B.qIdx = Math.floor(Math.random() * BS_QUESTIONS.length);
+      var q = BS_QUESTIONS[B.qIdx];
+      var indexed = q.opts.map(function (txt, idx) { return { txt: txt, ok: idx === q.a }; });
+      // Fisher-Yates shuffle so correct answer is NEVER always option A
+      for (var i = indexed.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = indexed[i]; indexed[i] = indexed[j]; indexed[j] = tmp;
+      }
+      B.qShuffled = indexed;
+      B.qCorrectIdx = indexed.findIndex(function (x) { return x.ok; });
       B.qAnswered = false;
       B.qFeedback = '';
     }
@@ -1139,98 +1449,129 @@
       B.pGrid = pf.grid; B.pShips = pf.ships;
       B.eGrid = ef.grid; B.eShips = ef.ships;
       B.pShots = {}; B.eShots = {}; B.scans = {};
-      B.streak = 0; B.shotsLeft = 0; B.radarReady = false;
-      B.over = false; B.won = false; B.aiQueue = [];
-      B.status = 'Fleet deployed! Answer the options question below to charge your shot.';
+      B.streak = 0; B.shotsLeft = 0; B.radarReady = false; B.radarMode = false; B.salvoReady = false;
+      B.placing = false; B.placeIdx = 0; B.placeHoriz = true;
+      B.sunkBanner = '';
+      B.winner = null; B.log = ['Classic 10×10 Naval Command ready. Answer an options question to arm cannons.'];
       nextQuestion();
       render();
     }
 
+    function startManualPlace() {
+      B.pGrid = new Array(100).fill(-1);
+      B.pShips = [];
+      B.placing = true;
+      B.placeIdx = 0;
+      B.placeHoriz = true;
+      B.log.unshift('Manual Deploy: click Your Fleet Grid to place ' + BS_SHIPS[0].name + ' (' + BS_SHIPS[0].len + ').');
+      render();
+    }
+
+    function placeShipAt(idx) {
+      if (!B.placing || B.placeIdx >= BS_SHIPS.length) return;
+      var s = BS_SHIPS[B.placeIdx];
+      var r = Math.floor(idx / 10), c = idx % 10;
+      var horiz = B.placeHoriz;
+      if (horiz && c + s.len > 10) return;
+      if (!horiz && r + s.len > 10) return;
+      var cells = [];
+      for (var k = 0; k < s.len; k++) {
+        var ci = (r + (horiz ? 0 : k)) * 10 + (c + (horiz ? k : 0));
+        if (B.pGrid[ci] !== -1) return;
+        cells.push(ci);
+      }
+      cells.forEach(function (ci) { B.pGrid[ci] = B.placeIdx; });
+      B.pShips.push({ key: s.key, name: s.name, len: s.len, horiz: horiz, cells: cells, hits: 0 });
+      B.placeIdx++;
+      SFX.play('click');
+      if (B.placeIdx >= BS_SHIPS.length) {
+        B.placing = false;
+        B.log.unshift('All 5 warships deployed! Answer questions to fire.');
+      }
+      render();
+    }
+
     function aiFire() {
-      if (B.over) return;
-      var target = -1;
-      while (B.aiQueue.length && target < 0) {
-        var cand = B.aiQueue.shift();
-        if (cand >= 0 && cand < 64 && !B.eShots[cand]) target = cand;
+      if (B.winner) return;
+      var candidates = [];
+      Object.keys(B.eShots).forEach(function (k) {
+        if (B.eShots[k] === 'hit') {
+          var i = Number(k), r = Math.floor(i / 10), c = i % 10;
+          [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
+            if (p[0] >= 0 && p[0] < 10 && p[1] >= 0 && p[1] < 10) {
+              var ni = p[0] * 10 + p[1];
+              if (!B.eShots[ni]) candidates.push(ni);
+            }
+          });
+        }
+      });
+      if (!candidates.length) {
+        for (var i = 0; i < 100; i++) if (!B.eShots[i]) candidates.push(i);
       }
-      if (target < 0) {
-        var open = [];
-        for (var i = 0; i < 64; i++) if (!B.eShots[i]) open.push(i);
-        if (!open.length) return;
-        target = open[Math.floor(Math.random() * open.length)];
-      }
-      var sIdx = B.pGrid[target];
-      if (sIdx >= 0) {
-        B.eShots[target] = 'hit';
-        B.pShips[sIdx].hits++;
-        // Hunt neighbors
-        var r = Math.floor(target / 8), c = target % 8;
-        [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function (p) {
-          if (p[0] >= 0 && p[0] < 8 && p[1] >= 0 && p[1] < 8) B.aiQueue.push(p[0]*8 + p[1]);
-        });
+      if (!candidates.length) return;
+      var pick = candidates[Math.floor(Math.random() * candidates.length)];
+      var si = B.pGrid[pick];
+      var coord = BS_COLS[pick % 10] + (Math.floor(pick / 10) + 1);
+      if (si >= 0) {
+        B.eShots[pick] = 'hit';
+        B.pShips[si].hits++;
+        B.log.unshift('Enemy HIT your ' + B.pShips[si].name + ' at ' + coord + '!');
         if (B.pShips.every(function (s) { return s.hits >= s.len; })) {
-          B.over = true; B.won = false;
-          B.status = 'Rival fleet sank your ships! Deploy a fresh fleet for a rematch.';
-        } else {
-          B.status = 'Rival scored a HIT on your ' + B.pShips[sIdx].name + '! Answer to fire back.';
+          B.winner = 'ai';
+          Store.award(20, 35, { streak: true });
+          B.log.unshift('Fleet lost! +20 Coins for training.');
         }
       } else {
-        B.eShots[target] = 'miss';
-        B.status = 'Rival missile splashed harmlessly! Answer next question to strike.';
+        B.eShots[pick] = 'miss';
+        B.log.unshift('Enemy missed at ' + coord + '.');
       }
     }
 
     function answerOption(optIdx) {
-      if (B.over || B.qAnswered) return;
+      if (B.qAnswered || B.winner) return;
       var q = BS_QUESTIONS[B.qIdx];
-      var correct = optIdx === q.a;
+      var ok = optIdx === B.qCorrectIdx;
       B.qAnswered = true;
-      Store.award(correct ? 10 : 0, correct ? 8 : 2, { streak: correct, shipQ: true, shipCorrect: correct });
-      if (correct) {
+      if (ok) {
         B.streak++;
-        SFX.play(B.streak >= 3 ? 'crit' : 'radar');
-        if (B.streak === 1) {
-          B.shotsLeft = 1; B.radarReady = false;
-          B.qFeedback = 'Correct! Precision Shot armed (1 tile). ' + q.exp;
-        } else if (B.streak === 2) {
-          B.shotsLeft = 1; B.radarReady = true;
-          B.qFeedback = '2-Streak! Free 2x2 Radar Scan + Precision Shot armed! ' + q.exp;
-        } else {
-          B.shotsLeft = 3; B.radarReady = false;
-          B.qFeedback = B.streak + '-Streak SALVO! Fire 3 rapid-fire rockets on Target Sector! ' + q.exp;
-        }
-        B.status = B.radarReady ? 'Click any enemy tile for a free 2x2 Radar Scan, then fire!' : ('Fire ' + B.shotsLeft + ' shot(s) on Target Sector!');
+        var bonusShots = (B.streak > 0 && B.streak % 3 === 0) ? 3 : 1;
+        B.shotsLeft += bonusShots;
+        if (B.streak >= 2) B.radarReady = true;
+        B.salvoReady = bonusShots === 3;
+        B.qFeedback = 'CORRECT! +' + bonusShots + (bonusShots === 3 ? ' SALVO SHOTS' : ' Shot') + ' · ' + q.exp;
+        SFX.play(bonusShots === 3 ? 'crit' : 'takeover');
+        Store.award(10, 18, { shipQ: true, shipCorrect: true, streak: true });
       } else {
-        B.streak = 0; B.shotsLeft = 0; B.radarReady = false;
+        B.streak = 0;
+        B.qFeedback = 'Incorrect — ' + q.exp + ' Enemy fires back!';
         SFX.play('miss');
-        B.qFeedback = 'Formula: ' + q.exp;
+        Store.award(2, 6, { shipQ: true, shipCorrect: false, streak: true });
         aiFire();
-        if (!B.over) setTimeout(function () { nextQuestion(); render(); }, 950);
       }
       render();
     }
 
     function fireAtEnemy(idx) {
-      if (B.over) return;
-      var r = Math.floor(idx / 8), c = idx % 8;
-      var nx = (c + 0.5) / 8, ny = (r + 0.5) / 8;
+      if (B.winner || B.placing) return;
+      var r = Math.floor(idx / 10), c = idx % 10;
+      var nx = (c + 0.5) / 10, ny = (r + 0.5) / 10;
+      var coord = BS_COLS[c] + (r + 1);
 
-      if (B.radarReady) {
-        B.radarReady = false;
-        SFX.play('radar');
+      if (B.radarMode && B.radarReady) {
+        B.radarMode = false; B.radarReady = false;
         var found = 0;
         for (var dr = 0; dr <= 1; dr++) {
           for (var dc = 0; dc <= 1; dc++) {
-            var rr = Math.min(7, r + dr), cc = Math.min(7, c + dc);
-            var cell = rr * 8 + cc;
-            var has = B.eGrid[cell] >= 0;
-            B.scans[cell] = has ? 'yes' : 'no';
-            if (has) found++;
+            var rr = Math.min(9, r + dr), cc = Math.min(9, c + dc);
+            var ci = rr * 10 + cc;
+            B.scans[ci] = B.eGrid[ci] >= 0 ? 'ship' : 'clear';
+            if (B.eGrid[ci] >= 0) found++;
           }
         }
-        fx.ring(nx, ny, '#38bdf8', 78, 0.65);
-        fx.floatText(nx, ny, found ? ('PING: ' + found) : 'CLEAR', '#38bdf8');
-        B.status = 'Sonar scan detected ' + found + ' ship tile(s). Now fire your Precision Shot!';
+        SFX.play('radar');
+        fx.ring(nx, ny, '#38bdf8', 74, 0.65);
+        fx.floatText(nx, ny, found ? ('RADAR: ' + found + ' CONTACT!') : 'SECTOR CLEAR', '#38bdf8');
+        B.log.unshift('2×2 Radar sweep at ' + coord + ': ' + found + ' ship contact(s).');
         render();
         return;
       }
@@ -1238,138 +1579,176 @@
       if (B.shotsLeft <= 0 || B.pShots[idx]) return;
       B.shotsLeft--;
       SFX.play('fire');
-      fx.arc(0.5, 1.0, nx, ny, '#f5c65c', 0.28);
+      fx.arc(0.5, 0.98, nx, ny, '#f5c65c', 0.28);
 
-      var sIdx = B.eGrid[idx];
-      if (sIdx >= 0) {
+      var si = B.eGrid[idx];
+      if (si >= 0) {
         B.pShots[idx] = 'hit';
-        var ship = B.eShips[sIdx];
-        ship.hits++;
-        if (ship.hits >= ship.len) {
-          ship.cells.forEach(function (ci) { B.pShots[ci] = 'sunk'; });
-          SFX.play('sunk');
-          fx.burst(nx, ny, '#f5c65c', 28, 175);
-          fx.ring(nx, ny, '#fb7185', 70, 0.58);
-          fx.floatText(nx, ny, 'SUNK ' + ship.name.toUpperCase() + '!', '#f5c65c');
-          triggerShake(root.querySelector('#bsEnemyWrap'));
-          Store.award(30, 25, { streak: true });
-          B.status = 'Sunk rival ' + ship.name + '! (+30 Coins)';
+        B.eShips[si].hits++;
+        var sunk = B.eShips[si].hits >= B.eShips[si].len;
+        SFX.play(sunk ? 'sunk' : 'hit');
+        fx.burst(nx, ny, sunk ? '#f5c65c' : '#fb7185', sunk ? 36 : 22, sunk ? 195 : 145);
+        fx.ring(nx, ny, sunk ? '#f5c65c' : '#fb7185', sunk ? 72 : 44, 0.52);
+        fx.floatText(nx, ny, sunk ? (B.eShips[si].name.toUpperCase() + ' SUNK!') : 'HIT ' + coord + '!', sunk ? '#f5c65c' : '#fb7185');
+        if (sunk) {
+          B.sunkBanner = B.eShips[si].name.toUpperCase() + ' SUNK!';
+          setTimeout(function () { B.sunkBanner = ''; var sb = root.querySelector('.aqa-sunk-banner'); if (sb) sb.remove(); }, 2200);
+          triggerShake(root.querySelector('.aqa-bs-boards'));
+          Store.award(25, 45, { streak: true });
+          B.log.unshift(B.eShips[si].name.toUpperCase() + ' SUNK at ' + coord + '! (+25 Coins)');
         } else {
-          SFX.play('hit');
-          fx.burst(nx, ny, '#fb7185', 18, 140);
-          fx.floatText(nx, ny, 'HIT!', '#fb7185');
-          B.status = 'Direct HIT on rival fleet!';
+          B.log.unshift('Direct HIT at ' + coord + '!');
         }
         if (B.eShips.every(function (s) { return s.hits >= s.len; })) {
-          B.over = true; B.won = true;
+          B.winner = 'player';
           SFX.play('win');
-          Store.award(140, 110, { streak: true, shipWin: true });
-          B.status = 'VICTORY! Rival fleet eliminated (+140 Coins · +110 XP)!';
-          render();
-          return;
+          Store.award(90, 150, { shipWin: true, streak: true });
+          B.log.unshift('VICTORY! Enemy fleet destroyed (+90 Coins & +150 XP).');
         }
       } else {
         B.pShots[idx] = 'miss';
         SFX.play('miss');
-        fx.ring(nx, ny, '#94a3b8', 32, 0.45);
-        fx.floatText(nx, ny, 'SPLASH', '#94a3b8');
-        B.status = 'Splash! Water hit.';
+        fx.ring(nx, ny, '#94a3b8', 32, 0.42);
+        fx.floatText(nx, ny, 'MISS ' + coord, '#cbd5e1');
+        B.log.unshift('Splash at ' + coord + ' (Miss).');
       }
 
-      if (B.shotsLeft === 0 && !B.over) {
+      if (B.shotsLeft === 0 && !B.winner) {
         aiFire();
         nextQuestion();
       }
       render();
     }
 
+    function renderGrid10(isEnemy) {
+      var colHdr = '<div class="aqa-bs-hdr-row"><span class="aqa-bs-corner"></span>' +
+        BS_COLS.map(function (ch) { return '<span class="aqa-bs-ch">' + ch + '</span>'; }).join('') +
+      '</div>';
+
+      var rows = '';
+      for (var r = 0; r < 10; r++) {
+        rows += '<div class="aqa-bs-row"><span class="aqa-bs-rh">' + (r + 1) + '</span><div class="aqa-bs-row-cells">';
+        for (var c = 0; c < 10; c++) {
+          var i = r * 10 + c;
+          if (isEnemy) {
+            var st = B.pShots[i] || '';
+            var sc = B.scans[i] || '';
+            var peg = st === 'hit' ? '<span class="aqa-peg red"></span>' : (st === 'miss' ? '<span class="aqa-peg white"></span>' : '<span class="aqa-peg-hole"></span>');
+            rows += '<button type="button" class="aqa-bs-cell ' + st + (sc ? ' scan-' + sc : '') + '" data-ec="' + i + '" aria-label="Target ' + BS_COLS[c] + (r + 1) + '">' + peg + '</button>';
+          } else {
+            var st2 = B.eShots[i] || '';
+            var hasShip = B.pGrid[i] >= 0;
+            var peg2 = st2 === 'hit' ? '<span class="aqa-peg red"></span>' : (st2 === 'miss' ? '<span class="aqa-peg white"></span>' : '<span class="aqa-peg-hole"></span>');
+            rows += '<button type="button" class="aqa-bs-cell ' + (hasShip ? 'own ' : '') + st2 + (B.placing ? ' placeable' : '') + '" data-pc="' + i + '" aria-label="Fleet ' + BS_COLS[c] + (r + 1) + '">' + peg2 + '</button>';
+          }
+        }
+        rows += '</div></div>';
+      }
+
+      // Overlay detailed top-down SVG warships over the 10x10 cells
+      var shipsLayer = '';
+      if (isEnemy) {
+        shipsLayer = B.eShips.filter(function (s) { return s.hits >= s.len; }).map(function (s) { return renderWarshipGroup(s, true); }).join('');
+      } else {
+        shipsLayer = B.pShips.map(function (s) { return renderWarshipGroup(s, s.hits >= s.len); }).join('');
+      }
+
+      return '<div class="aqa-bs-grid10-wrap">' +
+        colHdr +
+        '<div class="aqa-bs-grid10-body">' +
+          rows +
+          '<div class="aqa-bs-ships-layer"><svg class="aqa-bs-ships-svg" viewBox="0 0 400 400" preserveAspectRatio="none">' + shipsLayer + '</svg></div>' +
+          (isEnemy ? '<canvas class="aqa-fx-canvas" id="bsFxCanvas"></canvas>' : '') +
+        '</div>' +
+      '</div>';
+    }
+
     function render() {
       var q = BS_QUESTIONS[B.qIdx];
-      var enemyCells = '';
-      for (var i = 0; i < 64; i++) {
-        var st = B.pShots[i] || '';
-        var sc = B.scans[i] ? (' scan-' + B.scans[i]) : '';
-        var sym = st === 'hit' || st === 'sunk' ? '✕' : (st === 'miss' ? '•' : '');
-        enemyCells += '<button type="button" class="bs-cell ' + st + sc + '" data-ecell="' + i + '" aria-label="Target tile ' + i + '">' + sym + '</button>';
-      }
-      var playerCells = '';
-      for (var j = 0; j < 64; j++) {
-        var hasShip = B.pGrid[j] >= 0;
-        var est = B.eShots[j] || '';
-        var cls = (hasShip ? 'ship ' : '') + est;
-        var psym = est === 'hit' ? '✕' : (est === 'miss' ? '•' : '');
-        playerCells += '<div class="bs-cell ' + cls + '">' + psym + '</div>';
-      }
-
       var eAlive = B.eShips.filter(function (s) { return s.hits < s.len; }).length;
       var pAlive = B.pShips.filter(function (s) { return s.hits < s.len; }).length;
+      var optLetters = ['A', 'B', 'C', 'D'];
 
       root.innerHTML =
-        '<div class="aqa-card">' +
-          '<div class="aqa-between">' +
-            '<div class="aqa-row">' +
-              '<h2 class="aqa-h2">Question-Powered Battleships</h2>' +
-              '<span class="aqa-pill">Streak: <b>' + B.streak + '</b></span>' +
-              '<span class="aqa-pill">Weapons: <b>' + (B.radarReady ? '2x2 RADAR + SHOT' : (B.shotsLeft > 0 ? (B.shotsLeft + ' SHOT' + (B.shotsLeft > 1 ? 'S' : '')) : 'ANSWER TO CHARGE')) + '</b></span>' +
-            '</div>' +
-            '<div class="wc-room-bar">' +
-              '<button type="button" class="aqa-gbtn sm" id="bsAutoDeploy">Auto-Deploy</button>' +
-              '<button type="button" class="aqa-gbtn cyan sm" id="bsCreateRoom">Create Room</button>' +
-              '<input type="text" class="aqa-input" id="bsJoinCode" placeholder="CODE" maxlength="6">' +
-              '<button type="button" class="aqa-gbtn sm" id="bsJoinRoom">Join</button>' +
-            '</div>' +
+        '<div class="aqa-bs-top">' +
+          '<div class="aqa-bs-kpis">' +
+            '<span class="aqa-pill gold">Shots: <strong>' + B.shotsLeft + '</strong></span>' +
+            '<span class="aqa-pill cyan">Streak: <strong>' + B.streak + '</strong></span>' +
+            '<span class="aqa-pill">Enemy Fleet: <strong>' + eAlive + '/5</strong></span>' +
+            '<span class="aqa-pill">Your Fleet: <strong>' + pAlive + '/5</strong></span>' +
           '</div>' +
-          '<p class="aqa-muted">' + esc(B.status) + (B.roomMsg ? ' · ' + esc(B.roomMsg) : '') + '</p>' +
-          '<div class="bs-layout">' +
-            '<div class="bs-boards">' +
-              '<div class="bs-board-wrap" id="bsEnemyWrap">' +
-                '<div class="aqa-between"><span class="aqa-h3">Target Sector</span><span class="aqa-muted">' + eAlive + '/5 ships left</span></div>' +
-                '<div class="bs-grid">' + enemyCells + '</div>' +
-                '<canvas class="bs-fx-canvas" id="bsFxCanvas"></canvas>' +
-              '</div>' +
-              '<div class="bs-board-wrap">' +
-                '<div class="aqa-between"><span class="aqa-h3">Your Fleet</span><span class="aqa-muted">' + pAlive + '/5 ships left</span></div>' +
-                '<div class="bs-grid">' + playerCells + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="aqa-card">' +
-              '<div class="aqa-between">' +
-                '<span class="aqa-h3">Options Fire Control</span>' +
-                '<span class="aqa-muted">Streak 1: Shot · 2: 2x2 Radar · 3+: 3-Shot Salvo</span>' +
-              '</div>' +
-              '<p><b>' + esc(q.q) + '</b></p>' +
-              '<div class="bs-quiz-opts">' +
-                q.opts.map(function (o, idx) {
-                  var cls = 'bs-opt' + (B.qAnswered ? (idx === q.a ? ' correct' : '') : '');
-                  return '<button type="button" class="' + cls + '" data-opt="' + idx + '"' + (B.qAnswered || B.over ? ' disabled' : '') + '>' + esc(o) + '</button>';
-                }).join('') +
-              '</div>' +
-              (B.qFeedback ? '<p class="aqa-muted">' + esc(B.qFeedback) + '</p>' : '') +
-              (B.over ? '<button type="button" class="aqa-gbtn gold" id="bsPlayAgain">Deploy New Fleet</button>' : '') +
-            '</div>' +
+          '<div class="aqa-bs-acts">' +
+            (B.radarReady ? '<button type="button" class="aqa-gbtn aqa-gbtn-cyan" id="bsRadar">' + (B.radarMode ? 'Click Target 2×2…' : '2×2 Radar Scan') + '</button>' : '') +
+            (B.placing
+              ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsRotate">Rotate: ' + (B.placeHoriz ? 'Horizontal' : 'Vertical') + '</button><button type="button" class="aqa-gbtn" id="bsAutoDeploy">Auto-Deploy</button>'
+              : '<button type="button" class="aqa-gbtn" id="bsManualPlace">Place Ships</button>') +
+            '<button type="button" class="aqa-gbtn" id="bsRoomBtn">Create Room</button>' +
+            '<button type="button" class="aqa-gbtn" id="bsReset">New Fleet</button>' +
           '</div>' +
-        '</div>';
+        '</div>' +
+        (B.roomMsg ? '<div class="aqa-notice">' + esc(B.roomMsg) + '</div>' : '') +
+        '<div class="aqa-bs-qbox">' +
+          '<div class="aqa-kicker">' + (B.placing ? 'MANUAL FLEET DEPLOYMENT — PLACE ' + (BS_SHIPS[B.placeIdx] ? BS_SHIPS[B.placeIdx].name.toUpperCase() + ' (' + BS_SHIPS[B.placeIdx].len + ' CELLS)' : '') : 'ANSWER TO UNLOCK CANNONS · 2-STREAK = 2×2 RADAR · 3-STREAK = 3-SHOT SALVO') + '</div>' +
+          '<div class="aqa-bs-q">' + esc(q.q) + '</div>' +
+          '<div class="aqa-bs-opts">' +
+            B.qShuffled.map(function (opt, idx) {
+              var cls = 'aqa-bs-opt';
+              if (B.qAnswered) cls += opt.ok ? ' ok' : ' dim';
+              return '<button type="button" class="' + cls + '" data-opt="' + idx + '"' + (B.qAnswered ? ' disabled' : '') + '><span class="aqa-opt-key">' + optLetters[idx] + '</span><span>' + esc(opt.txt) + '</span></button>';
+            }).join('') +
+          '</div>' +
+          (B.qFeedback ? '<div class="aqa-bs-fb">' + esc(B.qFeedback) + (B.shotsLeft === 0 && !B.winner ? ' <button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsNextQ">Next Question →</button>' : '') + '</div>' : '') +
+        '</div>' +
+        '<div class="aqa-bs-boards">' +
+          '<div class="aqa-bs-board-wrap">' +
+            '<div class="aqa-bs-btitle">Target Sector (Enemy 10×10) — Red Peg = Hit · White Peg = Miss</div>' +
+            renderGrid10(true) +
+          '</div>' +
+          '<div class="aqa-bs-board-wrap">' +
+            '<div class="aqa-bs-btitle">Your Fleet Grid (10×10) — 5 Classic Warships</div>' +
+            renderGrid10(false) +
+          '</div>' +
+          (B.sunkBanner ? '<div class="aqa-sunk-banner">' + esc(B.sunkBanner) + '</div>' : '') +
+          (B.winner ? '<div class="aqa-banner-win"><h4>' + (B.winner === 'player' ? 'ENEMY FLEET SUNK!' : 'YOUR FLEET WAS SUNK') + '</h4><button type="button" class="aqa-gbtn aqa-gbtn-gold" id="bsAgain">Deploy Again</button></div>' : '') +
+        '</div>' +
+        '<div class="aqa-bs-fleet-legend">' +
+          B.eShips.map(function (s) {
+            var sunk = s.hits >= s.len;
+            return '<span class="aqa-ship-chip' + (sunk ? ' sunk' : '') + '">' + esc(s.name) + ' (' + s.len + ')' + (sunk ? ' ✕' : '') + '</span>';
+          }).join('') +
+        '</div>' +
+        '<div class="aqa-log">' + B.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
 
       fx.attach(root.querySelector('#bsFxCanvas'), { radar: true });
 
       root.querySelectorAll('[data-opt]').forEach(function (btn) {
         btn.addEventListener('click', function () { answerOption(Number(btn.getAttribute('data-opt'))); });
       });
-      root.querySelectorAll('[data-ecell]').forEach(function (btn) {
-        btn.addEventListener('click', function () { fireAtEnemy(Number(btn.getAttribute('data-ecell'))); });
+      root.querySelectorAll('[data-ec]').forEach(function (cell) {
+        cell.addEventListener('click', function () { fireAtEnemy(Number(cell.getAttribute('data-ec'))); });
       });
-      var bAuto = root.querySelector('#bsAutoDeploy');
-      if (bAuto) bAuto.addEventListener('click', initGame);
-      var bAgain = root.querySelector('#bsPlayAgain');
-      if (bAgain) bAgain.addEventListener('click', initGame);
-      var bC = root.querySelector('#bsCreateRoom');
-      if (bC) bC.addEventListener('click', function () {
-        Rooms.create('battleships', { ready: true }).then(function (r) { B.roomMsg = r.msg; render(); });
+      root.querySelectorAll('[data-pc]').forEach(function (cell) {
+        cell.addEventListener('click', function () { if (B.placing) placeShipAt(Number(cell.getAttribute('data-pc'))); });
       });
-      var bJ = root.querySelector('#bsJoinRoom');
-      if (bJ) bJ.addEventListener('click', function () {
-        var inp = root.querySelector('#bsJoinCode');
-        Rooms.join('battleships', inp ? inp.value : '').then(function (r) { B.roomMsg = r.msg; render(); });
+      var rBtn = root.querySelector('#bsRadar');
+      if (rBtn) rBtn.addEventListener('click', function () { B.radarMode = !B.radarMode; render(); });
+      var rotBtn = root.querySelector('#bsRotate');
+      if (rotBtn) rotBtn.addEventListener('click', function () { B.placeHoriz = !B.placeHoriz; render(); });
+      var autoBtn = root.querySelector('#bsAutoDeploy');
+      if (autoBtn) autoBtn.addEventListener('click', function () {
+        var pf = placeRandomFleet(); B.pGrid = pf.grid; B.pShips = pf.ships; B.placing = false; render();
+      });
+      var manBtn = root.querySelector('#bsManualPlace');
+      if (manBtn) manBtn.addEventListener('click', startManualPlace);
+      var nq = root.querySelector('#bsNextQ');
+      if (nq) nq.addEventListener('click', function () { nextQuestion(); render(); });
+      var rs = root.querySelector('#bsReset');
+      if (rs) rs.addEventListener('click', initGame);
+      var ag = root.querySelector('#bsAgain');
+      if (ag) ag.addEventListener('click', initGame);
+      var rm = root.querySelector('#bsRoomBtn');
+      if (rm) rm.addEventListener('click', function () {
+        Rooms.create('battleships', { grid: 10 }).then(function (res) { B.roomMsg = res.msg; render(); });
       });
     }
 
@@ -1378,72 +1757,79 @@
   }
 
   // =========================================================================
-  // GAME 3: APOLLO FAMILY TRADING CARD GAME (Pokémon-Style Collectible & Battle)
+  // GAME 3: APOLLO FAMILY TCG (Faithful Pokémon TCG Tabletop + Apollo Twist)
   // =========================================================================
+  var TCG_TYPES = {
+    quant:  { icon: '⚡', label: 'Quant',  color: '#f0b93a', weak: 'shield', resist: 'proton' },
+    shield: { icon: '🛡', label: 'Shield', color: '#fb7185', weak: 'proton', resist: 'crown' },
+    proton: { icon: '🔥', label: 'Proton', color: '#38bdf8', weak: 'crown',  resist: 'quant' },
+    crown:  { icon: '👑', label: 'Crown',  color: '#4ade80', weak: 'quant',  resist: 'shield' }
+  };
+
   var TCG_CARDS = [
-    { id: 'joe-1', name: 'Joe — Quant Architect', role: 'Gold · Founder', tier: 'Rare', hp: 110, art: 'joe', moves: [
-      { name: 'Delta Strike', cost: 1, dmg: 26, desc: 'Clean precision hit' },
-      { name: 'Probability Surge', cost: 2, dmg: 44, crit: 0.45, desc: '45% probability for +18 crit' }
+    { id: 'joe-1', name: 'Joe — Quant Architect', type: 'quant', tier: 'Rare', hp: 110, retreat: 1, art: 'joe', moves: [
+      { name: 'Delta Strike', cost: 1, dmg: 30, desc: 'Clean precision hit' },
+      { name: 'Probability Surge', cost: 2, dmg: 50, crit: 0.45, desc: '45% probability +20 dmg' }
     ]},
-    { id: 'jen-1', name: 'Jen — Boardroom Ace', role: 'Rose-Gold · Strategist', tier: 'Rare', hp: 115, art: 'jen', moves: [
-      { name: 'Executive Edge', cost: 1, dmg: 24, shield: 12, desc: 'Deals 24 & +12 Shield' },
-      { name: 'Capital Shield', cost: 2, dmg: 34, heal: 22, desc: 'Deals 34 & restores 22 HP' }
+    { id: 'jen-1', name: 'Jen — Boardroom Ace', type: 'shield', tier: 'Rare', hp: 115, retreat: 1, art: 'jen', moves: [
+      { name: 'Executive Edge', cost: 1, dmg: 25, shield: 15, desc: 'Deals 25 & +15 Shield' },
+      { name: 'Capital Shield', cost: 2, dmg: 40, heal: 25, desc: 'Deals 40 & heals 25 HP' }
     ]},
-    { id: 'joey-1', name: 'Joey — Venkman Buster', role: 'Cyan · Proton Striker', tier: 'Gold', hp: 105, art: 'joey', moves: [
-      { name: 'Proton Stream', cost: 1, dmg: 28, desc: 'Rapid cyan beam' },
-      { name: 'Ghost Trap Slam', cost: 2, dmg: 48, crit: 0.35, desc: 'High-impact slam' }
+    { id: 'joey-1', name: 'Joey — Venkman Buster', type: 'proton', tier: 'Gold', hp: 105, retreat: 1, art: 'joey', moves: [
+      { name: 'Proton Stream', cost: 1, dmg: 30, desc: 'Rapid cyan proton beam' },
+      { name: 'Ghost Trap Slam', cost: 2, dmg: 55, crit: 0.35, desc: 'High-impact slam' }
     ]},
-    { id: 'jupiter-1', name: 'Jupiter — Alpha Hound', role: 'Amber · Crown Guardian', tier: 'Gold', hp: 120, art: 'jupiter', moves: [
-      { name: 'Royal Bark', cost: 1, dmg: 25, shield: 10, desc: 'Deals 25 & +10 Shield' },
-      { name: 'Golden Crown Blitz', cost: 2, dmg: 46, heal: 14, desc: 'Deals 46 & heals 14 HP' }
+    { id: 'jupiter-1', name: 'Jupiter — Alpha Hound', type: 'crown', tier: 'Gold', hp: 120, retreat: 1, art: 'jupiter', moves: [
+      { name: 'Royal Bark', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
+      { name: 'Golden Crown Blitz', cost: 2, dmg: 50, heal: 15, desc: 'Deals 50 & heals 15 HP' }
     ]},
-    { id: 'duo-1', name: 'Joey & Jupiter — Dynamic Duo', role: 'Ultra-Gold · Tag Team', tier: 'Ultra-Gold', hp: 140, art: 'duo', moves: [
-      { name: 'Twin Proton Dash', cost: 1, dmg: 32, desc: 'Synchronized strike' },
-      { name: 'Apollo Family Finale', cost: 3, dmg: 68, crit: 0.50, desc: '50% probability for +22 crit' }
+    { id: 'duo-1', name: 'Joey & Jupiter — Tag Team', type: 'crown', tier: 'Ultra-Gold', hp: 140, retreat: 2, art: 'duo', moves: [
+      { name: 'Twin Proton Dash', cost: 1, dmg: 35, desc: 'Synchronized family strike' },
+      { name: 'Apollo Family Finale', cost: 3, dmg: 75, crit: 0.50, desc: '50% probability +25 dmg' }
     ]},
-    { id: 'jupiter-2', name: 'Jupiter — Proton Pup', role: 'Gold · Ghostbuster', tier: 'Gold', hp: 110, art: 'jupiter-alt', moves: [
-      { name: 'Paw Pounce', cost: 1, dmg: 27, energy: 1, desc: 'Deals 27 & +1 Energy' },
-      { name: 'Ecto Howl', cost: 2, dmg: 45, shield: 15, desc: 'Deals 45 & +15 Shield' }
+    { id: 'jupiter-2', name: 'Jupiter — Proton Pup', type: 'proton', tier: 'Gold', hp: 110, retreat: 1, art: 'jupiter-alt', moves: [
+      { name: 'Paw Pounce', cost: 1, dmg: 30, energy: 1, desc: 'Deals 30 & +1 Energy' },
+      { name: 'Ecto Howl', cost: 2, dmg: 50, shield: 15, desc: 'Deals 50 & +15 Shield' }
     ]},
-    { id: 'joe-2', name: 'Joe — Iron Condor Master', role: 'Gold · Options Pro', tier: 'Gold', hp: 125, art: 'joe', moves: [
-      { name: 'Theta Harvest', cost: 1, dmg: 24, energy: 1, desc: 'Deals 24 & +1 Energy' },
-      { name: 'Defined-Risk Lock', cost: 2, dmg: 42, shield: 20, desc: 'Deals 42 & +20 Shield' }
+    { id: 'joe-2', name: 'Joe — Iron Condor Pro', type: 'quant', tier: 'Gold', hp: 125, retreat: 1, art: 'joe', moves: [
+      { name: 'Theta Harvest', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
+      { name: 'Defined-Risk Lock', cost: 2, dmg: 45, shield: 20, desc: 'Deals 45 & +20 Shield' }
     ]},
-    { id: 'jen-2', name: 'Jen — Risk Shield', role: 'Gold · Protector', tier: 'Gold', hp: 130, art: 'jen', moves: [
-      { name: 'Hedge Matrix', cost: 1, dmg: 20, shield: 22, desc: 'Deals 20 & +22 Shield' },
-      { name: 'Portfolio Rally', cost: 2, dmg: 38, heal: 26, desc: 'Deals 38 & heals 26 HP' }
+    { id: 'jen-2', name: 'Jen — Risk Shield', type: 'shield', tier: 'Gold', hp: 130, retreat: 2, art: 'jen', moves: [
+      { name: 'Hedge Matrix', cost: 1, dmg: 25, shield: 20, desc: 'Deals 25 & +20 Shield' },
+      { name: 'Portfolio Rally', cost: 2, dmg: 40, heal: 30, desc: 'Deals 40 & heals 30 HP' }
     ]},
-    { id: 'joey-2', name: 'Joey — Trap Deployer', role: 'Rare · Tactician', tier: 'Rare', hp: 100, art: 'joey', moves: [
-      { name: 'Volt Snare', cost: 1, dmg: 25, shield: 10, desc: 'Deals 25 & +10 Shield' },
-      { name: 'Overcharge Pack', cost: 2, dmg: 46, energy: 1, desc: 'Deals 46 & +1 Energy' }
+    { id: 'joey-2', name: 'Joey — Trap Deployer', type: 'proton', tier: 'Rare', hp: 100, retreat: 1, art: 'joey', moves: [
+      { name: 'Volt Snare', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
+      { name: 'Overcharge Pack', cost: 2, dmg: 50, energy: 1, desc: 'Deals 50 & +1 Energy' }
     ]},
-    { id: 'joe-3', name: 'Joe — Genesis Founder', role: 'Ultra-Gold · Legend', tier: 'Ultra-Gold', hp: 138, art: 'joe', moves: [
-      { name: 'Black & Gold Beam', cost: 1, dmg: 30, energy: 1, desc: 'Deals 30 & +1 Energy' },
-      { name: 'Apollo Orbital Strike', cost: 3, dmg: 66, shield: 18, desc: 'Deals 66 & +18 Shield' }
+    { id: 'joe-3', name: 'Joe — Genesis Founder', type: 'quant', tier: 'Ultra-Gold', hp: 138, retreat: 2, art: 'joe', moves: [
+      { name: 'Black & Gold Beam', cost: 1, dmg: 35, energy: 1, desc: 'Deals 35 & +1 Energy' },
+      { name: 'Apollo Orbital Strike', cost: 3, dmg: 70, shield: 20, desc: 'Deals 70 & +20 Shield' }
     ]},
-    { id: 'jen-3', name: 'Jen — Sovereign Crown', role: 'Ultra-Gold · Legend', tier: 'Ultra-Gold', hp: 136, art: 'jen', moves: [
-      { name: 'Gold Compass', cost: 1, dmg: 28, heal: 16, desc: 'Deals 28 & heals 16 HP' },
-      { name: 'Apex Strategy', cost: 3, dmg: 62, shield: 24, desc: 'Deals 62 & +24 Shield' }
+    { id: 'jen-3', name: 'Jen — Sovereign Crown', type: 'shield', tier: 'Ultra-Gold', hp: 136, retreat: 2, art: 'jen', moves: [
+      { name: 'Gold Compass', cost: 1, dmg: 30, heal: 20, desc: 'Deals 30 & heals 20 HP' },
+      { name: 'Apex Strategy', cost: 3, dmg: 65, shield: 25, desc: 'Deals 65 & +25 Shield' }
     ]},
-    { id: 'jupiter-3', name: 'Jupiter — King of Paws', role: 'Ultra-Gold · Legend', tier: 'Ultra-Gold', hp: 135, art: 'jupiter', moves: [
-      { name: 'Crown Gleam', cost: 1, dmg: 29, heal: 14, desc: 'Deals 29 & heals 14 HP' },
-      { name: 'Alpha Roar', cost: 3, dmg: 65, crit: 0.45, desc: '45% probability for +20 crit' }
+    { id: 'jupiter-3', name: 'Jupiter — King of Paws', type: 'crown', tier: 'Ultra-Gold', hp: 135, retreat: 2, art: 'jupiter', moves: [
+      { name: 'Crown Gleam', cost: 1, dmg: 30, heal: 15, desc: 'Deals 30 & heals 15 HP' },
+      { name: 'Alpha Roar', cost: 3, dmg: 70, crit: 0.45, desc: '45% probability +20 dmg' }
     ]},
-    { id: 'joey-3', name: 'Joey — Venkman Commander', role: 'Ultra-Gold · Legend', tier: 'Ultra-Gold', hp: 132, art: 'joey', moves: [
-      { name: 'Neutrona Lash', cost: 1, dmg: 31, desc: 'High-speed proton hit' },
-      { name: 'Cross the Streams', cost: 3, dmg: 70, crit: 0.40, desc: 'Massive 70 dmg blast' }
+    { id: 'joey-3', name: 'Joey — Venkman Leader', type: 'proton', tier: 'Ultra-Gold', hp: 132, retreat: 2, art: 'joey', moves: [
+      { name: 'Neutrona Lash', cost: 1, dmg: 35, desc: 'High-speed proton hit' },
+      { name: 'Cross the Streams', cost: 3, dmg: 75, crit: 0.40, desc: 'Massive 75 dmg blast' }
     ]},
-    { id: 'joe-4', name: 'Joe — Market Scout', role: 'Common · Analyst', tier: 'Common', hp: 95, art: 'joe', moves: [
-      { name: 'Tape Read', cost: 1, dmg: 22, desc: 'Quick tactical hit' },
-      { name: 'Spread Sweep', cost: 2, dmg: 38, desc: 'Solid 38 damage' }
+    { id: 'joe-4', name: 'Joe — Market Scout', type: 'quant', tier: 'Common', hp: 95, retreat: 1, art: 'joe', moves: [
+      { name: 'Tape Read', cost: 1, dmg: 25, desc: 'Quick tactical hit' },
+      { name: 'Spread Sweep', cost: 2, dmg: 40, desc: 'Solid 40 damage' }
     ]},
-    { id: 'jen-4', name: 'Jen — Morning Briefing', role: 'Common · Planner', tier: 'Common', hp: 98, art: 'jen', moves: [
-      { name: 'Checklist Jab', cost: 1, dmg: 20, heal: 10, desc: 'Deals 20 & heals 10 HP' },
-      { name: 'Calm Execution', cost: 2, dmg: 36, shield: 12, desc: 'Deals 36 & +12 Shield' }
+    { id: 'jen-4', name: 'Jen — Morning Brief', type: 'shield', tier: 'Common', hp: 98, retreat: 1, art: 'jen', moves: [
+      { name: 'Checklist Jab', cost: 1, dmg: 20, heal: 15, desc: 'Deals 20 & heals 15 HP' },
+      { name: 'Calm Execution', cost: 2, dmg: 40, shield: 15, desc: 'Deals 40 & +15 Shield' }
     ]},
-    { id: 'jupiter-4', name: 'Jupiter — Good Boy Scout', role: 'Common · Companion', tier: 'Common', hp: 96, art: 'jupiter-alt', moves: [
-      { name: 'Tail Wag', cost: 1, dmg: 21, energy: 1, desc: 'Deals 21 & +1 Energy' },
-      { name: 'Zoomie Rush', cost: 2, dmg: 40, desc: 'Fast 40 damage' }
+    { id: 'jupiter-4', name: 'Jupiter — Good Boy', type: 'crown', tier: 'Common', hp: 96, retreat: 1, art: 'jupiter-alt', moves: [
+      { name: 'Tail Wag', cost: 1, dmg: 25, energy: 1, desc: 'Deals 25 & +1 Energy' },
+      { name: 'Zoomie Rush', cost: 2, dmg: 45, desc: 'Fast 45 damage' }
     ]}
   ];
 
@@ -1451,293 +1837,516 @@
     return TCG_CARDS.find(function (c) { return c.id === id; }) || TCG_CARDS[0];
   }
 
+  // Lush edge-to-edge full-art SVG illustrations for Joe & Jen (NEVER realistic faces, NEVER tiny crests in empty boxes!)
+  function fullArtSvg(who, uid) {
+    var id = esc(uid || who);
+    if (who === 'joe') {
+      return '<svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" class="aqa-fullart-svg" aria-label="Joe Full-Art Quant Illustration">' +
+        '<defs>' +
+          '<radialGradient id="jg_' + id + '" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#f5c65c" stop-opacity=".42"/><stop offset="55%" stop-color="#142952"/><stop offset="100%" stop-color="#050a18"/></radialGradient>' +
+          '<linearGradient id="jline_' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0b3"/><stop offset="50%" stop-color="#f0b93a"/><stop offset="100%" stop-color="#b87810"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="280" height="180" fill="url(#jg_' + id + ')"/>' +
+        // Perspective trading grid + candlestick skyline
+        '<path d="M0 140 L280 140 M0 160 L280 160 M40 120 L0 180 M100 120 L70 180 M180 120 L210 180 M240 120 L280 180" stroke="rgba(56,189,248,.22)" stroke-width="1"/>' +
+        '<g fill="#4ade80" fill-opacity=".35"><rect x="18" y="96" width="8" height="36" rx="2"/><rect x="38" y="82" width="8" height="50" rx="2"/><rect x="58" y="102" width="8" height="30" rx="2"/><rect x="214" y="76" width="8" height="56" rx="2"/><rect x="234" y="64" width="8" height="68" rx="2"/><rect x="254" y="88" width="8" height="44" rx="2"/></g>' +
+        // Probability Bell-Curve Laser Arc
+        '<path d="M 10,136 Q 85,134 115,62 T 140,28 T 165,62 Q 195,134 270,136" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-opacity=".75"/>' +
+        '<path d="M 10,136 Q 85,134 115,62 T 140,28 T 165,62 Q 195,134 270,136 L270,180 L10,180 Z" fill="#38bdf8" fill-opacity=".08"/>' +
+        // Radiant Golden Hex Command Crest
+        '<circle cx="140" cy="84" r="56" fill="none" stroke="#f0b93a" stroke-opacity=".32" stroke-width="1.5" stroke-dasharray="5 5"/>' +
+        '<polygon points="140,22 192,52 192,114 140,144 88,114 88,52" fill="#09152d" fill-opacity=".92" stroke="url(#jline_' + id + ')" stroke-width="3.2"/>' +
+        '<polygon points="140,34 180,58 180,108 140,132 100,108 100,58" fill="none" stroke="rgba(245,198,92,.45)" stroke-width="1.2"/>' +
+        '<path d="M114 110 L132 56 L148 56 L166 110 M122 92 L158 92" fill="none" stroke="url(#jline_' + id + ')" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="140" cy="40" r="4.5" fill="#fff0b3"/>' +
+      '</svg>';
+    }
+    return '<svg viewBox="0 0 280 180" preserveAspectRatio="xMidYMid slice" class="aqa-fullart-svg" aria-label="Jen Full-Art Strategist Illustration">' +
+      '<defs>' +
+        '<radialGradient id="ng_' + id + '" cx="50%" cy="42%" r="65%"><stop offset="0%" stop-color="#fb7185" stop-opacity=".40"/><stop offset="55%" stop-color="#22163b"/><stop offset="100%" stop-color="#070a18"/></radialGradient>' +
+        '<linearGradient id="nline_' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe4e6"/><stop offset="50%" stop-color="#fb7185"/><stop offset="100%" stop-color="#f0b93a"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="280" height="180" fill="url(#ng_' + id + ')"/>' +
+      // Luminous Geometric Facets & Chessboard Tactical Grid
+      '<path d="M0 138 L280 138 M0 158 L280 158 M60 120 L10 180 M115 120 L95 180 M165 120 L185 180 M220 120 L270 180" stroke="rgba(251,113,133,.25)" stroke-width="1"/>' +
+      '<polygon points="0,0 90,0 40,80" fill="#fb7185" fill-opacity=".10"/><polygon points="280,0 190,0 240,80" fill="#f0b93a" fill-opacity=".10"/>' +
+      '<circle cx="140" cy="86" r="58" fill="none" stroke="#fda4af" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="6 5"/>' +
+      // Sovereign Diamond Crown & Shield Emblem
+      '<polygon points="140,18 198,86 140,152 82,86" fill="#121430" fill-opacity=".92" stroke="url(#nline_' + id + ')" stroke-width="3.2"/>' +
+      '<path d="M112 68 L124 46 L140 60 L156 46 L168 68 Z" fill="url(#nline_' + id + ')" fill-opacity=".9"/>' +
+      '<path d="M120 78 L160 78 M146 78 L146 112 C146 124 128 128 118 118" fill="none" stroke="url(#nline_' + id + ')" stroke-width="5.2" stroke-linecap="round"/>' +
+      '<circle cx="140" cy="34" r="4" fill="#ffe4e6"/>' +
+    '</svg>';
+  }
+
   function createFamilyTCG(root, fx) {
     var T = {
-      subtab: 'battle', // battle | collection
-      pTeam: [], eTeam: [], pIdx: 0, eIdx: 0,
-      pEnergy: 2, eEnergy: 2, turn: 'player',
-      log: ['Choose a signature move to launch the battle!'],
-      over: false, won: false, lastPack: []
+      tab: 'battle', // battle | packs | collection
+      pDeck: [], pHand: [], pActive: null, pBench: [], pDiscard: [], pPrizes: 3,
+      eDeck: [], eActive: null, eBench: [], eDiscard: [], ePrizes: 3,
+      turn: 1,
+      energyAttachedThisTurn: false,
+      attachMode: false,
+      busy: false,
+      winner: null,
+      lastPack: null,
+      log: []
     };
 
-    function cloneFighter(id) {
-      var c = cardById(id);
-      return { id: c.id, card: c, hp: c.hp, maxHp: c.hp, shield: 0 };
+    function makeInstance(cardId) {
+      var c = cardById(cardId);
+      return { card: c, hp: c.hp, maxHp: c.hp, energy: 0, shield: 0 };
+    }
+
+    function buildShuffledDeck(ids) {
+      var base = ids.slice();
+      // Build a 6-card deck from player's 3 chosen favorites + 3 collection backups
+      var coll = Store.get().collection;
+      coll.forEach(function (cid) { if (base.length < 6 && base.indexOf(cid) < 0) base.push(cid); });
+      while (base.length < 6) base.push(TCG_CARDS[base.length % TCG_CARDS.length].id);
+      return base.sort(function () { return Math.random() - 0.5; }).map(makeInstance);
     }
 
     function startBattle() {
       var st = Store.get();
-      var deck = (st.deck && st.deck.length === 3) ? st.deck : ['joe-1', 'joey-1', 'jupiter-1'];
-      T.pTeam = deck.map(cloneFighter);
-      var pool = TCG_CARDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
-      T.eTeam = pool.map(function (c) { return cloneFighter(c.id); });
-      T.pIdx = 0; T.eIdx = 0; T.pEnergy = 2; T.eEnergy = 2; T.turn = 'player';
-      T.over = false; T.won = false;
-      T.log = ['Battle Arena ready! Gain +1 Energy each turn and KO all 3 rival cards.'];
+      var pAll = buildShuffledDeck(st.deck);
+      var ePool = TCG_CARDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 6).map(function (c) { return makeInstance(c.id); });
+
+      T.pActive = pAll.shift();
+      T.pBench = [pAll.shift()];
+      T.pHand = [pAll.shift(), pAll.shift()];
+      T.pDeck = pAll;
+      T.pDiscard = [];
+      T.pPrizes = 3;
+
+      T.eActive = ePool.shift();
+      T.eBench = [ePool.shift(), ePool.shift()];
+      T.eDeck = ePool;
+      T.eDiscard = [];
+      T.ePrizes = 3;
+
+      T.turn = 1;
+      T.energyAttachedThisTurn = false;
+      T.attachMode = false;
+      T.busy = false;
+      T.winner = null;
+      T.log = ['Pokémon-style Tabletop ready! Attach 1 ⚡ Energy per turn, deploy Bench cards, and collect all 3 Prize Cards!'];
       render();
     }
 
-    function firstAlive(team) {
-      for (var i = 0; i < team.length; i++) if (team[i].hp > 0) return i;
-      return -1;
+    function attachEnergyTo(target) {
+      if (T.busy || T.winner || T.energyAttachedThisTurn || !target) return;
+      target.energy = Math.min(5, target.energy + 1);
+      T.energyAttachedThisTurn = true;
+      T.attachMode = false;
+      SFX.play('click');
+      fx.burst(0.5, 0.65, '#f5c65c', 16, 120);
+      fx.floatText(0.5, 0.60, '+1 ⚡ ENERGY', '#f5c65c');
+      T.log.unshift('Attached ⚡ Energy to ' + target.card.name + ' (' + target.energy + ' total).');
+      render();
     }
 
-    function useMove(moveIdx) {
-      if (T.over || T.turn !== 'player') return;
-      var atk = T.pTeam[T.pIdx], def = T.eTeam[T.eIdx];
-      var mv = atk.card.moves[moveIdx];
-      if (!mv || T.pEnergy < mv.cost) return;
-      T.pEnergy -= mv.cost;
-      var dmg = mv.dmg;
-      var isCrit = mv.crit && Math.random() < mv.crit;
-      if (isCrit) dmg += 18;
-      var blocked = Math.min(def.shield, dmg);
-      def.shield -= blocked;
-      var net = Math.max(0, dmg - blocked);
-      def.hp = Math.max(0, def.hp - net);
-      if (mv.shield) atk.shield += mv.shield;
-      if (mv.heal) atk.hp = Math.min(atk.maxHp, atk.hp + mv.heal);
-      if (mv.energy) T.pEnergy = Math.min(6, T.pEnergy + mv.energy);
+    function playFromHand(handIdx) {
+      if (T.busy || T.winner || T.pBench.length >= 3) return;
+      var inst = T.pHand.splice(handIdx, 1)[0];
+      if (!inst) return;
+      T.pBench.push(inst);
+      SFX.play('click');
+      T.log.unshift('Deployed ' + inst.card.name + ' to Bench.');
+      render();
+    }
 
-      SFX.play(isCrit ? 'crit' : 'slam');
-      var pEl = root.querySelector('#tcgPlayerCard');
-      if (pEl) { pEl.classList.remove('lunge-p'); void pEl.offsetWidth; pEl.classList.add('lunge-p'); }
-      fx.burst(0.75, 0.38, isCrit ? '#f5c65c' : '#38bdf8', isCrit ? 26 : 16, 155);
-      fx.floatText(0.75, 0.30, (isCrit ? 'CRIT -' : '-') + net, isCrit ? '#f5c65c' : '#fb7185');
-      if (mv.heal) fx.floatText(0.25, 0.30, '+' + mv.heal + ' HP', '#4ade80');
-      if (isCrit) triggerShake(root.querySelector('.tcg-arena'));
-
-      T.log.unshift(atk.card.name + ' used ' + mv.name + ' for ' + net + ' dmg' + (isCrit ? ' (CRIT!)' : '') + '.');
-      if (def.hp <= 0) {
-        T.log.unshift(def.card.name + ' was knocked out!');
-        var nxt = firstAlive(T.eTeam);
-        if (nxt < 0) {
-          T.over = true; T.won = true;
-          SFX.play('win');
-          Store.award(130, 100, { streak: true, tcgWin: true });
-          T.log.unshift('VICTORY! +130 Coins · +100 XP · Streak Credited!');
+    function swapWithBench(benchIdx) {
+      if (T.busy || T.winner || !T.pBench[benchIdx]) return;
+      if (T.pActive && T.pActive.hp > 0) {
+        var cost = T.pActive.card.retreat || 1;
+        if (T.pActive.energy < cost) {
+          T.log.unshift('Need ' + cost + ' ⚡ Energy on Active card to Retreat.');
           render();
           return;
         }
-        T.eIdx = nxt;
+        T.pActive.energy -= cost;
+        var old = T.pActive;
+        T.pActive = T.pBench.splice(benchIdx, 1)[0];
+        T.pBench.push(old);
+        SFX.play('click');
+        T.log.unshift('Retreated ' + old.card.name + ' → ' + T.pActive.card.name + ' is now Active!');
+      } else {
+        T.pActive = T.pBench.splice(benchIdx, 1)[0];
+        SFX.play('click');
+        T.log.unshift(T.pActive.card.name + ' steps into Active slot!');
+      }
+      render();
+    }
+
+    function calcDamage(atkInst, defInst, mv) {
+      var dmg = mv.dmg;
+      var crit = !!(mv.crit && Math.random() < mv.crit);
+      if (crit) dmg += 20;
+      var aType = TCG_TYPES[atkInst.card.type] || TCG_TYPES.quant;
+      var dType = TCG_TYPES[defInst.card.type] || TCG_TYPES.quant;
+      var weakHit = dType.weak === atkInst.card.type;
+      var resHit = dType.resist === atkInst.card.type;
+      if (weakHit) dmg = Math.round(dmg * 1.5);
+      if (resHit) dmg = Math.max(10, dmg - 10);
+      var blocked = Math.min(defInst.shield, dmg);
+      defInst.shield -= blocked;
+      dmg -= blocked;
+      return { dmg: dmg, crit: crit, weakHit: weakHit, resHit: resHit };
+    }
+
+    function useAttack(moveIdx) {
+      if (T.busy || T.winner || !T.pActive || !T.eActive) return;
+      var mv = T.pActive.card.moves[moveIdx];
+      if (!mv || T.pActive.energy < mv.cost) return;
+      T.busy = true;
+
+      var res = calcDamage(T.pActive, T.eActive, mv);
+      T.eActive.hp = Math.max(0, T.eActive.hp - res.dmg);
+      if (mv.shield) T.pActive.shield += mv.shield;
+      if (mv.heal) T.pActive.hp = Math.min(T.pActive.maxHp, T.pActive.hp + mv.heal);
+      if (mv.energy) T.pActive.energy = Math.min(5, T.pActive.energy + mv.energy);
+
+      var pEl = root.querySelector('.aqa-mat-p-active .aqa-tcg-card');
+      if (pEl) { pEl.classList.add('slam-up'); }
+      SFX.play(res.crit || res.weakHit ? 'crit' : 'slam');
+      fx.burst(0.5, 0.28, res.crit ? '#f5c65c' : '#38bdf8', res.crit ? 34 : 22, 175);
+      fx.ring(0.5, 0.28, res.crit ? '#f5c65c' : '#fb7185', 58, 0.48);
+      fx.floatText(0.5, 0.22, '-' + res.dmg + (res.weakHit ? ' WEAK!' : res.crit ? ' CRIT!' : ''), res.crit || res.weakHit ? '#f5c65c' : '#fb7185');
+      if (mv.heal) fx.floatText(0.5, 0.68, '+' + mv.heal + ' HP', '#4ade80');
+      triggerShake(root.querySelector('.aqa-tcg-mat'));
+      T.log.unshift(T.pActive.card.name + ' used ' + mv.name + ' for ' + res.dmg + ' dmg' + (res.weakHit ? ' (Weakness!)' : '') + '!');
+
+      // Check Enemy KO -> Draw Prize Card!
+      if (T.eActive.hp <= 0) {
+        T.eDiscard.push(T.eActive);
+        T.pPrizes = Math.max(0, T.pPrizes - 1);
+        SFX.play('prize');
+        fx.burst(0.14, 0.66, '#f5c65c', 30, 170);
+        fx.floatText(0.18, 0.62, 'PRIZE CARD DRAWN!', '#f5c65c');
+        T.log.unshift('KNOCKOUT! You drew a Gold Prize Card (' + (3 - T.pPrizes) + '/3 collected)!');
+        if (T.pPrizes === 0 || (!T.eBench.length && !T.eDeck.length)) {
+          T.winner = 'player';
+          T.eActive = null;
+          T.busy = false;
+          SFX.play('win');
+          Store.award(90, 150, { tcgWin: true, streak: true });
+          T.log.unshift('VICTORY! Collected all 3 Prize Cards (+90 Coins & +150 XP).');
+          render();
+          return;
+        }
+        T.eActive = T.eBench.shift() || T.eDeck.shift() || null;
       }
 
-      T.turn = 'ai';
       render();
-      setTimeout(aiTurn, 520);
+      setTimeout(aiTurn, 650);
     }
 
     function aiTurn() {
-      if (T.over) return;
-      T.eEnergy = Math.min(6, T.eEnergy + 1);
-      var atk = T.eTeam[T.eIdx], def = T.pTeam[T.pIdx];
-      var avail = atk.card.moves.filter(function (m) { return m.cost <= T.eEnergy; });
-      var mv = avail.length ? avail[avail.length - 1] : atk.card.moves[0];
-      if (T.eEnergy >= mv.cost) {
-        T.eEnergy -= mv.cost;
-        var dmg = mv.dmg;
-        var blocked = Math.min(def.shield, dmg);
-        def.shield -= blocked;
-        var net = Math.max(0, dmg - blocked);
-        def.hp = Math.max(0, def.hp - net);
-        if (mv.shield) atk.shield += mv.shield;
-        if (mv.heal) atk.hp = Math.min(atk.maxHp, atk.hp + mv.heal);
+      if (T.winner || !T.eActive) { T.busy = false; render(); return; }
+      // AI draws & deploys bench if needed, attaches 1 energy
+      if (T.eBench.length < 3 && T.eDeck.length) T.eBench.push(T.eDeck.shift());
+      T.eActive.energy = Math.min(5, T.eActive.energy + 1);
+
+      var usable = T.eActive.card.moves.filter(function (m) { return T.eActive.energy >= m.cost; });
+      var mv = usable.length ? usable[usable.length - 1] : T.eActive.card.moves[0];
+      if (T.eActive.energy >= mv.cost && T.pActive) {
+        var res = calcDamage(T.eActive, T.pActive, mv);
+        T.pActive.hp = Math.max(0, T.pActive.hp - res.dmg);
+        if (mv.shield) T.eActive.shield += mv.shield;
+        if (mv.heal) T.eActive.hp = Math.min(T.eActive.maxHp, T.eActive.hp + mv.heal);
         SFX.play('slam');
-        fx.burst(0.25, 0.38, '#fb7185', 14, 130);
-        fx.floatText(0.25, 0.30, '-' + net, '#fb7185');
-        T.log.unshift('Rival ' + atk.card.name + ' used ' + mv.name + ' (-' + net + ').');
-        if (def.hp <= 0) {
-          var nxt = firstAlive(T.pTeam);
-          if (nxt < 0) {
-            T.over = true; T.won = false;
-            T.log.unshift('Your squad was knocked out! Rematch ready.');
-          } else {
-            T.pIdx = nxt;
-            T.log.unshift(T.pTeam[nxt].card.name + ' enters the arena!');
+        fx.burst(0.5, 0.70, '#fb7185', 20, 150);
+        fx.floatText(0.5, 0.66, '-' + res.dmg, '#fb7185');
+        T.log.unshift('Rival ' + T.eActive.card.name + ' used ' + mv.name + ' (-' + res.dmg + ' HP).');
+
+        if (T.pActive.hp <= 0) {
+          T.pDiscard.push(T.pActive);
+          T.ePrizes = Math.max(0, T.ePrizes - 1);
+          T.log.unshift('Your Active card was Knocked Out! Rival draws a Prize Card.');
+          if (T.ePrizes === 0 || (!T.pBench.length && !T.pHand.length)) {
+            T.winner = 'ai';
+            T.pActive = null;
+            T.busy = false;
+            Store.award(25, 45, { streak: true });
+            T.log.unshift('Rival took all 3 Prize Cards. +25 Coins earned.');
+            render();
+            return;
           }
+          T.pActive = T.pBench.shift() || T.pHand.shift() || null;
         }
       }
-      T.pEnergy = Math.min(6, T.pEnergy + 1);
-      T.turn = 'player';
+
+      // Start player's next turn: Draw 1 card + reset Energy attachment
+      T.turn++;
+      T.energyAttachedThisTurn = false;
+      if (T.pDeck.length && T.pHand.length < 5) {
+        var drawn = T.pDeck.shift();
+        T.pHand.push(drawn);
+        T.log.unshift('Turn ' + T.turn + ': Drew ' + drawn.card.name + '. Attach +1 ⚡ Energy!');
+      } else {
+        T.log.unshift('Turn ' + T.turn + ': Attach +1 ⚡ Energy and attack!');
+      }
+      T.busy = false;
       render();
     }
 
     function openBoosterPack() {
-      if (!Store.spendCoins(120)) return;
-      SFX.play('pack');
-      var pulled = [];
-      for (var i = 0; i < 3; i++) {
-        var r = Math.random();
-        var tier = r < 0.16 ? 'Ultra-Gold' : (r < 0.48 ? 'Gold' : (r < 0.78 ? 'Rare' : 'Common'));
-        var pool = TCG_CARDS.filter(function (c) { return c.tier === tier; });
-        var pick = pool[Math.floor(Math.random() * pool.length)];
-        var dup = Store.addCard(pick.id);
-        pulled.push({ card: pick, dup: dup });
+      if (!Store.spendCoins(60)) {
+        T.lastPack = { error: 'Need 60 Coins to open a Gold Booster Pack. Win matches or answer Battleships questions!' };
+        render();
+        return;
       }
-      T.lastPack = pulled;
+      var pulls = [];
+      for (var i = 0; i < 3; i++) {
+        var roll = Math.random();
+        var pool = TCG_CARDS.filter(function (c) {
+          if (roll > 0.84) return c.tier === 'Ultra-Gold';
+          if (roll > 0.50) return c.tier === 'Gold';
+          if (roll > 0.22) return c.tier === 'Rare';
+          return c.tier === 'Common';
+        });
+        var pick = pool[Math.floor(Math.random() * pool.length)] || TCG_CARDS[0];
+        var dup = Store.addCard(pick.id);
+        pulls.push({ card: pick, dup: dup });
+      }
+      var st = Store.get();
+      st.stats.packsOpened = (st.stats.packsOpened || 0) + 1;
+      T.lastPack = { pulls: pulls };
+      SFX.play('pack');
       render();
-      fx.burst(0.5, 0.35, '#f5c65c', 36, 210);
-      fx.ring(0.5, 0.35, '#38bdf8', 110, 0.65);
+      setTimeout(function () { fx.burst(0.5, 0.45, '#f5c65c', 42, 210); fx.ring(0.5, 0.45, '#f5c65c', 96, 0.65); }, 40);
     }
 
     function renderCardHtml(card, opts) {
-      var hpNow = opts && opts.hp != null ? opts.hp : card.hp;
-      var hpPct = Math.round((hpNow / card.hp) * 100);
-      var shield = opts && opts.shield ? (' · SHD ' + opts.shield) : '';
-      var movesHtml = card.moves.map(function (m, idx) {
-        if (opts && opts.playable) {
-          var dis = (T.pEnergy < m.cost || T.turn !== 'player' || T.over) ? ' disabled' : '';
-          return '<button type="button" class="tcg-move-btn" data-move="' + idx + '"' + dis + '>' +
-            '<span><b>' + esc(m.name) + '</b><br><small class="aqa-muted">' + esc(m.desc) + '</small></span>' +
-            '<span class="aqa-pill">' + m.cost + 'E · <b>' + m.dmg + '</b></span>' +
-          '</button>';
-        }
-        return '<div class="aqa-between"><span class="aqa-muted">' + esc(m.name) + ' (' + m.cost + 'E)</span><b class="aqa-num">' + m.dmg + '</b></div>';
-      }).join('');
+      opts = opts || {};
+      var inst = opts.inst;
+      var tp = TCG_TYPES[card.type] || TCG_TYPES.quant;
+      var weakTp = TCG_TYPES[tp.weak] || TCG_TYPES.quant;
+      var resTp = TCG_TYPES[tp.resist] || TCG_TYPES.shield;
+      var stars = card.tier === 'Ultra-Gold' ? '★★★' : (card.tier === 'Gold' ? '★★' : (card.tier === 'Rare' ? '★' : '●'));
+      var artHtml = (card.art === 'joe' || card.art === 'jen')
+        ? fullArtSvg(card.art, card.id + '_' + (opts.uid || ''))
+        : avatarMarkup(card.art, card.name);
 
-      return '<div class="tcg-card tier-' + card.tier + '"' + (opts && opts.id ? (' id="' + opts.id + '"') : '') + '>' +
-        '<div class="tcg-card-hd">' +
-          '<span class="tcg-card-name">' + esc(card.name) + '</span>' +
-          '<span class="tcg-hp">' + hpNow + '/' + card.hp + ' HP' + shield + '</span>' +
+      var energyOrbs = '';
+      if (inst) {
+        for (var e = 0; e < inst.energy; e++) energyOrbs += '<span class="aqa-e-orb" data-tp="' + card.type + '">' + tp.icon + '</span>';
+      }
+
+      var movesHtml = '';
+      if (!opts.mini) {
+        movesHtml = '<div class="aqa-pk-moves">' +
+          card.moves.map(function (m, mi) {
+            var dots = '';
+            for (var d = 0; d < m.cost; d++) dots += '<span class="aqa-m-cost" data-tp="' + card.type + '">' + tp.icon + '</span>';
+            var playable = opts.interactive && inst && !T.busy && !T.winner && inst.energy >= m.cost;
+            if (opts.interactive) {
+              return '<button type="button" class="aqa-pk-mv btn' + (playable ? ' ready' : '') + '" data-mv="' + mi + '"' + (playable ? '' : ' disabled') + '>' +
+                '<span class="aqa-pk-mv-l">' + dots + '<strong>' + esc(m.name) + '</strong></span>' +
+                '<span class="aqa-pk-mv-d">' + m.dmg + '</span>' +
+              '</button>';
+            }
+            return '<div class="aqa-pk-mv"><span class="aqa-pk-mv-l">' + dots + '<strong>' + esc(m.name) + '</strong></span><span class="aqa-pk-mv-d">' + m.dmg + '</span></div>';
+          }).join('') +
+        '</div>';
+      }
+
+      var hpCur = inst ? inst.hp : card.hp;
+      var hpPct = inst ? Math.max(0, Math.round((inst.hp / inst.maxHp) * 100)) : 100;
+
+      return '<div class="aqa-tcg-card tier-' + card.tier.toLowerCase().replace(/[^a-z]/g, '') + (opts.mini ? ' mini' : '') + (opts.attachable ? ' attachable' : '') + '" data-tp="' + card.type + '"' + (opts.attr || '') + '>' +
+        '<div class="aqa-tcg-holo"></div>' +
+        '<div class="aqa-pk-head">' +
+          '<span class="aqa-pk-nm">' + esc(card.name) + '</span>' +
+          '<span class="aqa-pk-hp"><b>' + hpCur + '</b> HP <i class="aqa-pk-tp" data-tp="' + card.type + '">' + tp.icon + '</i></span>' +
         '</div>' +
-        '<div class="aqa-between"><span class="aqa-muted">' + esc(card.role) + '</span><span class="aq-arcade-v2-badge">' + esc(card.tier) + '</span></div>' +
-        '<div class="tcg-art">' + avatarMarkup(card.art, card.name) + '</div>' +
-        '<div class="tcg-hp-bar"><div class="tcg-hp-fill' + (hpPct < 35 ? ' low' : '') + '" data-pct="' + hpPct + '"></div></div>' +
+        '<div class="aqa-pk-art">' + artHtml + (inst && inst.shield ? '<span class="aqa-pk-sh">🛡 +' + inst.shield + '</span>' : '') + (energyOrbs ? '<div class="aqa-pk-eorbs">' + energyOrbs + '</div>' : '') + '</div>' +
+        (inst ? '<div class="aqa-hp-bar"><svg class="aqa-hp-svg" viewBox="0 0 100 6" preserveAspectRatio="none"><rect width="' + hpPct + '" height="6" rx="3" fill="#4ade80"/></svg></div>' : '') +
         movesHtml +
+        (!opts.mini ? '<div class="aqa-pk-foot"><span>W: ' + weakTp.icon + '×1.5</span><span>R: ' + resTp.icon + '-10</span><span>Retreat ' + (card.retreat || 1) + '</span><span class="aqa-pk-star">' + stars + '</span></div>' : '') +
       '</div>';
     }
 
+    function renderPrizeStack(count, label) {
+      var cards = '';
+      for (var i = 0; i < 3; i++) {
+        cards += '<div class="aqa-prize-card' + (i < count ? ' remain' : ' drawn') + '">' + (i < count ? '<span>★</span>' : '✓') + '</div>';
+      }
+      return '<div class="aqa-mat-prizes"><div class="aqa-mat-zlabel">' + label + ' (' + count + '/3)</div><div class="aqa-prize-stack">' + cards + '</div></div>';
+    }
+
     function bindTilt(container) {
-      container.querySelectorAll('.tcg-card').forEach(function (card) {
-        card.addEventListener('mousemove', function (e) {
+      container.querySelectorAll('.aqa-tcg-card').forEach(function (card) {
+        card.addEventListener('pointermove', function (ev) {
           var r = card.getBoundingClientRect();
-          var x = (e.clientX - r.left) / r.width - 0.5;
-          var y = (e.clientY - r.top) / r.height - 0.5;
-          card.style.setProperty('--rx', (-y * 10).toFixed(1) + 'deg');
-          card.style.setProperty('--ry', (x * 10).toFixed(1) + 'deg');
+          var x = (ev.clientX - r.left) / r.width - 0.5;
+          var y = (ev.clientY - r.top) / r.height - 0.5;
+          card.style.transform = 'perspective(700px) rotateY(' + (x * 11).toFixed(1) + 'deg) rotateX(' + (-y * 11).toFixed(1) + 'deg)';
         });
-        card.addEventListener('mouseleave', function () {
-          card.style.setProperty('--rx', '0deg');
-          card.style.setProperty('--ry', '0deg');
-        });
+        card.addEventListener('pointerleave', function () { card.style.transform = ''; });
       });
     }
 
     function render() {
       var st = Store.get();
-      var header =
-        '<div class="aqa-between">' +
-          '<div class="aqa-row">' +
-            '<h2 class="aqa-h2">Apollo Family Trading Card Game</h2>' +
-            '<span class="aqa-pill">Collected: <b>' + st.collection.length + ' / ' + TCG_CARDS.length + '</b></span>' +
-          '</div>' +
-          '<div class="aqa-row">' +
-            '<button type="button" class="aqa-gbtn sm' + (T.subtab === 'battle' ? ' gold' : '') + '" id="tcgTabBattle">Battle Arena</button>' +
-            '<button type="button" class="aqa-gbtn sm' + (T.subtab === 'collection' ? ' gold' : '') + '" id="tcgTabCol">Collection & Booster Packs</button>' +
-          '</div>' +
+      var nav =
+        '<div class="aqa-tcg-nav">' +
+          '<button type="button" class="aqa-gbtn' + (T.tab === 'battle' ? ' aqa-gbtn-gold' : '') + '" data-ttab="battle">Tabletop Battle</button>' +
+          '<button type="button" class="aqa-gbtn' + (T.tab === 'packs' ? ' aqa-gbtn-gold' : '') + '" data-ttab="packs">Gold Booster Packs (60 Coins)</button>' +
+          '<button type="button" class="aqa-gbtn' + (T.tab === 'collection' ? ' aqa-gbtn-gold' : '') + '" data-ttab="collection">Collection (' + st.collection.length + '/' + TCG_CARDS.length + ')</button>' +
+          '<div class="aqa-tcg-coins">Coins: <strong>' + st.coins + '</strong></div>' +
         '</div>';
 
-      if (T.subtab === 'battle') {
-        var pf = T.pTeam[T.pIdx], ef = T.eTeam[T.eIdx];
-        var pips = '';
-        for (var p = 0; p < 6; p++) pips += '<span class="tcg-pip' + (p < T.pEnergy ? ' on' : '') + '"></span>';
-        var bench = T.pTeam.map(function (f, i) {
-          return '<button type="button" class="aqa-gbtn sm' + (i === T.pIdx ? ' gold' : '') + '" data-swap="' + i + '"' + (f.hp <= 0 || i === T.pIdx ? ' disabled' : '') + '>' + esc(f.card.name.split(' — ')[0]) + ' (' + f.hp + 'HP)</button>';
+      if (T.tab === 'battle') {
+        var eBenchHtml = [0, 1, 2].map(function (i) {
+          var b = T.eBench[i];
+          return b ? renderCardHtml(b.card, { inst: b, mini: true, uid: 'eb' + i }) : '<div class="aqa-bench-empty">Bench</div>';
+        }).join('');
+        var pBenchHtml = [0, 1, 2].map(function (i) {
+          var b = T.pBench[i];
+          if (!b) return '<div class="aqa-bench-empty">Open Bench</div>';
+          return '<div class="aqa-bench-slot" data-pbench="' + i + '" title="' + (T.attachMode ? 'Click to attach Energy' : 'Click to Retreat/Swap into Active') + '">' +
+            renderCardHtml(b.card, { inst: b, mini: true, attachable: T.attachMode, uid: 'pb' + i }) +
+          '</div>';
         }).join('');
 
-        root.innerHTML =
-          '<div class="aqa-card">' + header +
-            '<div class="tcg-arena">' +
-              '<div>' +
-                '<div class="aqa-between"><span class="aqa-h3">Your Active Card</span><span class="tcg-pips">' + pips + '</span></div>' +
-                renderCardHtml(pf.card, { hp: pf.hp, shield: pf.shield, playable: true, id: 'tcgPlayerCard' }) +
-                '<div class="aqa-row"><span>Bench:</span>' + bench + (T.over ? '<button type="button" class="aqa-gbtn gold sm" id="tcgRematch">Rematch</button>' : '') + '</div>' +
-              '</div>' +
-              '<div>' +
-                '<div class="aqa-between"><span class="aqa-h3">Rival Active Card</span><span class="aqa-muted">' + T.eTeam.filter(function (f) { return f.hp > 0; }).length + '/3 left</span></div>' +
-                renderCardHtml(ef.card, { hp: ef.hp, shield: ef.shield, playable: false, id: 'tcgEnemyCard' }) +
-                '<div class="wc-log">' + T.log.slice(0, 6).map(function (l) { return '<div class="wc-log-item">' + esc(l) + '</div>'; }).join('') + '</div>' +
-              '</div>' +
-              '<canvas class="tcg-fx-canvas" id="tcgFxCanvas"></canvas>' +
+        root.innerHTML = nav +
+          '<div class="aqa-tcg-toolbar">' +
+            '<div class="aqa-tcg-status">Turn ' + T.turn + ' · ' + (T.energyAttachedThisTurn ? 'Energy attached ✓ — Choose an Attack!' : 'Step 1: Attach 1 ⚡ Energy to Active or Bench') + '</div>' +
+            '<div class="aqa-tcg-tacts">' +
+              (!T.energyAttachedThisTurn && !T.winner ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="tcgAttachActive">⚡ Attach Energy to Active</button><button type="button" class="aqa-gbtn' + (T.attachMode ? ' aqa-gbtn-cyan' : '') + '" id="tcgAttachBench">' + (T.attachMode ? 'Click a Bench Card…' : 'Attach to Bench') + '</button>' : '') +
+              '<button type="button" class="aqa-gbtn" id="tcgNewBattle">New Battle</button>' +
             '</div>' +
-          '</div>';
+          '</div>' +
+          '<div class="aqa-tcg-mat">' +
+            '<canvas class="aqa-fx-canvas" id="tcgFxCanvas"></canvas>' +
+            // OPPONENT HALF OF PLAYMAT
+            '<div class="aqa-mat-half opp">' +
+              renderPrizeStack(T.ePrizes, 'Rival Prizes') +
+              '<div class="aqa-mat-center">' +
+                '<div class="aqa-mat-bench">' + eBenchHtml + '</div>' +
+                '<div class="aqa-mat-active aqa-mat-e-active">' +
+                  (T.eActive ? renderCardHtml(T.eActive.card, { inst: T.eActive, uid: 'ea' }) : '<div class="aqa-bench-empty">KO</div>') +
+                '</div>' +
+              '</div>' +
+              '<div class="aqa-mat-piles">' +
+                '<div class="aqa-pile deck"><span>DECK</span><strong>' + T.eDeck.length + '</strong></div>' +
+                '<div class="aqa-pile discard"><span>DISCARD</span><strong>' + T.eDiscard.length + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="aqa-mat-divider"><span>APOLLO FAMILY TCG · COLLECT 3 PRIZE CARDS TO WIN</span></div>' +
+            // PLAYER HALF OF PLAYMAT
+            '<div class="aqa-mat-half player">' +
+              renderPrizeStack(T.pPrizes, 'Your Prizes') +
+              '<div class="aqa-mat-center">' +
+                '<div class="aqa-mat-active aqa-mat-p-active">' +
+                  (T.pActive ? renderCardHtml(T.pActive.card, { inst: T.pActive, interactive: true, uid: 'pa' }) : '<div class="aqa-bench-empty">Pick Bench</div>') +
+                '</div>' +
+                '<div class="aqa-mat-bench">' + pBenchHtml + '</div>' +
+              '</div>' +
+              '<div class="aqa-mat-piles">' +
+                '<div class="aqa-pile deck"><span>DECK</span><strong>' + T.pDeck.length + '</strong></div>' +
+                '<div class="aqa-pile discard"><span>DISCARD</span><strong>' + T.pDiscard.length + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+            (T.winner ? '<div class="aqa-banner-win"><h4>' + (T.winner === 'player' ? 'ALL 3 PRIZE CARDS COLLECTED!' : 'RIVAL COLLECTED 3 PRIZES') + '</h4><button type="button" class="aqa-gbtn aqa-gbtn-gold" id="tcgRematch">Battle Again</button></div>' : '') +
+          '</div>' +
+          // PLAYER HAND BAR
+          '<div class="aqa-tcg-hand">' +
+            '<div class="aqa-mat-zlabel">YOUR HAND (' + T.pHand.length + ') — Click a card to deploy to open Bench slot:</div>' +
+            '<div class="aqa-hand-cards">' +
+              (T.pHand.length
+                ? T.pHand.map(function (h, hi) {
+                    return '<button type="button" class="aqa-hand-btn" data-hand="' + hi + '"' + (T.pBench.length >= 3 ? ' disabled' : '') + '>' +
+                      '<span>' + (TCG_TYPES[h.card.type] ? TCG_TYPES[h.card.type].icon : '⚡') + '</span> <strong>' + esc(h.card.name) + '</strong> <small>' + h.card.hp + ' HP</small>' +
+                    '</button>';
+                  }).join('')
+                : '<span class="aqa-hand-empty">No cards in hand — draw 1 at start of next turn.</span>') +
+            '</div>' +
+          '</div>' +
+          '<div class="aqa-log">' + T.log.slice(0, 3).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
 
-        // Apply dynamic HP bar widths via CSSOM (CSP-safe)
-        root.querySelectorAll('.tcg-hp-fill[data-pct]').forEach(function (el) {
-          el.style.width = el.getAttribute('data-pct') + '%';
-        });
         fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false });
         bindTilt(root);
 
-        root.querySelectorAll('[data-move]').forEach(function (b) {
-          b.addEventListener('click', function () { useMove(Number(b.getAttribute('data-move'))); });
+        root.querySelectorAll('[data-mv]').forEach(function (b) {
+          b.addEventListener('click', function () { useAttack(Number(b.getAttribute('data-mv'))); });
         });
-        root.querySelectorAll('[data-swap]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            T.pIdx = Number(b.getAttribute('data-swap'));
-            SFX.play('click');
-            render();
+        root.querySelectorAll('[data-hand]').forEach(function (b) {
+          b.addEventListener('click', function () { playFromHand(Number(b.getAttribute('data-hand'))); });
+        });
+        root.querySelectorAll('[data-pbench]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var bi = Number(el.getAttribute('data-pbench'));
+            if (T.attachMode) attachEnergyTo(T.pBench[bi]);
+            else swapWithBench(bi);
           });
         });
-        var bRe = root.querySelector('#tcgRematch');
-        if (bRe) bRe.addEventListener('click', startBattle);
-      } else {
-        var packHtml = T.lastPack.length ? (
-          '<div class="tcg-pack-reveal">' +
-            T.lastPack.map(function (item) {
-              return '<div>' + renderCardHtml(item.card) + '<div class="aqa-muted">' + (item.dup ? 'Duplicate -> +35 Coins' : 'NEW CARD UNLOCKED!') + '</div></div>';
-            }).join('') +
-          '</div>'
-        ) : '';
-
-        var colGrid = TCG_CARDS.map(function (c) {
-          var owned = st.collection.indexOf(c.id) >= 0;
-          var inDeck = st.deck.indexOf(c.id) >= 0;
-          return '<div>' +
-            renderCardHtml(c) +
-            '<div class="aqa-between">' +
-              '<span class="aqa-muted">' + (owned ? (inDeck ? 'In 3-Card Squad' : 'Owned') : 'Locked — Rip Packs') + '</span>' +
-              (owned ? '<button type="button" class="aqa-gbtn sm' + (inDeck ? ' gold' : '') + '" data-deck="' + c.id + '">' + (inDeck ? 'Active' : 'Add to Squad') + '</button>' : '') +
+        var aa = root.querySelector('#tcgAttachActive');
+        if (aa) aa.addEventListener('click', function () { attachEnergyTo(T.pActive); });
+        var ab = root.querySelector('#tcgAttachBench');
+        if (ab) ab.addEventListener('click', function () { T.attachMode = !T.attachMode; render(); });
+        var nb = root.querySelector('#tcgNewBattle');
+        if (nb) nb.addEventListener('click', startBattle);
+        var rm = root.querySelector('#tcgRematch');
+        if (rm) rm.addEventListener('click', startBattle);
+      } else if (T.tab === 'packs') {
+        root.innerHTML = nav +
+          '<div class="aqa-tcg-pack-stage">' +
+            '<canvas class="aqa-fx-canvas" id="tcgFxCanvas"></canvas>' +
+            '<div class="aqa-pack-foil" id="tcgRipPack">' +
+              '<img src="brand/png/emblem-header-96.png" alt="ApolloQLabs">' +
+              '<div class="aqa-pack-title">APOLLO FAMILY<br>GOLD BOOSTER</div>' +
+              '<div class="aqa-pack-sub">3 Full-Art Holographic Cards · 60 Coins</div>' +
+              '<button type="button" class="aqa-gbtn aqa-gbtn-gold">Rip Open Pack</button>' +
             '</div>' +
+            (T.lastPack && T.lastPack.error ? '<div class="aqa-notice">' + esc(T.lastPack.error) + '</div>' : '') +
+            (T.lastPack && T.lastPack.pulls ? '<div class="aqa-pack-pulls">' + T.lastPack.pulls.map(function (p, pi) {
+              return '<div class="aqa-pull-wrap">' + renderCardHtml(p.card, { uid: 'pk' + pi }) + '<div class="aqa-pull-tag">' + (p.dup ? 'Duplicate → +35 Coins' : 'NEW CARD!') + '</div></div>';
+            }).join('') + '</div>' : '') +
           '</div>';
-        }).join('');
-
-        root.innerHTML =
-          '<div class="aqa-card">' + header +
-            '<div class="aqa-card">' +
-              '<div class="aqa-between">' +
-                '<div><div class="aqa-h3">3-Card Gold Booster Pack</div><div class="aqa-muted">Spend 120 Arcade Coins to pull Common, Rare, Gold & Ultra-Gold family cards.</div></div>' +
-                '<button type="button" class="aqa-gbtn gold" id="tcgRipPack"' + (st.coins < 120 ? ' disabled' : '') + '>Open Gold Pack (120 Coins)</button>' +
-              '</div>' +
-              packHtml +
-              '<canvas class="tcg-fx-canvas" id="tcgPackFx"></canvas>' +
-            '</div>' +
-            '<div class="tcg-grid">' + colGrid + '</div>' +
-          '</div>';
-
-        root.querySelectorAll('.tcg-hp-fill[data-pct]').forEach(function (el) { el.style.width = '100%'; });
-        fx.attach(root.querySelector('#tcgPackFx'), { radar: false });
+        fx.attach(root.querySelector('#tcgFxCanvas'), { radar: false });
         bindTilt(root);
-
-        var bPack = root.querySelector('#tcgRipPack');
-        if (bPack) bPack.addEventListener('click', openBoosterPack);
-        root.querySelectorAll('[data-deck]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var cid = b.getAttribute('data-deck');
-            var cur = Store.get().deck.slice();
-            if (cur.indexOf(cid) >= 0) return;
-            cur.shift(); cur.push(cid);
-            Store.setDeck(cur);
+        var rip = root.querySelector('#tcgRipPack');
+        if (rip) rip.addEventListener('click', openBoosterPack);
+      } else {
+        root.innerHTML = nav +
+          '<div class="aqa-tcg-coll-head">Click any owned card to add/remove from your 3-Card Core Deck (' + st.deck.length + '/3): <strong>' + st.deck.map(function (id) { return cardById(id).name.split(' — ')[0]; }).join(' · ') + '</strong></div>' +
+          '<div class="aqa-tcg-grid">' +
+            TCG_CARDS.map(function (c, ci) {
+              var owned = st.collection.indexOf(c.id) >= 0;
+              var inDeck = st.deck.indexOf(c.id) >= 0;
+              return '<div class="aqa-coll-item' + (owned ? '' : ' locked') + (inDeck ? ' indeck' : '') + '" data-cid="' + c.id + '">' +
+                renderCardHtml(c, { uid: 'col' + ci }) +
+                '<div class="aqa-coll-badge">' + (!owned ? 'Locked (Booster Pack)' : (inDeck ? 'In Core Deck ✓' : 'Owned — Tap to Equip')) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+        bindTilt(root);
+        root.querySelectorAll('[data-cid]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var cid = el.getAttribute('data-cid');
+            var s = Store.get();
+            if (s.collection.indexOf(cid) < 0) return;
+            var d = s.deck.slice();
+            var idx = d.indexOf(cid);
+            if (idx >= 0) return;
+            d.shift(); d.push(cid);
+            Store.setDeck(d);
             SFX.play('click');
             render();
           });
         });
       }
 
-      var tb = root.querySelector('#tcgTabBattle');
-      if (tb) tb.addEventListener('click', function () { T.subtab = 'battle'; render(); });
-      var tc = root.querySelector('#tcgTabCol');
-      if (tc) tc.addEventListener('click', function () { T.subtab = 'collection'; render(); });
+      root.querySelectorAll('[data-ttab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          T.tab = btn.getAttribute('data-ttab');
+          SFX.play('click');
+          render();
+        });
+      });
     }
 
     startBattle();
