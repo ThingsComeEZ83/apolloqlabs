@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<!-- build 0.9.0-202612231840 --><title>Jupiter Tycoon · ApolloQLabs</title>
+<!-- build 0.9.0-202612231845 --><title>Jupiter Tycoon · ApolloQLabs</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;background:#07122b}
 body{background:radial-gradient(120% 70% at 50% -10%,#2b5ea7 0,#122a5e 42%,#07122b 78%)}
@@ -67,6 +67,26 @@ input.code{width:100%;padding:14px;border-radius:14px;border:2px solid #ffffff33
 #toast.show{opacity:1;transform:translateX(-50%)}
 .moneyFly{position:fixed;z-index:45;font-weight:900;color:#7CFC9A;text-shadow:0 2px 4px #000;pointer-events:none;animation:fly 1.1s ease forwards}
 @keyframes fly{to{transform:translateY(-64px);opacity:0}}
+
+#board{transition:transform .8s cubic-bezier(.22,1,.36,1);will-change:transform;transform-origin:50% 50%}
+.token svg{animation:idle 2.2s ease-in-out infinite;transform-origin:50% 90%}
+.token:nth-child(2) svg{animation-delay:.4s}.token:nth-child(3) svg{animation-delay:.8s}.token:nth-child(4) svg{animation-delay:1.2s}
+@keyframes idle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4%) scale(.98,1.03)}}
+.token.walk svg{animation:walk .3s ease-in-out infinite}
+@keyframes walk{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(-9%)}}
+.token.celebrate svg{animation:celebrate .55s cubic-bezier(.2,1.8,.4,1) 4}
+@keyframes celebrate{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-34%) rotate(-9deg) scale(1.1)}70%{transform:translateY(-12%) rotate(9deg)}}
+.die{transform-style:preserve-3d}.die.rolling{animation:tumble .62s cubic-bezier(.2,1.4,.36,1)}
+@keyframes tumble{0%{transform:translateY(0) rotateX(0) rotateY(0) scale(.7)}35%{transform:translateY(-26px) rotateX(260deg) rotateY(180deg) scale(1.22)}70%{transform:translateY(4px) rotateX(430deg) rotateY(320deg) scale(.94)}100%{transform:translateY(0) rotateX(720deg) rotateY(360deg) scale(1)}}
+.space .houses.pop{animation:housePop .55s cubic-bezier(.2,2.2,.36,1)}
+@keyframes housePop{0%{transform:scale(0) translateY(8px)}60%{transform:scale(1.7) translateY(-4px)}100%{transform:scale(1)}}
+.space.landPulse{animation:landPulse .7s ease-out;z-index:3}
+@keyframes landPulse{0%{box-shadow:0 0 0 0 #ffd84dcc,inset 0 0 0 3px #ffd84d}100%{box-shadow:0 0 0 14px #ffd84d00,inset 0 0 0 2px #ffd84d}}
+.pcard .cash.bump{animation:cashBump .45s cubic-bezier(.2,2,.36,1)}
+@keyframes cashBump{40%{transform:scale(1.22)}}
+#msg{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.sheet{will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:700px){#boardWrap{width:min(100%,46dvh)}.die{width:38px;height:38px;font-size:24px}}
 </style></head><body>
 <canvas id="city"></canvas><canvas id="fx"></canvas>
@@ -157,8 +177,10 @@ function drawCity(){const w=city.width,h=city.height;cc.clearRect(0,0,w,h);
 addEventListener('resize',sizeFx);
 function burst(x,y,col='#ffd84d',n=26){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-3.4,3.4),vy:rnd(-5,-1),l:1,col,s:rnd(2,5),r:rnd(0,6)})}
 function confetti(){for(let i=0;i<130;i++)parts.push({x:rnd(0,innerWidth),y:rnd(-40,-5),vx:rnd(-1,1),vy:rnd(1.6,3.6),l:1.6,col:['#ffd84d','#38bdf8','#f472b6','#4ade80'][irnd(0,3)],s:rnd(3,7),r:rnd(0,6)})}
-(function loop(){requestAnimationFrame(loop);fxc.clearRect(0,0,fx.width,fx.height);
- parts=parts.filter(p=>p.l>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l-=.016;p.r+=.12;
+let lastT=performance.now();
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min(50,(now||performance.now())-lastT)/16.667;lastT=now||performance.now();
+ fxc.clearRect(0,0,fx.width,fx.height);
+ parts=parts.filter(p=>p.l>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.12*dt;p.l-=.016*dt;p.r+=.12*dt;
   fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.r);fxc.globalAlpha=Math.min(1,p.l);fxc.fillStyle=p.col;fxc.fillRect(-p.s/2,-p.s/2,p.s,p.s*.62);fxc.restore()});
  if(shake>0){shake*=.86;document.getElementById('boardWrap').style.transform=`translate(${rnd(-shake,shake)}px,${rnd(-shake,shake)}px)`}
  else document.getElementById('boardWrap').style.transform=''})();
@@ -181,6 +203,13 @@ function log(t){if(!G)return;G.log.unshift(t);G.log=G.log.slice(0,40);$('log').i
 function msg(t){$('msg').innerHTML=t}
 function actions(list){const a=$('actions');a.innerHTML='';list.forEach(([label,fn,cls])=>{const b=document.createElement('button');
  b.className='act '+(cls||'');b.innerHTML=label;b.onclick=()=>{sfx.pop();fn()};a.appendChild(b)})}
+/* ---------- camera + animation helpers ---------- */
+function cameraTo(i,zoom=1.14,hold=900){const b=$('board');if(!b)return;const[x,y]=coord(i);
+ const tx=(4-x)*4.2,ty=(4-y)*4.2;b.style.transform=`scale(${zoom}) translate(${tx}%,${ty}%)`;
+ clearTimeout(cameraTo.t);cameraTo.t=setTimeout(()=>{b.style.transform=''},hold)}
+function celebrate(pi){const t=$('tok'+pi);if(t){t.classList.remove('celebrate');void t.offsetWidth;t.classList.add('celebrate')}}
+function housePop(i){const e=$('sp'+i);if(e){const h=e.querySelector('.houses');h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');
+ e.classList.remove('landPulse');void e.offsetWidth;e.classList.add('landPulse')}}
 /* ---------- render ---------- */
 function buildBoard(){const b=$('board');b.innerHTML='';
  SP.forEach((s,i)=>{const[x,y]=coord(i),d=document.createElement('div');
@@ -252,10 +281,11 @@ async function rollDice(jailRoll=false){if(G.busy)return;G.busy=true;actions([])
  else if(!jailRoll)G.doubles=0;
  await moveToken(p,sum);G.busy=false;land(dbl&&!jailRoll)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function moveToken(p,steps){for(let s=0;s<steps;s++){p.pos=(p.pos+1)%32;
+async function moveToken(p,steps){const tk0=$('tok'+G.players.indexOf(p));if(tk0)tk0.classList.add('walk');
+ for(let s=0;s<steps;s++){p.pos=(p.pos+1)%32;cameraTo(p.pos,1.1,420);
   if(p.pos===0){p.cash+=200;moneyFly('+$200 GO');sfx.coin();log(`🚀 ${p.name} passed GO +$200`)}
   render();const t=$('tok'+G.players.indexOf(p));if(t){t.classList.remove('hop');void t.offsetWidth;t.classList.add('hop')}
-  beep(500+s*40,.05,'square',.025);await wait(300)}}
+  beep(500+s*40,.05,'square',.025);await wait(300)}const tk1=$('tok'+G.players.indexOf(p));if(tk1)tk1.classList.remove('walk');cameraTo(p.pos,1.16,1100)}
 function goJail(){const p=cur();p.pos=8;p.jail=1;G.doubles=0;G.busy=false;shake=7;sfx.bad();render();
  log(`🚔 ${p.name} sent to Jail`);msg(`🚔 <b>${p.name}</b> goes to Jail!`);syncRoom();setTimeout(()=>endTurn(false),900)}
 function pay(p,amt,to,why){p.cash-=amt;if(to)to.cash+=amt;else if(setupCfg.pot&&why!=='jail fine')G.pot+=amt;
@@ -273,7 +303,7 @@ const CHEST=[['Bank error in your favor +$200',p=>gain(p,200,'bank error')],['Do
  ['Pay hospital -$100',p=>pay(p,100,null,'hospital')],['Tax refund +$20',p=>gain(p,20,'refund')],
  ['Birthday! Collect $10 from each 🎂',p=>G.players.forEach(q=>{if(q!==p&&!q.dead)pay(q,10,p,'birthday')})],
  ['Options win +$180 📈',p=>gain(p,180,'options')],['Repair fees -$60',p=>pay(p,60,null,'repairs')]];
-function land(again){const p=cur(),s=SP[p.pos],i=p.pos;render();
+function land(again){const p=cur(),s=SP[p.pos],i=p.pos;render();housePop(i);cameraTo(i,1.16,1100);
  const done=(txt)=>{if(txt)msg(txt);afterLand(again)};
  if(s.t==='go')return done(`🚀 <b>GO!</b> ${p.name} collects.`);
  if(s.t==='jail')return done(`🔒 Just visiting Jail.`);
@@ -303,7 +333,7 @@ function land(again){const p=cur(),s=SP[p.pos],i=p.pos;render();
  done('')}
 function buy(i,again){const p=cur(),s=SP[i];if(p.cash<s.price){toast('Not enough cash');return}
  p.cash-=s.price;G.own[i]=G.turn;sfx.coin();burst(innerWidth/2,innerHeight*.42,'#4ade80');
- log(`🏠 ${p.name} bought ${s.n} for ${money(s.price)}`);render();msg(`🏠 <b>${p.name}</b> bought ${s.n}!`);afterLand(again)}
+ log(`🏠 ${p.name} bought ${s.n} for ${money(s.price)}`);render();celebrate(G.turn);housePop(i);msg(`🏠 <b>${p.name}</b> bought ${s.n}!`);afterLand(again)}
 function auction(i,again){const s=SP[i];G.auction={i,bid:10,leader:-1,active:G.players.map((p,j)=>!p.dead&&p.cash>=10),again};
  msg(`🔨 Auction: <b>${s.n}</b> (list ${money(s.price)}). Opening bid $10.`);
  auctionStep(G.turn)}
@@ -356,7 +386,7 @@ function checkWin(){const alive=G.players.filter(p=>!p.dead);
  if(alive.length===1){G.winner=G.players.indexOf(alive[0]);winScreen();return true}return false}
 function winByWorth(){let best=0;G.players.forEach((p,i)=>{if(!p.dead&&worth(i)>worth(best))best=i});
  G.winner=best;winScreen()}
-function winScreen(){render();confetti();sfx.win();syncRoom();
+function winScreen(){render();confetti();setTimeout(confetti,500);celebrate(G.winner);sfx.win();syncRoom();
  const w=G.players[G.winner];
  if(w.human&&isMine(w)){S.coins+=80;S.stars+=2;saveS()}
  sheet(`<div style="text-align:center"><div style="width:110px;margin:auto">${sprite(w.char)}</div>
@@ -382,7 +412,7 @@ function manage(back){const pi=G.turn,p=cur();
  <div class="row"><button class="act" onclick="closeSheet();${back?'afterLand(false)':'turnStart()'}">Done</button></div>`)}
 function buildHouse(i){const p=cur(),hc=GROUPS[SP[i].g].house;if(p.cash<hc||!canBuild(G.turn,i))return;
  p.cash-=hc;G.houses[i]++;sfx.build();burst(innerWidth/2,innerHeight*.4,'#4ade80',18);
- log(`🏠 ${p.name} built on ${SP[i].n} (${G.houses[i]===5?'HOTEL':G.houses[i]+' houses'})`);render();manage(true);syncRoom()}
+ log(`🏠 ${p.name} built on ${SP[i].n} (${G.houses[i]===5?'HOTEL':G.houses[i]+' houses'})`);render();housePop(i);celebrate(G.turn);cameraTo(i,1.18,900);manage(true);syncRoom()}
 function sellHouse(i){const p=cur();if(!G.houses[i])return;G.houses[i]--;
  const v=GROUPS[SP[i].g].house/2;p.cash+=v;log(`🏠 ${p.name} sold house on ${SP[i].n} +${money(v)}`);render();manage(true);syncRoom()}
 function mortgage(i){const p=cur();G.mort[i]=true;p.cash+=SP[i].price/2;
