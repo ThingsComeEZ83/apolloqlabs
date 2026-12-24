@@ -4105,10 +4105,15 @@
     activeCtrl = null;
     if (!overlay) return;
     overlay.querySelectorAll('[data-game]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-game') === activeGame);
+      var isAct = b.getAttribute('data-game') === activeGame;
+      b.classList.toggle('active', isAct);
+      if (isAct && b.scrollIntoView) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (_) {} }
     });
     var mount = overlay.querySelector('#aqaGameMount');
     if (!mount) return;
+    overlay.scrollTop = 0;
+    var mainEl = overlay.querySelector('.aqa-main');
+    if (mainEl) mainEl.scrollTop = 0;
     mount.innerHTML = '';
     var assistTips = {
       financialcrush: 'AI Ultra assistant: match 4+ for spreads, watch the goal tile.',
@@ -4128,10 +4133,12 @@
     if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
-    else if (activeGame === 'debtris') { mount.innerHTML = '<iframe src="games/debtris.html?v=' + encodeURIComponent(getSiteBuildTag()) + '" title="Debtris" style="width:100%;height:min(82dvh,760px);border:0;border-radius:16px;background:#050a18" allow="autoplay"></iframe>'; activeCtrl = { destroy: function(){ mount.innerHTML=''; } }; }
+    else if (activeGame === 'debtris') activeCtrl = mountExternalGame('debtris', 'arcade/debtris.js', mount);
     else if (activeGame === 'thetatd') activeCtrl = mountExternalGame('thetatd', 'arcade/theta-td.js', mount);
     else if (activeGame === 'candlerunner') activeCtrl = mountExternalGame('candlerunner', 'arcade/candle-runner.js', mount);
     else activeCtrl = createFamilyTCG(mount, fxEngine);
+    overlay.scrollTop = 0;
+    if (mainEl) mainEl.scrollTop = 0;
   }
 
   function renderRewardsDrawer() {
