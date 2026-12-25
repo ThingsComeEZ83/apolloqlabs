@@ -2984,3 +2984,23 @@
     margin: 0 auto !important;
   }
 }
+
+/* === NB-124 Desktop Polish Pass (2026-12-25, strictly >=769px; <=768px mobile untouched) === */
+@media (min-width: 769px) {
+  #aqArcadeOverlay .aqa-pill,
+  #aqArcadeOverlay .aqa-bs-stat {
+    font-variant-numeric: tabular-nums;
+  }
+  #aqArcadeOverlay .aqa-tab:focus-visible,
+  #aqArcadeOverlay .aqa-pill.clickable:focus-visible,
+  #aqArcadeOverlay .aqa-btn-back:focus-visible,
+  #aqArcadeOverlay .aqa-audio-btn:focus-visible,
+  #aqArcadeOverlay .aqa-bs-opt:focus-visible {
+    outline: 2px solid #f0b93a;
+    outline-offset: 2px;
+  }
+  #aqArcadeOverlay .aqa-tab:hover:not(.active),
+  #aqArcadeOverlay .aqa-bs-opt:hover {
+    border-color: rgba(240, 185, 58, 0.45);
+  }
+}

@@ -1494,3 +1494,25 @@
     right: 14px !important;
   }
 }
+
+/* === NB-124 Desktop Polish Pass (2026-12-25, strictly >=769px; <=768px mobile untouched) === */
+@media (min-width: 769px) {
+  .p2-card, .p2-kpi, .p2-greeks, .p2-modal, .p2-table td, .p2-table th {
+    font-variant-numeric: tabular-nums;
+  }
+  .p2-card {
+    transition: border-color 150ms ease, box-shadow 170ms ease, transform 150ms ease;
+  }
+  .p2-card:hover {
+    border-color: rgba(240, 185, 58, 0.45);
+    box-shadow: 0 10px 28px rgba(2, 6, 18, 0.55), 0 0 0 1px rgba(240, 185, 58, 0.16);
+    transform: translateY(-1px);
+  }
+  .p2-card:focus-visible,
+  .p2-density-btn:focus-visible,
+  .p2-filter-btn:focus-visible,
+  .p2-modal button:focus-visible {
+    outline: 2px solid #f0b93a;
+    outline-offset: 2px;
+  }
+}

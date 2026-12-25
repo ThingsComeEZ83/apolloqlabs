@@ -229,6 +229,26 @@
     .brand { min-height: 44px; padding: 4px 0; }
     footer a, .cta-email a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px; }
   }
+
+  /* === NB-124 Desktop Polish Pass (2026-12-25, strictly >=769px; <=768px mobile untouched) === */
+  @media (min-width: 769px) {
+    .price, .price-amt, .amt, .stat, .step-num { font-variant-numeric: tabular-nums; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    .card, .step, .tier {
+      transition: border-color 160ms ease, box-shadow 180ms ease, transform 160ms ease;
+    }
+    .card:hover, .step:hover, .tier:hover {
+      border-color: rgba(245, 197, 66, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(245, 197, 66, 0.16);
+      transform: translateY(-2px);
+    }
+  }
+  @media (min-width: 3200px) {
+    html { zoom: 1.35; }
+  }
 </style>
 </head>
 <body>
