@@ -224,6 +224,11 @@
     .video-slot::after { bottom: 9px; right: 9px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+
+  @media (max-width: 768px) {
+    .brand { min-height: 44px; padding: 4px 0; }
+    footer a, .cta-email a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px; }
+  }
 </style>
 </head>
 <body>

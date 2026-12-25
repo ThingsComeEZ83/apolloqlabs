@@ -1475,3 +1475,22 @@
   .p2-d2-tbl th,.p2-d2-tbl td{padding:5px 4px!important;font-size:10px!important}
   .p2-d2-act{padding:2px 5px!important;font-size:9px!important}
 }
+
+/* === MAD-5 Mobile Polish Pass (<=768px only) === */
+@media (max-width: 768px) {
+  #view-sim > .cm-bar .cm-seg,
+  #view-sim #simViews button,
+  #view-sim #simViews .sim-quick .sim-qbtn,
+  #view-sim .sim-tfbtn,
+  .p2-close-btn {
+    min-height: 44px !important;
+  }
+  .p2-ico-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  body[data-tab="sim"] .p2-sticky-bar.show {
+    left: 68px !important;
+    right: 14px !important;
+  }
+}
