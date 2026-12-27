@@ -532,7 +532,7 @@
     var h = (location.hash || '').replace(/^#/, '');
     if (!h || h === 'learn') return '';
     if (h === 'course') return 'course';
-    if (byId[h]) return h;
+    if (h.indexOf('learn-') === 0 && byId[h]) return h;
     return '';
   }
   function hookNav() {
@@ -551,7 +551,21 @@
       e.preventDefault(); e.stopPropagation();
       openModule(m.id);
     }, true);
-    window.addEventListener('hashchange', function () { setTimeout(function () { var id = idFromHash(); if (id && byId[id]) openModule(id); }, 150); });
+    window.addEventListener('hashchange', function () { setTimeout(function () {
+      var id = idFromHash();
+      if (id && byId[id] && document.body.getAttribute('data-tab') === 'learn') { openModule(id); return; }
+      var h = location.hash || '';
+      var learnHash = h === '' || h === '#' || h === '#learn' || /^#learn-/.test(h) || h === '#course';
+      if (!learnHash || document.body.getAttribute('data-tab') !== 'learn') {
+        if (drawer && drawer.classList.contains('open')) closeDrawer();
+        if (badgesEl && badgesEl.classList.contains('open')) closeBadges();
+      }
+    }, 150); });
+    document.addEventListener('aq:tabshow', function () { setTimeout(function () {
+      if (document.body.getAttribute('data-tab') === 'learn') return;
+      if (drawer && drawer.classList.contains('open')) closeDrawer();
+      if (badgesEl && badgesEl.classList.contains('open')) closeBadges();
+    }, 0); });
   }
 
   /* ---------- boot ---------- */
