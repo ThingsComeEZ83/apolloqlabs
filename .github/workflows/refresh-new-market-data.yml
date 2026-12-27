@@ -1,0 +1,67 @@
+# Runs in the GitHub Pages repo (apolloqlabs). Free public data, no keys.
+# Updates earnings-calendar.json, short-volume.json and cot.json on weekdays after 6 PM ET.
+name: Refresh New Market Data
+on:
+  schedule:
+    # 22:30 UTC is 6:30 PM EDT; 23:30 UTC is 6:30 PM EST.
+    - cron: '30 22,23 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-new-market-data
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Eastern time
+        id: time
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          run = True
+          if os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              now = datetime.datetime.now(ZoneInfo('America/New_York'))
+              start = now.replace(hour=18, minute=0, second=0, microsecond=0)
+              run = now.weekday() < 5 and now >= start
+              if run:
+                  fresh = []
+                  for name in ('earnings-calendar.json', 'short-volume.json', 'cot.json'):
+                      try:
+                          value = json.loads(Path(name).read_text())['fetchedAt']
+                          fresh.append(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')) >= start)
+                      except (OSError, ValueError, KeyError, TypeError):
+                          fresh.append(False)
+                  run = not all(fresh)
+          print('Running refresh.' if run else 'Skipping: before 6 PM ET or already refreshed this evening.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('run=' + ('true' if run else 'false') + '\n')
+          PY
+      - name: Fetch and validate market datasets
+        if: steps.time.outputs.run == 'true'
+        run: python3 .github/market-data/refresh.py
+      - name: Commit updated datasets
+        if: steps.time.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- earnings-calendar.json short-volume.json cot.json
+          if git diff --staged --quiet; then
+            echo "No market data changes."
+            exit 0
+          fi
+          git commit -m "Refresh New Market Data"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          exit 1
