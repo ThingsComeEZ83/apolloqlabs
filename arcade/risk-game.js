@@ -129,6 +129,7 @@
           '<div class="rk-board-col">' +
             '<div class="rk-canvas-wrap" id="rkCanvasWrap">' +
               '<canvas id="rkCanvas" class="rk-canvas"></canvas>' +
+              '<div class="rk-battle-stage" id="rkBattleStage" hidden></div>' +
               '<div class="rk-zoom-tools">' +
                 '<button type="button" class="aqa-gbtn rk-zbtn" id="rkZoomIn" aria-label="Zoom in">+</button>' +
                 '<button type="button" class="aqa-gbtn rk-zbtn" id="rkZoomOut" aria-label="Zoom out">−</button>' +
