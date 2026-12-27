@@ -3328,3 +3328,24 @@
   .aqa-game-foot .aqa-gbtn { min-height: 44px; padding: 10px 16px; }
   .aqa-cr-ctrl { min-height: 54px !important; }
 }
+
+/* Mobile fix: keep Theta TD & Candlestick Runner canvases full 16:9 aspect ratio, never squished */
+@media (max-width: 900px) {
+  .aqa-td-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .aqa-td-stage {
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    min-height: 206px !important;
+    height: auto !important;
+    flex: none !important;
+  }
+  .aqa-td-canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+  }
+}
