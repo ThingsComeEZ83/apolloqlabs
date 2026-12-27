@@ -4376,7 +4376,19 @@
     } catch (_) {}
     return ASSET_V;
   }
-  function mountExternalGame(key, scriptPath, mount) {
+  function loadModScript(scriptPath) {
+    if (_loadedModScripts[scriptPath]) return _loadedModScripts[scriptPath];
+    _loadedModScripts[scriptPath] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = scriptPath + '?v=' + encodeURIComponent(getSiteBuildTag());
+      s.async = false;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Failed to load ' + scriptPath)); };
+      document.head.appendChild(s);
+    });
+    return _loadedModScripts[scriptPath];
+  }
+  function mountExternalGame(key, scriptPaths, mount) {
     var helpers = { Store: Store, SFX: SFX, assetUrl: assetUrl, esc: esc, clamp: clamp };
     if (window.AQGamesModules && typeof window.AQGamesModules[key] === 'function') {
       return window.AQGamesModules[key](mount, helpers);
@@ -4391,22 +4403,14 @@
         innerCtrl = window.AQGamesModules[key](mount, helpers);
       }
     }
-    if (_loadedModScripts[scriptPath]) {
-      _loadedModScripts[scriptPath].then(finish);
-    } else {
-      _loadedModScripts[scriptPath] = new Promise(function (resolve) {
-        var s = document.createElement('script');
-        s.src = scriptPath + '?v=' + encodeURIComponent(getSiteBuildTag());
-        s.async = true;
-        s.onload = resolve;
-        s.onerror = function () {
-          if (!cancelled) mount.innerHTML = '<div class="aqa-card"><b>Could not load game module. Please refresh.</b></div>';
-          resolve();
-        };
-        document.head.appendChild(s);
-      });
-      _loadedModScripts[scriptPath].then(finish);
-    }
+    var list = Array.isArray(scriptPaths) ? scriptPaths : [scriptPaths];
+    var chain = Promise.resolve();
+    list.forEach(function (sp) {
+      chain = chain.then(function () { return loadModScript(sp); });
+    });
+    chain.then(finish, function () {
+      if (!cancelled) mount.innerHTML = '<div class="aqa-card"><b>Could not load game module. Please refresh.</b></div>';
+    });
     return {
       destroy: function () {
         cancelled = true;
@@ -4480,12 +4484,12 @@
     },
     {
       key: 'worldcorp',
-      title: 'World Corporations RISK',
-      genre: 'GRAND STRATEGY',
-      badge: '6 Continents · 3v2 Dice',
-      desc: 'Command global headquarters, roll 3 red vs 2 white dice, and chain hostile takeover streaks.',
+      title: 'RISK: Options War Room',
+      genre: 'CLASSIC TABLETOP RISK',
+      badge: '42 Territories · 3v2 Dice',
+      desc: 'Classic 42-territory tabletop RISK for Global Options — roll 3 Red vs 2 White dice, trade Risk Cards, and conquer all 6 continents.',
       art: 'canvas:worldcorp',
-      accent: '#fb7185',
+      accent: '#f0b93a',
       scoreLabel: 'Best Score'
     },
     {
@@ -4722,7 +4726,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations RISK</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">RISK: Options War Room</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
@@ -4768,6 +4772,7 @@
     });
     var mount = overlay.querySelector('#aqaGameMount');
     if (!mount) return;
+    overlay.classList.toggle('aqa-risk-mode', activeGame === 'worldcorp');
     overlay.scrollTop = 0;
     var mainEl = overlay.querySelector('.aqa-main');
     if (mainEl) mainEl.scrollTop = 0;
@@ -4793,7 +4798,7 @@
       mount.appendChild(inner);
       mount = inner;
     }
-    if (activeGame === 'worldcorp') activeCtrl = createWorldCorp(mount, fxEngine);
+    if (activeGame === 'worldcorp') activeCtrl = mountExternalGame('worldcorp', ['arcade/risk-map.js', 'arcade/risk-engine.js', 'arcade/risk-render.js', 'arcade/risk-game.js'], mount);
     else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
     else if (activeGame === 'debtris') activeCtrl = mountExternalGame('debtris', 'arcade/debtris.js', mount);
