@@ -1,0 +1,552 @@
+{
+  "name": "ApolloQLabs Genesis NFT Vault",
+  "series": "ApolloQLabs Genesis",
+  "totalSupply": 608,
+  "assetBase": "brand/store/nft-genesis/",
+  "redemption": {
+    "enabled": false,
+    "endpoint": ""
+  },
+  "items": [
+    {
+      "id": 1,
+      "slug": "01-genesis-founder-badge",
+      "name": "Genesis Founder Badge",
+      "tier": "Founder",
+      "filter": "founder",
+      "edition": "Founder Badge",
+      "supply": 500,
+      "price": 29,
+      "currency": "USD",
+      "rarity": "Founder Edition",
+      "description": "The founding crest of ApolloQLabs Genesis, framed in gold as a collectible trading card. It recognizes early members and includes early access to new ApolloQLabs Games.",
+      "image": "01-genesis-founder-badge.png",
+      "thumbnail": "01-genesis-founder-badge.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Founder"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Founder Badge"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 500
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Early access to new Games; Founder profile badge; Personal digital artwork and certificate"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Founder Crest"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Founder Edition"
+        }
+      ],
+      "utilities": [
+        "Early access to new Games",
+        "Founder profile badge",
+        "Personal digital artwork and certificate"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/zqoygw",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 2,
+      "slug": "02-genesis-founder-pass",
+      "name": "Genesis Founder Pass",
+      "tier": "Founder Pass",
+      "filter": "pass",
+      "edition": "Founder Pass",
+      "supply": 100,
+      "price": 69,
+      "currency": "USD",
+      "rarity": "Limited Founder Edition",
+      "description": "An ornate vault-key collectible for ApolloQLabs founding members. Includes the Founder Badge benefits, Pro membership perks, and priority access to future Vault drops.",
+      "image": "02-genesis-founder-pass.png",
+      "thumbnail": "02-genesis-founder-pass.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Founder Pass"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Founder Pass"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 100
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Badge; ApolloQLabs Pro membership perks; Priority access to future Vault drops"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Vault Key"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Limited Founder Edition"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Badge",
+        "ApolloQLabs Pro membership perks",
+        "Priority access to future Vault drops"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/kfczcw",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 3,
+      "slug": "03-apex-genesis-prime",
+      "name": "Apex #001 — Genesis Prime",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #001",
+      "supply": 1,
+      "price": 199,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A celestial eclipse and faceted crystal mark the first Apex edition. This is a unique digital collectible and collector membership.",
+      "image": "03-apex-genesis-prime.png",
+      "thumbnail": "03-apex-genesis-prime.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #001"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Celestial Eclipse"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/jtmvj",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 4,
+      "slug": "04-apex-the-bull",
+      "name": "Apex #002 — The Bull",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #002",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A faceted golden bull, an artistic symbol of rising markets, created as a unique ApolloQLabs Apex digital collectible.",
+      "image": "04-apex-the-bull.png",
+      "thumbnail": "04-apex-the-bull.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #002"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Golden Bull"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/zjvya",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 5,
+      "slug": "05-apex-the-bear",
+      "name": "Apex #003 — The Bear",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #003",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A faceted obsidian bear surrounded by violet light, an artistic symbol of falling markets, created as a unique ApolloQLabs Apex digital collectible.",
+      "image": "05-apex-the-bear.png",
+      "thumbnail": "05-apex-the-bear.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #003"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Obsidian Bear"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/cvmpin",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 6,
+      "slug": "06-apex-delta-vector",
+      "name": "Apex #004 — Delta Vector",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #004",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A crystalline compass inspired by Delta, the options Greek that describes how an option's price changes relative to the underlying price.",
+      "image": "06-apex-delta-vector.png",
+      "thumbnail": "06-apex-delta-vector.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #004"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Directional Compass"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/bvgskk",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 7,
+      "slug": "07-apex-gamma-surge",
+      "name": "Apex #005 — Gamma Surge",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #005",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A lightning crystal inspired by Gamma, the options Greek that describes the rate of change of Delta.",
+      "image": "07-apex-gamma-surge.png",
+      "thumbnail": "07-apex-gamma-surge.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #005"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Lightning Crystal"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/kufcnk",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 8,
+      "slug": "08-apex-theta-decay",
+      "name": "Apex #006 — Theta Decay",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #006",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A celestial hourglass inspired by Theta, the options Greek that describes the change in an option's value as time passes.",
+      "image": "08-apex-theta-decay.png",
+      "thumbnail": "08-apex-theta-decay.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #006"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Celestial Hourglass"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/rmluba",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 9,
+      "slug": "09-apex-vega-pulse",
+      "name": "Apex #007 — Vega Pulse",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #007",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A resonant sphere inspired by Vega, the options Greek that describes an option's sensitivity to implied volatility.",
+      "image": "09-apex-vega-pulse.png",
+      "thumbnail": "09-apex-vega-pulse.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #007"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Resonant Sphere"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/lejwkl",
+      "openseaUrl": "",
+      "soldOut": false
+    },
+    {
+      "id": 10,
+      "slug": "10-apex-volatility",
+      "name": "Apex #008 — Volatility Crown",
+      "tier": "Apex 1-of-1",
+      "filter": "apex",
+      "edition": "Apex #008",
+      "supply": 1,
+      "price": 149,
+      "currency": "USD",
+      "rarity": "Legendary 1-of-1",
+      "description": "A jeweled crown rising above market waves closes the ApolloQLabs Genesis series as a unique digital collectible.",
+      "image": "10-apex-volatility.png",
+      "thumbnail": "10-apex-volatility.webp",
+      "attributes": [
+        {
+          "trait_type": "Tier",
+          "value": "Apex 1-of-1"
+        },
+        {
+          "trait_type": "Edition",
+          "value": "Apex #008"
+        },
+        {
+          "trait_type": "Supply",
+          "display_type": "number",
+          "value": 1
+        },
+        {
+          "trait_type": "Utility",
+          "value": "Everything in Genesis Founder Pass; Exclusive Apex collector badge; Featured display in the collector's Vault"
+        },
+        {
+          "trait_type": "Series",
+          "value": "ApolloQLabs Genesis"
+        },
+        {
+          "trait_type": "Artwork",
+          "value": "Jeweled Crown"
+        },
+        {
+          "trait_type": "Rarity",
+          "value": "Legendary 1-of-1"
+        }
+      ],
+      "utilities": [
+        "Everything in Genesis Founder Pass",
+        "Exclusive Apex collector badge",
+        "Featured display in the collector's Vault"
+      ],
+      "gumroadUrl": "https://apolloqlab.gumroad.com/l/wojenx",
+      "openseaUrl": "",
+      "soldOut": false
+    }
+  ]
+}
