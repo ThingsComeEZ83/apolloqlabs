@@ -3772,3 +3772,57 @@
 
   .rk-rules-grid, .rk-reward-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ===== v2.1 FLOATING BATTLE STAGE, CEREMONIAL VICTORY & COMPACT MOBILE ===== */
+.rk-battle-stage { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); background: linear-gradient(180deg, rgba(9, 19, 38, 0.96), rgba(5, 10, 24, 0.97)); border: 2px solid #f0b93a; border-radius: 14px; padding: 8px 11px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 24px rgba(240, 185, 58, 0.28); z-index: 12; display: flex; flex-direction: column; gap: 6px; }
+.rk-battle-stage[hidden] { display: none; }
+.rk-stage-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #f8fafc; }
+.rk-stage-side { display: inline-flex; align-items: center; gap: 4px; }
+.rk-stage-vs { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; color: #fde047; padding: 2px 8px; border-radius: 999px; background: rgba(239, 68, 68, 0.24); border: 1px solid rgba(252, 165, 165, 0.5); }
+.rk-stage-x { padding: 2px 7px; font-size: 11px; }
+.rk-stage-dice { width: 100%; height: 124px; display: block; border-radius: 10px; border: 1px solid rgba(240, 185, 58, 0.42); background: #071612; }
+.rk-stage-ft { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rk-stage-res { font-size: 12.5px; font-weight: 800; color: #fde047; }
+.rk-stage-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Ceremonial Victory Modal */
+.rk-win-modal { position: relative; overflow: hidden; border-radius: 12px; }
+.rk-confetti-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.rk-win-content { position: relative; z-index: 1; }
+.rk-win-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.rk-trophy-svg { width: 76px; height: 76px; flex: 0 0 auto; filter: drop-shadow(0 0 14px rgba(240, 185, 58, 0.55)); }
+.rk-win-title-wrap { flex: 1 1 auto; min-width: 0; }
+.rk-win-kicker { font-size: 10.5px; font-weight: 900; letter-spacing: 0.12em; color: #f0b93a; margin-bottom: 2px; }
+.rk-win-hero h3 { margin: 0 0 3px; font-size: 20px; font-weight: 900; color: #fde047; }
+.rk-win-x { align-self: flex-start; }
+.rk-cos-banner { padding: 7px 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.35); font-size: 12px; color: #e0f2fe; margin-bottom: 10px; }
+
+/* Compact Mobile 390x844 Chrome + Enlarged Map + Zero-Clip Buttons */
+@media (max-width: 900px) {
+  #aqArcadeOverlay.aqa-risk-mode .aqa-topbar { padding: 4px 8px; gap: 4px; flex-wrap: nowrap; min-height: 34px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-brand-tx { display: none; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-stats { gap: 4px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-stat { padding: 2px 6px; font-size: 10.5px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-stat-pro { display: none; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-actions { gap: 4px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-actions .aqa-gbtn { padding: 3px 6px; font-size: 10.5px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-nav { padding: 2px 6px; min-height: 28px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-tab { padding: 3px 8px; font-size: 11px; }
+  #aqArcadeOverlay.aqa-risk-mode .aqa-main { padding: 4px 6px 4px; height: calc(100vh - 66px); height: calc(100dvh - 66px); }
+
+  .rk-top { padding: 4px 6px; gap: 4px; }
+  .rk-phase-wrap { gap: 6px; }
+  .rk-phase-badge { padding: 2px 7px; font-size: 10px; }
+  .rk-phase-prompt { font-size: 11px; }
+  .rk-top-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; overflow: visible; }
+  .rk-top-actions .aqa-gbtn { padding: 4px 2px; font-size: 10px; justify-content: center; overflow: hidden; text-overflow: ellipsis; }
+
+  .rk-board-col { flex: 1 1 58%; min-height: 280px; }
+  .rk-battle-stage { bottom: 6px; width: calc(100% - 10px); padding: 6px 8px; gap: 4px; }
+  .rk-stage-dice { height: 96px; }
+  .rk-stage-hd { font-size: 11.5px; }
+  .rk-stage-btns .aqa-gbtn { padding: 5px 8px; font-size: 11px; }
+  .rk-trophy-svg { width: 54px; height: 54px; }
+  .rk-win-hero h3 { font-size: 16px; }
+}

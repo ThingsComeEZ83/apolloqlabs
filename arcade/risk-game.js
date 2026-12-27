@@ -184,6 +184,8 @@
     var hoverBarEl = mount.querySelector('#rkHoverBar');
     var modalBackEl = mount.querySelector('#rkModalBack');
     var modalEl = mount.querySelector('#rkModal');
+    var battleStageEl = mount.querySelector('#rkBattleStage');
+    var stopConfetti = null;
 
     var renderer = R.create(canvas);
     renderer.setCosmetics(progress.pieceFinish, progress.mapTheme);
@@ -195,11 +197,79 @@
       diceAnimRaf = 0;
     }
 
+    function getStageMeta() {
+      var fId = (selectedId && attackTargetId) ? selectedId : (lastDiceView ? lastDiceView.fromId : null);
+      var tId = (selectedId && attackTargetId) ? attackTargetId : (lastDiceView ? lastDiceView.toId : null);
+      if (!fId || !tId) return null;
+      var ft = state.territories[fId], tt = state.territories[tId];
+      if (!ft || !tt) return null;
+      var atkOwner = state.players[lastDiceView && lastDiceView.fromId === fId ? lastDiceView.attackerIdx : ft.owner];
+      var defOwner = state.players[lastDiceView && lastDiceView.toId === tId ? lastDiceView.defenderIdx : tt.owner];
+      return {
+        atkOwner: atkOwner,
+        defOwner: defOwner,
+        atkTroops: ft.troops,
+        defTroops: tt.troops,
+        finish: progress.pieceFinish
+      };
+    }
+
     function drawDiceCanvas(prog) {
+      var meta = getStageMeta();
+      var sc = battleStageEl ? battleStageEl.querySelector('#rkStageDiceCanvas') : null;
+      if (sc && R.render3DDiceTray) R.render3DDiceTray(sc, lastDiceView, prog, meta);
       var dc = trayBodyEl.querySelector('#rkDiceCanvas');
-      if (dc && R.render3DDiceTray) {
-        R.render3DDiceTray(dc, lastDiceView, prog);
+      if (dc && R.render3DDiceTray) R.render3DDiceTray(dc, lastDiceView, prog, null);
+    }
+
+    function renderBattleStage() {
+      if (!battleStageEl) return;
+      var show = state.phase === 'attack' && state.currentPlayer === 0 && !!(selectedId && attackTargetId && state.territories[selectedId].troops >= 2);
+      if (!show) {
+        battleStageEl.hidden = true;
+        return;
       }
+      var ft = state.territories[selectedId];
+      var tt = state.territories[attackTargetId];
+      var atkP = state.players[ft.owner];
+      var defP = state.players[tt.owner];
+      var wpct = Math.round(E.winProbability(ft.troops, tt.troops) * 100);
+      var pCls = wpct >= 70 ? 'high' : (wpct >= 45 ? 'mid' : 'low');
+      var resPill = (lastDiceView && lastDiceView.fromId === selectedId && lastDiceView.toId === attackTargetId)
+        ? ('<span class="rk-stage-res">Last Roll: Atk -' + lastDiceView.atkLosses + ' · Def -' + lastDiceView.defLosses + '</span>')
+        : ('<span class="rk-prob ' + pCls + '">Win Probability: ' + wpct + '%</span>');
+      var canHedge = !!(state.optionsRules && !state.hedgeUsedThisTurn);
+
+      battleStageEl.hidden = false;
+      battleStageEl.innerHTML =
+        '<div class="rk-stage-hd">' +
+          '<span class="rk-stage-side"><span class="rk-dot-inline rk-c-' + esc(atkP.id) + '"></span><strong>' + esc(M.BY_ID[selectedId].short) + '</strong> (' + ft.troops + ')</span>' +
+          '<span class="rk-stage-vs">⚔ CLASH ⚔</span>' +
+          '<span class="rk-stage-side"><strong>' + esc(M.BY_ID[attackTargetId].short) + '</strong> (' + tt.troops + ') <span class="rk-dot-inline rk-c-' + esc(defP.id) + '"></span></span>' +
+          '<button type="button" class="aqa-gbtn rk-stage-x" id="rkStageClose" aria-label="Close battle stage">✕</button>' +
+        '</div>' +
+        '<canvas id="rkStageDiceCanvas" class="rk-stage-dice"></canvas>' +
+        '<div class="rk-stage-ft">' +
+          resPill +
+          '<div class="rk-stage-btns">' +
+            '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkStageRollBtn">🎲 Roll Once</button>' +
+            '<button type="button" class="aqa-gbtn rk-btn-blitz" id="rkStageBlitzBtn">⚡ Blitz</button>' +
+            (state.optionsRules ? '<button type="button" class="aqa-gbtn" id="rkStageHedgeBtn"' + (canHedge ? '' : ' disabled') + '>🛡️ Hedge</button>' : '') +
+          '</div>' +
+        '</div>';
+
+      drawDiceCanvas(diceRolling ? 0.5 : 1);
+      battleStageEl.querySelector('#rkStageClose').addEventListener('click', function () {
+        attackTargetId = null;
+        renderAll();
+      });
+      battleStageEl.querySelector('#rkStageRollBtn').addEventListener('click', function () { executeHumanBattle(false); });
+      battleStageEl.querySelector('#rkStageBlitzBtn').addEventListener('click', function () { executeHumanBattle(true); });
+      var sh = battleStageEl.querySelector('#rkStageHedgeBtn');
+      if (sh) sh.addEventListener('click', function () {
+        var hr = E.hedgeTerritory(state, selectedId);
+        if (hr.ok) { playSound('card'); renderer.spawnDeployPulse(selectedId, '#f0b93a', '🛡️'); renderAll(); }
+      });
     }
 
     function animate3DDice(durationMs) {
@@ -423,6 +493,7 @@
             deployStep = Number(btn.getAttribute('data-dstep')) || 1;
             playSound('click');
             renderTray();
+      renderBattleStage();
           });
         });
         var oc = trayBodyEl.querySelector('#rkOpenCardsNow');
@@ -743,6 +814,7 @@
 
     // ===== MODALS: NEW MATCH, RULES, CARDS, EVENT, VICTORY CEREMONY =====
     function closeModal() {
+      if (stopConfetti) { stopConfetti(); stopConfetti = null; }
       modalBackEl.hidden = true;
       modalEl.innerHTML = '';
     }
@@ -922,37 +994,62 @@
             }).join('') + '</div>'
           : '';
 
+        var nextCosmetic = M.PIECE_FINISHES.concat(M.MAP_THEMES).find(function (c) { return c.winsReq > progress.wins; });
+        var newlyUnlockedCos = M.PIECE_FINISHES.concat(M.MAP_THEMES).filter(function (c) { return c.winsReq === progress.wins && c.winsReq > 0; }).map(function (c) { return c.name; });
+        var cosTxt = newlyUnlockedCos.length
+          ? ('✨ Unlocked: <strong>' + esc(newlyUnlockedCos.join(' & ')) + '</strong>' + (nextCosmetic ? (' · Next: ' + esc(nextCosmetic.name) + ' (' + nextCosmetic.winsReq + ' Wins)') : ''))
+          : (nextCosmetic ? ('🎨 Next Cosmetic Unlock: <strong>' + esc(nextCosmetic.name) + '</strong> (' + progress.wins + '/' + nextCosmetic.winsReq + ' Wins)') : '🎨 All War Room Cosmetics Unlocked!');
+
+        var rewardRows =
+          '<div class="rk-reward-box"><span>Difficulty Base (' + esc(state.difficulty) + ')</span><strong>+' + vp.baseCoins + ' 🪙</strong></div>' +
+          (vp.speedBonus > 0 ? '<div class="rk-reward-box"><span>Speed Bonus (≤15 Turns)</span><strong>+' + vp.speedBonus + ' 🪙</strong></div>' : '') +
+          (vp.modeBonus > 0 ? '<div class="rk-reward-box"><span>Mode / 5–6P Bonus</span><strong>+' + vp.modeBonus + ' 🪙</strong></div>' : '') +
+          '<div class="rk-reward-box rk-reward-total"><span>Total Credited</span><strong>+' + vp.totalCoins + ' Coins</strong></div>';
+
+        var trophySvg =
+          '<svg class="rk-trophy-svg" viewBox="0 0 96 96" aria-hidden="true">' +
+            '<defs><linearGradient id="rkGoldG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f0b93a"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>' +
+            '<circle cx="48" cy="46" r="40" fill="rgba(240,185,58,0.12)" stroke="rgba(240,185,58,0.45)" stroke-width="1.5"/>' +
+            '<path d="M26 24h44v14c0 13-9 23-22 25-13-2-22-12-22-25V24z" fill="url(#rkGoldG)" stroke="#fef08a" stroke-width="2"/>' +
+            '<path d="M26 28H15c0 11 5 18 13 19M70 28h11c0 11-5 18-13 19" fill="none" stroke="#f0b93a" stroke-width="4" stroke-linecap="round"/>' +
+            '<rect x="42" y="61" width="12" height="11" fill="#d97706"/><rect x="30" y="72" width="36" height="8" rx="3" fill="url(#rkGoldG)" stroke="#fef08a" stroke-width="1.5"/>' +
+            '<polygon points="48,30 51,38 59,38 53,43 55,51 48,46 41,51 43,43 37,38 45,38" fill="#050a18"/>' +
+          '</svg>';
+
         modalEl.innerHTML =
           '<div class="rk-win-modal' + (vp.isHumanWin ? ' is-win' : '') + '" id="rkWinModal">' +
-            '<div class="rk-m-hd">' +
-              '<h3>' + (vp.isHumanWin ? '🏆 GLOBAL MARKET DOMINATION!' : '📉 DESK LIQUIDATED') + '</h3>' +
-              '<button type="button" class="aqa-gbtn" id="rkCloseM">✕</button>' +
-            '</div>' +
-            '<p class="rk-win-sub">' + (vp.isHumanWin
-              ? ('You conquered the Options War Room in <strong>' + state.turn + ' turns</strong> on <strong>' + esc(state.difficulty.toUpperCase()) + '</strong> AI!')
-              : (esc(vp.winnerName) + ' took control on Turn ' + state.turn + '.')) + '</p>' +
-            (vp.isHumanWin
-              ? ('<div class="rk-reward-grid">' +
-                  '<div class="rk-reward-box"><span>Difficulty Base (' + esc(state.difficulty) + ')</span><strong>+' + vp.baseCoins + ' 🪙</strong></div>' +
-                  '<div class="rk-reward-box"><span>Speed Bonus (≤15 Turns)</span><strong>+' + vp.speedBonus + ' 🪙</strong></div>' +
-                  '<div class="rk-reward-box"><span>Mode / 5–6P Bonus</span><strong>+' + vp.modeBonus + ' 🪙</strong></div>' +
-                  '<div class="rk-reward-box rk-reward-total"><span>Total Credited</span><strong>+' + vp.totalCoins + ' Coins</strong></div>' +
-                '</div>')
-              : '') +
-            badgesHtml +
-            (vp.isHumanWin
-              ? '<div class="rk-vault-banner">🏆 <strong>Apex Warlord</strong> Collectible Trophy ' + (vp.firstWinVaultUnlock ? 'UNLOCKED' : 'OWNED') + ' in your Vault!</div>'
-              : '') +
-            '<div class="rk-rank-prog">' +
-              '<div class="rk-rank-row"><span>' + esc(rankInfo2.current.icon + ' ' + rankInfo2.current.name) + ' · +' + vp.xpGain + ' XP</span><span>' + progress.xp + (rankInfo2.next ? (' / ' + nextXp + ' XP') : ' MAX') + '</span></div>' +
-              '<div class="rk-xp-track"><div class="rk-xp-fill" data-pct="' + xpPct + '"></div></div>' +
-            '</div>' +
-            '<div class="rk-win-stats">Score: <strong>' + vp.score.toLocaleString() + '</strong> · Markets Taken: <strong>' + hStats.territoriesTaken + '</strong> · Battles Won: <strong>' + hStats.battlesWon + '</strong></div>' +
-            '<div class="rk-m-ft">' +
-              (vp.isHumanWin ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkViewVaultBtn">🏆 View in Vault / Store</button>' : '') +
-              '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkPlayAgainBtn">↻ Play Again</button>' +
+            (vp.isHumanWin ? '<canvas id="rkConfettiCanvas" class="rk-confetti-canvas"></canvas>' : '') +
+            '<div class="rk-win-content">' +
+              '<div class="rk-win-hero">' +
+                (vp.isHumanWin ? trophySvg : '') +
+                '<div class="rk-win-title-wrap">' +
+                  '<div class="rk-win-kicker">' + (vp.isHumanWin ? 'VICTORY CEREMONY · WAR ROOM CHAMPION' : 'MATCH COMPLETE') + '</div>' +
+                  '<h3>' + (vp.isHumanWin ? 'GLOBAL MARKET DOMINATION!' : 'DESK LIQUIDATED') + '</h3>' +
+                  '<p class="rk-win-sub">' + (vp.isHumanWin
+                    ? ('Conquered in <strong>' + state.turn + ' turns</strong> on <strong>' + esc(state.difficulty.toUpperCase()) + '</strong> AI!')
+                    : (esc(vp.winnerName) + ' took control on Turn ' + state.turn + '.')) + '</p>' +
+                '</div>' +
+                '<button type="button" class="aqa-gbtn rk-win-x" id="rkCloseM">✕</button>' +
+              '</div>' +
+              (vp.isHumanWin ? ('<div class="rk-reward-grid">' + rewardRows + '</div>') : '') +
+              badgesHtml +
+              (vp.isHumanWin ? '<div class="rk-vault-banner">🏆 <strong>Apex Warlord</strong> Collectible Trophy ' + (vp.firstWinVaultUnlock ? 'UNLOCKED' : 'OWNED') + ' in your Vault!</div>' : '') +
+              '<div class="rk-cos-banner">' + cosTxt + '</div>' +
+              '<div class="rk-rank-prog">' +
+                '<div class="rk-rank-row"><span>' + esc(rankInfo2.current.icon + ' ' + rankInfo2.current.name) + ' · +' + vp.xpGain + ' XP</span><span>' + progress.xp + (rankInfo2.next ? (' / ' + nextXp + ' XP') : ' MAX') + '</span></div>' +
+                '<div class="rk-xp-track"><div class="rk-xp-fill" data-pct="' + xpPct + '"></div></div>' +
+              '</div>' +
+              '<div class="rk-win-stats">Score: <strong>' + vp.score.toLocaleString() + '</strong> · Markets Taken: <strong>' + hStats.territoriesTaken + '</strong> · Battles Won: <strong>' + hStats.battlesWon + '</strong></div>' +
+              '<div class="rk-m-ft">' +
+                (vp.isHumanWin ? '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkViewVaultBtn">🏆 View in Vault / Store</button>' : '') +
+                '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkPlayAgainBtn">↻ Play Again</button>' +
+              '</div>' +
             '</div>' +
           '</div>';
+
+        if (vp.isHumanWin && R.startVictoryConfetti) {
+          stopConfetti = R.startVictoryConfetti(modalEl.querySelector('#rkConfettiCanvas'));
+        }
 
         // Set XP bar width via JS property (CSP-safe, no inline style attribute in HTML)
         var fillEl = modalEl.querySelector('.rk-xp-fill');
@@ -1115,7 +1212,7 @@
     mount.querySelector('#rkNewMatchBtn').addEventListener('click', function () { openModal('newmatch'); });
     mount.querySelector('#rkZoomIn').addEventListener('click', function () { renderer.zoomAt(1.22); });
     mount.querySelector('#rkZoomOut').addEventListener('click', function () { renderer.zoomAt(0.82); });
-    mount.querySelector('#rkZoomFit').addEventListener('click', function () { renderer.fitToViewport(); });
+    mount.querySelector('#rkZoomFit').addEventListener('click', function () { renderer.fitToViewport(false); });
     modalBackEl.addEventListener('click', function (e) { if (e.target === modalBackEl) closeModal(); });
 
     mount.querySelectorAll('.rk-mob-tab').forEach(function (btn) {
@@ -1131,7 +1228,10 @@
     // Expose read/test hook for verification without polluting production logic
     window.AQRiskLive = {
       getState: function () { return state; },
-      renderAll: renderAll
+      renderAll: renderAll,
+      mapToScreen: function (mx, my) { return renderer.mapToScreen(mx, my); },
+      fitFull: function () { renderer.fitToViewport(false); },
+      openModal: openModal
     };
 
     renderAll();
@@ -1141,6 +1241,7 @@
         destroyed = true;
         if (aiTimer) clearTimeout(aiTimer);
         stopDiceAnim();
+        if (stopConfetti) { stopConfetti(); stopConfetti = null; }
         window.removeEventListener('resize', onResize);
         renderer.destroy();
         if (window.AQRiskLive) delete window.AQRiskLive;
