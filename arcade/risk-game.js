@@ -735,6 +735,7 @@
       renderPhaseBar();
       renderPlayers();
       renderTray();
+      renderBattleStage();
       renderLog();
       applyMobileTabs();
       syncRenderer();
