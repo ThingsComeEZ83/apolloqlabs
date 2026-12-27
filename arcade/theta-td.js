@@ -155,6 +155,13 @@
       endless: false,
       kills: 0,
       score: 0,
+      bestScore: (function () { try { return parseInt(localStorage.getItem('aq.thetatd.best.v1') || '0', 10) || 0; } catch (_) { return 0; } })(),
+      comboCount: 0,
+      comboT: 0,
+      maxCombo: 0,
+      empCd: 0,
+      empMaxCd: 18,
+      empFlashT: 0,
       coinsEarned: 0,
       speedMul: 1,
       paused: false,
@@ -197,9 +204,13 @@
             '<div class="aqa-td-stat hp"><span>Vault HP</span><b id="aqaTdHp">20 / 20</b></div>' +
             '<div class="aqa-td-stat wave"><span>Wave</span><b id="aqaTdWave">0 / 10</b></div>' +
             '<div class="aqa-td-stat kills"><span>Cleared</span><b id="aqaTdKills">0</b></div>' +
+            '<div class="aqa-td-stat score"><span>Score</span><b id="aqaTdScore">0</b></div>' +
+            '<div class="aqa-td-stat best"><span>Best</span><b id="aqaTdBest">0</b></div>' +
+            '<div class="aqa-td-stat combo hidden" id="aqaTdComboStat"><span>Combo</span><b id="aqaTdCombo">x1.0</b></div>' +
           '</div>' +
           '<div class="aqa-td-controls">' +
             '<button type="button" class="aqa-gbtn sm primary" id="aqaTdWaveBtn">Start Wave 1</button>' +
+            '<button type="button" class="aqa-gbtn sm gold" id="aqaTdEmpBtn" title="Market Halt EMP [Q]: Freeze & shock all enemies">⚡ EMP [Q]</button>' +
             '<button type="button" class="aqa-gbtn sm" id="aqaTdSpeedBtn">1×</button>' +
             '<button type="button" class="aqa-gbtn sm" id="aqaTdPauseBtn">Pause</button>' +
             '<button type="button" class="aqa-gbtn sm" id="aqaTdAutoBtn">Auto: Off</button>' +
@@ -234,6 +245,11 @@
     var elHp = mount.querySelector('#aqaTdHp');
     var elWave = mount.querySelector('#aqaTdWave');
     var elKills = mount.querySelector('#aqaTdKills');
+    var elScore = mount.querySelector('#aqaTdScore');
+    var elBest = mount.querySelector('#aqaTdBest');
+    var elComboStat = mount.querySelector('#aqaTdComboStat');
+    var elCombo = mount.querySelector('#aqaTdCombo');
+    var elEmpBtn = mount.querySelector('#aqaTdEmpBtn');
     var elWaveBtn = mount.querySelector('#aqaTdWaveBtn');
     var elSpeedBtn = mount.querySelector('#aqaTdSpeedBtn');
     var elPauseBtn = mount.querySelector('#aqaTdPauseBtn');
@@ -245,6 +261,38 @@
     var elTurretList = mount.querySelector('#aqaTdTurretList');
     var elInspect = mount.querySelector('#aqaTdInspect');
     var elOverlay = mount.querySelector('#aqaTdOverlay');
+
+    function persistScore() {
+      if (state.score > state.bestScore) {
+        state.bestScore = state.score;
+        try { localStorage.setItem('aq.thetatd.best.v1', String(state.bestScore)); } catch (_) {}
+      }
+      if (Store && Store.recordGameScore) {
+        Store.recordGameScore('thetatd', state.score, { stage: state.wave, streak: state.maxCombo });
+      }
+    }
+
+    function triggerEmp() {
+      if (state.status !== 'wave' || state.paused || state.empCd > 0 || enemies.length === 0) return;
+      state.empCd = state.empMaxCd;
+      state.empFlashT = 0.55;
+      state.hitStopT = 0.04;
+      addShake(9, 0.38);
+      if (SFX && SFX.play) { SFX.play('explosion'); SFX.play('cryo'); }
+      showBanner('MARKET HALT EMP!', 'All Threats Frozen · Shockwave Engaged', '#38bdf8');
+      rings.push({ x: LOGICAL_W * 0.5, y: LOGICAL_H * 0.5, maxR: 540, color: '#38bdf8', t: 0, dur: 0.65 });
+      rings.push({ x: LOGICAL_W * 0.5, y: LOGICAL_H * 0.5, maxR: 420, color: '#f0b93a', t: 0, dur: 0.5 });
+      var empDmg = 34 + state.wave * 11;
+      for (var i = 0; i < enemies.length; i++) {
+        var e = enemies[i];
+        if (e.hp <= 0) continue;
+        e.slowPct = 0.88;
+        e.slowT = Math.max(e.slowT, 2.8);
+        addBurst(e.x, e.y, '#38bdf8', 10, 120);
+        damageEnemy(e, empDmg, null, false);
+      }
+      syncHud();
+    }
 
     function showBanner(text, sub, color) {
       state.bannerText = text;
@@ -304,6 +352,22 @@
       elHp.textContent = state.vaultHp + ' / ' + state.maxVaultHp;
       elWave.textContent = state.endless ? ('Wave ' + state.wave + ' ∞') : (state.wave + ' / ' + state.maxWaves);
       elKills.textContent = String(state.kills);
+      if (elScore) elScore.textContent = state.score.toLocaleString('en-US');
+      if (elBest) elBest.textContent = Math.max(state.bestScore, state.score).toLocaleString('en-US');
+      if (elComboStat && elCombo) {
+        var mult = Math.min(2.5, 1 + Math.max(0, state.comboCount - 1) * 0.15);
+        elComboStat.classList.toggle('hidden', state.comboCount < 2);
+        elCombo.textContent = 'x' + mult.toFixed(1) + ' (' + state.comboCount + ')';
+      }
+      if (elEmpBtn) {
+        if (state.empCd > 0) {
+          elEmpBtn.textContent = '⚡ EMP ' + Math.ceil(state.empCd) + 's';
+          elEmpBtn.disabled = true;
+        } else {
+          elEmpBtn.textContent = '⚡ EMP [Q]';
+          elEmpBtn.disabled = state.status !== 'wave' || enemies.length === 0;
+        }
+      }
 
       if (state.status === 'ready') {
         elWaveBtn.textContent = 'Start Wave 1';
@@ -372,6 +436,13 @@
             '<span>SPD <b>' + st.fireRate.toFixed(1) + '/s</b></span>' +
             '<span>KILLS <b>' + t.kills + '</b></span>' +
           '</div>' +
+          '<div class="aqa-td-tmode">' +
+            '<span>Target:</span>' +
+            ['first', 'strong', 'close'].map(function (m) {
+              var lbl = m === 'first' ? 'First' : (m === 'strong' ? 'Strong' : 'Close');
+              return '<button type="button" class="aqa-gbtn sm' + ((t.targetMode || 'first') === m ? ' primary' : '') + '" data-tmode="' + m + '">' + lbl + '</button>';
+            }).join('') +
+          '</div>' +
           '<div class="aqa-td-ins-acts">' +
             (maxed
               ? '<button type="button" class="aqa-gbtn sm" disabled>MAX LEVEL</button>'
@@ -379,6 +450,13 @@
             '<button type="button" class="aqa-gbtn sm danger" id="aqaTdSellBtn">Sell (+' + sVal + 'g)</button>' +
           '</div>';
 
+        elInspect.querySelectorAll('[data-tmode]').forEach(function (mb) {
+          mb.addEventListener('click', function () {
+            t.targetMode = mb.getAttribute('data-tmode');
+            SFX.play('click');
+            renderInspector();
+          });
+        });
         var upBtn = elInspect.querySelector('#aqaTdUpBtn');
         if (upBtn) upBtn.addEventListener('click', function () { upgradeSelected(); });
         var sellBtn = elInspect.querySelector('#aqaTdSellBtn');
@@ -408,7 +486,8 @@
         cooldown: 0,
         angle: 0,
         kills: 0,
-        recoil: 0
+        recoil: 0,
+        targetMode: 'first'
       };
       state.selectedPad = padIdx;
       sound.build();
@@ -482,6 +561,10 @@
       state.endless = false;
       state.kills = 0;
       state.score = 0;
+      state.comboCount = 0;
+      state.comboT = 0;
+      state.maxCombo = 0;
+      state.empCd = 0;
       state.coinsEarned = 0;
       state.status = 'ready';
       state.selectedPad = -1;
@@ -569,9 +652,16 @@
         addFloat(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 6, '-' + dmg, '#ffffff');
       }
       if (e.hp <= 0) {
-        state.gold += e.reward;
+        state.comboCount = state.comboT > 0 ? state.comboCount + 1 : 1;
+        state.comboT = 2.6;
+        if (state.comboCount > state.maxCombo) state.maxCombo = state.comboCount;
+        var comboMult = Math.min(2.5, 1 + Math.max(0, state.comboCount - 1) * 0.15);
+        var bonusGold = state.comboCount >= 5 ? Math.max(2, Math.round(e.reward * 0.25)) : 0;
+        state.gold += e.reward + bonusGold;
         state.kills++;
-        state.score += e.reward * 10;
+        state.score += Math.round(e.reward * 12 * comboMult);
+        persistScore();
+        if (state.comboCount >= 3 && SFX && SFX.playCombo) SFX.playCombo(Math.min(8, state.comboCount));
         if (srcTurret) srcTurret.kills++;
         sound.coin();
         if (e.isBoss) sound.explosion();
@@ -586,6 +676,12 @@
         }
         elGold.textContent = state.gold + 'g';
         elKills.textContent = String(state.kills);
+        if (elScore) elScore.textContent = state.score.toLocaleString('en-US');
+        if (elBest) elBest.textContent = Math.max(state.bestScore, state.score).toLocaleString('en-US');
+        if (elComboStat && elCombo) {
+          elComboStat.classList.toggle('hidden', state.comboCount < 2);
+          elCombo.textContent = 'x' + comboMult.toFixed(1) + ' (' + state.comboCount + ')';
+        }
         renderTurretButtons();
         if (state.selectedPad >= 0) renderInspector();
       }
@@ -615,6 +711,21 @@
       }
 
       var simDt = dt * state.speedMul;
+      if (state.comboT > 0) {
+        state.comboT = Math.max(0, state.comboT - simDt);
+        if (state.comboT === 0 && state.comboCount > 0) {
+          state.comboCount = 0;
+          if (elComboStat) elComboStat.classList.add('hidden');
+        }
+      }
+      if (state.empCd > 0) {
+        state.empCd = Math.max(0, state.empCd - simDt);
+        if (elEmpBtn) {
+          if (state.empCd > 0) { elEmpBtn.textContent = '⚡ EMP ' + Math.ceil(state.empCd) + 's'; elEmpBtn.disabled = true; }
+          else { elEmpBtn.textContent = '⚡ EMP [Q]'; elEmpBtn.disabled = state.status !== 'wave' || enemies.length === 0; }
+        }
+      }
+      if (state.empFlashT > 0) state.empFlashT = Math.max(0, state.empFlashT - dt);
 
       // Spawn queue
       if (state.status === 'wave') {
@@ -735,13 +846,16 @@
             rings.push({ x: pad.x, y: pad.y, maxR: st.range, color: def.color, t: 0, dur: 0.42 });
           }
         } else {
-          // Target enemy furthest along path within range
-          var target = null;
+          // Target enemy using turret priority (first | strong | close)
+          var target = null, bestMetric = -Infinity;
+          var tMode = t.targetMode || 'first';
           for (var ei2 = 0; ei2 < enemies.length; ei2++) {
             var en2 = enemies[ei2];
             if (en2.hp <= 0) continue;
-            if (Math.hypot(en2.x - pad.x, en2.y - pad.y) <= st.range) {
-              if (!target || en2.dist > target.dist) target = en2;
+            var distToPad = Math.hypot(en2.x - pad.x, en2.y - pad.y);
+            if (distToPad <= st.range) {
+              var metric = tMode === 'strong' ? (en2.hp * 10 + (en2.isBoss ? 1e6 : 0)) : (tMode === 'close' ? -distToPad : en2.dist);
+              if (metric > bestMetric) { bestMetric = metric; target = en2; }
             }
           }
           if (!target) continue;
@@ -1665,6 +1779,8 @@
       } else if (ev.key === 'p' || ev.key === 'P') {
         state.paused = !state.paused;
         syncHud();
+      } else if (ev.key === 'q' || ev.key === 'Q') {
+        triggerEmp();
       } else if (ev.code === 'Space') {
         ev.preventDefault();
         if (state.status === 'ready' || state.status === 'between') startNextWave();
@@ -1676,6 +1792,7 @@
     window.addEventListener('keydown', onKeyDown);
 
     elWaveBtn.addEventListener('click', startNextWave);
+    if (elEmpBtn) elEmpBtn.addEventListener('click', triggerEmp);
     elSpeedBtn.addEventListener('click', function () {
       state.speedMul = state.speedMul === 1 ? 2 : 1;
       SFX.play('click');
@@ -1694,7 +1811,7 @@
     elResetBtn.addEventListener('click', function () { SFX.play('click'); resetGame(); });
 
     function resizeCanvas() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       var tw = Math.round(LOGICAL_W * dpr);
       var th = Math.round(LOGICAL_H * dpr);
       if (canvas.width !== tw || canvas.height !== th) {

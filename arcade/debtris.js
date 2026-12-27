@@ -159,7 +159,9 @@
     var debt = 100000, loanSize = 100000, paid = 0, lines = 0, level = 1, combo = -1, b2b = 0, loansCleared = 0;
     var credit = 640, market = MARKETS[1], marketTimer = 14, histTimer = 0, history = [-100000];
     var dropAcc = 0, lockTimer = 0, lockResets = 0, clearRows = [], clearTimer = 0;
-    var softHeld = false, particles = [], callouts = [], shake = 0;
+    var softHeld = false, particles = [], callouts = [], dropBeams = [], shake = 0, hitStopT = 0, maxCombo = 0;
+    var dasDir = 0, dasTimer = 0, arrTimer = 0;
+    var DAS_DELAY = 0.135, ARR_RATE = 0.032;
     var cell = 24, bw = 240, bh = 480, dpr = 1;
     var destroyed = false, rafId = 0, lastTs = 0;
     var holdTimers = [];
@@ -276,15 +278,44 @@
 
     function hardDrop() {
       if (state !== 'playing' || !cur || clearRows.length) return;
+      var startY = cur.y;
       var gy = ghostY();
-      var dist = Math.max(0, gy - cur.y);
-      cur.y = gy;
+      var dist = Math.max(0, gy - startY);
+      var def = PIECES[cur.key];
       if (dist > 0) {
+        var minX = COLS, maxX = 0;
+        for (var i = 0; i < cur.cells.length; i++) {
+          var cx = cur.x + cur.cells[i][0];
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+        }
+        dropBeams.push({
+          x: minX * cell,
+          w: (maxX - minX + 1) * cell,
+          y1: Math.max(0, (startY - BUFFER) * cell),
+          y2: Math.max(cell, (gy - BUFFER + 2) * cell),
+          color: def.color,
+          life: 0.22,
+          maxLife: 0.22
+        });
+        for (var di = 0; di < 10; di++) {
+          particles.push({
+            x: (minX + Math.random() * (maxX - minX + 1)) * cell,
+            y: Math.max(0, (gy - BUFFER + 1.5) * cell),
+            vx: (Math.random() - 0.5) * 140,
+            vy: -30 - Math.random() * 80,
+            size: 2.5 + Math.random() * 2.5,
+            color: def.hi,
+            life: 0.35 + Math.random() * 0.2,
+            maxLife: 0.55
+          });
+        }
         var bonus = dist * 25;
         payDebt(bonus, false);
       }
+      cur.y = gy;
       sfx.drop();
-      shake = Math.max(shake, 4);
+      shake = Math.max(shake, 5.5);
       lockPiece();
     }
 
@@ -340,6 +371,9 @@
         bestPaid = Math.round(paid);
         try { localStorage.setItem('aq_debtris_best', String(bestPaid)); } catch (_) {}
       }
+      if (Store && Store.recordGameScore) {
+        Store.recordGameScore('debtris', Math.round(paid), { stage: level, streak: maxCombo });
+      }
       if (debt <= 0) {
         loansCleared++;
         var overflow = -debt;
@@ -378,6 +412,10 @@
         clearRows = full;
         clearTimer = 0.22;
         sfx.clear(full.length);
+        if (combo >= 1 && SFX && SFX.playCombo) SFX.playCombo(Math.min(8, combo + 1));
+        if (combo + 1 > maxCombo) maxCombo = combo + 1;
+        if (full.length >= 4) { hitStopT = 0.045; shake = Math.max(shake, 9); }
+        else if (full.length >= 2) { shake = Math.max(shake, 5.5); }
         for (var k = 0; k < full.length; k++) burstRow(full[k], full.length >= 4 ? '#f5c65c' : '#38bdf8');
         shake = Math.max(shake, full.length >= 4 ? 9 : 5);
       } else {
@@ -625,7 +663,26 @@
     }
 
     function step(dt) {
+      if (hitStopT > 0) {
+        hitStopT = Math.max(0, hitStopT - dt);
+        if (shake > 0) shake = Math.max(0, shake - dt * 22);
+        return;
+      }
       if (shake > 0) shake = Math.max(0, shake - dt * 28);
+      for (var bi = dropBeams.length - 1; bi >= 0; bi--) {
+        dropBeams[bi].life -= dt;
+        if (dropBeams[bi].life <= 0) dropBeams.splice(bi, 1);
+      }
+      if (state === 'playing' && dasDir !== 0 && !clearRows.length) {
+        dasTimer += dt;
+        if (dasTimer >= DAS_DELAY) {
+          arrTimer += dt;
+          while (arrTimer >= ARR_RATE) {
+            arrTimer -= ARR_RATE;
+            tryMove(dasDir, 0);
+          }
+        }
+      }
       for (var i = particles.length - 1; i >= 0; i--) {
         var p = particles[i];
         p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt;
@@ -724,6 +781,21 @@
         }
       }
 
+      // Hard-drop vertical light beams
+      for (var dbi = 0; dbi < dropBeams.length; dbi++) {
+        var bm = dropBeams[dbi];
+        var ba = Math.max(0, bm.life / bm.maxLife);
+        var grad = ctx.createLinearGradient(0, bm.y1, 0, bm.y2);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.55, bm.color);
+        grad.addColorStop(1, '#fef08a');
+        ctx.save();
+        ctx.globalAlpha = ba * 0.42;
+        ctx.fillStyle = grad;
+        ctx.fillRect(bm.x + 2, bm.y1, bm.w - 4, Math.max(8, bm.y2 - bm.y1));
+        ctx.restore();
+      }
+
       // Ghost & active piece
       if (cur && !clearRows.length) {
         var def = PIECES[cur.key];
@@ -796,8 +868,8 @@
       }
       if (state === 'ready' && (k === 'Enter' || k === ' ')) { e.preventDefault(); startGame(); return; }
       if (state !== 'playing') return;
-      if (k === 'ArrowLeft' || k === 'a' || k === 'A') tryMove(-1, 0);
-      else if (k === 'ArrowRight' || k === 'd' || k === 'D') tryMove(1, 0);
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { if (dasDir !== -1) { dasDir = -1; dasTimer = 0; arrTimer = 0; tryMove(-1, 0); } }
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') { if (dasDir !== 1) { dasDir = 1; dasTimer = 0; arrTimer = 0; tryMove(1, 0); } }
       else if (k === 'ArrowDown' || k === 's' || k === 'S') { softHeld = true; tryMove(0, 1); }
       else if (k === 'ArrowUp' || k === 'x' || k === 'X' || k === 'w' || k === 'W') rotate(1);
       else if (k === 'z' || k === 'Z') rotate(-1);
@@ -807,6 +879,8 @@
 
     function onKeyUp(e) {
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') softHeld = false;
+      if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && dasDir === -1) { dasDir = 0; dasTimer = 0; arrTimer = 0; }
+      if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && dasDir === 1) { dasDir = 0; dasTimer = 0; arrTimer = 0; }
     }
 
     function bindHoldButton(btn, fn, repeatMs) {

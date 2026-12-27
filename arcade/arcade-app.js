@@ -41,13 +41,13 @@
     'jen-card': 'arcade/assets/jen-card.webp',
     joey: 'arcade/assets/joey.webp',
     'joey-card': 'arcade/assets/joey-card.webp',
-    'joey-comic': 'arcade/assets/joey-comic.webp',
-    'joey-comic-card': 'arcade/assets/joey-comic-card.webp',
+    'joey-comic': 'arcade/assets/joey.webp',
+    'joey-comic-card': 'arcade/assets/joey-card.webp',
     jupiter: 'arcade/assets/jupiter.webp',
     'jupiter-card': 'arcade/assets/jupiter-card.webp',
-    'jupiter-alt': 'arcade/assets/jupiter-comic-card.webp',
-    'jupiter-comic': 'arcade/assets/jupiter-comic.webp',
-    'jupiter-comic-card': 'arcade/assets/jupiter-comic-card.webp',
+    'jupiter-alt': 'arcade/assets/jupiter-card.webp',
+    'jupiter-comic': 'arcade/assets/jupiter.webp',
+    'jupiter-comic-card': 'arcade/assets/jupiter-card.webp',
     duo: 'arcade/assets/joey-jupiter.webp',
     'duo-card': 'arcade/assets/joey-jupiter-duo-card.webp',
     'scene-cast': 'arcade/assets/card-cover-cast.webp',
@@ -291,6 +291,13 @@
           default:
             tone(520, 0.06, 'triangle', 0.10, 680);
         }
+      },
+      playCombo: function (step) {
+        if (muted) return;
+        var s = Math.max(1, Math.min(10, Number(step) || 1));
+        var base = 392 * Math.pow(1.09, s - 1);
+        tone(base, 0.09, 'triangle', 0.15, base * 1.25);
+        tone(base * 1.5, 0.13, 'sine', 0.13, base * 1.56, 0.045);
       }
     };
     window.AQGamesSFX = api;
@@ -626,6 +633,15 @@
       proDaysEarned: 0,
       proUntil: 0,
       milestones: { shipMastery: false, champWin: false, streakPractice: false },
+      highScores: {
+        thetatd: { best: 0, stage: 0, streak: 0, plays: 0 },
+        candlerunner: { best: 0, stage: 0, streak: 0, plays: 0 },
+        debtris: { best: 0, stage: 0, streak: 0, plays: 0 },
+        battleships: { best: 0, stage: 0, streak: 0, plays: 0 },
+        worldcorp: { best: 0, stage: 0, streak: 0, plays: 0 },
+        tcg: { best: 0, stage: 0, streak: 0, plays: 0 },
+        financialcrush: { best: 0, stage: 0, streak: 0, plays: 0 }
+      },
       updatedAt: Date.now()
     };
   }
@@ -645,6 +661,13 @@
           state.stats = Object.assign(defaultState().stats, parsed.stats || {});
           state.weekStats = Object.assign(defaultState().weekStats, parsed.weekStats || {});
           state.milestones = Object.assign(defaultState().milestones, parsed.milestones || {});
+          var defHS = defaultState().highScores;
+          state.highScores = Object.assign({}, defHS);
+          if (parsed.highScores && typeof parsed.highScores === 'object') {
+            Object.keys(defHS).forEach(function (k) {
+              if (parsed.highScores[k]) state.highScores[k] = Object.assign({}, defHS[k], parsed.highScores[k]);
+            });
+          }
           if (!Array.isArray(state.collection) || state.collection.length < 3) state.collection = STARTER_CARDS.slice();
           if (!Array.isArray(state.deck) || state.deck.length !== 3) state.deck = ['joe-1', 'joey-1', 'jupiter-1'];
         }
@@ -661,6 +684,19 @@
       }
     }
     resetWeekIfNeeded();
+    (function migrateLegacyBest() {
+      try {
+        var db = parseInt(localStorage.getItem('aq_debtris_best') || '0', 10) || 0;
+        if (db > (state.highScores.debtris.best || 0)) state.highScores.debtris.best = db;
+        var td = parseInt(localStorage.getItem('aq.thetatd.best.v1') || '0', 10) || 0;
+        if (td > (state.highScores.thetatd.best || 0)) state.highScores.thetatd.best = td;
+        var crRaw = localStorage.getItem('aq.runner.best.v1');
+        if (crRaw) {
+          var cr = JSON.parse(crRaw);
+          if (cr && cr.score > (state.highScores.candlerunner.best || 0)) state.highScores.candlerunner.best = Math.round(cr.score);
+        }
+      } catch (_) {}
+    })();
 
     function emit() {
       try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (_) {}
@@ -874,6 +910,53 @@
           state.deck = deckIds.slice();
           syncPush();
         }
+      },
+      recordGameScore: function (gameKey, score, opts) {
+        resetWeekIfNeeded();
+        if (!state.highScores) state.highScores = defaultState().highScores;
+        var rec = state.highScores[gameKey] || { best: 0, stage: 0, streak: 0, plays: 0 };
+        var sc = Math.max(0, Math.round(Number(score) || 0));
+        var changed = false;
+        if (sc > (rec.best || 0)) { rec.best = sc; changed = true; }
+        if (opts && opts.stage && opts.stage > (rec.stage || 0)) { rec.stage = opts.stage; changed = true; }
+        if (opts && opts.streak && opts.streak > (rec.streak || 0)) { rec.streak = opts.streak; changed = true; }
+        if (opts && opts.countPlay) { rec.plays = (rec.plays || 0) + 1; changed = true; }
+        if (sc > 0 && !rec.plays) { rec.plays = 1; changed = true; }
+        rec.lastPlayed = Date.now();
+        state.highScores[gameKey] = rec;
+        if (changed) {
+          state.updatedAt = Date.now();
+          emit();
+        }
+      },
+      getStudioSummary: function () {
+        var hs = state.highScores || defaultState().highScores;
+        var keys = ['thetatd', 'candlerunner', 'debtris', 'battleships', 'worldcorp', 'tcg', 'financialcrush'];
+        var totalBest = 0, totalPlays = 0, gamesTried = 0;
+        keys.forEach(function (k) {
+          var r = hs[k] || {};
+          totalBest += (r.best || 0);
+          totalPlays += (r.plays || 0);
+          if ((r.best || 0) > 0 || (r.plays || 0) > 0) gamesTried++;
+        });
+        var studioMilestones = [
+          { id: 'first', title: 'First Launch', desc: 'Record a score in any game', done: gamesTried >= 1 },
+          { id: 'exp3', title: 'Studio Explorer', desc: 'Play 3 different ApolloQLabs games', done: gamesTried >= 3 },
+          { id: 'exp7', title: 'All-Roster Master', desc: 'Score in all 7 studio titles', done: gamesTried >= 7 },
+          { id: 'sc5k', title: '5,000 Studio Score', desc: 'Reach 5,000 combined high score', done: totalBest >= 5000 },
+          { id: 'sc25k', title: '25,000 High Roller', desc: 'Reach 25,000 combined high score', done: totalBest >= 25000 },
+          { id: 'str3', title: '3-Day Grinder', desc: 'Build a 3-day Central-time streak', done: (state.streakDays || 0) >= 3 }
+        ];
+        var unlockedCount = studioMilestones.filter(function (m) { return m.done; }).length;
+        return {
+          totalBest: totalBest,
+          totalPlays: totalPlays,
+          gamesTried: gamesTried,
+          milestones: studioMilestones,
+          unlockedCount: unlockedCount,
+          totalMilestones: studioMilestones.length,
+          highScores: hs
+        };
       }
     };
   })();
@@ -1011,6 +1094,9 @@
       selectedId: null,
       targetId: null,
       conqueredThisTurn: false,
+      score: 0,
+      captureStreak: 0,
+      maxStreak: 0,
       cards: [], // { region, type }
       setsTraded: 0,
       clash: null, // { fromId, toId, atkCmd, defCmd, atkDice, defDice, atkLoss, defLoss, captured, rolling, summary }
@@ -1167,6 +1253,8 @@
       var playerTerr = counts[G.playerCmd];
       if (playerTerr === WC_REGIONS.length || counts.every(function (c, i) { return i === G.playerCmd || c === 0; })) {
         G.winner = G.playerCmd;
+      G.score = (G.score || 0) + 1500 * ((G.difficulty || 0) + 1);
+      Store.recordGameScore('worldcorp', G.score, { stage: (G.difficulty || 0) + 1, streak: G.maxStreak || 1 });
         SFX.play('win');
         Store.award(95, 160, { corpWin: true, streak: true });
         addLog('GLOBAL DOMINATION! +95 Coins & +160 XP.');
@@ -1233,6 +1321,11 @@
           G.conqueredThisTurn = true;
           G.selectedId = toId;
           G.targetId = null;
+          G.captureStreak = (G.captureStreak || 0) + 1;
+          if (G.captureStreak > (G.maxStreak || 0)) G.maxStreak = G.captureStreak;
+          G.score = (G.score || 0) + Math.round(250 * Math.min(4, 1 + (G.captureStreak - 1) * 0.5));
+          Store.recordGameScore('worldcorp', G.score, { stage: (G.difficulty || 0) + 1, streak: G.maxStreak });
+          if (G.captureStreak >= 2) SFX.playCombo(G.captureStreak);
           Store.award(14, 24, { streak: true });
         }
         SFX.play('explosion');
@@ -1630,7 +1723,7 @@
               '<div class="aqa-wc-meta">' +
                 '<div class="aqa-wc-nm">' + esc(st.cmd.name) + (isMe ? ' <span>YOU</span>' : '') + '</div>' +
                 '<div class="aqa-wc-nums">' + st.hubs + ' terr · ' + st.units + ' armies · +' + st.inc + '/t</div>' +
-                '<div class="aqa-wc-share"><i style="width:' + Math.round(st.hubs / WC_REGIONS.length * 100) + '%;background:' + st.cmd.color + '"></i></div>' +
+                '<div class="aqa-wc-share"><i data-wc-w="' + Math.round(st.hubs / WC_REGIONS.length * 100) + '" data-wc-bg="' + st.cmd.color + '"></i></div>' +
               '</div>' +
             '</div>';
           }).join('') +
@@ -2306,6 +2399,16 @@
       var results = targets.map(resolveStrikeCell).filter(Boolean);
       var anyHit = results.some(function (x) { return x.hit; });
       var anySunk = results.some(function (x) { return x.sunk; });
+      if (anyHit) {
+        B.hitStreak = (B.hitStreak || 0) + 1;
+        if (B.hitStreak > (B.maxStreak || 0)) B.maxStreak = B.hitStreak;
+        var hitPts = Math.round((180 + (anySunk ? 520 : 0)) * Math.min(4, 1 + (B.hitStreak - 1) * 0.4));
+        B.score = (B.score || 0) + hitPts;
+        if (B.hitStreak >= 2) SFX.playCombo(B.hitStreak);
+        Store.recordGameScore('battleships', B.score, { stage: B.stage || 1, streak: B.maxStreak });
+      } else {
+        B.hitStreak = 0;
+      }
 
       if (anySunk) SFX.play('sunk');
       else if (anyHit) SFX.play('hit');
@@ -2313,6 +2416,8 @@
 
       if (B.eShips.every(function (s) { return s.hits >= s.len; })) {
         B.winner = 'player';
+      B.score = (B.score || 0) + 1400;
+      Store.recordGameScore('battleships', B.score, { stage: B.stage || 1, streak: Math.max(1, B.maxStreak || 1) });
         B.phase = 'VICTORY';
         B.busy = false;
         clearPending();
@@ -2619,11 +2724,11 @@
       { name: 'Spark Burst', cost: 1, dmg: 32, desc: 'Sudden voltage burst' },
       { name: 'Overload Cascade', cost: 2, dmg: 58, crit: 0.40, desc: '40% probability +20 dmg' }
     ]},
-    { id: 'joey-2', name: 'Joey — Comic Striker', type: 'proton', tier: 'Gold', hp: 114, retreat: 1, art: 'joey-comic-card', moves: [
+    { id: 'joey-2', name: 'Joey — Proton Striker', type: 'proton', tier: 'Gold', hp: 114, retreat: 1, art: 'joey-card', moves: [
       { name: 'Volt Snare', cost: 1, dmg: 30, shield: 10, desc: 'Deals 30 & +10 Shield' },
       { name: 'Overcharge Pack', cost: 2, dmg: 52, energy: 1, desc: 'Deals 52 & +1 Energy' }
     ]},
-    { id: 'jupiter-3', name: 'Jupiter — Comic Hound', type: 'crown', tier: 'Gold', hp: 124, retreat: 1, art: 'jupiter-comic-card', moves: [
+    { id: 'jupiter-3', name: 'Jupiter — Golden Hound', type: 'crown', tier: 'Gold', hp: 124, retreat: 1, art: 'jupiter-card', moves: [
       { name: 'Crown Gleam', cost: 1, dmg: 30, heal: 15, desc: 'Deals 30 & heals 15 HP' },
       { name: 'Alpha Roar', cost: 2, dmg: 55, crit: 0.40, desc: '40% probability +20 dmg' }
     ]},
@@ -2671,6 +2776,10 @@
       busy: false,
       winner: null,
       lastPack: null,
+      score: 0,
+      koStreak: 0,
+      maxStreak: 0,
+      tier: 1,
       log: []
     };
 
@@ -2793,6 +2902,8 @@
       if (mv.energy) T.pActive.energy = Math.min(5, T.pActive.energy + mv.energy);
 
       SFX.play(res.crit || res.weakHit ? 'crit' : 'cardHit');
+      T.score = (T.score || 0) + Math.round(res.dmg * 10 * (res.crit ? 1.5 : 1));
+      Store.recordGameScore('tcg', T.score, { stage: T.tier || 1, streak: T.maxStreak || 0 });
       T.log.unshift(T.pActive.card.name + ' used ' + mv.name + ' for ' + res.dmg + ' dmg' + (res.weakHit ? ' (Weakness!)' : '') + '!');
 
       var didKO = false, didWin = false;
@@ -2803,6 +2914,11 @@
         T.pPrizes = Math.max(0, T.pPrizes - 1);
         SFX.play('ko');
         SFX.play('prize');
+        T.koStreak = (T.koStreak || 0) + 1;
+        if (T.koStreak > (T.maxStreak || 0)) T.maxStreak = T.koStreak;
+        T.score = (T.score || 0) + 450 * T.koStreak;
+        if (T.koStreak >= 2) SFX.playCombo(T.koStreak + 1);
+        Store.recordGameScore('tcg', T.score, { stage: T.tier || 1, streak: T.maxStreak });
         T.log.unshift('KNOCKOUT! You drew a Gold Prize Card (' + (3 - T.pPrizes) + '/3 collected)!');
         if (T.pPrizes === 0 || (!T.eBench.length && !T.eDeck.length)) {
           didWin = true;
@@ -2810,6 +2926,8 @@
           T.eActive = null;
           T.busy = false;
           SFX.play('win');
+          T.score = (T.score || 0) + 1200;
+          Store.recordGameScore('tcg', T.score, { stage: T.tier || 1, streak: Math.max(1, T.maxStreak || 1) });
           Store.award(90, 150, { tcgWin: true, streak: true });
           T.log.unshift('VICTORY! Collected all 3 Prize Cards (+90 Coins & +150 XP).');
         } else {
@@ -3626,6 +3744,8 @@
 
       var gained = Math.round(cnt * 60 * (1 + (combo - 1) * 0.45));
       score += gained;
+      if (combo >= 2 && SFX.playCombo) SFX.playCombo(Math.min(8, combo));
+      if (Store && Store.recordGameScore) Store.recordGameScore('financialcrush', score, { stage: lvlIdx + 1, streak: combo });
       var cx = cnt ? sumC / cnt : 3.5;
       var cy = cnt ? sumR / cnt : 3.5;
       spawnPopup(cx, cy, combo > 1 ? (combo + '× COMBO +' + gained) : ('+' + gained), combo > 1 ? '#fbbf24' : '#f8fafc');
@@ -4306,18 +4426,287 @@
     return overlay;
   }
 
+  // ===== APOLLOQLABS 2.0 BLACK & GOLD STUDIO ROSTER =====
+  var STUDIO_ROSTER = [
+    {
+      key: 'thetatd',
+      title: 'Theta Tower Defense',
+      genre: 'TOWER DEFENSE',
+      badge: '10+ Waves · Bosses',
+      desc: 'Deploy evolving Theta, Call, Condor & Put turrets with Market Halt EMP and combo bounties.',
+      art: 'arcade/assets/card-clock-monster.webp',
+      accent: '#f0b93a',
+      scoreLabel: 'Best Score'
+    },
+    {
+      key: 'candlerunner',
+      title: "Jupiter's Candlestick Runner",
+      genre: 'ACTION RUNNER',
+      badge: '4 Regimes · 60 FPS',
+      desc: 'Sprint across live candlesticks as Jupiter, Joey, or AI Ultra with coyote jump, shields & IV magnets.',
+      art: 'arcade/assets/jupiter.webp',
+      accent: '#4ade80',
+      scoreLabel: 'Best Score'
+    },
+    {
+      key: 'debtris',
+      title: 'Debtris',
+      genre: 'FALLING BLOCKS',
+      badge: 'DAS/ARR · Debt Crush',
+      desc: 'Crush high-APR debt stacks with hard-drop light beams, 7-bag physics & back-to-back combos.',
+      art: 'canvas:debtris',
+      accent: '#38bdf8',
+      scoreLabel: 'Best Paid ($)'
+    },
+    {
+      key: 'financialcrush',
+      title: 'Financial Crush',
+      genre: 'MATCH-3 PUZZLE',
+      badge: 'Cascades · Bombs',
+      desc: 'Chain 4-match line sweeps and 5-match Quantum Cores across escalating market puzzle stages.',
+      art: 'canvas:financialcrush',
+      accent: '#a78bfa',
+      scoreLabel: 'Best Score'
+    },
+    {
+      key: 'battleships',
+      title: 'Question-Powered Battleships',
+      genre: 'NAVAL TACTICS',
+      badge: '10×10 Radar · Q&A',
+      desc: 'Arm cannons with options mastery, sweep enemy waters with live radar, and sink the rival fleet.',
+      art: 'canvas:battleships',
+      accent: '#22d3ee',
+      scoreLabel: 'Best Score'
+    },
+    {
+      key: 'worldcorp',
+      title: 'World Corporations RISK',
+      genre: 'GRAND STRATEGY',
+      badge: '6 Continents · 3v2 Dice',
+      desc: 'Command global headquarters, roll 3 red vs 2 white dice, and chain hostile takeover streaks.',
+      art: 'canvas:worldcorp',
+      accent: '#fb7185',
+      scoreLabel: 'Best Score'
+    },
+    {
+      key: 'tcg',
+      title: 'Apollo Family TCG',
+      genre: 'TRADING CARD GAME',
+      badge: 'Full-Art · 3 Prizes',
+      desc: 'Battle with Joe, Jen, Joey & Jupiter cards, unleash elemental strikes, and collect Gold Prizes.',
+      art: 'arcade/assets/joey-jupiter-duo-card.webp',
+      accent: '#f5c65c',
+      scoreLabel: 'Best Score'
+    }
+  ];
+
+  function drawStudioCardArt(canvas, key) {
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var w = 400, h = 220;
+    canvas.width = w; canvas.height = h;
+    var bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#070e22');
+    bg.addColorStop(1, '#0d1936');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle gold technical grid
+    ctx.strokeStyle = 'rgba(240,185,58,0.08)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < w; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (var gy = 0; gy < h; gy += 28) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+    if (key === 'debtris') {
+      var cols = ['#38bdf8', '#f0b93a', '#fb7185', '#4ade80', '#a78bfa', '#fb923c'];
+      for (var r = 0; r < 5; r++) {
+        for (var c = 0; c < 10; c++) {
+          if ((r + c * 3) % 4 === 0 && r < 2) continue;
+          var col = cols[(r * 3 + c) % cols.length];
+          var bx = 60 + c * 28, by = 92 + r * 24;
+          ctx.fillStyle = col;
+          ctx.fillRect(bx, by, 24, 20);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.fillRect(bx, by, 24, 4);
+        }
+      }
+      var beam = ctx.createLinearGradient(0, 10, 0, 140);
+      beam.addColorStop(0, 'rgba(240,185,58,0)');
+      beam.addColorStop(1, 'rgba(240,185,58,0.55)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(172, 12, 56, 104);
+      ctx.fillStyle = '#f0b93a';
+      ctx.fillRect(172, 68, 24, 20); ctx.fillRect(200, 68, 24, 20);
+      ctx.fillRect(172, 92, 24, 20); ctx.fillRect(200, 92, 24, 20);
+    } else if (key === 'financialcrush') {
+      var gems = ['#f0b93a', '#4ade80', '#38bdf8', '#fb7185', '#a78bfa'];
+      for (var fr = 0; fr < 4; fr++) {
+        for (var fc = 0; fc < 6; fc++) {
+          var cx = 92 + fc * 42, cy = 48 + fr * 42;
+          var gcol = gems[(fr * 2 + fc) % gems.length];
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = gcol;
+          ctx.shadowColor = gcol;
+          ctx.shadowBlur = 12;
+          ctx.fillRect(-12, -12, 24, 24);
+          ctx.restore();
+        }
+      }
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(72, 90); ctx.lineTo(328, 90); ctx.stroke();
+    } else if (key === 'battleships') {
+      // Tactical radar rings + glowing naval fleet silhouettes
+      ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+      ctx.lineWidth = 1.5;
+      [34, 68, 102].forEach(function (rad) { ctx.beginPath(); ctx.arc(200, 110, rad, 0, Math.PI * 2); ctx.stroke(); });
+      var sweep = ctx.createRadialGradient(200, 110, 6, 200, 110, 105);
+      sweep.addColorStop(0, 'rgba(52,211,153,0.45)');
+      sweep.addColorStop(1, 'rgba(52,211,153,0)');
+      ctx.fillStyle = sweep;
+      ctx.beginPath(); ctx.moveTo(200, 110); ctx.arc(200, 110, 105, -0.9, -0.2); ctx.closePath(); ctx.fill();
+      // Warship hulls
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(90, 86, 68, 14);
+      ctx.fillStyle = '#f0b93a';
+      ctx.fillRect(236, 134, 82, 16);
+      // Explosion impact ring
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(266, 142, 18, 0, Math.PI * 2); ctx.stroke();
+    } else if (key === 'worldcorp') {
+      // 6 stylized glowing continent territories + attack vector arc
+      var nodes = [
+        { x: 96, y: 74, r: 28, c: '#38bdf8', n: '12' },
+        { x: 144, y: 152, r: 24, c: '#4ade80', n: '8' },
+        { x: 204, y: 66, r: 26, c: '#f0b93a', n: '16' },
+        { x: 218, y: 146, r: 25, c: '#a78bfa', n: '9' },
+        { x: 298, y: 78, r: 30, c: '#fb7185', n: '14' },
+        { x: 314, y: 160, r: 22, c: '#fb923c', n: '7' }
+      ];
+      ctx.strokeStyle = 'rgba(240,185,58,0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(96, 74); ctx.quadraticCurveTo(150, 32, 204, 66); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(204, 66); ctx.quadraticCurveTo(254, 40, 298, 78); ctx.stroke();
+      nodes.forEach(function (nd) {
+        ctx.fillStyle = nd.c;
+        ctx.globalAlpha = 0.25;
+        ctx.beginPath(); ctx.arc(nd.x, nd.y, nd.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = nd.c;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#eef2f8';
+        ctx.font = '800 13px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(nd.n, nd.x, nd.y + 5);
+      });
+    }
+  }
+
+  function renderStudioLobby(mount) {
+    var st = Store.get();
+    var sum = Store.getStudioSummary();
+    var pct = Math.round((sum.unlockedCount / sum.totalMilestones) * 100);
+    mount.innerHTML =
+      '<div class="aqa-studio-lobby" id="aqaStudioLobby">' +
+        '<section class="aqa-studio-hero">' +
+          '<div class="aqa-studio-hero-l">' +
+            '<span class="aqa-studio-eyebrow">APOLLOQLABS 2.0 · BLACK &amp; GOLD GAME STUDIO</span>' +
+            '<h1>7 Full-Featured 60 FPS Games</h1>' +
+            '<p>Synthesized Web Audio SFX, tight keyboard/mouse/touch controls, combo multipliers, escalating stages, and live high-score tracking.</p>' +
+          '</div>' +
+          '<div class="aqa-studio-hero-r">' +
+            '<div class="aqa-studio-kpis">' +
+              '<div class="aqa-studio-kpi"><span>Studio Score</span><b>' + sum.totalBest.toLocaleString('en-US') + '</b></div>' +
+              '<div class="aqa-studio-kpi"><span>Milestones</span><b>' + sum.unlockedCount + ' / ' + sum.totalMilestones + '</b></div>' +
+              '<div class="aqa-studio-kpi"><span>Level ' + st.level + '</span><b>' + st.xp + ' XP</b></div>' +
+            '</div>' +
+            '<div class="aqa-studio-prog"><div class="aqa-studio-prog-fill" data-w="' + pct + '"></div></div>' +
+            '<div class="aqa-studio-hero-acts">' +
+              '<button type="button" class="aqa-gbtn gold" data-launch="thetatd">▶ Play Featured: Theta TD</button>' +
+              '<button type="button" class="aqa-gbtn" id="aqaLobbyProBtn">🏆 Pro Days (' + st.proDaysEarned + '/3)</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="aqa-studio-grid" aria-label="ApolloQLabs Games Roster">' +
+          STUDIO_ROSTER.map(function (g) {
+            var hs = (sum.highScores && sum.highScores[g.key]) || { best: 0, stage: 0, plays: 0 };
+            var isCanvas = g.art.indexOf('canvas:') === 0;
+            var bestTxt = hs.best > 0 ? (g.key === 'debtris' ? '$' + hs.best.toLocaleString('en-US') : hs.best.toLocaleString('en-US')) : 'No Record Yet';
+            return '<article class="aqa-game-card" data-card-game="' + g.key + '">' +
+              '<div class="aqa-game-cover">' +
+                (isCanvas
+                  ? '<canvas class="aqa-game-canvas" data-art-key="' + g.key + '" aria-hidden="true"></canvas>'
+                  : '<img src="' + assetUrl(g.art) + '" alt="' + esc(g.title) + '" decoding="async">') +
+                '<span class="aqa-game-genre">' + esc(g.genre) + '</span>' +
+                '<span class="aqa-game-stage">' + esc(g.badge) + '</span>' +
+              '</div>' +
+              '<div class="aqa-game-body">' +
+                '<h3>' + esc(g.title) + '</h3>' +
+                '<p>' + esc(g.desc) + '</p>' +
+                '<div class="aqa-game-foot">' +
+                  '<div class="aqa-game-best"><span>' + esc(g.scoreLabel) + '</span><b>' + bestTxt + '</b></div>' +
+                  '<button type="button" class="aqa-gbtn sm gold" data-launch="' + g.key + '">Play Now</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>';
+          }).join('') +
+        '</section>' +
+        '<section class="aqa-milestones-sec">' +
+          '<div class="aqa-between"><h2>Studio Progress &amp; Milestones</h2><span class="aqa-muted">' + sum.unlockedCount + ' of ' + sum.totalMilestones + ' unlocked</span></div>' +
+          '<div class="aqa-milestones-grid">' +
+            sum.milestones.map(function (m) {
+              return '<div class="aqa-ms-card' + (m.done ? ' unlocked' : '') + '">' +
+                '<span class="aqa-ms-ic">' + (m.done ? '★' : '☆') + '</span>' +
+                '<div><b>' + esc(m.title) + '</b><small>' + esc(m.desc) + '</small></div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</section>' +
+      '</div>';
+
+    mount.querySelectorAll('.aqa-studio-prog-fill[data-w]').forEach(function (el) {
+      el.style.width = el.getAttribute('data-w') + '%';
+    });
+    mount.querySelectorAll('.aqa-game-canvas[data-art-key]').forEach(function (cv) {
+      drawStudioCardArt(cv, cv.getAttribute('data-art-key'));
+    });
+    mount.querySelectorAll('[data-launch]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        activeGame = btn.getAttribute('data-launch');
+        SFX.play('click');
+        mountActiveGame();
+      });
+    });
+    mount.querySelectorAll('.aqa-game-card[data-card-game]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        activeGame = card.getAttribute('data-card-game');
+        SFX.play('click');
+        mountActiveGame();
+      });
+    });
+    var proBtn = mount.querySelector('#aqaLobbyProBtn');
+    if (proBtn) proBtn.addEventListener('click', function () { drawerOpen = true; renderRewardsDrawer(); });
+  }
+
   function renderShell() {
     var st = Store.get();
+    var sum = Store.getStudioSummary();
     var ov = buildOverlay();
     var muted = SFX.isMuted();
     var musicOn = SFX.isMusicOn();
     ov.innerHTML =
       '<header class="aqa-topbar">' +
-        '<div class="aqa-brand">' +
-          '<img src="brand/png/emblem-header-96.png?v=0.9.0-202612240010" alt="ApolloQLabs Logo" decoding="async">' +
-          '<div class="aqa-brand-tx"><b>ApolloQLabs Games</b><small>2.0 Black & Gold</small></div>' +
+        '<div class="aqa-brand" id="aqaBrandHome">' +
+          '<img src="brand/png/emblem-header-96.png?v=' + encodeURIComponent(getSiteBuildTag()) + '" alt="ApolloQLabs Logo" decoding="async">' +
+          '<div class="aqa-brand-tx"><b>ApolloQLabs Games</b><small>Studio 2.0 · Black &amp; Gold</small></div>' +
         '</div>' +
         '<div class="aqa-hud">' +
+          '<span class="aqa-pill">Score: <b id="aqaStudioScore">' + sum.totalBest.toLocaleString('en-US') + '</b></span>' +
           '<span class="aqa-pill">Coins: <b id="aqaCoins">' + st.coins + '</b></span>' +
           '<span class="aqa-pill">Streak: <b id="aqaStreak">' + st.streakDays + 'd</b></span>' +
           '<button type="button" class="aqa-pill clickable" id="aqaProPill">Pro Days: <b>' + st.proDaysEarned + '/3</b></button>' +
@@ -4326,18 +4715,24 @@
           '<button type="button" class="aqa-btn-back" id="aqaCloseBtn">← Dashboard</button>' +
         '</div>' +
       '</header>' +
-      '<nav class="aqa-nav" aria-label="ApolloQLabs Games">' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">Risked</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
+      '<nav class="aqa-nav" aria-label="ApolloQLabs Games Switcher">' +
+        '<button type="button" class="aqa-tab aqa-tab-hub' + (activeGame === 'lobby' ? ' active' : '') + '" data-game="lobby">★ Studio Hub</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'thetatd' ? ' active' : '') + '" data-game="thetatd">Theta Tower Defense</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'candlerunner' ? ' active' : '') + '" data-game="candlerunner">Jupiter\'s Candlestick Runner</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'candlerunner' ? ' active' : '') + '" data-game="candlerunner">Jupiter&#39;s Candlestick Runner</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">World Corporations RISK</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
 
     ov.querySelector('#aqaCloseBtn').addEventListener('click', closeArcade);
+    ov.querySelector('#aqaBrandHome').addEventListener('click', function () {
+      activeGame = 'lobby';
+      SFX.play('click');
+      mountActiveGame();
+    });
     ov.querySelector('#aqaProPill').addEventListener('click', function () { drawerOpen = true; renderRewardsDrawer(); });
     ov.querySelector('#aqaMuteBtn').addEventListener('click', function () {
       var m = SFX.toggle();
@@ -4377,16 +4772,22 @@
     var mainEl = overlay.querySelector('.aqa-main');
     if (mainEl) mainEl.scrollTop = 0;
     mount.innerHTML = '';
+
+    if (activeGame === 'lobby') {
+      renderStudioLobby(mount);
+      return;
+    }
+
     var assistTips = {
-      financialcrush: 'AI Ultra assistant: match 4+ for spreads, watch the goal tile.',
-      debtris: 'AI Ultra assistant: clear lines to pay debt before interest compounds.',
-      thetatd: 'AI Ultra assistant: place Theta early, Condor Pulse for crowds.',
-      candlerunner: 'AI Ultra is playable — pick the bot on the start screen.'
+      financialcrush: 'Match 4+ for line clears, 5 for Quantum Core bombs, chain cascades for combo multipliers.',
+      debtris: 'Hold Left/Right for fast DAS slide, Space for light-beam hard drop, clear lines to crush APR.',
+      thetatd: 'Place Theta early, set target priority (First/Strong/Close), press [Q] for Market Halt EMP.',
+      candlerunner: 'Tap/Space for variable jump & double-jump; pick Jupiter, Joey, or AI Ultra on start.'
     };
     if (assistTips[activeGame]) {
       var chip = document.createElement('div');
       chip.className = 'aqa-aiultra-chip';
-      chip.innerHTML = '<span class="aqa-aiultra-av">' + avatarMarkup('aiultra', 'AI Ultra') + '</span><b>AI Ultra</b><span>' + assistTips[activeGame].replace('AI Ultra assistant: ', '').replace('AI Ultra is playable — ', '') + '</span>';
+      chip.innerHTML = '<span class="aqa-aiultra-av">' + avatarMarkup('aiultra', 'AI Ultra') + '</span><b>AI Ultra</b><span>' + assistTips[activeGame] + '</span>';
       mount.appendChild(chip);
       var inner = document.createElement('div');
       mount.appendChild(inner);
@@ -4427,7 +4828,7 @@
         '</div>' +
         '<div class="aqa-card">' +
           '<div class="aqa-between"><b>2. Multi-Game Champion (+1 Pro Day)</b><span>' + (st.milestones.champWin ? 'EARNED' : (st.weekStats.wins + '/1 win')) + '</span></div>' +
-          '<div class="aqa-muted">Win 1 Risked or Apollo Family TCG match.</div>' +
+          '<div class="aqa-muted">Win 1 World Corporations RISK or Apollo Family TCG match.</div>' +
           '<div class="aqa-prog-bar"><div class="aqa-prog-fill" data-w="' + m2Pct + '"></div></div>' +
         '</div>' +
         '<div class="aqa-card">' +
@@ -4449,13 +4850,15 @@
 
   Store.subscribe(function (st) {
     if (!overlay || !overlay.classList.contains('open')) return;
+    var sc = overlay.querySelector('#aqaStudioScore'); if (sc) sc.textContent = Store.getStudioSummary().totalBest.toLocaleString('en-US');
     var c = overlay.querySelector('#aqaCoins'); if (c) c.textContent = String(st.coins);
     var s = overlay.querySelector('#aqaStreak'); if (s) s.textContent = st.streakDays + 'd';
     var p = overlay.querySelector('#aqaProPill'); if (p) p.innerHTML = 'Pro Days: <b>' + st.proDaysEarned + '/3</b>';
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['worldcorp', 'battleships', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['lobby', 'worldcorp', 'battleships', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    else activeGame = 'lobby';
     buildOverlay();
     overlay.classList.add('open');
     document.documentElement.style.overflow = 'hidden';

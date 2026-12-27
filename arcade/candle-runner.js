@@ -13,6 +13,12 @@
   var PLAYER_X = 185;
   var PLAYER_R = 32;
   var BEST_KEY = 'aq.runner.best.v1';
+  var REGIMES = [
+    { minDist: 0,   name: 'Stage 1 · Bull Run',         color: '#4ade80', speedAdd: 0,   scoreMul: 1.0 },
+    { minDist: 220, name: 'Stage 2 · Volatility Storm', color: '#f0b93a', speedAdd: 45,  scoreMul: 1.25 },
+    { minDist: 520, name: 'Stage 3 · Breakout Surge',   color: '#38bdf8', speedAdd: 90,  scoreMul: 1.5 },
+    { minDist: 880, name: 'Stage 4 · Gamma Hyperdrive', color: '#a78bfa', speedAdd: 135, scoreMul: 2.0 }
+  ];
 
   var CHARS = {
     jupiter: {
@@ -103,7 +109,9 @@
       coinsRun: 0,
       bankedCoins: 0,
       streak: 0,
+      maxStreak: 0,
       mult: 1,
+      regimeIdx: 0,
       nextCheckpoint: 250,
       shield: false,
       magnetT: 0,
@@ -126,6 +134,7 @@
       jumpsUsed: 0,
       onGround: false,
       coyoteT: 0,
+      jumpBufT: 0,
       sliding: false,
       slideT: 0,
       squashX: 1,
@@ -172,6 +181,7 @@
             '<div class="aqa-cr-stat score"><span>Score</span><b id="aqaCrScore">0</b></div>' +
             '<div class="aqa-cr-stat mult"><span>Multiplier</span><b id="aqaCrMult">×1</b></div>' +
             '<div class="aqa-cr-stat best"><span>Best</span><b id="aqaCrBest">' + best.dist + 'm</b></div>' +
+            '<div class="aqa-cr-stat stage"><span>Regime</span><b id="aqaCrStage">Bull Run</b></div>' +
           '</div>' +
           '<div class="aqa-cr-badges">' +
             '<span class="aqa-cr-pill hidden" id="aqaCrShieldBadge">Hedge Shield Active</span>' +
@@ -195,6 +205,7 @@
     var elScore = mount.querySelector('#aqaCrScore');
     var elMult = mount.querySelector('#aqaCrMult');
     var elBest = mount.querySelector('#aqaCrBest');
+    var elStage = mount.querySelector('#aqaCrStage');
     var elShieldBadge = mount.querySelector('#aqaCrShieldBadge');
     var elMagBadge = mount.querySelector('#aqaCrMagBadge');
     var elBankBtn = mount.querySelector('#aqaCrBankBtn');
@@ -296,7 +307,8 @@
         btn.addEventListener('click', function () {
           state.charId = btn.getAttribute('data-char');
           SFX.play('click');
-          renderGameOverOverlay(reason);
+          if (Store && Store.recordGameScore) Store.recordGameScore('candlerunner', state.score, { stage: state.regimeIdx + 1, streak: state.maxStreak });
+      renderGameOverOverlay(reason);
         });
       });
       elOverlay.querySelector('#aqaCrRetryBtn').addEventListener('click', function () { startRun(); });
@@ -357,7 +369,10 @@
       state.coinsRun = 0;
       state.bankedCoins = 0;
       state.streak = 0;
+      state.maxStreak = 0;
       state.mult = 1;
+      state.regimeIdx = 0;
+      player.jumpBufT = 0;
       state.nextCheckpoint = 250;
       state.shield = false;
       state.magnetT = 0;
@@ -398,12 +413,51 @@
       syncHud();
     }
 
+    function releaseJump() {
+      if (state.mode === 'playing' && player.vy < -240) {
+        player.vy *= 0.54;
+      }
+    }
+
+    function executeJump(isDouble) {
+      if (!isDouble) {
+        player.vy = JUMP_VEL;
+        player.onGround = false;
+        player.coyoteT = 0;
+        player.jumpBufT = 0;
+        player.jumpsUsed = 1;
+        player.sliding = false;
+        player.squashX = 0.78;
+        player.squashY = 1.28;
+        sound.jump();
+        addBurst(player.x, player.y + PLAYER_R, CHARS[state.charId].trail, 10, 120);
+      } else {
+        player.vy = DOUBLE_JUMP_VEL;
+        player.jumpsUsed = 2;
+        player.jumpBufT = 0;
+        player.sliding = false;
+        player.squashX = 0.80;
+        player.squashY = 1.24;
+        sound.djump();
+        rings.push({ x: player.x, y: player.y + 18, r: 8, maxR: 48, color: CHARS[state.charId].color, t: 0, dur: 0.28 });
+        addBurst(player.x, player.y + 12, CHARS[state.charId].color, 14, 150);
+      }
+    }
+
     function doJump() {
       if (state.mode === 'title') { startRun(); return; }
       if (state.mode !== 'playing') return;
       player.sliding = false;
       player.slideT = 0;
       if (player.onGround || player.coyoteT > 0) {
+        executeJump(false); return;
+      } else if (player.jumpsUsed < 2) {
+        executeJump(true); return;
+      } else {
+        player.jumpBufT = 0.14;
+        return;
+      }
+      if (false) {
         player.vy = JUMP_VEL;
         player.onGround = false;
         player.coyoteT = 0;
@@ -447,6 +501,7 @@
       state.streak = 0;
       state.mult = 1;
       Store.award(bankVal, bankVal * 2, { streak: true });
+      if (Store && Store.recordGameScore) Store.recordGameScore('candlerunner', state.score, { stage: state.regimeIdx + 1, streak: state.maxStreak });
       sound.bank();
       addBurst(player.x, player.y, '#4ade80', 18, 150);
       addFloat(player.x, player.y - 46, 'PROFIT BANKED +' + bankVal + '!', '#4ade80');
@@ -483,6 +538,7 @@
       elScore.textContent = String(state.score);
       elMult.textContent = '×' + state.mult;
       elBest.textContent = Math.max(best.dist, Math.floor(state.distance)) + 'm';
+      if (elStage) elStage.textContent = REGIMES[state.regimeIdx].name.replace(/^Stage \d+ · /, '');
       elShieldBadge.classList.toggle('hidden', !state.shield);
       elMagBadge.classList.toggle('hidden', state.magnetT <= 0);
       elBankBtn.disabled = !(state.mode === 'playing' && state.coinsRun >= 5);
@@ -507,11 +563,25 @@
         return;
       }
 
-      // Dynamic speed ramp
-      state.speed = Math.min(680, 360 + state.distance * 0.38);
+      // Escalating Market Regimes
+      var nextReg = 0;
+      for (var ri = REGIMES.length - 1; ri >= 0; ri--) {
+        if (state.distance >= REGIMES[ri].minDist) { nextReg = ri; break; }
+      }
+      if (nextReg !== state.regimeIdx) {
+        state.regimeIdx = nextReg;
+        var reg = REGIMES[nextReg];
+        showBanner(reg.name.toUpperCase() + '!', reg.color);
+        if (SFX && SFX.play) SFX.play('waveStart');
+        rings.push({ x: player.x, y: player.y, r: 12, maxR: 130, color: reg.color, t: 0, dur: 0.45 });
+      }
+      var curReg = REGIMES[state.regimeIdx];
+      state.speed = Math.min(760, 360 + state.distance * 0.36 + curReg.speedAdd);
       var dx = state.speed * dt;
       state.distance += dx * 0.042;
-      state.score += Math.round(dx * 0.04 * state.mult);
+      state.score += Math.round(dx * 0.042 * state.mult * REGIMES[state.regimeIdx].scoreMul);
+      if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+      if (player.jumpBufT > 0) player.jumpBufT = Math.max(0, player.jumpBufT - dt);
       state.bgScroll = (state.bgScroll + dx * 0.25) % skylineW;
       state.starsScroll = (state.starsScroll + dx * 0.06) % LOGICAL_W;
 
@@ -556,8 +626,9 @@
             player.vy = 0;
             player.onGround = true;
             player.jumpsUsed = 0;
-            player.coyoteT = 0.095;
-            if (!wasOnGround) {
+            player.coyoteT = 0.105;
+            if (player.jumpBufT > 0) { executeJump(false); }
+            else if (!wasOnGround) {
               player.squashX = 1.28;
               player.squashY = 0.74;
               addBurst(player.x, pl.y, '#e2e8f0', 8, 95);
@@ -1060,14 +1131,19 @@
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    function onKeyUp(ev) {
+      if (ev.code === 'Space' || ev.code === 'ArrowUp' || ev.code === 'KeyW') releaseJump();
+    }
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 
     elJumpBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); doJump(); });
+    elJumpBtn.addEventListener('pointerup', function () { releaseJump(); });
     elSlideBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); doSlideOrDrop(); });
     elBankBtn.addEventListener('click', bankVoluntaryGains);
 
     function resizeCanvas() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       var tw = Math.round(LOGICAL_W * dpr), th = Math.round(LOGICAL_H * dpr);
       if (canvas.width !== tw || canvas.height !== th) {
         canvas.width = tw; canvas.height = th;
@@ -1118,6 +1194,7 @@
         cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
         window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
       }
     };
   };
