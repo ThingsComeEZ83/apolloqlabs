@@ -6,184 +6,380 @@
 
   var M = window.AQRiskMap;
 
-  // ===== 3 DISTINCT SCULPTED TABLETOP MINIATURES (REUSABLE ON MAP & BATTLE STAGE) =====
+  // ===== 3 DISTINCT SCULPTED 3D TABLETOP MINIATURES (REUSABLE ON MAP & BATTLE STAGE) =====
   function drawMiniatureFigure(ctx, x, y, tier, owner, count, scale, opts) {
     opts = opts || {};
     var fill = owner ? owner.fill : '#64748b';
     var light = owner ? owner.light : '#e2e8f0';
     var dark = owner ? owner.dark : '#0f172a';
     var finish = opts.finish || 'classic';
-    var rimCol = finish === 'gold' ? '#fde047'
+    var rimCol = finish === 'gold' ? '#fef08a'
       : finish === 'obsidian' ? '#e2e8f0'
       : finish === 'quant' ? '#22d3ee'
       : '#f0b93a';
     var bodyFill = finish === 'obsidian' ? dark : fill;
-    var bodyHi = finish === 'gold' ? '#fef08a'
-      : finish === 'quant' ? '#67e8f9'
+    var bodyHi = finish === 'gold' ? '#fef9c3'
+      : finish === 'quant' ? '#a5f3fc'
       : light;
 
     ctx.save();
     ctx.translate(x, y);
-    if (opts.flipX) ctx.scale(-scale, scale);
-    else ctx.scale(scale, scale);
+    var sc = scale * 1.12;
+    if (opts.flipX) ctx.scale(-sc, sc);
+    else ctx.scale(sc, sc);
 
-    // 1. Ground cast shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+    // 1. Soft directional contact + cast shadow on tabletop
+    var shW = tier === 'whale' ? 28 : (tier === 'spread' ? 23 : 16.5);
+    var shG = ctx.createRadialGradient(2, 13, 2, 3, 13, shW * 1.15);
+    shG.addColorStop(0, 'rgba(0,0,0,0.68)');
+    shG.addColorStop(0.65, 'rgba(0,0,0,0.34)');
+    shG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(2, 13, tier === 'whale' ? 27 : (tier === 'spread' ? 22 : 16), 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(3, 13.5, shW * 1.12, 9.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 3D Sculpted Pedestal Base
-    var bw = tier === 'whale' ? 24 : (tier === 'spread' ? 19.5 : 14.5);
-    var bh = 7.5;
+    // 2. Sculpted 3D Beveled Pedestal Base (cylinder wall + metallic bevel + specular top)
+    var bw = tier === 'whale' ? 24.5 : (tier === 'spread' ? 19.5 : 14);
+    var bh = tier === 'whale' ? 8.2 : 7.0;
+    var baseGrad = ctx.createLinearGradient(-bw, 6, bw, 13);
+    baseGrad.addColorStop(0, bodyHi);
+    baseGrad.addColorStop(0.28, bodyFill);
+    baseGrad.addColorStop(0.78, dark);
+    baseGrad.addColorStop(1, '#020617');
+
     if (tier === 'whale') {
-      // Ornate Hexagonal Dreadnought Pedestal
-      ctx.fillStyle = dark;
+      // Double-tiered gold-rimmed hexagonal trophy plinth
+      ctx.fillStyle = baseGrad;
       ctx.beginPath();
       for (var h = 0; h < 6; h++) {
-        var ang = (h / 6) * Math.PI * 2;
-        var hx = Math.cos(ang) * bw, hy = 10 + Math.sin(ang) * bh;
+        var ang = (h / 6) * Math.PI * 2 + Math.PI / 6;
+        var hx = Math.cos(ang) * bw, hy = 10.5 + Math.sin(ang) * bh;
         if (h === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
       }
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 2.0;
+      ctx.lineWidth = 2.1;
       ctx.stroke();
-      ctx.fillStyle = fill;
+
+      // Upper beveled deck
+      var topG = ctx.createLinearGradient(-bw, 3, bw, 10);
+      topG.addColorStop(0, bodyHi);
+      topG.addColorStop(0.45, bodyFill);
+      topG.addColorStop(1, dark);
+      ctx.fillStyle = topG;
       ctx.beginPath();
       for (var h2 = 0; h2 < 6; h2++) {
-        var ang2 = (h2 / 6) * Math.PI * 2;
-        var hx2 = Math.cos(ang2) * (bw * 0.9), hy2 = 6.5 + Math.sin(ang2) * (bh * 0.85);
+        var ang2 = (h2 / 6) * Math.PI * 2 + Math.PI / 6;
+        var hx2 = Math.cos(ang2) * (bw * 0.86), hy2 = 6.2 + Math.sin(ang2) * (bh * 0.78);
         if (h2 === 0) ctx.moveTo(hx2, hy2); else ctx.lineTo(hx2, hy2);
       }
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
     } else {
-      ctx.fillStyle = dark;
+      // Sculpted 3D circular/octagonal turned tabletop base
+      ctx.fillStyle = baseGrad;
       ctx.beginPath();
       ctx.ellipse(0, 10.5, bw, bh, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = rimCol;
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ctx.fillStyle = fill;
+
+      var capG = ctx.createLinearGradient(-bw, 3, bw, 9);
+      capG.addColorStop(0, bodyHi);
+      capG.addColorStop(0.45, bodyFill);
+      capG.addColorStop(1, dark);
+      ctx.fillStyle = capG;
       ctx.beginPath();
-      ctx.ellipse(0, 7, bw * 0.92, bh * 0.84, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 6.5, bw * 0.90, bh * 0.80, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Specular rim arc
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 6.2, bw * 0.84, bh * 0.72, 0, Math.PI * 1.08, Math.PI * 1.85);
+      ctx.stroke();
     }
 
-    // 3. Three Unmistakably Distinct Tabletop Sculpted Miniatures
-    var grad = ctx.createLinearGradient(-18, -32, 18, 8);
-    grad.addColorStop(0, bodyHi);
-    grad.addColorStop(0.45, bodyFill);
-    grad.addColorStop(1, dark);
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = rimCol;
-    ctx.lineWidth = 1.6;
-
+    // 3. Sculpted 3D Figurines with directional lighting (top-left studio key light)
     if (tier === 'contract') {
-      // CONTRACT (1-4): Upright Sculpted Options Scroll / Heraldic Shield Token
+      // CONTRACT (1-4): Sculpted 3D Options Bull Rook / Chess Pawn Miniature
+      var pGrad = ctx.createLinearGradient(-10, -24, 10, 6);
+      pGrad.addColorStop(0, bodyHi);
+      pGrad.addColorStop(0.38, bodyFill);
+      pGrad.addColorStop(0.85, dark);
+      pGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.5;
+
+      // Turned chess-pawn / rook silhouette: flared foot -> waisted fluted column -> turret capital
       ctx.beginPath();
-      ctx.moveTo(-9, 6);
-      ctx.lineTo(-9, -18);
-      ctx.quadraticCurveTo(-9, -23, -4, -23);
-      ctx.lineTo(4, -23);
-      ctx.quadraticCurveTo(9, -23, 9, -18);
-      ctx.lineTo(9, 6);
+      ctx.moveTo(-9.5, 6.5);
+      ctx.quadraticCurveTo(-8.5, 0, -5.5, -5);
+      ctx.lineTo(-4.8, -14.5);
+      ctx.lineTo(-8.5, -16.5);
+      ctx.lineTo(-8.5, -23.5);
+      ctx.lineTo(-4.5, -23.5);
+      ctx.lineTo(-4.5, -20.5);
+      ctx.lineTo(-2.0, -20.5);
+      ctx.lineTo(-2.0, -24.5);
+      ctx.lineTo(2.0, -24.5);
+      ctx.lineTo(2.0, -20.5);
+      ctx.lineTo(4.5, -20.5);
+      ctx.lineTo(4.5, -23.5);
+      ctx.lineTo(8.5, -23.5);
+      ctx.lineTo(8.5, -16.5);
+      ctx.lineTo(4.8, -14.5);
+      ctx.lineTo(5.5, -5);
+      ctx.quadraticCurveTo(8.5, 0, 9.5, 6.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Top & bottom scroll rollers
+
+      // Right-side 3D core shadow facet
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(0.8, -24);
+      ctx.lineTo(8.2, -23);
+      ctx.lineTo(8.2, -16.5);
+      ctx.lineTo(4.6, -14.5);
+      ctx.lineTo(5.2, -5);
+      ctx.quadraticCurveTo(8.2, 0, 9.2, 6.2);
+      ctx.lineTo(1.0, 6.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left-side specular highlight ridge
+      ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -22.5);
+      ctx.lineTo(-6.2, -17);
+      ctx.moveTo(-3.2, -13);
+      ctx.lineTo(-3.8, -4.5);
+      ctx.quadraticCurveTo(-5.8, 0.5, -6.8, 4.5);
+      ctx.stroke();
+
+      // Gold collar ring & bull-horn chevron emblem
       ctx.fillStyle = rimCol;
-      ctx.fillRect(-11, -24, 22, 3.2);
-      ctx.fillRect(-10, 3, 20, 3);
-      // Crisp contract ledger lines on scroll face
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      ctx.fillRect(-5.5, -16, 11, 2.2);
-      ctx.fillRect(-5.5, -11, 8.5, 2.2);
-      ctx.fillRect(-5.5, -6, 11, 2.2);
-    } else if (tier === 'spread') {
-      // SPREAD (5-9): Wide Twin-Winged Charging Bull / Cavalry Knight
-      ctx.beginPath();
-      ctx.moveTo(-9, 6);
-      ctx.lineTo(-10, -6);
-      ctx.lineTo(-22, -16); // Left swept wing tip
-      ctx.lineTo(-19, -23);
-      ctx.lineTo(-8, -17);
-      ctx.lineTo(-5, -26);  // Left horn
-      ctx.lineTo(0, -21);
-      ctx.lineTo(5, -26);   // Right horn
-      ctx.lineTo(8, -17);
-      ctx.lineTo(19, -23);
-      ctx.lineTo(22, -16);  // Right swept wing tip
-      ctx.lineTo(10, -6);
-      ctx.lineTo(9, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Glowing golden V-chevron crest across chest
+      ctx.fillRect(-6.8, -15.5, 13.6, 2.3);
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.moveTo(-9, -11);
-      ctx.lineTo(0, -4);
-      ctx.lineTo(9, -11);
+      ctx.moveTo(-4.0, -9.5);
+      ctx.lineTo(0, -6.2);
+      ctx.lineTo(4.0, -9.5);
       ctx.stroke();
-      // Eye/core gem
-      ctx.fillStyle = '#ffffff';
+
+    } else if (tier === 'spread') {
+      // SPREAD (5-9): Sculpted 3D Twin-Winged Spread Citadel / Dual-Tower Fortress Miniature
+      var sGrad = ctx.createLinearGradient(-20, -28, 20, 6);
+      sGrad.addColorStop(0, bodyHi);
+      sGrad.addColorStop(0.36, bodyFill);
+      sGrad.addColorStop(0.84, dark);
+      sGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = sGrad;
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.5;
+
+      // Swept sculpted 3D wings behind twin strike towers
       ctx.beginPath();
-      ctx.arc(0, -14, 2.4, 0, Math.PI * 2);
+      ctx.moveTo(-9, 3);
+      ctx.lineTo(-22, -12);
+      ctx.lineTo(-19.5, -21.5);
+      ctx.lineTo(-10, -15);
+      ctx.lineTo(10, -15);
+      ctx.lineTo(19.5, -21.5);
+      ctx.lineTo(22, -12);
+      ctx.lineTo(9, 3);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Twin 3D Strike Towers (left & right legs of the options spread)
+      var towers = [-7.5, 7.5];
+      for (var ti = 0; ti < 2; ti++) {
+        var tx = towers[ti];
+        // Lit left facet of tower
+        ctx.fillStyle = ti === 0 ? bodyHi : bodyFill;
+        ctx.beginPath();
+        ctx.moveTo(tx - 4.5, 6.2);
+        ctx.lineTo(tx - 4.0, -21);
+        ctx.lineTo(tx, -25.5);
+        ctx.lineTo(tx, 6.2);
+        ctx.closePath();
+        ctx.fill();
+        // Shaded right facet of tower
+        ctx.fillStyle = dark;
+        ctx.beginPath();
+        ctx.moveTo(tx, 6.2);
+        ctx.lineTo(tx, -25.5);
+        ctx.lineTo(tx + 4.0, -21);
+        ctx.lineTo(tx + 4.5, 6.2);
+        ctx.closePath();
+        ctx.fill();
+        // Metallic outline
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(tx - 4.5, 6.2);
+        ctx.lineTo(tx - 4.0, -21);
+        ctx.lineTo(tx, -25.5);
+        ctx.lineTo(tx + 4.0, -21);
+        ctx.lineTo(tx + 4.5, 6.2);
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // Sculpted Gold Central Arch Bridge + Crest Finial
+      ctx.fillStyle = '#f0b93a';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-6, -13);
+      ctx.lineTo(6, -13);
+      ctx.lineTo(5, -7);
+      ctx.quadraticCurveTo(0, -10.5, -5, -7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Center diamond spire gem
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.moveTo(0, -28.5);
+      ctx.lineTo(3.2, -21.5);
+      ctx.lineTo(0, -16.5);
+      ctx.lineTo(-3.2, -21.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+
     } else {
-      // WHALE (10+): Massive Armored Market Whale / Heavy Dreadnought Sovereign
-      ctx.beginPath();
-      // Sweeping tail fluke on left -> massive arched whale back -> armored cannon prow on right
-      ctx.moveTo(-16, 6);
-      ctx.lineTo(-18, -6);
-      ctx.lineTo(-27, -18); // Upper tail fluke
-      ctx.lineTo(-22, -20);
-      ctx.lineTo(-16, -12);
-      ctx.quadraticCurveTo(-8, -30, 8, -28); // Massive arched dorsal hull
-      ctx.quadraticCurveTo(22, -26, 24, -10); // Heavy armored prow
-      ctx.quadraticCurveTo(24, 2, 14, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Gilded Crowned Dorsal Turret on whale's back
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.moveTo(-5, -26);
-      ctx.lineTo(-3, -34);
-      ctx.lineTo(1, -29);
-      ctx.lineTo(4, -35);
-      ctx.lineTo(7, -28);
-      ctx.lineTo(10, -33);
-      ctx.lineTo(11, -25);
-      ctx.closePath();
-      ctx.fill();
-      // Armored belly ribs & gleaming eye
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      // WHALE (10+): Sculpted 3D Sovereign Market Whale Miniature (sleek breaching cetacean, NOT a blob!)
+      // Tail flukes & arched muscular body
+      var wGrad = ctx.createLinearGradient(-16, -32, 16, 6);
+      wGrad.addColorStop(0, bodyHi);
+      wGrad.addColorStop(0.32, bodyFill);
+      wGrad.addColorStop(0.76, dark);
+      wGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = wGrad;
+      ctx.strokeStyle = rimCol;
       ctx.lineWidth = 1.6;
+
       ctx.beginPath();
-      ctx.moveTo(-6, -10); ctx.lineTo(14, -10);
-      ctx.moveTo(-4, -4);  ctx.lineTo(12, -4);
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(16, -16, 2.8, 0, Math.PI * 2);
+      // Start at chin/lower jaw on right
+      ctx.moveTo(22.5, -4.5);
+      // Smooth rounded whale brow & forehead curving up to arched dorsal back
+      ctx.bezierCurveTo(25.5, -13, 21, -24.5, 9, -26.5);
+      ctx.bezierCurveTo(-2, -28, -11.5, -21.5, -16.5, -12.5);
+      // Narrow tail stock curving up into sweeping forked tail flukes on the left
+      ctx.quadraticCurveTo(-20.5, -13.5, -27.5, -22.5); // upper fluke tip
+      ctx.quadraticCurveTo(-22.5, -16.5, -21.5, -11.5); // fluke notch
+      ctx.quadraticCurveTo(-26.5, -9.5, -28.5, -4.5);   // lower fluke tip
+      ctx.quadraticCurveTo(-21.5, -5.5, -16.5, -5.5);   // back to tail stock
+      // Sculpted sweeping underbelly resting on pedestal cradle
+      ctx.bezierCurveTo(-10, 4.5, 6, 6.8, 18.5, 3.2);
+      ctx.quadraticCurveTo(23.5, 1.5, 22.5, -4.5);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Glossy top-left dorsal specular highlight ridge
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-11, -17.5);
+      ctx.bezierCurveTo(-3, -24.5, 9, -25, 17.5, -18.5);
+      ctx.stroke();
+
+      // Shaded sculpted belly plates / baleen grooves
+      var bellyG = ctx.createLinearGradient(0, -4, 0, 6);
+      bellyG.addColorStop(0, 'rgba(2, 6, 23, 0.15)');
+      bellyG.addColorStop(1, 'rgba(2, 6, 23, 0.58)');
+      ctx.fillStyle = bellyG;
+      ctx.beginPath();
+      ctx.moveTo(-11, -3);
+      ctx.quadraticCurveTo(4, -2, 21.5, -3.5);
+      ctx.quadraticCurveTo(22.5, 1.8, 17.5, 3.4);
+      ctx.bezierCurveTo(6, 6.5, -8, 4.5, -14.5, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Jaw line & baleen ribs
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(6.5, -2.5);
+      ctx.quadraticCurveTo(15, -3.5, 22, -4.5);
+      ctx.stroke();
+
+      // Foreground Sculpted Pectoral Flipper (adds strong 3D depth!)
+      var finG = ctx.createLinearGradient(2, -8, -4, 5);
+      finG.addColorStop(0, bodyHi);
+      finG.addColorStop(0.55, bodyFill);
+      finG.addColorStop(1, dark);
+      ctx.fillStyle = finG;
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(6.5, -7.5);
+      ctx.quadraticCurveTo(-1, -4.5, -6.5, 4.2);
+      ctx.quadraticCurveTo(2.5, 3.5, 9.5, -3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gleaming Eye
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(15.2, -11.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(15.6, -12.0, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Faceted Sovereign Gold Crown atop whale brow
+      var crG = ctx.createLinearGradient(2, -37, 14, -24);
+      crG.addColorStop(0, '#fef9c3');
+      crG.addColorStop(0.5, '#f0b93a');
+      crG.addColorStop(1, '#b45309');
+      ctx.fillStyle = crG;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(2.5, -24.5);
+      ctx.lineTo(1.0, -33.5);
+      ctx.lineTo(5.8, -29.5);
+      ctx.lineTo(9.0, -36.0);
+      ctx.lineTo(12.2, -29.5);
+      ctx.lineTo(16.8, -33.0);
+      ctx.lineTo(15.0, -24.0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // 4. Crisp Count Tag anchored on front of pedestal (if count provided)
+    // 4. Crisp High-Contrast Count Badge anchored on front of pedestal
     if (count !== null && count !== undefined) {
-      if (opts.flipX) ctx.scale(-1, 1); // keep digits un-mirrored
+      if (opts.flipX) ctx.scale(-1, 1);
       var pillW = count >= 100 ? 34 : (count >= 10 ? 27 : 22);
       var pillH = 16;
-      var py = 6;
+      var py = 6.5;
       ctx.fillStyle = '#050a18';
       ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 1.7;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-pillW * 0.5, py, pillW, pillH, 6);
       else ctx.rect(-pillW * 0.5, py, pillW, pillH);
@@ -191,7 +387,7 @@
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 12px Inter, system-ui, sans-serif';
+      ctx.font = '900 11.5px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(count), 0, py + pillH * 0.5 + 0.5);
@@ -230,15 +426,20 @@
   }
 
   function draw3DDie(ctx, cx, cy, halfSize, val, isRed, rx, ry, rz, bounceY, won, lost) {
-    var fov = 280;
+    var fov = 240;
     var s = halfSize;
     var by = cy - bounceY;
 
+    // Dynamic elliptical tabletop shadow (shrinks and softens with height)
     ctx.save();
-    var shScale = Math.max(0.55, 1 - bounceY / 70);
-    ctx.fillStyle = 'rgba(0,0,0,' + (0.52 * shScale).toFixed(2) + ')';
+    var shScale = Math.max(0.50, 1 - bounceY / 75);
+    var shGrad = ctx.createRadialGradient(cx + 5, cy + s * 1.05, 2, cx + 5, cy + s * 1.05, s * 1.38 * shScale);
+    shGrad.addColorStop(0, 'rgba(0,0,0,' + (0.64 * shScale).toFixed(2) + ')');
+    shGrad.addColorStop(0.65, 'rgba(0,0,0,' + (0.28 * shScale).toFixed(2) + ')');
+    shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shGrad;
     ctx.beginPath();
-    ctx.ellipse(cx + 3, cy + s * 0.95, s * 1.12 * shScale, s * 0.44 * shScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 5, cy + s * 1.05, s * 1.36 * shScale, s * 0.52 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -260,8 +461,9 @@
         return [cx + r[0] * persp, by + r[1] * persp, r[2]];
       });
       var avgZ = (corners3[0][2] + corners3[1][2] + corners3[2][2] + corners3[3][2]) * 0.25;
-      var light = Math.max(0.28, Math.min(1.0, 0.55 + rn[2] * 0.35 - rn[1] * 0.25 - rn[0] * 0.15));
-      facesToDraw.push({ val: faceVals[f], corners: corners3, avgZ: avgZ, light: light, fd: fd, rn: rn });
+      // Strong studio key light from top-left-front so 3 visible faces have unmistakable tonal separation
+      var light = Math.max(0.24, Math.min(1.08, 0.44 + rn[2] * 0.36 - rn[1] * 0.38 - rn[0] * 0.24));
+      facesToDraw.push({ val: faceVals[f], corners: corners3, avgZ: avgZ, light: light, fd: fd, rn: rn, isTopVal: f === 0 });
     }
     facesToDraw.sort(function (a, b) { return a.avgZ - b.avgZ; });
 
@@ -277,44 +479,71 @@
       ctx.lineTo(pts[3][0], pts[3][1]);
       ctx.closePath();
 
+      // Subtle per-face linear sheen gradient for realistic resin/enamel specular look
+      var fg = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[2][0], pts[2][1]);
       if (isRed) {
-        ctx.fillStyle = 'rgb(' + Math.min(255, Math.round(224 * l + 18)) + ',' + Math.min(255, Math.round(32 * l + 6)) + ',' + Math.min(255, Math.round(40 * l + 8)) + ')';
+        var r1 = Math.min(255, Math.round(238 * l + 22));
+        var g1 = Math.min(255, Math.round(42 * l + 10));
+        var b1 = Math.min(255, Math.round(48 * l + 10));
+        var r2 = Math.min(255, Math.round(182 * l + 8));
+        var g2 = Math.min(255, Math.round(18 * l + 4));
+        var b2 = Math.min(255, Math.round(26 * l + 6));
+        fg.addColorStop(0, 'rgb(' + r1 + ',' + g1 + ',' + b1 + ')');
+        fg.addColorStop(1, 'rgb(' + r2 + ',' + g2 + ',' + b2 + ')');
       } else {
-        var wv = Math.round(240 * l + 14);
-        ctx.fillStyle = 'rgb(' + Math.min(255, wv) + ',' + Math.min(255, Math.round(wv * 0.98)) + ',' + Math.min(255, Math.round(wv * 0.93)) + ')';
+        var w1 = Math.min(255, Math.round(248 * l + 16));
+        var w2 = Math.min(255, Math.round(212 * l + 10));
+        fg.addColorStop(0, 'rgb(' + w1 + ',' + Math.round(w1 * 0.98) + ',' + Math.round(w1 * 0.93) + ')');
+        fg.addColorStop(1, 'rgb(' + w2 + ',' + Math.round(w2 * 0.97) + ',' + Math.round(w2 * 0.91) + ')');
       }
+      ctx.fillStyle = fg;
       ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = isRed ? 'rgba(255,220,175,0.52)' : 'rgba(15,23,42,0.38)';
+
+      // Crisp beveled cube edge
+      ctx.lineWidth = face.isTopVal ? 1.8 : 1.3;
+      ctx.strokeStyle = isRed
+        ? (face.isTopVal ? 'rgba(254,240,138,0.72)' : 'rgba(255,215,170,0.38)')
+        : (face.isTopVal ? 'rgba(240,185,58,0.65)' : 'rgba(15,23,42,0.42)');
       ctx.stroke();
 
+      // Recessed 3D pips projected onto the rotated face plane
       var pips = PIP_LAYOUT[face.val] || PIP_LAYOUT[1];
       var pipColor = isRed ? '#fffbeb' : '#0f172a';
+      var pipRim = isRed ? 'rgba(90,10,16,0.55)' : 'rgba(255,255,255,0.55)';
+      var foreshorten = Math.max(0.32, face.rn[2]);
       for (var p = 0; p < pips.length; p++) {
         var pu = pips[p][0], pv = pips[p][1];
-        var px = (face.fd.n[0] * 1.01 + pu * face.fd.u[0] + pv * face.fd.v[0]) * s;
-        var py = (face.fd.n[1] * 1.01 + pu * face.fd.u[1] + pv * face.fd.v[1]) * s;
-        var pz = (face.fd.n[2] * 1.01 + pu * face.fd.u[2] + pv * face.fd.v[2]) * s;
+        var px = (face.fd.n[0] * 1.015 + pu * face.fd.u[0] + pv * face.fd.v[0]) * s;
+        var py = (face.fd.n[1] * 1.015 + pu * face.fd.u[1] + pv * face.fd.v[1]) * s;
+        var pz = (face.fd.n[2] * 1.015 + pu * face.fd.u[2] + pv * face.fd.v[2]) * s;
         var rp = rotVec([px, py, pz], rx, ry, rz);
         var persp = fov / (fov - rp[2]);
         var sx = cx + rp[0] * persp;
         var sy = by + rp[1] * persp;
-        var pr = Math.max(2.3, s * 0.195 * persp * Math.sqrt(Math.max(0.35, face.rn[2])));
+        var pr = Math.max(2.1, s * 0.195 * persp);
+        var rxE = pr * Math.sqrt(foreshorten);
+        // Shadow well
+        ctx.fillStyle = pipRim;
+        ctx.beginPath();
+        ctx.ellipse(sx + 0.6, sy + 0.8, rxE * 1.08, pr * 1.02, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Main pip
         ctx.fillStyle = pipColor;
         ctx.beginPath();
-        ctx.arc(sx, sy, pr, 0, Math.PI * 2);
+        ctx.ellipse(sx, sy, rxE, pr * 0.94, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
 
+    // Victory / defeat ring glow around settled dice
     if (won || lost) {
       ctx.save();
       ctx.strokeStyle = won ? '#f0b93a' : 'rgba(248,113,113,0.45)';
-      ctx.lineWidth = won ? 2.6 : 1.5;
-      if (won) { ctx.shadowColor = '#f0b93a'; ctx.shadowBlur = 14; }
+      ctx.lineWidth = won ? 2.8 : 1.5;
+      if (won) { ctx.shadowColor = '#f0b93a'; ctx.shadowBlur = 16; }
       ctx.beginPath();
-      ctx.arc(cx, by, s * 1.4, 0, Math.PI * 2);
+      ctx.arc(cx, by, s * 1.52, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -323,8 +552,8 @@
   function render3DDiceTray(canvas, battle, rollProgress, stageMeta) {
     if (!canvas) return;
     var rect = canvas.getBoundingClientRect();
-    var w = Math.max(260, Math.round(rect.width || 480));
-    var h = Math.max(96, Math.round(rect.height || 126));
+    var w = Math.max(260, Math.round(rect.width || 560));
+    var h = Math.max(104, Math.round(rect.height || 148));
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
@@ -333,106 +562,117 @@
     var ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Rich felt table with gold arena lighting
-    var bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 12, w * 0.5, h * 0.5, w * 0.65);
-    bg.addColorStop(0, '#163b2c');
-    bg.addColorStop(0.62, '#0c231b');
-    bg.addColorStop(1, '#061311');
+    // Rich dark emerald/obsidian tabletop battle tray with warm overhead spotlight
+    var bg = ctx.createRadialGradient(w * 0.5, h * 0.42, 16, w * 0.5, h * 0.5, w * 0.62);
+    bg.addColorStop(0, '#194533');
+    bg.addColorStop(0.55, '#0c231b');
+    bg.addColorStop(1, '#040c10');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(240,185,58,0.34)';
+    // Gold inlaid tabletop frame
+    ctx.strokeStyle = 'rgba(240,185,58,0.42)';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.strokeStyle = 'rgba(240,185,58,0.14)';
+    ctx.lineWidth = 1.0;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
 
     var showFigs = !!(stageMeta && stageMeta.atkOwner && stageMeta.defOwner && w >= 360);
     var t = Math.max(0, Math.min(1, rollProgress));
     var settled = t >= 0.99;
 
-    // Clashing Tabletop Miniatures on left & right flanks of the prominent Battle Stage!
+    // Clashing 3D Miniatures on left & right flanks with dynamic lunge!
     if (showFigs) {
-      var lunge = t < 0.5 ? Math.sin(t * Math.PI * 2) * 14 : (1 - t) * 8;
+      var lunge = t < 0.5 ? Math.sin(t * Math.PI * 2) * 18 : (1 - t) * 10;
       var atkTier = stageMeta.atkTroops >= 10 ? 'whale' : (stageMeta.atkTroops >= 5 ? 'spread' : 'contract');
       var defTier = stageMeta.defTroops >= 10 ? 'whale' : (stageMeta.defTroops >= 5 ? 'spread' : 'contract');
-      drawMiniatureFigure(ctx, 44 + Math.max(0, lunge), h * 0.66, atkTier, stageMeta.atkOwner, stageMeta.atkTroops, 1.05, { finish: stageMeta.finish });
-      drawMiniatureFigure(ctx, w - 44 - Math.max(0, lunge * 0.6), h * 0.66, defTier, stageMeta.defOwner, stageMeta.defTroops, 1.05, { finish: stageMeta.finish, flipX: true });
+      var figScale = w >= 480 ? 1.18 : 1.0;
+      drawMiniatureFigure(ctx, 50 + Math.max(0, lunge), h * 0.66, atkTier, stageMeta.atkOwner, stageMeta.atkTroops, figScale, { finish: stageMeta.finish });
+      drawMiniatureFigure(ctx, w - 50 - Math.max(0, lunge * 0.65), h * 0.66, defTier, stageMeta.defOwner, stageMeta.defTroops, figScale, { finish: stageMeta.finish, flipX: true });
     }
 
-    var leftBound = showFigs ? 88 : 10;
-    var rightBound = showFigs ? w - 88 : w - 10;
+    var leftBound = showFigs ? 98 : 12;
+    var rightBound = showFigs ? w - 98 : w - 12;
     var innerW = rightBound - leftBound;
-    var midX = leftBound + innerW * 0.57;
+    var midX = leftBound + innerW * 0.56;
 
-    ctx.strokeStyle = 'rgba(240,185,58,0.28)';
-    ctx.setLineDash([4, 4]);
+    // Dramatic center clash energy beam + impact starburst
+    var beamG = ctx.createLinearGradient(midX, 12, midX, h - 12);
+    beamG.addColorStop(0, 'rgba(240,185,58,0)');
+    beamG.addColorStop(0.5, 'rgba(240,185,58,0.55)');
+    beamG.addColorStop(1, 'rgba(240,185,58,0)');
+    ctx.strokeStyle = beamG;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(midX, 12);
-    ctx.lineTo(midX, h - 12);
+    ctx.moveTo(midX, 14);
+    ctx.lineTo(midX, h - 14);
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    ctx.font = '800 10px Inter, system-ui, sans-serif';
+    // Clash glow core at center
+    var burstR = settled ? 26 : 36;
+    var burstG = ctx.createRadialGradient(midX, h * 0.56, 2, midX, h * 0.56, burstR);
+    burstG.addColorStop(0, 'rgba(254,240,138,0.85)');
+    burstG.addColorStop(0.45, 'rgba(240,185,58,0.28)');
+    burstG.addColorStop(1, 'rgba(240,185,58,0)');
+    ctx.fillStyle = burstG;
+    ctx.beginPath();
+    ctx.arc(midX, h * 0.56, burstR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Header labels
+    ctx.font = '800 10.5px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(252,165,165,0.92)';
-    ctx.fillText('ATTACK DICE (RED)', leftBound + innerW * 0.28, 17);
-    ctx.fillStyle = 'rgba(226,232,240,0.92)';
-    ctx.fillText('DEFENSE DICE (WHITE)', leftBound + innerW * 0.79, 17);
+    ctx.fillStyle = 'rgba(252,165,165,0.95)';
+    ctx.fillText('ATTACK DICE (RED)', leftBound + innerW * 0.27, 19);
+    ctx.fillStyle = 'rgba(241,245,249,0.95)';
+    ctx.fillText('DEFENSE DICE (IVORY)', leftBound + innerW * 0.79, 19);
 
     var atkDice = (battle && battle.atkDice && battle.atkDice.length) ? battle.atkDice : [6, 5, 4];
     var defDice = (battle && battle.defDice && battle.defDice.length) ? battle.defDice : [5, 3];
     var comps = (battle && battle.comparisons) ? battle.comparisons : [];
-    var dieSize = Math.min(22, Math.max(15, h * 0.185));
+    var dieSize = Math.min(27, Math.max(16, h * 0.205));
     var cy = h * 0.58;
 
-    // Attack 3D cubes
-    var atkSpan = Math.min(innerW * 0.50, atkDice.length * (dieSize * 2.9));
-    var atkStart = (leftBound + innerW * 0.28) - atkSpan * 0.5 + atkSpan / (atkDice.length * 2);
+    // Attack 3D cubes (angled in strong isometric 3D so 3 faces show!)
+    var atkSpan = Math.min(innerW * 0.50, atkDice.length * (dieSize * 2.85));
+    var atkStart = (leftBound + innerW * 0.27) - atkSpan * 0.5 + atkSpan / (atkDice.length * 2);
     for (var i = 0; i < atkDice.length; i++) {
       var ax = atkStart + i * (atkSpan / atkDice.length);
       var spin = (1 - t) * (1 - t);
-      var bounce = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 28;
+      var bounce = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 32;
       var comp = comps[i];
-      draw3DDie(ctx, ax, cy, dieSize, atkDice[i], true, 0.26 + spin * (9.5 + i * 2.1), -0.30 + spin * (11.2 - i * 1.7), spin * (4.5 + i), bounce, settled && comp && comp.atkWin, settled && comp && !comp.atkWin);
+      draw3DDie(
+        ctx, ax, cy, dieSize, atkDice[i], true,
+        0.50 + spin * (10.2 + i * 2.3),
+        -0.54 + spin * (8.4 + i * 1.9),
+        0.10 + spin * (6.1 - i * 1.4),
+        bounce,
+        settled && comp && comp.winner === 'atk',
+        settled && comp && comp.winner === 'def'
+      );
     }
 
-    // Defense 3D cubes
-    var defSpan = Math.min(innerW * 0.36, defDice.length * (dieSize * 3.0));
+    // Defense 3D cubes (angled symmetrically toward Attack dice!)
+    var defSpan = Math.min(innerW * 0.36, defDice.length * (dieSize * 2.95));
     var defStart = (leftBound + innerW * 0.79) - defSpan * 0.5 + defSpan / (defDice.length * 2);
     for (var j = 0; j < defDice.length; j++) {
       var dx = defStart + j * (defSpan / defDice.length);
       var spinD = (1 - t) * (1 - t);
-      var bounceD = Math.abs(Math.sin(t * Math.PI * 3 + 0.6)) * (1 - t) * 26;
+      var bounceD = Math.abs(Math.sin(t * Math.PI * 3 + 0.6)) * (1 - t) * 32;
       var compD = comps[j];
-      draw3DDie(ctx, dx, cy, dieSize, defDice[j], false, 0.26 + spinD * (10.4 + j * 2.4), 0.28 + spinD * (-10.8 + j * 1.9), spinD * (-3.8 - j), bounceD, settled && compD && !compD.atkWin, settled && compD && compD.atkWin);
-    }
-
-    // Dramatic impact starburst at VS center during clash!
-    if (battle && t > 0.12 && t < 0.96) {
-      var burstAlpha = Math.sin(t * Math.PI);
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.95, burstAlpha * 1.15);
-      var grad = ctx.createRadialGradient(midX, cy, 2, midX, cy, 42 * burstAlpha + 12);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.35, '#fde047');
-      grad.addColorStop(0.75, 'rgba(239,68,68,0.45)');
-      grad.addColorStop(1, 'rgba(239,68,68,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(midX, cy, 42 * burstAlpha + 12, 0, Math.PI * 2);
-      ctx.fill();
-      for (var s = 0; s < 14; s++) {
-        var ang = (s / 14) * Math.PI * 2 + t * 4;
-        var rad = 10 + t * 68;
-        ctx.fillStyle = s % 2 === 0 ? '#fde047' : '#f87171';
-        ctx.beginPath();
-        ctx.arc(midX + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.6, 3.0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+      draw3DDie(
+        ctx, dx, cy, dieSize, defDice[j], false,
+        0.50 + spinD * (9.4 + j * 2.7),
+        0.54 + spinD * (-8.8 - j * 2.0),
+        -0.10 + spinD * (5.8 + j * 1.6),
+        bounceD,
+        settled && compD && compD.winner === 'def',
+        settled && compD && compD.winner === 'atk'
+      );
     }
   }
 
-  // ===== VICTORY CEREMONY CONFETTI & GOLD STARBURST ENGINE =====
   function startVictoryConfetti(canvas) {
     if (!canvas) return function () {};
     var ctx = canvas.getContext('2d');
@@ -570,28 +810,13 @@
       var sx = viewW / M.MAP_W;
       var sy = viewH / M.MAP_H;
       cam.fitScale = Math.min(sx, sy);
-      cam.minScale = cam.fitScale * 0.92;
+      cam.minScale = cam.fitScale * 0.95;
 
-      if (ui.mobileMode && autoMobileFocus) {
-        // Fill viewport height generously on phone so territories, miniatures & labels are BIG and readable!
-        cam.scale = Math.max(sy * 1.06, cam.fitScale * 1.85);
-        // Center on Europe/Atlantic/North America action hub (or human's average region)
-        var cx = 620, cy = 380;
-        if (ui.state && ui.state.territories) {
-          var xs = 0, ys = 0, n = 0;
-          M.TERRITORIES.forEach(function (t) {
-            if (ui.state.territories[t.id].owner === 0) { xs += t.cx; ys += t.cy; n++; }
-          });
-          if (n > 0) { cx = xs / n; cy = ys / n; }
-        }
-        cam.x = viewW * 0.5 - cx * cam.scale;
-        cam.y = viewH * 0.5 - cy * cam.scale;
-        clampCam();
-      } else {
-        cam.scale = cam.fitScale;
-        cam.x = (viewW - M.MAP_W * cam.scale) * 0.5;
-        cam.y = (viewH - M.MAP_H * cam.scale) * 0.5;
-      }
+      // Always fit the ENTIRE world map (North America through Asia & Australia) cleanly on load & Fit!
+      cam.scale = cam.fitScale;
+      cam.x = (viewW - M.MAP_W * cam.scale) * 0.5;
+      cam.y = (viewH - M.MAP_H * cam.scale) * 0.5;
+      void autoMobileFocus;
     }
 
     function clampCam() {
@@ -815,19 +1040,83 @@
     }
 
     function drawTerritoryLabels() {
+      var st = ui.state;
+      var lowZoomMobile = ui.mobileMode && cam.scale < cam.fitScale * 1.45;
+      var placed = [];
+
+      // Prioritize selected, target, hovered, and high-value territories so key labels always win collisions
+      var ordered = M.TERRITORIES.slice().sort(function (a, b) {
+        function prio(t) {
+          if (t.id === ui.selectedId || t.id === ui.targetId) return 1000;
+          if (t.id === ui.hoverId) return 900;
+          var td = st && st.territories ? st.territories[t.id] : null;
+          return td ? td.troops : 0;
+        }
+        return prio(b) - prio(a);
+      });
+
       ctx.save();
-      ctx.font = ui.mobileMode ? '800 11.5px Inter, system-ui, sans-serif' : '700 11.5px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      for (var i = 0; i < M.TERRITORIES.length; i++) {
-        var t = M.TERRITORIES[i];
-        var lbl = t.short || t.name;
-        var ly = t.cy + 25;
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(3, 7, 18, 0.95)';
-        ctx.strokeText(lbl, t.cx, ly);
-        ctx.fillStyle = ui.hoverId === t.id || ui.selectedId === t.id ? '#fde047' : 'rgba(248, 250, 252, 0.95)';
-        ctx.fillText(lbl, t.cx, ly);
+
+      for (var i = 0; i < ordered.length; i++) {
+        var t = ordered[i];
+        var isFocus = (t.id === ui.selectedId || t.id === ui.targetId || t.id === ui.hoverId);
+        var ticker = t.ticker || '';
+        var lbl = lowZoomMobile
+          ? (isFocus ? ((t.short || t.name) + (ticker ? ' · ' + ticker : '')) : ticker)
+          : ((t.short || t.name) + (ticker ? ' · ' + ticker : ''));
+        if (!lbl) continue;
+
+        ctx.font = lowZoomMobile
+          ? (isFocus ? '800 13px Inter, system-ui, sans-serif' : '800 11.5px Inter, system-ui, sans-serif')
+          : '700 11px Inter, system-ui, sans-serif';
+
+        var ly = t.cy + 27;
+        var tw = ctx.measureText(lbl).width + 8;
+        var th = lowZoomMobile ? 16 : 15;
+        // Convert label rect to screen-space pixels to enforce zero overlap at any zoom
+        var sx1 = (t.cx - tw * 0.5) * cam.scale + cam.x;
+        var sy1 = ly * cam.scale + cam.y;
+        var sx2 = (t.cx + tw * 0.5) * cam.scale + cam.x;
+        var sy2 = (ly + th) * cam.scale + cam.y;
+
+        if (!isFocus) {
+          var hit = false;
+          for (var k = 0; k < placed.length; k++) {
+            var b = placed[k];
+            if (sx1 < b[2] + 3 && sx2 > b[0] - 3 && sy1 < b[3] + 2 && sy2 > b[1] - 2) {
+              hit = true;
+              break;
+            }
+          }
+          if (hit) continue;
+        }
+        placed.push([sx1, sy1, sx2, sy2]);
+
+        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = 'rgba(3, 7, 18, 0.96)';
+        if (!lowZoomMobile && ticker && lbl.indexOf(' · ') > 0) {
+          // Two-tone render: crisp white market name + gleaming gold options ticker tag!
+          var parts = lbl.split(' · ');
+          var nameTxt = parts[0] + ' ';
+          var tickTxt = parts[1];
+          var wName = ctx.measureText(nameTxt).width;
+          var wTick = ctx.measureText(tickTxt).width;
+          var startX = t.cx - (wName + wTick) * 0.5;
+          ctx.textAlign = 'left';
+          ctx.strokeText(nameTxt, startX, ly);
+          ctx.fillStyle = isFocus ? '#fde047' : 'rgba(248, 250, 252, 0.96)';
+          ctx.fillText(nameTxt, startX, ly);
+          ctx.strokeText(tickTxt, startX + wName, ly);
+          ctx.fillStyle = '#f0b93a';
+          ctx.fillText(tickTxt, startX + wName, ly);
+          ctx.textAlign = 'center';
+        } else {
+          ctx.strokeText(lbl, t.cx, ly);
+          ctx.fillStyle = isFocus ? '#fde047' : (lowZoomMobile ? '#f0b93a' : 'rgba(248, 250, 252, 0.96)');
+          ctx.fillText(lbl, t.cx, ly);
+        }
       }
       ctx.restore();
     }
@@ -844,22 +1133,32 @@
           var o0 = st.territories[list[0]].owner;
           if (o0 >= 0 && list.every(function (id) { return st.territories[id].owner === o0; })) ctrlOwner = st.players[o0];
         }
-        var bw = 152, bh = 36;
-        var bx = pos[0] - bw * 0.5, by = pos[1] - bh * 0.5;
-        ctx.fillStyle = 'rgba(5, 10, 24, 0.90)';
-        ctx.strokeStyle = ctrlOwner ? ctrlOwner.fill : 'rgba(240, 185, 58, 0.56)';
-        ctx.lineWidth = ctrlOwner ? 2.2 : 1.3;
+        var titleTxt = c.name.toUpperCase() + ' +' + c.bonus;
+        var subTxt = ctrlOwner ? ('Controlled: ' + ctrlOwner.name) : c.subtitle;
+        ctx.font = '800 11.5px Inter, system-ui, sans-serif';
+        var tw1 = ctx.measureText(titleTxt).width;
+        ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+        var tw2 = ctx.measureText(subTxt).width;
+        var bw = Math.max(168, Math.ceil(Math.max(tw1, tw2) + 24));
+        var bh = 38;
+        var bx = Math.max(12, Math.min(M.MAP_W - bw - 12, pos[0] - bw * 0.5));
+        var by = pos[1] - bh * 0.5;
+        var cxMid = bx + bw * 0.5;
+
+        ctx.fillStyle = 'rgba(5, 10, 24, 0.92)';
+        ctx.strokeStyle = ctrlOwner ? ctrlOwner.fill : 'rgba(240, 185, 58, 0.65)';
+        ctx.lineWidth = ctrlOwner ? 2.4 : 1.4;
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 8);
         else ctx.rect(bx, by, bw, bh);
         ctx.fill(); ctx.stroke();
 
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#fde047'; ctx.font = '800 11px Inter, system-ui, sans-serif';
-        ctx.fillText(c.name.toUpperCase() + ' +' + c.bonus, pos[0], pos[1] - 6);
-        ctx.fillStyle = ctrlOwner ? ctrlOwner.light : 'rgba(203, 213, 225, 0.85)';
+        ctx.fillStyle = '#fde047'; ctx.font = '800 11.5px Inter, system-ui, sans-serif';
+        ctx.fillText(titleTxt, cxMid, pos[1] - 7);
+        ctx.fillStyle = ctrlOwner ? ctrlOwner.light : 'rgba(203, 213, 225, 0.88)';
         ctx.font = '600 9.5px Inter, system-ui, sans-serif';
-        ctx.fillText(ctrlOwner ? ('Controlled: ' + ctrlOwner.name) : c.subtitle, pos[0], pos[1] + 8);
+        ctx.fillText(subTxt, cxMid, pos[1] + 8);
       }
       ctx.restore();
     }

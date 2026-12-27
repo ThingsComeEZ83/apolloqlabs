@@ -1685,9 +1685,9 @@
     if (!wt) {
       wt = document.createElement('section');
       wt.id = 'aqApexWarlord';
-      var host = null;
-      Array.prototype.forEach.call(store.children, function (ch) { if (!host && ch.shadowRoot) host = ch; });
-      if (host && host.nextSibling) store.insertBefore(wt, host.nextSibling); else store.appendChild(wt);
+      // Place Apex Warlord Trophy & War Room Badges near the TOP of the Store page so it is immediately visible
+      if (store.firstChild) store.insertBefore(wt, store.firstChild);
+      else store.appendChild(wt);
     }
     var wsig = scope() + '|' + (st.warlord ? 1 : 0) + '|' + st.riskItems.map(function (x) { return x.id + ':' + (x.done ? 1 : 0); }).join(',');
     if (wt.getAttribute('data-sig') !== wsig) {
@@ -1698,7 +1698,19 @@
       var wtx = document.createElement('div'); wtx.className = 'aq-pm-tx';
       var wb = document.createElement('b'); wb.textContent = 'Apex Warlord Trophy (RISK: Options War Room)';
       var wsp = document.createElement('span');
-      wsp.textContent = st.warlord ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + ' · ' + (st.riskCount || 1) + '/4 War Room badges earned') : 'Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.';
+      var rpTxt = '';
+      try {
+        var rp = JSON.parse(localStorage.getItem('apolloqlabs.riskProgress.v1') || '{}') || {};
+        var rXp = Math.max(0, Number(rp.xp) || 0);
+        var rWins = Math.max(0, Number(rp.wins) || 0);
+        if (rXp > 0 || rWins > 0) {
+          var rName = rXp >= 5000 ? 'Apex Warlord' : (rXp >= 3000 ? 'Sovereign Desk' : (rXp >= 1600 ? 'Institutional Whale' : (rXp >= 750 ? 'Hedge Fund Manager' : (rXp >= 250 ? 'Market Maker' : 'Retail Trader'))));
+          rpTxt = ' · Rank: ' + rName + ' (' + rXp + ' XP, ' + rWins + (rWins === 1 ? ' Win' : ' Wins') + ')';
+        }
+      } catch (_) {}
+      wsp.textContent = st.warlord
+        ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + ' · ' + (st.riskCount || 1) + '/4 War Room badges earned' + rpTxt)
+        : ('Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.' + rpTxt);
       wtx.appendChild(wb); wtx.appendChild(wsp);
       wt.appendChild(wm); wt.appendChild(wtx);
       var list = document.createElement('ul');

@@ -633,6 +633,7 @@
       proDaysEarned: 0,
       proUntil: 0,
       milestones: { shipMastery: false, champWin: false, streakPractice: false },
+      riskWarRoom: { wins: 0, xp: 0, pieceFinish: 'classic', mapTheme: 'obsidian', cosmetics: ['classic', 'obsidian'], badges: {}, updatedAt: 0 },
       highScores: {
         thetatd: { best: 0, stage: 0, streak: 0, plays: 0 },
         candlerunner: { best: 0, stage: 0, streak: 0, plays: 0 },
@@ -684,6 +685,81 @@
       }
     }
     resetWeekIfNeeded();
+
+    function defaultRiskWarRoom() {
+      return { wins: 0, xp: 0, pieceFinish: 'classic', mapTheme: 'obsidian', cosmetics: ['classic', 'obsidian'], badges: {}, updatedAt: 0 };
+    }
+
+    function mergeRiskWarRoom(a, b) {
+      var la = (a && typeof a === 'object') ? a : {};
+      var rb = (b && typeof b === 'object') ? b : {};
+      var wins = Math.max(0, Number(la.wins) || 0, Number(rb.wins) || 0);
+      var xp = Math.max(0, Number(la.xp) || 0, Number(rb.xp) || 0);
+      var cosMap = { classic: true, obsidian: true };
+      (Array.isArray(la.cosmetics) ? la.cosmetics : []).forEach(function (c) { if (typeof c === 'string' && c) cosMap[c] = true; });
+      (Array.isArray(rb.cosmetics) ? rb.cosmetics : []).forEach(function (c) { if (typeof c === 'string' && c) cosMap[c] = true; });
+      var badges = {};
+      function addBadges(src) {
+        if (!src || typeof src !== 'object') return;
+        Object.keys(src).forEach(function (k) {
+          if (!src[k] || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+          if (!badges[k] || String(src[k]) < String(badges[k])) badges[k] = String(src[k]);
+        });
+      }
+      addBadges(la.badges);
+      addBadges(rb.badges);
+      var laUp = Number(la.updatedAt) || 0;
+      var rbUp = Number(rb.updatedAt) || 0;
+      var newer = rbUp > laUp ? rb : la;
+      var older = rbUp > laUp ? la : rb;
+      return {
+        wins: wins,
+        xp: xp,
+        pieceFinish: newer.pieceFinish || older.pieceFinish || 'classic',
+        mapTheme: newer.mapTheme || older.mapTheme || 'obsidian',
+        cosmetics: Object.keys(cosMap),
+        badges: badges,
+        updatedAt: Math.max(laUp, rbUp)
+      };
+    }
+
+    function mirrorRiskToLocal(rwr, uidScope) {
+      if (!rwr || typeof rwr !== 'object') return;
+      try {
+        var cur = JSON.parse(localStorage.getItem('apolloqlabs.riskProgress.v1') || '{}') || {};
+        var merged = mergeRiskWarRoom(cur, rwr);
+        localStorage.setItem('apolloqlabs.riskProgress.v1', JSON.stringify({
+          wins: merged.wins,
+          xp: merged.xp,
+          pieceFinish: merged.pieceFinish,
+          mapTheme: merged.mapTheme,
+          cosmetics: merged.cosmetics,
+          updatedAt: merged.updatedAt
+        }));
+      } catch (_) {}
+      try {
+        if (rwr.badges && Object.keys(rwr.badges).length) {
+          var sc = uidScope || (window.AQAuth && window.AQAuth.uid && window.AQAuth.uid()) || 'guest';
+          var bStore = JSON.parse(localStorage.getItem('apolloqlabs.practiceBadges.v1') || '{}') || {};
+          if (!bStore[sc] || typeof bStore[sc] !== 'object') bStore[sc] = { earned: {}, masterAt: '' };
+          if (!bStore[sc].earned || typeof bStore[sc].earned !== 'object') bStore[sc].earned = {};
+          var changed = false;
+          Object.keys(rwr.badges).forEach(function (k) {
+            if (rwr.badges[k] && !bStore[sc].earned[k]) {
+              bStore[sc].earned[k] = rwr.badges[k];
+              changed = true;
+            }
+          });
+          if (changed) {
+            localStorage.setItem('apolloqlabs.practiceBadges.v1', JSON.stringify(bStore));
+            if (window.AQPracticeBadges && typeof window.AQPracticeBadges.refresh === 'function') {
+              window.AQPracticeBadges.refresh();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
     (function migrateLegacyBest() {
       try {
         var db = parseInt(localStorage.getItem('aq_debtris_best') || '0', 10) || 0;
@@ -806,8 +882,13 @@
             if (jJson) {
               var jo = JSON.parse(jJson);
               if (Array.isArray(jo.trades)) pCount = Math.max(pCount, jo.trades.length);
-              if (jo.arcade && typeof jo.arcade === 'object' && (jo.arcade.updatedAt || 0) > (state.updatedAt || 0)) {
-                state = Object.assign(defaultState(), jo.arcade);
+              if (jo.arcade && typeof jo.arcade === 'object') {
+                var mergedRisk = mergeRiskWarRoom(state.riskWarRoom, jo.arcade.riskWarRoom);
+                if ((jo.arcade.updatedAt || 0) > (state.updatedAt || 0)) {
+                  state = Object.assign(defaultState(), jo.arcade);
+                }
+                state.riskWarRoom = mergedRisk;
+                mirrorRiskToLocal(mergedRisk, auth.uid);
               }
             }
           } catch (_) {}
@@ -827,22 +908,51 @@
         if (!auth) return;
         var headers = { Authorization: 'Bearer ' + auth.idToken, 'Content-Type': 'application/json' };
         var jUrl = fsBase(auth.cfg) + '/journals/' + encodeURIComponent(auth.uid);
-        // Fetch existing journals/{uid}.json first so we PRESERVE all existing keys
+        // Read existing journals/{uid} first; skip write if read fails so remote data is never clobbered
         return fetch(jUrl, { headers: { Authorization: 'Bearer ' + auth.idToken } })
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            if (r.status === 404) return { __missing: true };
+            if (!r.ok) return null;
+            return r.json();
+          })
           .then(function (doc) {
+            if (!doc) return; // Read failed — skip write
             var existing = {};
-            try {
-              var str = doc && doc.fields && doc.fields.json && doc.fields.json.stringValue;
-              if (str) existing = JSON.parse(str);
-            } catch (_) {}
+            var tradesCnt = 0;
+            var entriesCnt = 0;
+            if (!doc.__missing && doc.fields) {
+              try {
+                var str = doc.fields.json && doc.fields.json.stringValue;
+                if (str) existing = JSON.parse(str);
+              } catch (_) {}
+              if (doc.fields.trades && doc.fields.trades.integerValue != null) {
+                tradesCnt = Math.max(0, parseInt(doc.fields.trades.integerValue, 10) || 0);
+              }
+              if (doc.fields.entries && doc.fields.entries.integerValue != null) {
+                entriesCnt = Math.max(0, parseInt(doc.fields.entries.integerValue, 10) || 0);
+              }
+            }
+            if (existing.arcade && existing.arcade.riskWarRoom) {
+              state.riskWarRoom = mergeRiskWarRoom(state.riskWarRoom, existing.arcade.riskWarRoom);
+              mirrorRiskToLocal(state.riskWarRoom, auth.uid);
+            }
             existing.arcade = state;
             existing.streak = state.streakDays;
             existing.streakDay = state.streakDay;
-            return fetch(jUrl + '?updateMask.fieldPaths=json', {
+            var jsonStr = JSON.stringify(existing);
+            if (jsonStr.length >= 890000) return; // Stay strictly within firestore.rules 900KB limit
+            var nowIso = new Date().toISOString();
+            return fetch(jUrl + '?updateMask.fieldPaths=json&updateMask.fieldPaths=trades&updateMask.fieldPaths=entries&updateMask.fieldPaths=updatedAt', {
               method: 'PATCH',
               headers: headers,
-              body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(existing) } } })
+              body: JSON.stringify({
+                fields: {
+                  json: { stringValue: jsonStr },
+                  trades: { integerValue: String(tradesCnt) },
+                  entries: { integerValue: String(entriesCnt) },
+                  updatedAt: { stringValue: nowIso }
+                }
+              })
             });
           })
           .then(function () {
@@ -875,6 +985,16 @@
       get: function () { resetWeekIfNeeded(); return state; },
       subscribe: function (fn) { listeners.push(fn); },
       syncPull: syncPull,
+      getRiskProgress: function () {
+        state.riskWarRoom = mergeRiskWarRoom(defaultRiskWarRoom(), state.riskWarRoom);
+        return state.riskWarRoom;
+      },
+      syncRiskProgress: function (patch) {
+        var next = Object.assign({}, patch || {}, { updatedAt: Date.now() });
+        state.riskWarRoom = mergeRiskWarRoom(state.riskWarRoom, next);
+        mirrorRiskToLocal(state.riskWarRoom);
+        return syncPush();
+      },
       getIdToken: getIdToken,
       fsBase: fsBase,
       award: function (coins, xp, opts) {

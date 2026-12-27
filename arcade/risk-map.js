@@ -10,12 +10,12 @@
   var TERRAIN_URL = 'arcade/assets/risk-world-terrain.webp';
 
   var CONTINENTS = [
-    { id: 'na', name: 'North America', subtitle: 'Wall Street & CBOE', bonus: 5, tint: '#d9b56c', stroke: '#f0c96e', labelPos: [200, 62] },
-    { id: 'sa', name: 'South America', subtitle: 'Commodities & FX',   bonus: 2, tint: '#cf7e66', stroke: '#e8987e', labelPos: [315, 760] },
-    { id: 'eu', name: 'Europe',        subtitle: 'London & Eurex',     bonus: 5, tint: '#6e97c2', stroke: '#93bce6', labelPos: [735, 58] },
-    { id: 'af', name: 'Africa',        subtitle: 'Emerging Markets',   bonus: 3, tint: '#c99752', stroke: '#e4b36d', labelPos: [685, 760] },
-    { id: 'as', name: 'Asia',          subtitle: 'Tokyo & Asia-Pac',   bonus: 7, tint: '#6ca379', stroke: '#8ec79c', labelPos: [1245, 62] },
-    { id: 'au', name: 'Australia',     subtitle: 'Pacific Desk',       bonus: 2, tint: '#a6759a', stroke: '#c796bb', labelPos: [1175, 818] }
+    { id: 'na', name: 'Wall Street & CBOE',     geo: 'North America', subtitle: 'SPX, QQQ & VIX Desk',     bonus: 5, tint: '#d9b56c', stroke: '#f0c96e', labelPos: [200, 62] },
+    { id: 'sa', name: 'LatAm Commodities & FX', geo: 'South America', subtitle: 'Crude, Copper & FX',      bonus: 2, tint: '#cf7e66', stroke: '#e8987e', labelPos: [315, 760] },
+    { id: 'eu', name: 'London & Eurex',         geo: 'Europe',        subtitle: 'FTSE, DAX & Euro Stoxx',  bonus: 5, tint: '#6e97c2', stroke: '#93bce6', labelPos: [735, 58] },
+    { id: 'af', name: 'EMEA Emerging Desk',     geo: 'Africa',        subtitle: 'Frontier Yield & Metals', bonus: 3, tint: '#c99752', stroke: '#e4b36d', labelPos: [685, 760] },
+    { id: 'as', name: 'Tokyo & Asia-Pac',       geo: 'Asia',          subtitle: 'Nikkei, Hang Seng & NSE', bonus: 7, tint: '#6ca379', stroke: '#8ec79c', labelPos: [1245, 62] },
+    { id: 'au', name: 'Pacific Vol Desk',       geo: 'Oceania',       subtitle: 'ASX, LNG & Iron Ore',     bonus: 2, tint: '#a6759a', stroke: '#c796bb', labelPos: [1175, 818] }
   ];
 
   // Classic 6 Risk Army Colors skinned as Rival Options Desks
@@ -109,9 +109,61 @@
     { a: 'mongolia', b: 'japan' }
   ];
 
+  
+  // Options & Financial Market Identity for all 42 War Room territories (classic 42-node layout preserved)
+  var MARKET_IDENTITY = {
+    alaska:              { ticker: 'USO',   desk: 'Arctic Crude Straddles' },
+    northwest_territory: { ticker: 'WCS',   desk: 'Heavy Oil Calendar Spreads' },
+    greenland:           { ticker: 'SOV',   desk: 'Arctic Sovereign Yield Calls' },
+    alberta:             { ticker: 'XME',   desk: 'Base Metals Vertical Spreads' },
+    ontario:             { ticker: 'XIU',   desk: 'TSX 60 Covered Calls' },
+    quebec:              { ticker: 'MX',    desk: 'Montreal Rate Futures Options' },
+    western_us:          { ticker: 'QQQ',   desk: 'Mega-Cap Tech Gamma Desk' },
+    eastern_us:          { ticker: 'SPX',   desk: '0DTE Index & VIX Floor' },
+    central_america:     { ticker: 'EWW',   desk: 'LatAm Peso & IPC Collars' },
+    venezuela:           { ticker: 'CL',    desk: 'Orinoco Crude Put Skew' },
+    peru:                { ticker: 'HG',    desk: 'Andean Copper Call Spreads' },
+    brazil:              { ticker: 'EWZ',   desk: 'B3 Ibovespa Iron Condors' },
+    argentina:           { ticker: 'FXA',   desk: 'Sovereign FX Vol Strangles' },
+    iceland:             { ticker: 'ISK',   desk: 'Nordic Carry & Yield Swaps' },
+    great_britain:       { ticker: 'FTSE',  desk: 'London Gilt & Sterling Options' },
+    scandinavia:         { ticker: 'OMX',   desk: 'Nordic Quant Vol Desk' },
+    northern_europe:     { ticker: 'DAX',   desk: 'Eurex Bund & Index Spreads' },
+    western_europe:      { ticker: 'CAC',   desk: 'Euronext Luxury Equity Calls' },
+    southern_europe:     { ticker: 'MIB',   desk: 'Milan Bank Credit Collars' },
+    ukraine:             { ticker: 'WIG',   desk: 'Eastern Grain & Energy Puts' },
+    north_africa:        { ticker: 'MAD',   desk: 'Maghreb FX & Phosphate Swaps' },
+    egypt:               { ticker: 'SUEZ',  desk: 'Suez Freight Vol Spreads' },
+    east_africa:         { ticker: 'NSE',   desk: 'Frontier Sovereign Yield Desk' },
+    congo:               { ticker: 'COB',   desk: 'EV Cobalt Supply Call Skew' },
+    south_africa:        { ticker: 'JSE',   desk: 'Gold & Platinum Straddles' },
+    madagascar:          { ticker: 'IOF',   desk: 'Indian Ocean Shipping Options' },
+    ural:                { ticker: 'NI',    desk: 'Urals Nickel & Metals Calls' },
+    siberia:             { ticker: 'NG',    desk: 'Siberian NatGas Winter Spreads' },
+    yakutsk:             { ticker: 'DMD',   desk: 'Rough Diamond & Rare Earths' },
+    kamchatka:           { ticker: 'BDI',   desk: 'Pacific Dry Bulk Freight Calls' },
+    irkutsk:             { ticker: 'LIT',   desk: 'Baikal Lithium & Ore Collars' },
+    mongolia:            { ticker: 'KOL',   desk: 'Steppe Thermal Coal Futures' },
+    japan:               { ticker: 'NKY',   desk: 'Nikkei 225 & Yen Carry Vol' },
+    afghanistan:         { ticker: 'KZT',   desk: 'Silk Road Energy Corridor' },
+    china:               { ticker: 'HSI',   desk: 'Hang Seng & A-Share Gamma' },
+    middle_east:         { ticker: 'BRN',   desk: 'DIFC Brent Crude & Sovereign' },
+    india:               { ticker: 'NIFTY', desk: 'NSE Weekly Index Options Hub' },
+    siam:                { ticker: 'SGX',   desk: 'Asia-Pac FX & Nifty Futures' },
+    indonesia:           { ticker: 'IDX',   desk: 'ASEAN Nickel & Palm Spreads' },
+    new_guinea:          { ticker: 'LNG',   desk: 'Pacific LNG Cargo Straddles' },
+    western_australia:   { ticker: 'IRON',  desk: 'Pilbara Iron Ore Put Hedges' },
+    eastern_australia:   { ticker: 'ASX',   desk: 'Sydney 200 & AUD Vol Desk' }
+  };
+
   var BY_ID = {};
   var BY_CONT = {};
   TERRITORIES.forEach(function (t) {
+    var meta = MARKET_IDENTITY[t.id];
+    if (meta) {
+      t.ticker = meta.ticker;
+      t.desk = meta.desk;
+    }
     BY_ID[t.id] = t;
     if (!BY_CONT[t.continent]) BY_CONT[t.continent] = [];
     BY_CONT[t.continent].push(t.id);
