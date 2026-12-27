@@ -250,6 +250,7 @@
     html { zoom: 1.35; }
   }
 </style>
+<link rel="stylesheet" href="voice-demo.css?v=202612262350">
 </head>
 <body>
   <header class="topbar">
@@ -283,8 +284,135 @@
 
         <div class="hero-ctas">
           <!-- CHECKOUT_URL_PLACEHOLDER: swap href="#get-started" for the self-serve checkout link when it is ready -->
+          <a class="btn btn-primary" href="#voice-demo">Try the AI Voice Receptionist</a>
           <a class="btn btn-primary" href="#get-started">Get Set Up in 48 Hours</a>
           <a class="btn btn-secondary" href="mailto:apolloqlabs@mail.grokbot.com?subject=Plainfield%20Missed-Call%20Text-Back%20Question">Have a question? Email or text us</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Voice Receptionist Live Demo -->
+    <section id="voice-demo" aria-labelledby="vd-title">
+      <div class="vd-shell">
+        <div class="vd-head">
+          <div class="vd-brand"><img src="../brand/png/emblem-header-96.png" alt="ApolloQLabs logo" width="32" height="32"><span>Apollo<b>Q</b>Labs</span></div>
+          <span class="eyebrow">AI Voice Receptionist Live Demo</span>
+          <h2 id="vd-title">Hear How Your Business Answers Every Call.</h2>
+          <p>Choose a Plainfield business or enter your own name. Speak, type, or tap a caller message to book an appointment and see the confirmation text.</p>
+        </div>
+
+        <div class="vd-setup">
+          <div class="vd-field">
+            <label for="vd-preset">Business type</label>
+            <select id="vd-preset">
+              <option value="hvac">Plainfield HVAC &amp; Cooling</option>
+              <option value="roofing">Plainfield Roofing Co.</option>
+              <option value="plumbing">Plainfield Emergency Plumbing</option>
+              <option value="electrical">Plainfield Electric</option>
+              <option value="medspa">Plainfield MedSpa</option>
+            </select>
+          </div>
+          <div class="vd-field vd-business-field">
+            <label for="vd-business">Your business name</label>
+            <input id="vd-business" type="text" maxlength="60" value="Plainfield HVAC &amp; Cooling" autocomplete="organization">
+          </div>
+          <div class="vd-call-controls">
+            <button type="button" id="vd-call" class="vd-btn vd-primary">Start Call</button>
+            <button type="button" id="vd-reset" class="vd-btn">Reset Demo</button>
+          </div>
+        </div>
+
+        <div class="vd-grid">
+          <div class="vd-panel vd-call-panel">
+            <div class="vd-call-head">
+              <div class="vd-call-id">
+                <h3 id="vd-call-name">Plainfield HVAC &amp; Cooling</h3>
+                <div class="vd-status"><span class="vd-dot" id="vd-dot"></span><span id="vd-status" role="status">Ready to call</span></div>
+              </div>
+              <div id="vd-timer" class="vd-timer" role="timer" aria-label="Call duration">00:00</div>
+            </div>
+            <div class="vd-audio-row">
+              <div class="vd-wave" id="vd-wave" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i><i style="--i:16"></i><i style="--i:17"></i><i style="--i:18"></i><i style="--i:19"></i><i style="--i:20"></i><i style="--i:21"></i><i style="--i:22"></i><i style="--i:23"></i></div>
+              <div class="vd-audio-buttons">
+                <button type="button" id="vd-mic" class="vd-btn vd-small" aria-pressed="false">Mic: Off</button>
+                <button type="button" id="vd-mute" class="vd-btn vd-small" aria-pressed="false">Mute Voice</button>
+              </div>
+            </div>
+            <p class="vd-support" id="vd-support"></p>
+
+            <div id="vd-transcript" class="vd-transcript" role="log" aria-live="polite" aria-relevant="additions" aria-label="Call transcript" tabindex="0"></div>
+            <p id="vd-interim" class="vd-interim" aria-live="polite"></p>
+
+            <form id="vd-form" class="vd-form">
+              <label class="vd-sr" for="vd-input">Type what the caller says</label>
+              <input id="vd-input" type="text" maxlength="300" placeholder="Type a message as the caller…" autocomplete="off">
+              <button type="submit" class="vd-btn vd-primary">Send</button>
+            </form>
+
+            <div class="vd-label">Quick caller messages</div>
+            <div class="vd-chips">
+              <button type="button" class="vd-chip" data-vd="issue" id="vd-issue-chip">My AC stopped blowing cold air</button>
+              <button type="button" class="vd-chip" data-vd="availability">What open times do you have tomorrow?</button>
+              <button type="button" class="vd-chip" data-vd="book">Book the 10:30 AM slot</button>
+              <button type="button" class="vd-chip vd-chip-test" data-vd="interrupt">Wait—actually make it 2:00 PM <small>interruption test</small></button>
+              <button type="button" class="vd-chip vd-chip-test" data-vd="unclear">Muffled / unclear request <small>error-recovery test</small></button>
+            </div>
+            <div class="vd-secondary-actions">
+              <button type="button" id="vd-barge" class="vd-btn vd-small">Interrupt Receptionist</button>
+              <button type="button" class="vd-link" data-vd="conflict">Test double-booking</button>
+              <button type="button" class="vd-link" data-vd="invalid">Test invalid time</button>
+            </div>
+
+            <div id="vd-fallback" class="vd-fallback" hidden>
+              <p>Need another way to reach the team? Choose a simulated handoff.</p>
+              <div>
+                <button type="button" id="vd-callback" class="vd-btn vd-small">Request Human Callback</button>
+                <button type="button" id="vd-sms-handoff" class="vd-btn vd-small">Continue by SMS</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="vd-panel vd-calendar-panel">
+            <div class="vd-panel-head">
+              <h3>Appointment Calendar</h3>
+              <span class="vd-badge" id="vd-open-count"></span>
+            </div>
+            <p class="vd-help">Tap an open time to book it, or to move your current appointment. Times are Central Time.</p>
+            <div id="vd-calendar" class="vd-calendar"></div>
+            <div class="vd-legend"><span><i class="vd-key-open"></i>Open</span><span><i class="vd-key-mine"></i>Your booking</span><span><i class="vd-key-busy"></i>Unavailable</span></div>
+
+            <div class="vd-details">
+              <h3>Caller Details</h3>
+              <p class="vd-help">Sample details are filled in. Edit them here or tell the receptionist your name and phone number.</p>
+              <div class="vd-field"><label for="vd-caller">Caller name</label><input id="vd-caller" maxlength="60" value="Alex Morgan" autocomplete="off"></div>
+              <div class="vd-field"><label for="vd-phone">Caller phone</label><input id="vd-phone" type="tel" maxlength="20" value="(815) 555-0142" autocomplete="off"></div>
+              <div class="vd-field"><label for="vd-issue">Service issue</label><input id="vd-issue" maxlength="160" placeholder="Describe the service needed" autocomplete="off"></div>
+              <p id="vd-capture" class="vd-capture" aria-live="polite">No appointment captured yet.</p>
+            </div>
+          </div>
+
+          <div class="vd-panel vd-sms-panel">
+            <div class="vd-panel-head"><h3>SMS Confirmation</h3><span class="vd-badge">Preview</span></div>
+            <div class="vd-phone">
+              <div class="vd-phone-top" aria-hidden="true"><span></span></div>
+              <div class="vd-phone-head">
+                <div class="vd-avatar" aria-hidden="true">AQ</div>
+                <div id="vd-sms-business" class="vd-sms-business">Plainfield HVAC &amp; Cooling</div>
+                <div class="vd-sms-sub">Text message · Simulated</div>
+              </div>
+              <div id="vd-sms" class="vd-sms" aria-live="polite" aria-atomic="true"></div>
+              <div id="vd-sms-actions" class="vd-sms-actions" hidden>
+                <button type="button" id="vd-reply-c" class="vd-btn vd-small">Reply C</button>
+                <button type="button" id="vd-reply-r" class="vd-btn vd-small">Reply R</button>
+              </div>
+            </div>
+            <p class="vd-help vd-sms-note">This demo runs in your browser. No real calls are placed and no text messages are sent. Calendar times and contact details are samples.</p>
+          </div>
+        </div>
+
+        <div class="vd-convert">
+          <div><h3>Want this answering calls for your business?</h3><p>Ask ApolloQLabs about an AI receptionist and missed-call text-back for your Plainfield business.</p></div>
+          <a id="vd-cta" class="btn btn-primary" href="mailto:apolloqlabs@mail.grokbot.com?subject=AI%20Voice%20Receptionist%20Demo">Get an AI Receptionist for My Business</a>
         </div>
       </div>
     </section>
@@ -404,5 +532,6 @@
       <div style="margin-top:6px;">Missed-Call Text-Back for Will County trades and local shops · <a href="mailto:apolloqlabs@mail.grokbot.com?subject=Plainfield%20Missed-Call%20Text-Back%20Question">Have a question? Email or text us</a></div>
     </div>
   </footer>
+<script src="voice-demo.js?v=202612262350" defer></script>
 </body>
 </html>
