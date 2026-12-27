@@ -190,7 +190,9 @@ html.l2-lock, html.l2-lock body { overflow: hidden !important; }
 @media (min-width: 981px) { .l2-search { min-width: 320px; } .l2-top { grid-template-columns: auto minmax(0,1fr) minmax(320px, 380px); } }
 
 /* badge toast sits above the drawer footer actions */
-.l2-toast { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 769px) { .l2-toast { bottom: 110px; } }
+
+
 
 .l2-probox[hidden], .l2-toast[hidden] { display: none !important; }
+
+.l2-toast { bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); }
