@@ -1678,6 +1678,22 @@
     if (riskCount > 0) scheduleSync(mine);
     return { items: [], count: 0, master: false, masterAt: null, riskItems: riskItems, riskCount: riskCount, warlord: warlord, warlordAt: (mine.earned && mine.earned.risk_dominator) || null };
   }
+  var RISK_RANKS = window.AQRiskRanks || (window.AQRiskRanks = [
+    { id: 'clerk',      name: 'Floor Clerk',       minXp: 0,    icon: '📋' },
+    { id: 'maker',      name: 'Market Maker',      minXp: 300,  icon: '📊' },
+    { id: 'chief',      name: 'Desk Chief',        minXp: 750,  icon: '🎖️' },
+    { id: 'strategist', name: 'Vol Strategist',    minXp: 1400, icon: '⚡' },
+    { id: 'director',   name: 'Managing Director', minXp: 2400, icon: '🏛️' },
+    { id: 'warlord',    name: 'Apex Warlord',      minXp: 4000, icon: '👑' }
+  ]);
+  function riskRankName(xp) {
+    var n = Math.max(0, Number(xp) || 0);
+    var cur = RISK_RANKS[0];
+    for (var i = 0; i < RISK_RANKS.length; i++) {
+      if (n >= RISK_RANKS[i].minXp) cur = RISK_RANKS[i];
+    }
+    return cur ? cur.name : 'Floor Clerk';
+  }
   function decorateVault(st) {
     var store = document.getElementById('view-store');
     if (!store) return;
@@ -1689,7 +1705,13 @@
       if (store.firstChild) store.insertBefore(wt, store.firstChild);
       else store.appendChild(wt);
     }
-    var wsig = scope() + '|' + (st.warlord ? 1 : 0) + '|' + st.riskItems.map(function (x) { return x.id + ':' + (x.done ? 1 : 0); }).join(',');
+    var rXp = 0, rWins = 0;
+    try {
+      var rp = JSON.parse(localStorage.getItem('apolloqlabs.riskProgress.v1') || '{}') || {};
+      rXp = Math.max(0, Number(rp.xp) || 0);
+      rWins = Math.max(0, Number(rp.wins) || 0);
+    } catch (_) {}
+    var wsig = scope() + '|' + (st.warlord ? 1 : 0) + '|' + rXp + ':' + rWins + '|' + st.riskItems.map(function (x) { return x.id + ':' + (x.done ? 1 : 0); }).join(',');
     if (wt.getAttribute('data-sig') !== wsig) {
       wt.setAttribute('data-sig', wsig);
       wt.className = 'aq-pm-tile ' + (st.warlord ? 'is-unlocked' : 'is-locked');
@@ -1698,16 +1720,9 @@
       var wtx = document.createElement('div'); wtx.className = 'aq-pm-tx';
       var wb = document.createElement('b'); wb.textContent = 'Apex Warlord Trophy (RISK: Options War Room)';
       var wsp = document.createElement('span');
-      var rpTxt = '';
-      try {
-        var rp = JSON.parse(localStorage.getItem('apolloqlabs.riskProgress.v1') || '{}') || {};
-        var rXp = Math.max(0, Number(rp.xp) || 0);
-        var rWins = Math.max(0, Number(rp.wins) || 0);
-        if (rXp > 0 || rWins > 0) {
-          var rName = rXp >= 5000 ? 'Apex Warlord' : (rXp >= 3000 ? 'Sovereign Desk' : (rXp >= 1600 ? 'Institutional Whale' : (rXp >= 750 ? 'Hedge Fund Manager' : (rXp >= 250 ? 'Market Maker' : 'Retail Trader'))));
-          rpTxt = ' · Rank: ' + rName + ' (' + rXp + ' XP, ' + rWins + (rWins === 1 ? ' Win' : ' Wins') + ')';
-        }
-      } catch (_) {}
+      var rpTxt = (rXp > 0 || rWins > 0)
+        ? (' · Rank: ' + riskRankName(rXp) + ' (' + rXp + ' XP, ' + rWins + (rWins === 1 ? ' Win' : ' Wins') + ')')
+        : '';
       wsp.textContent = st.warlord
         ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + ' · ' + (st.riskCount || 1) + '/4 War Room badges earned' + rpTxt)
         : ('Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.' + rpTxt);
@@ -1743,6 +1758,8 @@
     schedule();
     if (window.MutationObserver) new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('aq:tabshow', schedule);
+    window.addEventListener('aq:riskprogress', schedule);
+    window.addEventListener('storage', schedule);
   }
   window.AQPracticeBadges = { state: state, refresh: refresh };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

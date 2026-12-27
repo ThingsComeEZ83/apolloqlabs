@@ -65,6 +65,7 @@
     var cos = collectUnlockedCosmetics(p.wins || 0);
     p.cosmetics = cos;
     try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (_) {}
+    try { if (window.AQPracticeBadges && typeof window.AQPracticeBadges.refresh === 'function') window.AQPracticeBadges.refresh(); window.dispatchEvent(new Event('aq:riskprogress')); } catch (_) {}
     if (StoreRef && typeof StoreRef.syncRiskProgress === 'function') {
       try {
         StoreRef.syncRiskProgress({

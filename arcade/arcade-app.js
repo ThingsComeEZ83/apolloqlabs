@@ -752,11 +752,14 @@
           });
           if (changed) {
             localStorage.setItem('apolloqlabs.practiceBadges.v1', JSON.stringify(bStore));
-            if (window.AQPracticeBadges && typeof window.AQPracticeBadges.refresh === 'function') {
-              window.AQPracticeBadges.refresh();
-            }
           }
         }
+      } catch (_) {}
+      try {
+        if (window.AQPracticeBadges && typeof window.AQPracticeBadges.refresh === 'function') {
+          window.AQPracticeBadges.refresh();
+        }
+        window.dispatchEvent(new Event('aq:riskprogress'));
       } catch (_) {}
     }
 

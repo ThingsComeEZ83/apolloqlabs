@@ -4447,3 +4447,42 @@
     background: transparent;
   }
 }
+
+/* Prevent cosmetic swatch names from truncating on desktop & mobile while fitting 390x844 */
+.rk-win-swatches {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.rk-swatch-tile { padding: 6px 8px; gap: 7px; }
+.rk-swatch-info b {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.18;
+  font-size: 11.5px;
+}
+@media (max-width: 900px) {
+  .rk-win-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .rk-swatch-tile { padding: 3.5px 6px; gap: 5px; }
+  .rk-swatch-chip { width: 15px; height: 15px; flex: 0 0 15px; }
+  .rk-swatch-info b {
+    font-size: 9.8px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .rk-swatch-info small { font-size: 8.8px; line-height: 1.1; }
+  .rk-win-modal.is-win .rk-win-content { gap: 5px; }
+  .rk-win-modal .rk-win-coin-hero { padding: 5px 10px; }
+  .rk-win-modal .rk-win-coin-val { font-size: 16px; }
+  .rk-win-modal .rk-rankup-ribbon { padding: 4px 8px; font-size: 11px; }
+  .rk-win-modal .rk-win-trophy-stage { width: 46px; height: 46px; flex: 0 0 46px; }
+  .rk-win-modal .rk-win-trophy-stage svg { width: 40px; height: 40px; }
+  .rk-win-modal .rk-win-hero h3 { font-size: 15px; }
+  .rk-win-modal .rk-m-ft { margin-top: 4px; }
+  .rk-win-modal .rk-m-ft .aqa-gbtn { min-height: 34px; padding: 5px; }
+}

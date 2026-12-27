@@ -49,7 +49,7 @@
   ];
 
   // Progression Track & Cosmetic Unlocks (no real money, no PRO access)
-  var RANKS = [
+  var RANKS = (typeof window !== 'undefined' && Array.isArray(window.AQRiskRanks) && window.AQRiskRanks.length) ? window.AQRiskRanks : [
     { id: 'clerk',      name: 'Floor Clerk',       minXp: 0,    icon: '📋' },
     { id: 'maker',      name: 'Market Maker',      minXp: 300,  icon: '📊' },
     { id: 'chief',      name: 'Desk Chief',        minXp: 750,  icon: '🎖️' },
