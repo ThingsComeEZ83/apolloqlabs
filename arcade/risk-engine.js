@@ -384,8 +384,8 @@
     if (cards.some(function (c) { return !c; })) return { ok: false, reason: 'Invalid card index' };
     if (!M.isValidCardSet(cards)) return { ok: false, reason: 'Need 3 of a kind or 1 of each (Wilds match any)' };
 
-    state.tradeCount += 1;
     var val = M.getTradeInValue(state.tradeCount);
+    state.tradeCount += 1;
     state.deployPool += val;
     p.stats.cardsTraded += 1;
 

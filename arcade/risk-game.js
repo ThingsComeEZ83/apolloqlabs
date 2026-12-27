@@ -108,6 +108,8 @@
     var logCountEl = mount.querySelector('#rkLogCount');
     var logListEl = mount.querySelector('#rkLogList');
     var modalBackEl = mount.querySelector('#rkModalBack');
+    var modalHost = document.getElementById('aqArcadeOverlay') || document.body;
+    if (modalBackEl && modalHost) modalHost.appendChild(modalBackEl);
     var cardToastEl = mount.querySelector('#rkCardToast');
 
     var renderer = R.createRenderer(canvas);
@@ -259,7 +261,7 @@
       cardsCountEl.textContent = String(state.players[0].cards.length);
       var cardsBtn = mount.querySelector('#rkCardsBtn');
       if (cardsBtn) cardsBtn.classList.toggle('rk-pulse-gold', humanTurn && state.phase === 'deploy' && state.players[0].cards.length >= 3);
-      nextTradeTagEl.textContent = 'Next Set: +' + M.getTradeInValue(state.tradeCount + 1);
+      nextTradeTagEl.textContent = 'Next Set: +' + M.getTradeInValue(state.tradeCount);
       turnTagEl.textContent = 'Turn ' + state.turn + ' · ' + (state.victoryMode === 'capital' ? 'Capitals' : 'Domination');
     }
 
@@ -834,7 +836,7 @@
       var ownedMap = {};
       E.ownedTerritories(state, 0).forEach(function (id) { ownedMap[id] = true; });
       var bestSet = M.findBestCardSet(p.cards, ownedMap);
-      var nextVal = M.getTradeInValue(state.tradeCount + 1);
+      var nextVal = M.getTradeInValue(state.tradeCount);
 
       var cardsHtml = p.cards.length
         ? p.cards.map(function (c, idx) {
@@ -1001,6 +1003,7 @@
         if (cardFlipTimer) clearTimeout(cardFlipTimer);
         window.removeEventListener('resize', onResize);
         renderer.stop();
+        if (modalBackEl && modalBackEl.parentNode) modalBackEl.parentNode.removeChild(modalBackEl);
         if (window.__AQRiskDebug) delete window.__AQRiskDebug;
       }
     };

@@ -3712,7 +3712,7 @@
 .rk-log-t { font-size: 10px; font-weight: 800; color: #94a3b8; flex: 0 0 auto; margin-top: 1px; }
 
 /* Modals */
-.rk-modal-back { position: fixed; inset: 0; background: rgba(2, 6, 16, 0.78); backdrop-filter: blur(4px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 14px; }
+.rk-modal-back { position: fixed; inset: 0; background: rgba(2, 6, 16, 0.78); backdrop-filter: blur(4px); z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 14px; }
 .rk-modal-back[hidden] { display: none; }
 .rk-modal { width: min(680px, 96vw); max-height: 88vh; overflow-y: auto; background: #071022; border: 1.5px solid #f0b93a; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.75); }
 .rk-modal-hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #fde047; font-size: 15px; border-bottom: 1px solid rgba(240,185,58,0.22); padding-bottom: 8px; }
@@ -3748,8 +3748,8 @@
   .rk-phase-bar { padding: 6px 8px; flex-wrap: wrap; gap: 5px; }
   .rk-phase-main { width: 100%; }
   .rk-phase-prompt { font-size: 12px; white-space: normal; line-height: 1.2; }
-  .rk-phase-tools { width: 100%; justify-content: space-between; }
-  .rk-tool-btn { flex: 1 1 auto; padding: 5px 6px; font-size: 11px; min-height: 34px; justify-content: center; }
+  .rk-phase-tools { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .rk-tool-btn { min-width: 0; padding: 4px 3px; font-size: 10px; min-height: 34px; justify-content: center; overflow: hidden; text-overflow: ellipsis; }
   .rk-body { display: flex; flex-direction: column; gap: 5px; }
   .rk-map-col { flex: 0 0 46%; min-height: 220px; }
   .rk-hover-bar { display: none; }
