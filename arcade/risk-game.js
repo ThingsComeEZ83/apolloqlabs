@@ -582,12 +582,12 @@
         badge = 'ATTACK';
         cls = 'attack';
         if (!selectedId) prompt = 'ATTACK: Select one of your markets (2+ Contracts), then an adjacent rival.';
-        else if (!attackTargetId) prompt = 'ATTACK FROM ' + M.BY_ID[selectedId].short.toUpperCase() + ': Tap a glowing rival neighbor.';
-        else prompt = 'BATTLE READY: ' + M.BY_ID[selectedId].short + ' → ' + M.BY_ID[attackTargetId].short + ' — Roll 3D Dice or Blitz!';
+        else if (!attackTargetId) prompt = 'ATTACK FROM ' + (M.BY_ID[selectedId].optLabel || M.BY_ID[selectedId].short).toUpperCase() + ': Tap a glowing rival neighbor.';
+        else prompt = 'BATTLE READY: ' + (M.BY_ID[selectedId].optLabel || M.BY_ID[selectedId].short) + ' → ' + (M.BY_ID[attackTargetId].optLabel || M.BY_ID[attackTargetId].short) + ' — Roll 3D Dice or Blitz!';
       } else if (ph === 'conquer_advance') {
         badge = 'ADVANCE';
         cls = 'capture';
-        prompt = 'MARKET CAPTURED! Choose how many Contracts to advance into ' + M.BY_ID[state.pendingAdvance.toId].name + '.';
+        prompt = 'MARKET CAPTURED! Choose how many Contracts to advance into ' + (M.BY_ID[state.pendingAdvance.toId].optLabel || M.BY_ID[state.pendingAdvance.toId].name) + '.';
       } else if (ph === 'fortify') {
         badge = 'FORTIFY';
         cls = 'fortify';
@@ -654,7 +654,7 @@
         trayTitleEl.textContent = p.name.toUpperCase() + ' TURN';
         trayBodyEl.innerHTML =
           '<canvas id="rkDiceCanvas" class="rk-dice-canvas"></canvas>' +
-          '<div class="rk-tray-sub">' + (lastDiceView ? (esc(M.BY_ID[lastDiceView.fromId].short) + ' → ' + esc(M.BY_ID[lastDiceView.toId].short) + ' · Atk -' + lastDiceView.atkLosses + ', Def -' + lastDiceView.defLosses) : 'Rival desk analyzing global liquidity...') + '</div>';
+          '<div class="rk-tray-sub">' + (lastDiceView ? (esc((M.BY_ID[lastDiceView.fromId].optLabel || M.BY_ID[lastDiceView.fromId].short)) + ' → ' + esc((M.BY_ID[lastDiceView.toId].optLabel || M.BY_ID[lastDiceView.toId].short)) + ' · Atk -' + lastDiceView.atkLosses + ', Def -' + lastDiceView.defLosses) : 'Rival desk analyzing global liquidity...') + '</div>';
         drawDiceCanvas(1);
         return;
       }
@@ -713,7 +713,7 @@
         var adv = state.pendingAdvance;
         trayTitleEl.textContent = 'ADVANCE CONTRACTS';
         trayBodyEl.innerHTML =
-          '<div class="rk-tray-msg"><strong>' + esc(M.BY_ID[adv.toId].name) + '</strong> captured! Advance Contracts from ' + esc(M.BY_ID[adv.fromId].short) + ':</div>' +
+          '<div class="rk-tray-msg"><strong>' + esc((M.BY_ID[adv.toId].optLabel || M.BY_ID[adv.toId].name)) + '</strong> captured! Advance Contracts from ' + esc((M.BY_ID[adv.fromId].optLabel || M.BY_ID[adv.fromId].short)) + ':</div>' +
           '<div class="rk-slider-row">' +
             '<input type="range" id="rkAdvRange" min="' + adv.min + '" max="' + adv.max + '" value="' + adv.max + '">' +
             '<span class="rk-slider-val" id="rkAdvVal">' + adv.max + '</span>' +
@@ -750,13 +750,13 @@
           var pCls = wpct >= 70 ? 'high' : (wpct >= 45 ? 'mid' : 'low');
           probHtml =
             '<div class="rk-matchup">' +
-              '<span><strong>' + esc(M.BY_ID[selectedId].short) + '</strong> (' + ft.troops + ') vs <strong>' + esc(M.BY_ID[attackTargetId].short) + '</strong> (' + tt.troops + ')</span>' +
+              '<span><strong>' + esc((M.BY_ID[selectedId].optLabel || M.BY_ID[selectedId].short)) + '</strong> (' + ft.troops + ') vs <strong>' + esc((M.BY_ID[attackTargetId].optLabel || M.BY_ID[attackTargetId].short)) + '</strong> (' + tt.troops + ')</span>' +
               '<span class="rk-prob ' + pCls + '">Win Probability: ' + wpct + '%</span>' +
             '</div>';
         } else if (lastDiceView) {
           probHtml =
             '<div class="rk-matchup">' +
-              '<span>' + esc(M.BY_ID[lastDiceView.fromId].short) + ' → ' + esc(M.BY_ID[lastDiceView.toId].short) + '</span>' +
+              '<span>' + esc((M.BY_ID[lastDiceView.fromId].optLabel || M.BY_ID[lastDiceView.fromId].short)) + ' → ' + esc((M.BY_ID[lastDiceView.toId].optLabel || M.BY_ID[lastDiceView.toId].short)) + '</span>' +
               '<span class="rk-prob">Atk -' + lastDiceView.atkLosses + ' · Def -' + lastDiceView.defLosses + '</span>' +
             '</div>';
         } else {
@@ -816,7 +816,7 @@
         trayBodyEl.innerHTML =
           '<div class="rk-tray-msg">' +
             (canMove
-              ? ('Move Contracts from <strong>' + esc(M.BY_ID[selectedId].short) + '</strong> → <strong>' + esc(M.BY_ID[fortifyTargetId].short) + '</strong>:')
+              ? ('Move Contracts from <strong>' + esc((M.BY_ID[selectedId].optLabel || M.BY_ID[selectedId].short)) + '</strong> → <strong>' + esc((M.BY_ID[fortifyTargetId].optLabel || M.BY_ID[fortifyTargetId].short)) + '</strong>:')
               : 'Tap one of your markets (2+ Contracts), then any connected owned market — or End Turn.') +
           '</div>' +
           (canMove
@@ -969,7 +969,7 @@
     function executeHumanBattle(isBlitz) {
       if (!selectedId || !attackTargetId) return;
       var fromId = selectedId, toId = attackTargetId;
-      if (isMobileLayout() && renderer.focusPair) renderer.focusPair(fromId, toId);
+      if (isMobileLayout() && renderer.focusPair) { renderer.focusPair(fromId, toId); if (M.BY_ID[fromId]) setActiveBloc(M.BY_ID[fromId].continent); }
       playSound('dice');
 
       var res = isBlitz ? E.attackBlitz(state, fromId, toId) : E.attackOnce(state, fromId, toId);
@@ -1019,7 +1019,7 @@
           var dc = state.players[b.defenderIdx].fill;
           if (step.threat && !cfg.fastAi) {
             renderer.spawnThreat(b.fromId, b.toId);
-            renderer.spawnBanner('⚠ THREAT ALERT!', state.players[b.attackerIdx].name + ' targeting ' + M.BY_ID[b.toId].short + '!', '#ef4444');
+            renderer.spawnBanner('⚠ THREAT ALERT!', state.players[b.attackerIdx].name + ' targeting ' + (M.BY_ID[b.toId].optLabel || M.BY_ID[b.toId].short) + '!', '#ef4444');
           }
           renderer.spawnMarch(b.fromId, b.toId, ac, 2, 'attack');
           renderer.spawnClash(b.toId, ac, dc, b.atkLosses, b.defLosses, b.conquered, b.hedgeTriggered);
@@ -1187,7 +1187,7 @@
           if (r.ok) {
             selectedCardIdxs = [];
             playSound('card');
-            renderer.spawnBanner('CARD SET TRADED!', '+' + r.value + ' Contracts Added' + (r.bonusTerrId ? (' · +2 on ' + M.BY_ID[r.bonusTerrId].short) : ''), '#fde047');
+            renderer.spawnBanner('CARD SET TRADED!', '+' + r.value + ' Contracts Added' + (r.bonusTerrId ? (' · +2 on ' + (M.BY_ID[r.bonusTerrId].optLabel || M.BY_ID[r.bonusTerrId].short)) : ''), '#fde047');
             closeModal();
             renderAll();
           }
@@ -1408,7 +1408,7 @@
     canvas.addEventListener('pointerup', function (e) {
       releasePtr(e);
       dragging = false;
-      if (dragMoved) return;
+      if (dragMoved) { if (isMobileLayout()) syncActiveBlocFromView(); return; }
       var pt = renderer.screenToMap(e.clientX, e.clientY);
       var hit = M.hitTestTerritory(pt.x, pt.y);
       if (!hit) return;
@@ -1494,13 +1494,33 @@
     mount.querySelector('#rkNewMatchBtn').addEventListener('click', function () { openModal('newmatch'); });
     mount.querySelector('#rkZoomIn').addEventListener('click', function () { renderer.zoomAt(1.22); });
     mount.querySelector('#rkZoomOut').addEventListener('click', function () { renderer.zoomAt(0.82); });
-    mount.querySelector('#rkZoomFit').addEventListener('click', function () { renderer.fitToViewport(false); });
+    function setActiveBloc(cid) {
+      mount.querySelectorAll('.rk-bj-btn').forEach(function (b) {
+        b.classList.toggle('active', !!cid && b.getAttribute('data-bloc') === cid);
+      });
+    }
+    function syncActiveBlocFromView() {
+      var rect = canvas.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      var mid = renderer.screenToMap(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+      var bestC = null, bestD = Infinity;
+      for (var i = 0; i < M.TERRITORIES.length; i++) {
+        var t = M.TERRITORIES[i];
+        var d = Math.hypot(t.cx - mid.x, t.cy - mid.y);
+        if (d < bestD) { bestD = d; bestC = t.continent; }
+      }
+      setActiveBloc(bestC);
+    }
+    mount.querySelector('#rkZoomFit').addEventListener('click', function () {
+      renderer.fitToViewport(false);
+      setActiveBloc(null);
+    });
     mount.querySelectorAll('.rk-bj-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var cid = btn.getAttribute('data-bloc');
         if (cid && renderer.focusContinent) {
           renderer.focusContinent(cid);
-          mount.querySelectorAll('.rk-bj-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          setActiveBloc(cid);
         }
       });
     });
@@ -1548,7 +1568,7 @@
       });
     }
     renderAll();
-    if (isMobileLayout()) renderer.fitToViewport(true);
+    if (isMobileLayout()) { renderer.fitToViewport(true); syncActiveBlocFromView(); }
 
     return {
       destroy: function () {

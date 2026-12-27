@@ -358,7 +358,7 @@
     t.owner = p.idx;
     t.troops = 1;
     p.setupPool--;
-    addLog(state, p.name + ' claimed ' + M.BY_ID[terrId].name + '.', 'setup');
+    addLog(state, p.name + ' claimed ' + (M.BY_ID[terrId].optLabel || M.BY_ID[terrId].name) + '.', 'setup');
 
     var unclaimed = 0;
     for (var i = 0; i < M.TERRITORIES.length; i++) {
@@ -449,7 +449,7 @@
     p.capitalId = terrId;
     t.isCapital = true;
     t.troops += 3;
-    addLog(state, p.name + ' established Headquarters at ' + M.BY_ID[terrId].name + ' (+3 Contracts).', 'phase');
+    addLog(state, p.name + ' established Headquarters at ' + (M.BY_ID[terrId].optLabel || M.BY_ID[terrId].name) + ' (+3 Contracts).', 'phase');
 
     var next = -1;
     for (var i = 0; i < state.players.length; i++) {
@@ -532,7 +532,7 @@
     }
 
     var msg = p.name + ' traded a card set for +' + val + ' Contracts!';
-    if (bonusTerrId) msg += ' (+2 bonus on ' + M.BY_ID[bonusTerrId].name + ')';
+    if (bonusTerrId) msg += ' (+2 bonus on ' + (M.BY_ID[bonusTerrId].optLabel || M.BY_ID[bonusTerrId].name) + ')';
     addLog(state, msg, 'card');
 
     if (state.phase === 'attack' && state.reinforcements > 0) {
@@ -550,7 +550,7 @@
     var amt = Math.max(1, Math.min(state.reinforcements, Math.floor(Number(amount) || 1)));
     t.troops += amt;
     state.reinforcements -= amt;
-    addLog(state, p.name + ' deployed +' + amt + ' ' + (amt === 1 ? 'Contract' : 'Contracts') + ' to ' + M.BY_ID[terrId].name + '.', 'deploy');
+    addLog(state, p.name + ' deployed +' + amt + ' ' + (amt === 1 ? 'Contract' : 'Contracts') + ' to ' + (M.BY_ID[terrId].optLabel || M.BY_ID[terrId].name) + '.', 'deploy');
 
     if (state.reinforcements <= 0) {
       state.reinforcements = 0;
@@ -569,7 +569,7 @@
     if (!t || t.owner !== p.idx) return { ok: false, reason: 'Select one of your markets to Hedge' };
     state.hedges[terrId] = { owner: p.idx, active: true };
     state.hedgeUsedThisTurn = true;
-    addLog(state, '🛡️ ' + p.name + ' placed a Put Hedge on ' + M.BY_ID[terrId].name + ' (absorbs 1 hit).', 'event');
+    addLog(state, '🛡️ ' + p.name + ' placed a Put Hedge on ' + (M.BY_ID[terrId].optLabel || M.BY_ID[terrId].name) + ' (absorbs 1 hit).', 'event');
     return { ok: true, terrId: terrId };
   }
 
@@ -615,7 +615,7 @@
       defLosses = Math.max(0, defLosses - 1);
       delete state.hedges[toId];
       hedgeTriggered = true;
-      addLog(state, '🛡️ Put Hedge on ' + M.BY_ID[toId].name + ' absorbed 1 hit and broke!', 'event');
+      addLog(state, '🛡️ Put Hedge on ' + (M.BY_ID[toId].optLabel || M.BY_ID[toId].name) + ' absorbed 1 hit and broke!', 'event');
     }
 
     from.troops -= atkLosses;
@@ -633,7 +633,7 @@
     var stolenCards = 0;
     var eventSurge = 0;
 
-    var rollTxt = atkP.name + ' struck ' + M.BY_ID[toId].name + ' from ' + M.BY_ID[fromId].name +
+    var rollTxt = atkP.name + ' struck ' + (M.BY_ID[toId].optLabel || M.BY_ID[toId].name) + ' from ' + (M.BY_ID[fromId].optLabel || M.BY_ID[fromId].name) +
       ' — rolled ' + atkDice.join('-') + ' vs ' + defDice.join('-');
     if (atkLosses > 0 && defLosses > 0) rollTxt += ' — both lost ' + atkLosses + '.';
     else if (defLosses > 0) rollTxt += ' — ' + defP.name + ' lost ' + defLosses + '!';
@@ -744,7 +744,7 @@
     to.troops += move + surge;
 
     var p = state.players[pIdx];
-    addLog(state, p.name + ' advanced ' + move + (surge ? (' (+' + surge + ' event)') : '') + ' Contracts into ' + M.BY_ID[adv.toId].name + '.', 'capture');
+    addLog(state, p.name + ' advanced ' + move + (surge ? (' (+' + surge + ' event)') : '') + ' Contracts into ' + (M.BY_ID[adv.toId].optLabel || M.BY_ID[adv.toId].name) + '.', 'capture');
 
     var nowConts = ownedContinents(state, pIdx);
     var newlyConqueredCont = null;
@@ -813,7 +813,7 @@
     var amt = Math.max(1, Math.min(from.troops - 1, Math.floor(Number(amount) || 1)));
     from.troops -= amt;
     to.troops += amt;
-    addLog(state, p.name + ' fortified ' + amt + ' Contracts from ' + M.BY_ID[fromId].name + ' → ' + M.BY_ID[toId].name + '.', 'fortify');
+    addLog(state, p.name + ' fortified ' + amt + ' Contracts from ' + (M.BY_ID[fromId].optLabel || M.BY_ID[fromId].name) + ' → ' + (M.BY_ID[toId].optLabel || M.BY_ID[toId].name) + '.', 'fortify');
 
     state.fortifiesLeft = Math.max(0, (state.fortifiesLeft || 1) - 1);
     if (state.fortifiesLeft <= 0) {

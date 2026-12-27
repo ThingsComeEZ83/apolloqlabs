@@ -4429,3 +4429,21 @@
     letter-spacing: -0.01em;
   }
 }
+
+/* Center desktop victory ceremony content evenly with zero left gutter */
+@media (min-width: 901px) {
+  .rk-win-modal.is-win {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 28px 36px 26px;
+    align-items: center;
+  }
+  .rk-win-modal.is-win .rk-win-content {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+    background: transparent;
+  }
+}
