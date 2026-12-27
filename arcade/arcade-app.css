@@ -4486,3 +4486,31 @@
   .rk-win-modal .rk-m-ft { margin-top: 4px; }
   .rk-win-modal .rk-m-ft .aqa-gbtn { min-height: 34px; padding: 5px; }
 }
+
+/* Tighten desktop victory vertical spacing so full gold frame + bottom border fit inside 1920x1080 */
+@media (min-width: 901px) {
+  .rk-modal:has(.rk-win-modal.is-win) {
+    max-height: calc(100% - 16px);
+    overflow: visible;
+  }
+  .rk-win-modal.is-win {
+    min-height: 0;
+    max-height: calc(100dvh - 118px);
+    padding: 16px 32px 16px;
+  }
+  .rk-win-modal.is-win .rk-win-content { gap: 9px; }
+  .rk-win-modal.is-win .rk-win-hero { gap: 6px; }
+  .rk-win-modal.is-win .rk-win-trophy-stage { width: 92px; height: 92px; flex: 0 0 92px; }
+  .rk-win-modal.is-win .rk-win-trophy-stage svg { width: 82px; height: 82px; }
+  .rk-win-modal.is-win .rk-win-rays { inset: -18px; }
+  .rk-win-modal.is-win .rk-win-hero h3 { font-size: 30px; margin: 0 0 2px; }
+  .rk-win-modal.is-win .rk-win-sub { font-size: 14px; margin: 0; }
+  .rk-win-modal.is-win .rk-win-coin-hero { padding: 8px 20px; }
+  .rk-win-modal.is-win .rk-win-coin-val { font-size: 28px; }
+  .rk-win-modal.is-win .rk-reward-box { padding: 7px 12px; font-size: 13px; }
+  .rk-win-modal.is-win .rk-medal-card { padding: 7px 10px; }
+  .rk-win-modal.is-win .rk-vault-banner { padding: 6px 12px; margin: 0; }
+  .rk-win-modal.is-win .rk-swatch-tile { padding: 5px 8px; }
+  .rk-win-modal.is-win .rk-m-ft { margin-top: 2px; }
+  .rk-win-modal.is-win .rk-m-ft .aqa-gbtn { padding: 8px 20px; }
+}
