@@ -1,283 +1,87 @@
-/* ApolloQLabs Games — RISK: Options War Room
-   Exact 42-Territory Classic RISK World Map Geometry, Adjacencies, Sea Lanes, Deck & Desks
-   Coordinate space: 1600 x 900 cartographic world projection */
+/* ApolloQLabs Games — RISK: Options War Room (v2.0 Natural Earth Edition)
+   Real Natural Earth 42-Territory World Geography, Financial Market Skins, Sea Lanes,
+   Market Event Cards, Progression Track & War Room Badges.
+   Coordinate space: 1600 x 900 cartographic world projection. */
 (function () {
   'use strict';
 
   var MAP_W = 1600;
   var MAP_H = 900;
+  var TERRAIN_URL = 'arcade/assets/risk-world-terrain.webp';
 
   var CONTINENTS = [
-    {
-      id: 'na', name: 'North America', subtitle: 'Wall Street & CBOE', bonus: 5,
-      tint: '#d9b56c', stroke: '#f0c96e', labelPos: [255, 118]
-    },
-    {
-      id: 'sa', name: 'South America', subtitle: 'Commodities & FX', bonus: 2,
-      tint: '#cf7e66', stroke: '#e8987e', labelPos: [425, 765]
-    },
-    {
-      id: 'eu', name: 'Europe', subtitle: 'London & Eurex', bonus: 5,
-      tint: '#6e97c2', stroke: '#93bce6', labelPos: [790, 112]
-    },
-    {
-      id: 'af', name: 'Africa', subtitle: 'Emerging Markets', bonus: 3,
-      tint: '#c99752', stroke: '#e4b36d', labelPos: [728, 742]
-    },
-    {
-      id: 'as', name: 'Asia', subtitle: 'Tokyo & Asia-Pac', bonus: 7,
-      tint: '#6ca379', stroke: '#8ec79c', labelPos: [1225, 110]
-    },
-    {
-      id: 'au', name: 'Australia', subtitle: 'Pacific Desk', bonus: 2,
-      tint: '#a6759a', stroke: '#c796bb', labelPos: [1370, 818]
-    }
+    { id: 'na', name: 'North America', subtitle: 'Wall Street & CBOE', bonus: 5, tint: '#d9b56c', stroke: '#f0c96e', labelPos: [200, 62] },
+    { id: 'sa', name: 'South America', subtitle: 'Commodities & FX',   bonus: 2, tint: '#cf7e66', stroke: '#e8987e', labelPos: [315, 760] },
+    { id: 'eu', name: 'Europe',        subtitle: 'London & Eurex',     bonus: 5, tint: '#6e97c2', stroke: '#93bce6', labelPos: [735, 58] },
+    { id: 'af', name: 'Africa',        subtitle: 'Emerging Markets',   bonus: 3, tint: '#c99752', stroke: '#e4b36d', labelPos: [685, 760] },
+    { id: 'as', name: 'Asia',          subtitle: 'Tokyo & Asia-Pac',   bonus: 7, tint: '#6ca379', stroke: '#8ec79c', labelPos: [1245, 62] },
+    { id: 'au', name: 'Australia',     subtitle: 'Pacific Desk',       bonus: 2, tint: '#a6759a', stroke: '#c796bb', labelPos: [1175, 818] }
   ];
 
   // Classic 6 Risk Army Colors skinned as Rival Options Desks
   var DESKS = [
-    { id: 'red',    name: 'Apex Capital',     colorName: 'Red',    fill: '#dc2626', fillSoft: 'rgba(220,38,38,0.62)',   light: '#fca5a5', dark: '#7f1d1d', text: '#ffffff', emblem: '▲' },
-    { id: 'blue',   name: 'Gamma Desk',       colorName: 'Blue',   fill: '#2563eb', fillSoft: 'rgba(37,99,235,0.62)',   light: '#93c5fd', dark: '#1e3a8a', text: '#ffffff', emblem: '◆' },
-    { id: 'green',  name: 'Theta Fund',       colorName: 'Green',  fill: '#16a34a', fillSoft: 'rgba(22,163,74,0.62)',   light: '#86efac', dark: '#14532d', text: '#ffffff', emblem: '●' },
-    { id: 'yellow', name: 'Vega Syndicate',   colorName: 'Yellow', fill: '#eab308', fillSoft: 'rgba(234,179,8,0.66)',   light: '#fef08a', dark: '#713f12', text: '#111827', emblem: '★' },
-    { id: 'black',  name: 'Delta Prime',      colorName: 'Black',  fill: '#1e293b', fillSoft: 'rgba(15,23,42,0.78)',    light: '#cbd5e1', dark: '#020617', text: '#f0b93a', emblem: '■' },
-    { id: 'purple', name: 'Volatility House', colorName: 'Purple', fill: '#9333ea', fillSoft: 'rgba(147,51,234,0.62)',  light: '#d8b4fe', dark: '#581c87', text: '#ffffff', emblem: '❖' }
+    { id: 'red',    name: 'Apex Capital',     colorName: 'Red',    fill: '#dc2626', fillSoft: 'rgba(220,38,38,0.44)',   light: '#fca5a5', dark: '#7f1d1d', text: '#ffffff', emblem: '▲' },
+    { id: 'blue',   name: 'Gamma Desk',       colorName: 'Blue',   fill: '#2563eb', fillSoft: 'rgba(37,99,235,0.44)',   light: '#93c5fd', dark: '#1e3a8a', text: '#ffffff', emblem: '◆' },
+    { id: 'green',  name: 'Theta Fund',       colorName: 'Green',  fill: '#16a34a', fillSoft: 'rgba(22,163,74,0.44)',   light: '#86efac', dark: '#14532d', text: '#ffffff', emblem: '●' },
+    { id: 'yellow', name: 'Vega Syndicate',   colorName: 'Yellow', fill: '#eab308', fillSoft: 'rgba(234,179,8,0.46)',   light: '#fef08a', dark: '#713f12', text: '#111827', emblem: '★' },
+    { id: 'black',  name: 'Delta Prime',      colorName: 'Black',  fill: '#334155', fillSoft: 'rgba(30,41,59,0.62)',    light: '#cbd5e1', dark: '#020617', text: '#f0b93a', emblem: '■' },
+    { id: 'purple', name: 'Volatility House', colorName: 'Purple', fill: '#9333ea', fillSoft: 'rgba(147,51,234,0.44)',  light: '#d8b4fe', dark: '#581c87', text: '#ffffff', emblem: '❖' }
   ];
 
-  // Piece types: 1 = Contract (Infantry), 5 = Spread (Cavalry), 10 = Whale (Artillery)
+  // Tabletop Miniature Piece Types: 1 = Contract, 5 = Spread, 10 = Whale
   var PIECE_TYPES = {
-    contract: { id: 'contract', label: 'Contract', plural: 'Contracts', value: 1,  classic: 'Infantry' },
-    spread:   { id: 'spread',   label: 'Spread',   plural: 'Spreads',   value: 5,  classic: 'Cavalry' },
-    whale:    { id: 'whale',    label: 'Whale',    plural: 'Whales',    value: 10, classic: 'Artillery' },
-    wild:     { id: 'wild',     label: 'Black Swan Wild', plural: 'Wilds', value: 0, classic: 'Wild' }
+    contract: { id: 'contract', label: 'Contract', plural: 'Contracts', value: 1,  symbol: '▲', desc: '1 Contract (Base Unit)' },
+    spread:   { id: 'spread',   label: 'Spread',   plural: 'Spreads',   value: 5,  symbol: '◆', desc: '5 Contracts (Defined Spread)' },
+    whale:    { id: 'whale',    label: 'Whale',    plural: 'Whales',    value: 10, symbol: '♛', desc: '10 Contracts (Institutional Whale)' },
+    wild:     { id: 'wild',     label: 'Black Swan', plural: 'Black Swans', value: 0, symbol: '★', desc: 'Wild Card (Matches Any Symbol)' }
   };
 
-  // Exact 42 Classic Risk Territories with interlocking recognizable cartographic polygons
-  var TERRITORIES = [
-    // ===== NORTH AMERICA (9) =====
-    {
-      id: 'alaska', name: 'Alaska', continent: 'na', cx: 112, cy: 196,
-      poly: [[46,184],[74,154],[136,144],[164,154],[164,234],[126,246],[92,238],[56,220]],
-      adj: ['northwest_territory', 'alberta', 'kamchatka']
-    },
-    {
-      id: 'northwest_territory', name: 'Northwest Territory', continent: 'na', cx: 250, cy: 190,
-      poly: [[164,154],[228,144],[306,150],[342,172],[334,226],[262,234],[164,234]],
-      adj: ['alaska', 'alberta', 'ontario', 'greenland']
-    },
-    {
-      id: 'greenland', name: 'Greenland', continent: 'na', cx: 518, cy: 146,
-      poly: [[432,126],[486,88],[566,86],[604,116],[586,178],[536,214],[478,204],[444,166]],
-      adj: ['northwest_territory', 'ontario', 'quebec', 'iceland']
-    },
-    {
-      id: 'alberta', name: 'Alberta', continent: 'na', cx: 218, cy: 274,
-      poly: [[148,234],[262,234],[272,312],[168,314],[144,274]],
-      adj: ['alaska', 'northwest_territory', 'ontario', 'western_united_states']
-    },
-    {
-      id: 'ontario', name: 'Ontario', continent: 'na', cx: 318, cy: 278,
-      poly: [[262,234],[334,226],[368,242],[364,316],[272,312]],
-      adj: ['northwest_territory', 'alberta', 'greenland', 'quebec', 'western_united_states', 'eastern_united_states']
-    },
-    {
-      id: 'quebec', name: 'Quebec', continent: 'na', cx: 416, cy: 280,
-      poly: [[368,242],[422,228],[468,252],[460,308],[416,322],[364,316]],
-      adj: ['ontario', 'greenland', 'eastern_united_states']
-    },
-    {
-      id: 'western_united_states', name: 'Western United States', continent: 'na', cx: 222, cy: 362,
-      poly: [[168,314],[272,312],[288,354],[276,412],[204,408],[162,372]],
-      adj: ['alberta', 'ontario', 'eastern_united_states', 'central_america']
-    },
-    {
-      id: 'eastern_united_states', name: 'Eastern United States', continent: 'na', cx: 344, cy: 364,
-      poly: [[272,312],[364,316],[416,322],[414,364],[372,416],[316,422],[276,412],[288,354]],
-      adj: ['ontario', 'quebec', 'western_united_states', 'central_america']
-    },
-    {
-      id: 'central_america', name: 'Central America', continent: 'na', cx: 278, cy: 458,
-      poly: [[204,408],[276,412],[316,422],[334,474],[356,502],[318,512],[264,484],[224,446]],
-      adj: ['western_united_states', 'eastern_united_states', 'venezuela']
-    },
-
-    // ===== SOUTH AMERICA (4) =====
-    {
-      id: 'venezuela', name: 'Venezuela', continent: 'sa', cx: 398, cy: 528,
-      poly: [[346,506],[408,494],[464,518],[448,562],[364,562],[342,534]],
-      adj: ['central_america', 'peru', 'brazil']
-    },
-    {
-      id: 'peru', name: 'Peru', continent: 'sa', cx: 392, cy: 618,
-      poly: [[364,562],[432,562],[448,622],[422,672],[374,648],[352,598]],
-      adj: ['venezuela', 'brazil', 'argentina']
-    },
-    {
-      id: 'brazil', name: 'Brazil', continent: 'sa', cx: 486, cy: 608,
-      poly: [[448,562],[464,518],[526,544],[558,588],[536,654],[478,682],[422,672],[448,622],[432,562]],
-      adj: ['venezuela', 'peru', 'argentina', 'north_africa']
-    },
-    {
-      id: 'argentina', name: 'Argentina', continent: 'sa', cx: 444, cy: 734,
-      poly: [[374,648],[422,672],[478,682],[482,732],[452,796],[424,812],[404,760],[392,702]],
-      adj: ['peru', 'brazil']
-    },
-
-    // ===== EUROPE (7) =====
-    {
-      id: 'iceland', name: 'Iceland', continent: 'eu', cx: 644, cy: 190,
-      poly: [[610,174],[654,164],[680,184],[668,210],[624,212]],
-      adj: ['greenland', 'great_britain', 'scandinavia']
-    },
-    {
-      id: 'great_britain', name: 'Great Britain', continent: 'eu', cx: 668, cy: 276,
-      poly: [[644,244],[680,238],[696,274],[688,308],[652,310],[638,282]],
-      adj: ['iceland', 'scandinavia', 'northern_europe', 'western_europe']
-    },
-    {
-      id: 'scandinavia', name: 'Scandinavia', continent: 'eu', cx: 786, cy: 196,
-      poly: [[732,196],[766,144],[832,134],[854,168],[832,232],[794,246],[748,240]],
-      adj: ['iceland', 'great_britain', 'northern_europe', 'ukraine']
-    },
-    {
-      id: 'northern_europe', name: 'Northern Europe', continent: 'eu', cx: 778, cy: 294,
-      poly: [[726,262],[794,246],[836,266],[832,324],[752,332],[722,306]],
-      adj: ['great_britain', 'scandinavia', 'ukraine', 'southern_europe', 'western_europe']
-    },
-    {
-      id: 'western_europe', name: 'Western Europe', continent: 'eu', cx: 702, cy: 364,
-      poly: [[664,332],[722,306],[752,332],[754,384],[712,412],[658,402],[654,364]],
-      adj: ['great_britain', 'northern_europe', 'southern_europe', 'north_africa']
-    },
-    {
-      id: 'southern_europe', name: 'Southern Europe', continent: 'eu', cx: 806, cy: 374,
-      poly: [[752,332],[832,324],[868,354],[856,408],[804,418],[754,384]],
-      adj: ['western_europe', 'northern_europe', 'ukraine', 'middle_east', 'egypt', 'north_africa']
-    },
-    {
-      id: 'ukraine', name: 'Ukraine', continent: 'eu', cx: 902, cy: 266,
-      poly: [[854,168],[928,166],[964,218],[952,314],[912,358],[868,354],[832,324],[836,266],[832,232]],
-      adj: ['scandinavia', 'northern_europe', 'southern_europe', 'ural', 'afghanistan', 'middle_east']
-    },
-
-    // ===== AFRICA (6) =====
-    {
-      id: 'north_africa', name: 'North Africa', continent: 'af', cx: 718, cy: 504,
-      poly: [[642,454],[714,434],[782,456],[794,528],[752,572],[678,566],[636,522]],
-      adj: ['brazil', 'western_europe', 'southern_europe', 'egypt', 'east_africa', 'congo']
-    },
-    {
-      id: 'egypt', name: 'Egypt', continent: 'af', cx: 836, cy: 484,
-      poly: [[782,456],[868,448],[886,512],[854,536],[794,528]],
-      adj: ['southern_europe', 'north_africa', 'east_africa', 'middle_east']
-    },
-    {
-      id: 'east_africa', name: 'East Africa', continent: 'af', cx: 868, cy: 584,
-      poly: [[794,528],[854,536],[886,512],[928,554],[914,638],[858,664],[822,632],[814,578]],
-      adj: ['north_africa', 'egypt', 'middle_east', 'congo', 'south_africa', 'madagascar']
-    },
-    {
-      id: 'congo', name: 'Congo', continent: 'af', cx: 786, cy: 618,
-      poly: [[752,572],[794,528],[814,578],[822,632],[804,672],[754,662],[742,612]],
-      adj: ['north_africa', 'east_africa', 'south_africa']
-    },
-    {
-      id: 'south_africa', name: 'South Africa', continent: 'af', cx: 824, cy: 730,
-      poly: [[754,662],[804,672],[822,632],[858,664],[884,718],[852,786],[796,784],[762,728]],
-      adj: ['congo', 'east_africa', 'madagascar']
-    },
-    {
-      id: 'madagascar', name: 'Madagascar', continent: 'af', cx: 944, cy: 724,
-      poly: [[934,676],[962,684],[958,764],[928,762],[924,714]],
-      adj: ['east_africa', 'south_africa']
-    },
-
-    // ===== ASIA (12) =====
-    {
-      id: 'ural', name: 'Ural', continent: 'as', cx: 1024, cy: 228,
-      poly: [[964,218],[998,154],[1066,154],[1074,244],[1052,298],[984,306],[952,314]],
-      adj: ['ukraine', 'siberia', 'afghanistan', 'china']
-    },
-    {
-      id: 'siberia', name: 'Siberia', continent: 'as', cx: 1122, cy: 204,
-      poly: [[1066,154],[1164,138],[1196,174],[1174,262],[1124,296],[1074,244]],
-      adj: ['ural', 'yakutsk', 'irkutsk', 'mongolia', 'china']
-    },
-    {
-      id: 'yakutsk', name: 'Yakutsk', continent: 'as', cx: 1244, cy: 174,
-      poly: [[1164,138],[1272,130],[1318,162],[1298,224],[1218,226],[1196,174]],
-      adj: ['siberia', 'kamchatka', 'irkutsk']
-    },
-    {
-      id: 'kamchatka', name: 'Kamchatka', continent: 'as', cx: 1384, cy: 194,
-      poly: [[1318,162],[1418,148],[1472,178],[1454,248],[1394,274],[1338,248],[1298,224]],
-      adj: ['yakutsk', 'irkutsk', 'mongolia', 'japan', 'alaska']
-    },
-    {
-      id: 'irkutsk', name: 'Irkutsk', continent: 'as', cx: 1244, cy: 266,
-      poly: [[1174,262],[1218,226],[1298,224],[1338,248],[1314,302],[1212,306]],
-      adj: ['siberia', 'yakutsk', 'kamchatka', 'mongolia']
-    },
-    {
-      id: 'mongolia', name: 'Mongolia', continent: 'as', cx: 1266, cy: 344,
-      poly: [[1174,262],[1212,306],[1314,302],[1362,324],[1354,378],[1268,386],[1196,356],[1156,314]],
-      adj: ['siberia', 'irkutsk', 'kamchatka', 'japan', 'china']
-    },
-    {
-      id: 'japan', name: 'Japan', continent: 'as', cx: 1456, cy: 356,
-      poly: [[1442,304],[1476,316],[1482,366],[1454,408],[1428,392],[1438,348]],
-      adj: ['kamchatka', 'mongolia']
-    },
-    {
-      id: 'afghanistan', name: 'Afghanistan', continent: 'as', cx: 1028, cy: 362,
-      poly: [[952,314],[984,306],[1052,298],[1086,336],[1082,412],[1006,422],[956,386]],
-      adj: ['ukraine', 'ural', 'china', 'india', 'middle_east']
-    },
-    {
-      id: 'china', name: 'China', continent: 'as', cx: 1222, cy: 424,
-      poly: [[1052,298],[1074,244],[1124,296],[1156,314],[1196,356],[1268,386],[1354,378],[1352,448],[1286,496],[1202,486],[1138,448],[1082,412],[1086,336]],
-      adj: ['ural', 'siberia', 'mongolia', 'afghanistan', 'india', 'siam']
-    },
-    {
-      id: 'middle_east', name: 'Middle East', continent: 'as', cx: 952, cy: 462,
-      poly: [[868,354],[912,358],[956,386],[1006,422],[1026,482],[978,546],[914,524],[886,464],[868,448],[856,408]],
-      adj: ['southern_europe', 'ukraine', 'afghanistan', 'india', 'egypt', 'east_africa']
-    },
-    {
-      id: 'india', name: 'India', continent: 'as', cx: 1114, cy: 504,
-      poly: [[1006,422],[1082,412],[1138,448],[1176,488],[1142,572],[1098,596],[1054,538],[1026,482]],
-      adj: ['middle_east', 'afghanistan', 'china', 'siam']
-    },
-    {
-      id: 'siam', name: 'Siam', continent: 'as', cx: 1236, cy: 544,
-      poly: [[1138,448],[1202,486],[1286,496],[1294,554],[1254,606],[1204,588],[1176,488]],
-      adj: ['india', 'china', 'indonesia']
-    },
-
-    // ===== AUSTRALIA (4) =====
-    {
-      id: 'indonesia', name: 'Indonesia', continent: 'au', cx: 1272, cy: 662,
-      poly: [[1208,638],[1286,626],[1332,658],[1304,692],[1228,686]],
-      adj: ['siam', 'new_guinea', 'western_australia']
-    },
-    {
-      id: 'new_guinea', name: 'New Guinea', continent: 'au', cx: 1412, cy: 646,
-      poly: [[1358,626],[1438,618],[1472,652],[1446,676],[1372,668]],
-      adj: ['indonesia', 'western_australia', 'eastern_australia']
-    },
-    {
-      id: 'western_australia', name: 'Western Australia', continent: 'au', cx: 1326, cy: 760,
-      poly: [[1264,728],[1334,704],[1378,718],[1376,812],[1314,824],[1262,790]],
-      adj: ['indonesia', 'new_guinea', 'eastern_australia']
-    },
-    {
-      id: 'eastern_australia', name: 'Eastern Australia', continent: 'au', cx: 1438, cy: 758,
-      poly: [[1378,718],[1458,704],[1504,748],[1482,818],[1416,832],[1376,812]],
-      adj: ['new_guinea', 'western_australia']
-    }
+  // Market Event Cards (drawn each round when Options Mechanics toggle is ON)
+  var MARKET_EVENTS = [
+    { id: 'earnings',  name: 'Earnings Season',     icon: '📈', effect: 'extra_deploy',   desc: 'All desks receive +1 bonus Contract during Deploy this round.' },
+    { id: 'fed',       name: 'Fed Rate Decision',   icon: '🏛️', effect: 'continent_plus', desc: 'Every controlled continent pays +1 additional bonus Contract this round.' },
+    { id: 'vol_spike', name: 'Volatility Spike',    icon: '⚡', effect: 'capture_surge',  desc: 'Your first market capture this turn deploys +1 bonus Contract into the captured market.' },
+    { id: 'squeeze',   name: 'Short Squeeze',       icon: '🚀', effect: 'whale_momentum', desc: 'Winning an attack from a market with 5+ Contracts adds +1 momentum Contract on capture.' },
+    { id: 'liquidity', name: 'Liquidity Injection', icon: '💧', effect: 'card_boost',     desc: 'Trading a card set this round grants +2 extra Contracts.' },
+    { id: 'witching',  name: 'Triple Witching',     icon: '🎯', effect: 'double_fortify', desc: 'Desks may make up to 2 Fortify / Hedge repositions this turn.' },
+    { id: 'gamma',     name: 'Gamma Ramp',          icon: '🔥', effect: 'double_cap',     desc: 'Capturing 2+ markets in one turn grants +2 bonus Contracts on the 2nd capture.' },
+    { id: 'quiet',     name: 'Quiet Tape',          icon: '⚖️', effect: 'standard',       desc: 'Balanced liquidity — standard classic RISK rules apply this round.' }
   ];
 
-  // Classic dashed sea-lane connections across oceans
+  // Progression Track & Cosmetic Unlocks (no real money, no PRO access)
+  var RANKS = [
+    { id: 'clerk',      name: 'Floor Clerk',       minXp: 0,    icon: '📋' },
+    { id: 'maker',      name: 'Market Maker',      minXp: 300,  icon: '📊' },
+    { id: 'chief',      name: 'Desk Chief',        minXp: 750,  icon: '🎖️' },
+    { id: 'strategist', name: 'Vol Strategist',    minXp: 1400, icon: '⚡' },
+    { id: 'director',   name: 'Managing Director', minXp: 2400, icon: '🏛️' },
+    { id: 'warlord',    name: 'Apex Warlord',      minXp: 4000, icon: '👑' }
+  ];
+
+  var PIECE_FINISHES = [
+    { id: 'classic',  name: 'Classic Enamel',  winsReq: 0, desc: 'Crisp tabletop enamel with gold rim' },
+    { id: 'gold',     name: 'Brushed Gold',    winsReq: 1, desc: 'Gilded metallic sheen (1 Win)' },
+    { id: 'obsidian', name: 'Obsidian Chrome', winsReq: 3, desc: 'Dark steel core with bright rim (3 Wins)' },
+    { id: 'quant',    name: 'Neon Quant',      winsReq: 5, desc: 'High-contrast cyan/gold telemetry glow (5 Wins)' }
+  ];
+
+  var MAP_THEMES = [
+    { id: 'obsidian',  name: 'War Room Obsidian', winsReq: 0, oceanFilter: 'none', borderColor: 'rgba(240,185,58,0.58)' },
+    { id: 'parchment', name: 'Parchment Atlas',   winsReq: 1, oceanFilter: 'sepia(0.28) saturate(1.12) brightness(1.06)', borderColor: 'rgba(253,224,71,0.68)' },
+    { id: 'emerald',   name: 'Emerald Terminal',  winsReq: 2, oceanFilter: 'hue-rotate(-24deg) saturate(1.22)', borderColor: 'rgba(52,211,153,0.62)' }
+  ];
+
+  var WAR_ROOM_BADGES = {
+    risk_dominator: { id: 'risk_dominator', name: 'Global Dominator', icon: '🌍', how: 'Win your first RISK: Options War Room match.' },
+    risk_blitz:     { id: 'risk_blitz',     name: 'Blitz General',    icon: '⚡', how: 'Win RISK: Options War Room in 15 turns or fewer.' },
+    risk_hard:      { id: 'risk_hard',      name: 'Hard-Mode Whale',  icon: '🐋', how: 'Win RISK: Options War Room against Hard AI.' },
+    risk_capital:   { id: 'risk_capital',   name: 'Capital Conqueror',icon: '👑', how: 'Win a Capital Conquest match in RISK: Options War Room.' }
+  };
+
+  // Exact 42 Classic RISK Territories with Real Natural Earth Coastlines
+  var TERRITORIES = [{"id":"alaska","name":"Anchorage Energy","short":"Anchorage","continent":"na","cx":218,"cy":156,"polys":[[[212,134],[270,140],[270,158],[260,178],[262,178],[264,178],[266,186],[276,180],[282,206],[274,206],[276,190],[264,190],[260,182],[240,176],[220,184],[212,180],[204,190],[198,190],[178,204],[156,206],[180,198],[192,188],[174,188],[178,180],[170,178],[176,170],[200,164],[200,162],[200,160],[178,160],[176,156],[190,152],[180,144],[190,144],[194,138]]],"poly":[[212,134],[270,140],[270,158],[260,178],[262,178],[264,178],[266,186],[276,180],[282,206],[274,206],[276,190],[264,190],[260,182],[240,176],[220,184],[212,180],[204,190],[198,190],[178,204],[156,206],[180,198],[192,188],[174,188],[178,180],[170,178],[176,170],[200,164],[200,162],[200,160],[178,160],[176,156],[190,152],[180,144],[190,144],[194,138]],"adj":["northwest_territory","alberta","kamchatka"]},{"id":"northwest_territory","name":"Calgary Crude","short":"Calgary","continent":"na","cx":310,"cy":162,"polys":[[[434,116],[440,118],[438,122],[450,124],[438,132],[446,140],[452,140],[452,142],[452,144],[458,142],[460,150],[468,146],[470,138],[456,138],[452,134],[452,128],[458,124],[466,124],[466,126],[466,128],[496,124],[510,134],[528,136],[534,140],[532,146],[554,152],[546,160],[530,154],[542,162],[542,168],[532,166],[534,170],[522,170],[510,160],[492,162],[494,158],[510,158],[508,154],[514,148],[498,140],[480,140],[484,142],[484,152],[468,156],[486,162],[486,164],[486,166],[462,166],[466,164],[464,156],[462,162],[432,174],[424,182],[428,188],[362,188],[278,188],[276,180],[266,186],[260,174],[270,158],[270,140],[288,144],[304,138],[316,140],[318,136],[322,140],[344,140],[386,150],[388,144],[370,146],[368,142],[354,140],[352,136],[356,134],[348,134],[350,130],[340,136],[328,134],[326,128],[332,126],[328,122],[354,122],[368,128],[398,124],[400,134],[414,138],[414,140],[414,142],[392,144],[422,148],[424,144],[420,140],[430,140],[430,134],[418,134],[408,128],[414,124],[428,124],[424,128],[430,128],[436,122],[428,118]],[[484,86],[540,86],[554,90],[504,102],[506,106],[494,108],[494,114],[482,114],[454,114],[462,104],[440,106],[428,98],[436,94],[454,96],[448,94],[452,90],[478,90]],[[492,170],[520,174],[520,188],[512,188],[482,188]],[[422,104],[432,104],[432,106],[432,108],[440,108],[436,112],[450,112],[450,114],[450,116],[486,116],[488,120],[452,122],[440,114],[428,114],[430,108]]],"poly":[[434,116],[440,118],[438,122],[450,124],[438,132],[446,140],[452,140],[452,142],[452,144],[458,142],[460,150],[468,146],[470,138],[456,138],[452,134],[452,128],[458,124],[466,124],[466,126],[466,128],[496,124],[510,134],[528,136],[534,140],[532,146],[554,152],[546,160],[530,154],[542,162],[542,168],[532,166],[534,170],[522,170],[510,160],[492,162],[494,158],[510,158],[508,154],[514,148],[498,140],[480,140],[484,142],[484,152],[468,156],[486,162],[486,164],[486,166],[462,166],[466,164],[464,156],[462,162],[432,174],[424,182],[428,188],[362,188],[278,188],[276,180],[266,186],[260,174],[270,158],[270,140],[288,144],[304,138],[316,140],[318,136],[322,140],[344,140],[386,150],[388,144],[370,146],[368,142],[354,140],[352,136],[356,134],[348,134],[350,130],[340,136],[328,134],[326,128],[332,126],[328,122],[354,122],[368,128],[398,124],[400,134],[414,138],[414,140],[414,142],[392,144],[422,148],[424,144],[420,140],[430,140],[430,134],[418,134],[408,128],[414,124],[428,124],[424,128],[430,128],[436,122],[428,118]],"adj":["alaska","alberta","ontario","greenland"]},{"id":"greenland","name":"Arctic Sovereign","short":"Arctic","continent":"na","cx":619,"cy":126,"polys":[[[618,86],[676,86],[696,88],[692,90],[694,94],[728,94],[704,102],[704,110],[708,112],[696,112],[704,118],[702,118],[700,118],[700,126],[690,126],[694,128],[690,130],[696,136],[694,140],[656,148],[644,156],[632,156],[614,178],[608,180],[594,174],[582,156],[582,146],[592,140],[578,142],[578,136],[586,134],[574,134],[578,128],[570,120],[564,120],[564,118],[564,116],[528,116],[512,106],[540,102],[530,98],[558,90],[588,92]]],"poly":[[618,86],[676,86],[696,88],[692,90],[694,94],[728,94],[704,102],[704,110],[708,112],[696,112],[704,118],[702,118],[700,118],[700,126],[690,126],[694,128],[690,130],[696,136],[694,140],[656,148],[644,156],[632,156],[614,178],[608,180],[594,174],[582,156],[582,146],[592,140],[578,142],[578,136],[586,134],[574,134],[578,128],[570,120],[564,120],[564,118],[564,116],[528,116],[512,106],[540,102],[530,98],[558,90],[588,92]],"adj":["northwest_territory","ontario","quebec","iceland"]},{"id":"alberta","name":"Vancouver Metals","short":"Vancouver","continent":"na","cx":330,"cy":215,"polys":[[[278,188],[396,188],[374,242],[278,246],[276,238],[274,238],[272,238],[280,226],[276,222],[276,210],[282,206]]],"poly":[[278,188],[396,188],[374,242],[278,246],[276,238],[274,238],[272,238],[280,226],[276,222],[276,210],[282,206]],"adj":["alaska","northwest_territory","ontario","western_us"]},{"id":"ontario","name":"Toronto TSX","short":"Toronto","continent":"na","cx":417,"cy":218,"polys":[[[396,188],[428,188],[428,196],[434,194],[444,204],[460,208],[458,226],[462,228],[462,236],[450,280],[438,288],[434,286],[440,278],[442,264],[432,252],[426,248],[410,250],[400,244],[374,244]]],"poly":[[396,188],[428,188],[428,196],[434,194],[444,204],[460,208],[458,226],[462,228],[462,236],[450,280],[438,288],[434,286],[440,278],[442,264],[432,252],[426,248],[410,250],[400,244],[374,244]],"adj":["northwest_territory","alberta","western_us","eastern_us","quebec","greenland"]},{"id":"quebec","name":"Montreal Derivatives","short":"Montreal","continent":"na","cx":498,"cy":216,"polys":[[[484,188],[540,188],[540,202],[558,216],[558,226],[556,226],[554,226],[558,230],[552,238],[554,242],[562,242],[564,252],[560,258],[552,252],[536,252],[550,230],[532,238],[512,236],[490,254],[494,256],[502,246],[514,242],[520,244],[514,258],[518,254],[526,262],[532,254],[532,264],[504,276],[510,266],[502,266],[502,254],[496,254],[486,268],[470,268],[448,282],[462,230],[470,224],[470,210],[484,202]]],"poly":[[484,188],[540,188],[540,202],[558,216],[558,226],[556,226],[554,226],[558,230],[552,238],[554,242],[562,242],[564,252],[560,258],[552,252],[536,252],[550,230],[532,238],[512,236],[490,254],[494,256],[502,246],[514,242],[520,244],[514,258],[518,254],[526,262],[532,254],[532,264],[504,276],[510,266],[502,266],[502,254],[496,254],[486,268],[470,268],[448,282],[462,230],[470,224],[470,210],[484,202]],"adj":["ontario","eastern_us","greenland"]},{"id":"western_us","name":"Silicon Valley","short":"Silicon Vly","continent":"na","cx":317,"cy":294,"polys":[[[290,244],[388,244],[374,286],[354,380],[350,378],[346,358],[332,360],[326,346],[306,348],[294,340],[282,340],[270,328],[266,292],[282,246],[290,252]]],"poly":[[290,244],[388,244],[374,286],[354,380],[350,378],[346,358],[332,360],[326,346],[306,348],[294,340],[282,340],[270,328],[266,292],[282,246],[290,252]],"adj":["alberta","ontario","eastern_us","central_america"]},{"id":"eastern_us","name":"Wall Street & CBOE","short":"Wall Street","continent":"na","cx":413,"cy":310,"polys":[[[388,244],[432,252],[442,264],[440,278],[434,284],[436,288],[452,282],[454,276],[462,276],[470,268],[486,268],[496,254],[502,254],[500,264],[504,268],[486,278],[484,284],[488,288],[472,292],[462,302],[458,324],[440,336],[428,348],[432,370],[428,384],[420,376],[420,358],[410,358],[410,356],[410,354],[394,354],[396,360],[376,356],[360,368],[356,380],[366,318]]],"poly":[[388,244],[432,252],[442,264],[440,278],[434,284],[436,288],[452,282],[454,276],[462,276],[470,268],[486,268],[496,254],[502,254],[500,264],[504,268],[486,278],[484,284],[488,288],[472,292],[462,302],[458,324],[440,336],[428,348],[432,370],[428,384],[420,376],[420,358],[410,358],[410,356],[410,354],[394,354],[396,360],[376,356],[360,368],[356,380],[366,318]],"adj":["ontario","quebec","western_us","central_america"]},{"id":"central_america","name":"Mexico City BMV","short":"Mexico City","continent":"na","cx":330,"cy":381,"polys":[[[282,340],[294,340],[306,348],[326,346],[332,360],[346,358],[350,378],[358,380],[352,398],[358,422],[376,422],[382,408],[398,404],[386,438],[408,438],[408,472],[414,480],[426,474],[434,484],[428,488],[428,480],[426,480],[424,480],[420,482],[422,488],[416,490],[414,484],[408,484],[396,472],[398,468],[390,454],[374,450],[364,436],[356,440],[346,438],[320,420],[316,412],[320,408],[318,396],[306,382],[304,368],[298,364],[296,346],[290,346],[290,358],[304,390],[300,398],[292,374],[284,370],[290,364],[284,358]],[[418,394],[430,400],[436,398],[440,406],[450,410],[452,414],[438,414],[438,412],[438,410],[420,402],[420,400],[420,398],[406,404]],[[454,414],[466,414],[474,420],[474,422],[474,424],[464,426],[448,424],[456,422]]],"poly":[[282,340],[294,340],[306,348],[326,346],[332,360],[346,358],[350,378],[358,380],[352,398],[358,422],[376,422],[382,408],[398,404],[386,438],[408,438],[408,472],[414,480],[426,474],[434,484],[428,488],[428,480],[426,480],[424,480],[420,482],[422,488],[416,490],[414,484],[408,484],[396,472],[398,468],[390,454],[374,450],[364,436],[356,440],[346,438],[320,420],[316,412],[320,408],[318,396],[306,382],[304,368],[298,364],[296,346],[290,346],[290,358],[304,390],[300,398],[292,374],[284,370],[290,364],[284,358]],"adj":["western_us","eastern_us","venezuela"]},{"id":"venezuela","name":"Caracas Crude","short":"Caracas","continent":"sa","cx":470,"cy":492,"polys":[[[456,458],[458,458],[460,458],[458,466],[464,466],[466,460],[484,472],[498,468],[518,496],[532,496],[530,518],[526,516],[510,524],[506,516],[508,504],[504,502],[504,504],[504,506],[488,508],[490,522],[484,528],[478,528],[476,522],[464,522],[468,526],[464,528],[464,556],[460,554],[462,546],[450,546],[440,530],[432,530],[424,522],[432,512],[432,480],[440,476],[442,466],[456,462],[456,460]]],"poly":[[456,458],[458,458],[460,458],[458,466],[464,466],[466,460],[484,472],[498,468],[518,496],[532,496],[530,518],[526,516],[510,524],[506,516],[508,504],[504,502],[504,504],[504,506],[488,508],[490,522],[484,528],[478,528],[476,522],[464,522],[468,526],[464,528],[464,556],[460,554],[462,546],[450,546],[440,530],[432,530],[424,522],[432,512],[432,480],[440,476],[442,466],[456,462],[456,460]],"adj":["central_america","peru","brazil"]},{"id":"peru","name":"Lima Copper","short":"Lima","continent":"sa","cx":478,"cy":620,"polys":[[[424,522],[432,530],[440,530],[450,546],[462,546],[462,556],[452,562],[452,570],[448,572],[452,586],[456,590],[464,586],[464,596],[486,588],[486,600],[506,610],[508,626],[518,626],[518,634],[522,636],[520,648],[516,644],[502,646],[502,658],[494,664],[484,660],[482,674],[480,674],[478,674],[480,692],[476,696],[474,716],[480,726],[478,764],[486,778],[486,802],[494,812],[508,812],[512,824],[518,824],[516,828],[496,824],[488,814],[482,814],[474,800],[478,788],[472,788],[472,776],[478,778],[478,776],[478,774],[476,768],[474,774],[470,770],[470,752],[466,748],[470,742],[468,644],[458,630],[440,618],[426,580],[416,568],[414,558],[420,550],[416,538]]],"poly":[[424,522],[432,530],[440,530],[450,546],[462,546],[462,556],[452,562],[452,570],[448,572],[452,586],[456,590],[464,586],[464,596],[486,588],[486,600],[506,610],[508,626],[518,626],[518,634],[522,636],[520,648],[516,644],[502,646],[502,658],[494,664],[484,660],[482,674],[480,674],[478,674],[480,692],[476,696],[474,716],[480,726],[478,764],[486,778],[486,802],[494,812],[508,812],[512,824],[518,824],[516,828],[496,824],[488,814],[482,814],[474,800],[478,788],[472,788],[472,776],[478,778],[478,776],[478,774],[476,768],[474,774],[470,770],[470,752],[466,748],[470,742],[468,644],[458,630],[440,618],[426,580],[416,568],[414,558],[420,550],[416,538]],"adj":["venezuela","brazil","argentina"]},{"id":"brazil","name":"São Paulo B3","short":"São Paulo","continent":"sa","cx":547,"cy":591,"polys":[[[504,502],[508,504],[506,516],[510,524],[526,516],[538,520],[542,508],[544,508],[546,508],[550,520],[548,532],[556,532],[556,538],[558,534],[570,538],[574,546],[598,550],[616,568],[616,584],[600,608],[600,636],[594,660],[590,666],[582,666],[566,676],[562,686],[564,698],[548,730],[546,726],[546,720],[528,708],[542,686],[538,672],[532,672],[532,664],[528,660],[522,662],[518,626],[508,626],[508,612],[486,600],[486,588],[464,596],[464,586],[456,590],[448,580],[452,562],[466,552],[464,528],[468,526],[464,522],[476,522],[478,528],[484,528],[492,518],[488,516],[488,508],[504,506],[504,504]]],"poly":[[504,502],[508,504],[506,516],[510,524],[526,516],[538,520],[542,508],[544,508],[546,508],[550,520],[548,532],[556,532],[556,538],[558,534],[570,538],[574,546],[598,550],[616,568],[616,584],[600,608],[600,636],[594,660],[590,666],[582,666],[566,676],[562,686],[564,698],[548,730],[546,726],[546,720],[528,708],[542,686],[538,672],[532,672],[532,664],[528,660],[522,662],[518,626],[508,626],[508,612],[486,600],[486,588],[464,596],[464,586],[456,590],[448,580],[452,562],[466,552],[464,528],[468,526],[464,522],[476,522],[478,528],[484,528],[492,518],[488,516],[488,508],[504,506],[504,504]],"adj":["venezuela","peru","argentina","north_africa"]},{"id":"argentina","name":"Buenos Aires FX","short":"Buenos Aires","continent":"sa","cx":508,"cy":720,"polys":[[[510,644],[516,644],[522,652],[522,662],[528,660],[532,672],[538,672],[542,690],[526,710],[530,708],[540,714],[546,720],[548,732],[544,736],[530,734],[532,742],[534,742],[536,742],[534,752],[516,754],[516,764],[506,762],[508,768],[514,768],[508,774],[510,782],[502,784],[506,788],[512,790],[512,796],[504,804],[506,812],[494,812],[484,802],[488,794],[486,778],[478,764],[480,726],[474,714],[480,692],[478,674],[480,674],[482,674],[484,660],[494,664],[502,658],[502,646]]],"poly":[[510,644],[516,644],[522,652],[522,662],[528,660],[532,672],[538,672],[542,690],[526,710],[530,708],[540,714],[546,720],[548,732],[544,736],[530,734],[532,742],[534,742],[536,742],[534,752],[516,754],[516,764],[506,762],[508,768],[514,768],[508,774],[510,782],[502,784],[506,788],[512,790],[512,796],[504,804],[506,812],[494,812],[484,802],[488,794],[486,778],[478,764],[480,726],[474,714],[480,692],[478,674],[480,674],[482,674],[484,660],[494,664],[502,658],[502,646]],"adj":["peru","brazil"]},{"id":"iceland","name":"Reykjavik Yield","short":"Reykjavik","continent":"eu","cx":707,"cy":158,"polys":[[[714,152],[722,152],[722,162],[708,166],[696,164],[694,164],[692,164],[694,158],[686,158],[688,154],[702,156]]],"poly":[[714,152],[722,152],[722,162],[708,166],[696,164],[694,164],[692,164],[694,158],[686,158],[688,154],[702,156]],"adj":["greenland","great_britain","scandinavia"]},{"id":"great_britain","name":"London LSE","short":"London","continent":"eu","cx":762,"cy":222,"polys":[[[752,186],[762,186],[758,192],[764,192],[764,208],[770,212],[772,222],[778,222],[774,226],[776,232],[760,234],[746,238],[756,230],[750,228],[752,216],[758,218],[758,212],[752,210],[748,200]],[[744,206],[750,210],[748,220],[738,228],[732,228],[734,214]]],"poly":[[752,186],[762,186],[758,192],[764,192],[764,208],[770,212],[772,222],[778,222],[774,226],[776,232],[760,234],[746,238],[756,230],[750,228],[752,216],[758,218],[758,212],[752,210],[748,200]],"adj":["iceland","scandinavia","northern_europe","western_europe"]},{"id":"scandinavia","name":"Stockholm Nordic","short":"Stockholm","continent":"eu","cx":818,"cy":174,"polys":[[[860,134],[884,136],[884,142],[874,142],[884,170],[874,178],[854,180],[848,166],[862,160],[862,158],[862,156],[852,156],[848,164],[834,172],[842,178],[834,186],[832,202],[820,206],[812,184],[804,190],[792,188],[790,170],[810,162],[826,146]],[[828,98],[870,98],[866,102],[846,104],[836,108],[836,110],[836,112],[826,112],[810,100]]],"poly":[[860,134],[884,136],[884,142],[874,142],[884,170],[874,178],[854,180],[848,166],[862,160],[862,158],[862,156],[852,156],[848,164],[834,172],[842,178],[834,186],[832,202],[820,206],[812,184],[804,190],[792,188],[790,170],[810,162],[826,146]],"adj":["iceland","great_britain","northern_europe","ukraine"]},{"id":"northern_europe","name":"Frankfurt Eurex","short":"Frankfurt","continent":"eu","cx":837,"cy":229,"polys":[[[810,192],[812,202],[808,204],[808,212],[826,216],[838,208],[842,212],[858,212],[862,218],[860,228],[864,234],[858,238],[856,248],[850,246],[838,252],[832,244],[822,244],[820,252],[798,252],[800,244],[794,244],[794,232],[784,230],[790,218],[804,214],[800,198]]],"poly":[[810,192],[812,202],[808,204],[808,212],[826,216],[838,208],[842,212],[858,212],[862,218],[860,228],[864,234],[858,238],[856,248],[850,246],[838,252],[832,244],[822,244],[820,252],[798,252],[800,244],[794,244],[794,232],[784,230],[790,218],[804,214],[800,198]],"adj":["great_britain","scandinavia","ukraine","southern_europe","western_europe"]},{"id":"western_europe","name":"Paris Euronext","short":"Paris","continent":"eu","cx":763,"cy":273,"polys":[[[780,230],[794,232],[794,244],[800,244],[792,256],[798,276],[780,280],[782,286],[772,290],[768,306],[760,316],[742,320],[738,314],[730,316],[730,278],[736,274],[762,276],[764,260],[752,246],[762,246],[762,240],[768,242]],[[532,498],[544,506],[538,518],[530,518]]],"poly":[[780,230],[794,232],[794,244],[800,244],[792,256],[798,276],[780,280],[782,286],[772,290],[768,306],[760,316],[742,320],[738,314],[730,316],[730,278],[736,274],[762,276],[764,260],[752,246],[762,246],[762,240],[768,242]],"adj":["great_britain","northern_europe","southern_europe","north_africa"]},{"id":"southern_europe","name":"Milan Borsa","short":"Milan","continent":"eu","cx":857,"cy":272,"polys":[[[822,244],[832,244],[838,252],[850,246],[858,250],[876,248],[880,264],[886,264],[880,284],[874,284],[874,292],[866,292],[866,298],[860,296],[866,306],[862,318],[856,316],[844,282],[834,278],[826,266],[818,264],[818,272],[824,274],[832,288],[842,292],[842,298],[836,294],[838,304],[836,304],[834,304],[828,316],[818,312],[818,310],[818,308],[832,306],[832,298],[816,288],[806,272],[798,274],[796,260],[794,260],[792,260],[802,250],[808,254],[820,252]],[[804,288],[808,292],[808,302],[806,302],[804,302],[800,292]]],"poly":[[822,244],[832,244],[838,252],[850,246],[858,250],[876,248],[880,264],[886,264],[880,284],[874,284],[874,292],[866,292],[866,298],[860,296],[866,306],[862,318],[856,316],[844,282],[834,278],[826,266],[818,264],[818,272],[824,274],[832,288],[842,292],[842,298],[836,294],[838,304],[836,304],[834,304],[828,316],[818,312],[818,310],[818,308],[832,306],[832,298],[816,288],[806,272],[798,274],[796,260],[794,260],[792,260],[802,250],[808,254],[820,252]],"adj":["western_europe","northern_europe","ukraine","middle_east","egypt","north_africa"]},{"id":"ukraine","name":"Warsaw Eastern","short":"Warsaw","continent":"eu","cx":909,"cy":208,"polys":[[[884,140],[920,148],[918,154],[892,152],[902,164],[904,158],[916,160],[914,156],[922,152],[930,154],[930,146],[940,146],[936,152],[958,146],[958,168],[970,218],[970,228],[964,228],[958,238],[952,238],[952,248],[964,258],[954,268],[962,286],[958,290],[952,282],[926,276],[918,268],[902,272],[902,266],[896,266],[900,260],[890,258],[888,264],[880,264],[876,248],[856,248],[858,238],[864,234],[860,228],[862,218],[858,212],[844,210],[850,208],[850,196],[854,192],[858,196],[862,194],[856,184],[874,182],[878,180],[874,176],[884,170],[878,160],[878,148],[874,146],[874,144],[874,142]],[[932,96],[954,98],[942,100]]],"poly":[[884,140],[920,148],[918,154],[892,152],[902,164],[904,158],[916,160],[914,156],[922,152],[930,154],[930,146],[940,146],[936,152],[958,146],[958,168],[970,218],[970,228],[964,228],[958,238],[952,238],[952,248],[964,258],[954,268],[962,286],[958,290],[952,282],[926,276],[918,268],[902,272],[902,266],[896,266],[900,260],[890,258],[888,264],[880,264],[876,248],[856,248],[858,238],[864,234],[860,228],[862,218],[858,212],[844,210],[850,208],[850,196],[854,192],[858,196],[862,194],[856,184],[874,182],[878,180],[874,176],[884,170],[878,160],[878,148],[874,146],[874,144],[874,142]],"adj":["scandinavia","northern_europe","southern_europe","middle_east","afghanistan","ural"]},{"id":"north_africa","name":"Casablanca FX","short":"Casablanca","continent":"af","cx":768,"cy":422,"polys":[[[792,312],[814,314],[810,328],[814,342],[806,352],[808,388],[814,388],[824,398],[834,394],[868,416],[868,440],[862,442],[860,454],[864,466],[858,468],[856,476],[832,488],[832,482],[826,478],[826,472],[832,474],[830,458],[826,456],[828,462],[816,490],[804,492],[802,498],[798,506],[790,506],[784,494],[770,496],[760,504],[738,502],[730,506],[710,488],[708,476],[696,464],[690,446],[696,438],[696,396],[710,370],[726,358],[726,344],[740,330],[742,320],[762,324],[772,316],[790,316]]],"poly":[[792,312],[814,314],[810,328],[814,342],[806,352],[808,388],[814,388],[824,398],[834,394],[868,416],[868,440],[862,442],[860,454],[864,466],[858,468],[856,476],[832,488],[832,482],[826,478],[826,472],[832,474],[830,458],[826,456],[828,462],[816,490],[804,492],[802,498],[798,506],[790,506],[784,494],[770,496],[760,504],[738,502],[730,506],[710,488],[708,476],[696,464],[690,446],[696,438],[696,396],[710,370],[726,358],[726,344],[740,330],[742,320],[762,324],[772,316],[790,316]],"adj":["brazil","western_europe","southern_europe","egypt","east_africa","congo"]},{"id":"egypt","name":"Cairo Suez","short":"Cairo","continent":"af","cx":860,"cy":376,"polys":[[[814,336],[826,338],[832,348],[842,352],[850,350],[848,344],[852,338],[886,350],[892,346],[910,348],[912,366],[906,370],[920,400],[872,402],[872,414],[864,416],[834,394],[830,398],[816,394],[814,388],[808,388],[806,380],[806,352]]],"poly":[[814,336],[826,338],[832,348],[842,352],[850,350],[848,344],[852,338],[886,350],[892,346],[910,348],[912,366],[906,370],[920,400],[872,402],[872,414],[864,416],[834,394],[830,398],[816,394],[814,388],[808,388],[806,380],[806,352]],"adj":["north_africa","southern_europe","middle_east","east_africa"]},{"id":"east_africa","name":"Nairobi Frontier","short":"Nairobi","continent":"af","cx":925,"cy":489,"polys":[[[872,402],[922,402],[932,436],[952,458],[950,464],[954,470],[986,460],[982,486],[972,508],[950,530],[932,566],[936,570],[934,584],[938,594],[922,600],[914,598],[912,586],[898,582],[892,568],[890,542],[894,524],[898,522],[898,510],[886,506],[874,484],[866,480],[868,472],[860,456],[862,442],[868,440]]],"poly":[[872,402],[922,402],[932,436],[952,458],[950,464],[954,470],[986,460],[982,486],[972,508],[950,530],[932,566],[936,570],[934,584],[938,594],[922,600],[914,598],[912,586],[898,582],[892,568],[890,542],[894,524],[898,522],[898,510],[886,506],[874,484],[866,480],[868,472],[860,456],[862,442],[868,440]],"adj":["egypt","middle_east","north_africa","congo","south_africa","madagascar"]},{"id":"congo","name":"Kinshasa Cobalt","short":"Kinshasa","continent":"af","cx":848,"cy":530,"polys":[[[826,456],[832,468],[832,474],[826,472],[826,478],[832,482],[832,488],[842,486],[846,478],[854,478],[858,468],[864,466],[868,472],[866,480],[874,484],[882,502],[898,510],[898,522],[894,524],[890,542],[892,568],[898,580],[888,580],[886,602],[870,596],[870,608],[860,608],[860,628],[864,634],[858,638],[814,630],[818,610],[824,604],[824,592],[818,562],[802,538],[808,516],[802,498],[804,492],[816,490],[828,462]]],"poly":[[826,456],[832,468],[832,474],[826,472],[826,478],[832,482],[832,488],[842,486],[846,478],[854,478],[858,468],[864,466],[868,472],[866,480],[874,484],[882,502],[898,510],[898,522],[894,524],[890,542],[892,568],[898,580],[888,580],[886,602],[870,596],[870,608],[860,608],[860,628],[864,634],[858,638],[814,630],[818,610],[824,604],[824,592],[818,562],[802,538],[808,516],[802,498],[804,492],[816,490],[828,462]],"adj":["north_africa","east_africa","south_africa"]},{"id":"south_africa","name":"Johannesburg JSE","short":"Joburg JSE","continent":"af","cx":870,"cy":669,"polys":[[[888,580],[912,586],[914,598],[920,600],[940,592],[940,622],[914,646],[918,672],[904,680],[902,700],[886,724],[870,732],[858,730],[852,736],[842,732],[842,714],[828,688],[826,660],[816,632],[862,636],[860,608],[870,608],[870,596],[886,602]]],"poly":[[888,580],[912,586],[914,598],[920,600],[940,592],[940,622],[914,646],[918,672],[904,680],[902,700],[886,724],[870,732],[858,730],[852,736],[842,732],[842,714],[828,688],[826,660],[816,632],[862,636],[860,608],[870,608],[870,596],[886,602]],"adj":["congo","east_africa","madagascar"]},{"id":"madagascar","name":"Indian Ocean Desk","short":"Madagascar","continent":"af","cx":964,"cy":638,"polys":[[[976,602],[982,624],[980,624],[978,624],[966,678],[956,680],[950,676],[948,666],[954,650],[952,632],[970,618]]],"poly":[[976,602],[982,624],[980,624],[978,624],[966,678],[956,680],[950,676],[948,666],[954,650],[952,632],[970,618]],"adj":["east_africa","south_africa"]},{"id":"ural","name":"Urals Nickel","short":"Urals","continent":"as","cx":998,"cy":178,"polys":[[[1018,128],[1032,128],[1030,134],[1038,132],[1038,130],[1038,128],[1040,128],[1042,128],[1042,134],[1052,130],[1052,170],[1068,218],[1062,214],[1050,218],[1046,212],[1040,214],[1038,206],[1030,206],[1028,210],[1004,214],[1002,228],[1008,234],[982,234],[970,228],[958,168],[958,146],[986,146],[990,144],[986,140],[1018,146],[1010,142],[1010,134]],[[1006,112],[1018,114],[984,120],[970,130],[974,136],[958,134],[966,122],[972,122],[970,118]]],"poly":[[1018,128],[1032,128],[1030,134],[1038,132],[1038,130],[1038,128],[1040,128],[1042,128],[1042,134],[1052,130],[1052,170],[1068,218],[1062,214],[1050,218],[1046,212],[1040,214],[1038,206],[1030,206],[1028,210],[1004,214],[1002,228],[1008,234],[982,234],[970,228],[958,168],[958,146],[986,146],[990,144],[986,140],[1018,146],[1010,142],[1010,134]],"adj":["ukraine","siberia","china","afghanistan"]},{"id":"siberia","name":"Novosibirsk Gas","short":"Novosibirsk","continent":"as","cx":1108,"cy":184,"polys":[[[1140,108],[1150,110],[1150,168],[1160,178],[1180,236],[1164,236],[1162,230],[1150,226],[1148,240],[1130,234],[1120,236],[1116,242],[1100,240],[1094,232],[1080,230],[1078,234],[1068,222],[1062,192],[1052,170],[1052,130],[1060,130],[1058,124],[1080,124],[1078,120],[1082,118],[1104,114],[1132,114]],[[1106,94],[1128,98],[1130,104],[1124,104],[1104,102],[1100,96]],[[1132,102],[1144,102],[1148,106],[1142,106],[1128,108]]],"poly":[[1140,108],[1150,110],[1150,168],[1160,178],[1180,236],[1164,236],[1162,230],[1150,226],[1148,240],[1130,234],[1120,236],[1116,242],[1100,240],[1094,232],[1080,230],[1078,234],[1068,222],[1062,192],[1052,170],[1052,130],[1060,130],[1058,124],[1080,124],[1078,120],[1082,118],[1104,114],[1132,114]],"adj":["ural","yakutsk","irkutsk","mongolia","china"]},{"id":"yakutsk","name":"Yakutsk Diamonds","short":"Yakutsk","continent":"as","cx":1192,"cy":150,"polys":[[[1150,110],[1178,114],[1178,116],[1178,118],[1166,120],[1168,124],[1176,122],[1176,124],[1176,126],[1226,124],[1238,136],[1242,132],[1256,132],[1258,160],[1258,168],[1266,178],[1158,178],[1150,168]]],"poly":[[1150,110],[1178,114],[1178,116],[1178,118],[1166,120],[1168,124],[1176,122],[1176,124],[1176,126],[1226,124],[1238,136],[1242,132],[1256,132],[1258,160],[1258,168],[1266,178],[1158,178],[1150,168]],"adj":["siberia","kamchatka","irkutsk"]},{"id":"kamchatka","name":"Bering Freight","short":"Bering","continent":"as","cx":1288,"cy":158,"polys":[[[1270,128],[1306,130],[1314,136],[1342,136],[1342,138],[1342,140],[1370,140],[1374,144],[1380,144],[1378,140],[1414,142],[1414,160],[1408,164],[1416,170],[1404,170],[1394,180],[1370,180],[1370,190],[1378,192],[1382,200],[1380,208],[1382,208],[1384,208],[1378,212],[1380,220],[1378,220],[1376,220],[1376,228],[1374,232],[1368,226],[1352,200],[1352,192],[1358,190],[1358,182],[1364,176],[1362,170],[1356,176],[1338,172],[1338,186],[1328,186],[1326,182],[1294,184],[1282,206],[1274,186],[1258,168],[1258,134]],[[1286,210],[1294,216],[1302,212],[1306,218],[1312,212],[1332,240],[1332,242],[1332,244],[1328,242],[1328,250],[1334,258],[1328,260],[1322,238],[1312,224],[1318,248],[1312,268],[1310,268],[1308,268]],[[1262,114],[1290,116],[1286,120],[1266,122],[1260,118]]],"poly":[[1270,128],[1306,130],[1314,136],[1342,136],[1342,138],[1342,140],[1370,140],[1374,144],[1380,144],[1378,140],[1414,142],[1414,160],[1408,164],[1416,170],[1404,170],[1394,180],[1370,180],[1370,190],[1378,192],[1382,200],[1380,208],[1382,208],[1384,208],[1378,212],[1380,220],[1378,220],[1376,220],[1376,228],[1374,232],[1368,226],[1352,200],[1352,192],[1358,190],[1358,182],[1364,176],[1362,170],[1356,176],[1338,172],[1338,186],[1328,186],[1326,182],[1294,184],[1282,206],[1274,186],[1258,168],[1258,134]],"adj":["yakutsk","irkutsk","mongolia","japan","alaska"]},{"id":"irkutsk","name":"Baikal Mining","short":"Baikal","continent":"as","cx":1204,"cy":208,"polys":[[[1160,178],[1268,178],[1284,206],[1282,210],[1290,218],[1310,268],[1308,278],[1296,278],[1294,284],[1288,268],[1290,264],[1296,266],[1296,248],[1282,252],[1276,242],[1264,240],[1262,232],[1246,218],[1232,218],[1230,240],[1212,236],[1208,242],[1190,242],[1180,236]]],"poly":[[1160,178],[1268,178],[1284,206],[1282,210],[1290,218],[1310,268],[1308,278],[1296,278],[1294,284],[1288,268],[1290,264],[1296,266],[1296,248],[1282,252],[1276,242],[1264,240],[1262,232],[1246,218],[1232,218],[1230,240],[1212,236],[1208,242],[1190,242],[1180,236]],"adj":["siberia","yakutsk","kamchatka","mongolia"]},{"id":"mongolia","name":"Ulaanbaatar Coal","short":"Ulaanbaatar","continent":"as","cx":1157,"cy":254,"polys":[[[1150,226],[1162,230],[1164,236],[1184,236],[1190,242],[1208,242],[1212,236],[1222,238],[1222,252],[1238,252],[1240,256],[1228,258],[1228,264],[1220,268],[1212,266],[1214,276],[1208,282],[1188,286],[1152,280],[1150,272],[1130,266],[1126,252],[1114,248],[1112,242],[1124,234],[1148,240]]],"poly":[[1150,226],[1162,230],[1164,236],[1184,236],[1190,242],[1208,242],[1212,236],[1222,238],[1222,252],[1238,252],[1240,256],[1228,258],[1228,264],[1220,268],[1212,266],[1214,276],[1208,282],[1188,286],[1152,280],[1150,272],[1130,266],[1126,252],[1114,248],[1112,242],[1124,234],[1148,240]],"adj":["siberia","irkutsk","kamchatka","japan","china"]},{"id":"japan","name":"Tokyo TSE","short":"Tokyo","continent":"as","cx":1334,"cy":318,"polys":[[[1330,264],[1350,274],[1344,286],[1336,282],[1344,300],[1342,312],[1346,322],[1342,328],[1332,328],[1330,334],[1318,336],[1318,338],[1318,340],[1314,338],[1312,348],[1306,348],[1302,336],[1312,322],[1324,322],[1324,314],[1330,314],[1334,308],[1334,288],[1328,282],[1328,276],[1330,276],[1332,276]]],"poly":[[1330,264],[1350,274],[1344,286],[1336,282],[1344,300],[1342,312],[1346,322],[1342,328],[1332,328],[1330,334],[1318,336],[1318,338],[1318,340],[1314,338],[1312,348],[1306,348],[1302,336],[1312,322],[1324,322],[1324,314],[1330,314],[1334,308],[1334,288],[1328,282],[1328,276],[1330,276],[1332,276]],"adj":["kamchatka","mongolia"]},{"id":"afghanistan","name":"Almaty Corridor","short":"Almaty","continent":"as","cx":1030,"cy":270,"polys":[[[1030,206],[1038,206],[1038,212],[1046,212],[1050,218],[1062,214],[1078,234],[1080,230],[1094,232],[1110,244],[1104,246],[1106,254],[1096,254],[1094,266],[1086,268],[1090,284],[1066,296],[1074,314],[1060,318],[1062,326],[1056,332],[1054,346],[1044,348],[1044,356],[1040,358],[1022,358],[1024,346],[1020,342],[1018,316],[1004,308],[986,310],[984,296],[980,294],[988,290],[984,284],[980,290],[980,280],[968,272],[974,264],[978,266],[978,256],[962,258],[952,248],[952,238],[958,238],[964,228],[982,234],[1008,234],[1002,228],[1004,214],[1028,210]]],"poly":[[1030,206],[1038,206],[1038,212],[1046,212],[1050,218],[1062,214],[1078,234],[1080,230],[1094,232],[1110,244],[1104,246],[1106,254],[1096,254],[1094,266],[1086,268],[1090,284],[1066,296],[1074,314],[1060,318],[1062,326],[1056,332],[1054,346],[1044,348],[1044,356],[1040,358],[1022,358],[1024,346],[1020,342],[1018,316],[1004,308],[986,310],[984,296],[980,294],[988,290],[984,284],[980,290],[980,280],[968,272],[974,264],[978,266],[978,256],[962,258],[952,248],[952,238],[958,238],[964,228],[982,234],[1008,234],[1002,228],[1004,214],[1028,210]],"adj":["ukraine","ural","china","india","middle_east"]},{"id":"china","name":"Shanghai & HK","short":"Shanghai HK","continent":"as","cx":1206,"cy":338,"polys":[[[1232,218],[1252,220],[1264,240],[1276,242],[1282,252],[1296,248],[1296,266],[1288,266],[1292,292],[1284,300],[1298,314],[1300,324],[1288,330],[1286,314],[1274,308],[1276,300],[1266,298],[1260,302],[1260,292],[1258,292],[1256,292],[1246,306],[1254,312],[1268,310],[1268,316],[1258,322],[1258,328],[1274,344],[1272,354],[1276,356],[1268,386],[1258,398],[1236,406],[1238,418],[1234,424],[1228,424],[1228,416],[1234,414],[1232,406],[1218,404],[1212,394],[1198,398],[1198,408],[1186,400],[1182,390],[1180,390],[1178,390],[1180,370],[1168,366],[1170,360],[1160,360],[1156,368],[1142,366],[1138,372],[1138,366],[1124,366],[1110,354],[1096,350],[1090,326],[1078,320],[1066,296],[1090,284],[1086,268],[1094,266],[1096,254],[1106,254],[1104,246],[1110,242],[1114,248],[1126,252],[1130,266],[1150,272],[1152,280],[1188,286],[1208,282],[1214,276],[1212,266],[1220,268],[1228,264],[1228,258],[1240,256],[1234,250],[1220,250],[1222,238],[1232,238]],[[1276,384],[1278,384],[1280,384],[1280,398],[1276,402],[1272,394]]],"poly":[[1232,218],[1252,220],[1264,240],[1276,242],[1282,252],[1296,248],[1296,266],[1288,266],[1292,292],[1284,300],[1298,314],[1300,324],[1288,330],[1286,314],[1274,308],[1276,300],[1266,298],[1260,302],[1260,292],[1258,292],[1256,292],[1246,306],[1254,312],[1268,310],[1268,316],[1258,322],[1258,328],[1274,344],[1272,354],[1276,356],[1268,386],[1258,398],[1236,406],[1238,418],[1234,424],[1228,424],[1228,416],[1234,414],[1232,406],[1218,404],[1212,394],[1198,398],[1198,408],[1186,400],[1182,390],[1180,390],[1178,390],[1180,370],[1168,366],[1170,360],[1160,360],[1156,368],[1142,366],[1138,372],[1138,366],[1124,366],[1110,354],[1096,350],[1090,326],[1078,320],[1066,296],[1090,284],[1086,268],[1094,266],[1096,254],[1106,254],[1104,246],[1110,242],[1114,248],[1126,252],[1130,266],[1150,272],[1152,280],[1188,286],[1208,282],[1214,276],[1212,266],[1220,268],[1228,264],[1228,258],[1240,256],[1234,250],[1220,250],[1222,238],[1232,238]],"adj":["ural","siberia","mongolia","siam","india","afghanistan"]},{"id":"middle_east","name":"Dubai DIFC","short":"Dubai","continent":"as","cx":950,"cy":334,"polys":[[[932,278],[952,282],[958,290],[966,286],[972,294],[966,302],[968,312],[976,316],[984,316],[992,308],[1004,308],[1018,316],[1018,342],[1024,346],[1022,358],[1030,364],[1032,372],[1026,376],[1026,384],[1008,380],[1004,372],[994,376],[980,366],[976,354],[968,356],[970,368],[978,374],[978,382],[980,378],[984,380],[986,390],[994,390],[1004,376],[1006,390],[1020,398],[1016,406],[1012,420],[1010,420],[1008,420],[1008,426],[1002,426],[1002,432],[990,434],[990,440],[958,458],[950,456],[948,432],[934,412],[930,394],[924,390],[918,372],[912,368],[910,342],[916,320],[912,316],[908,320],[880,316],[874,308],[876,296],[872,294],[874,284],[882,284],[886,290],[902,284],[918,290],[934,290],[936,284]]],"poly":[[932,278],[952,282],[958,290],[966,286],[972,294],[966,302],[968,312],[976,316],[984,316],[992,308],[1004,308],[1018,316],[1018,342],[1024,346],[1022,358],[1030,364],[1032,372],[1026,376],[1026,384],[1008,380],[1004,372],[994,376],[980,366],[976,354],[968,356],[970,368],[978,374],[978,382],[980,378],[984,380],[986,390],[994,390],[1004,376],[1006,390],[1020,398],[1016,406],[1012,420],[1010,420],[1008,420],[1008,426],[1002,426],[1002,432],[990,434],[990,440],[958,458],[950,456],[948,432],[934,412],[930,394],[924,390],[918,372],[912,368],[910,342],[916,320],[912,316],[908,320],[880,316],[874,308],[876,296],[872,294],[874,284],[882,284],[886,290],[902,284],[918,290],[934,290],[936,284]],"adj":["ukraine","southern_europe","egypt","east_africa","india","afghanistan"]},{"id":"india","name":"Mumbai NSE","short":"Mumbai","continent":"as","cx":1101,"cy":393,"polys":[[[1070,314],[1076,314],[1080,322],[1090,326],[1096,350],[1110,354],[1124,366],[1138,366],[1138,372],[1142,366],[1156,368],[1160,360],[1170,360],[1168,366],[1174,366],[1174,372],[1166,374],[1164,392],[1160,390],[1158,410],[1154,398],[1136,404],[1134,414],[1116,430],[1118,434],[1108,440],[1108,446],[1108,472],[1098,486],[1078,436],[1074,406],[1064,410],[1060,398],[1050,392],[1046,382],[1026,384],[1026,376],[1032,372],[1024,358],[1044,356],[1044,348],[1054,346],[1056,332],[1058,332],[1060,332],[1060,318]],[[1110,474],[1118,486],[1116,496],[1108,492]]],"poly":[[1070,314],[1076,314],[1080,322],[1090,326],[1096,350],[1110,354],[1124,366],[1138,366],[1138,372],[1142,366],[1156,368],[1160,360],[1170,360],[1168,366],[1174,366],[1174,372],[1166,374],[1164,392],[1160,390],[1158,410],[1154,398],[1136,404],[1134,414],[1116,430],[1118,434],[1108,440],[1108,446],[1108,472],[1098,486],[1078,436],[1074,406],[1064,410],[1060,398],[1050,392],[1046,382],[1026,384],[1026,376],[1032,372],[1024,358],[1044,356],[1044,348],[1054,346],[1056,332],[1058,332],[1060,332],[1060,318]],"adj":["middle_east","afghanistan","china","siam"]},{"id":"siam","name":"Singapore SGX","short":"Singapore","continent":"as","cx":1202,"cy":433,"polys":[[[1174,366],[1180,370],[1178,390],[1180,390],[1182,390],[1188,404],[1198,408],[1196,400],[1210,394],[1218,404],[1224,404],[1216,414],[1216,422],[1234,448],[1234,464],[1220,480],[1218,480],[1216,480],[1216,472],[1208,468],[1206,460],[1194,454],[1192,476],[1194,476],[1196,476],[1200,492],[1212,502],[1212,516],[1216,520],[1216,522],[1216,524],[1210,524],[1202,516],[1196,492],[1188,484],[1188,454],[1182,434],[1170,440],[1168,424],[1158,412],[1160,390],[1164,392],[1166,374],[1174,372]],[[1268,490],[1278,498],[1276,506],[1266,506],[1260,524],[1248,526],[1240,526],[1238,520],[1242,522],[1244,514],[1252,514]]],"poly":[[1174,366],[1180,370],[1178,390],[1180,390],[1182,390],[1188,404],[1198,408],[1196,400],[1210,394],[1218,404],[1224,404],[1216,414],[1216,422],[1234,448],[1234,464],[1220,480],[1218,480],[1216,480],[1216,472],[1208,468],[1206,460],[1194,454],[1192,476],[1194,476],[1196,476],[1200,492],[1212,502],[1212,516],[1216,520],[1216,522],[1216,524],[1210,524],[1202,516],[1196,492],[1188,484],[1188,454],[1182,434],[1170,440],[1168,424],[1158,412],[1160,390],[1164,392],[1166,374],[1174,372]],"adj":["india","china","indonesia"]},{"id":"indonesia","name":"Jakarta IDX","short":"Jakarta","continent":"au","cx":1255,"cy":536,"polys":[[[1266,506],[1272,506],[1272,516],[1278,524],[1272,528],[1268,552],[1246,550],[1240,550],[1240,540],[1234,532],[1236,520],[1240,526],[1260,524]],[[1176,498],[1186,500],[1196,516],[1204,518],[1214,530],[1216,544],[1224,548],[1222,562],[1222,564],[1222,566],[1214,566],[1206,556]],[[1334,534],[1344,536],[1346,550],[1358,540],[1374,546],[1374,576],[1372,584],[1368,580],[1358,580],[1362,570],[1356,560],[1336,554],[1334,548],[1342,544],[1328,540]],[[1286,524],[1304,524],[1302,530],[1284,530],[1286,540],[1298,534],[1290,542],[1296,556],[1296,564],[1294,564],[1292,564],[1284,548],[1284,564],[1278,564],[1278,542]]],"poly":[[1266,506],[1272,506],[1272,516],[1278,524],[1272,528],[1268,552],[1246,550],[1240,550],[1240,540],[1234,532],[1236,520],[1240,526],[1260,524]],"adj":["siam","new_guinea","western_australia"]},{"id":"new_guinea","name":"Port Moresby LNG","short":"Moresby","continent":"au","cx":1384,"cy":565,"polys":[[[1374,548],[1390,554],[1394,564],[1402,566],[1398,574],[1414,592],[1408,592],[1400,592],[1390,576],[1380,586],[1372,586]],[[1418,548],[1426,558],[1414,568],[1404,566],[1404,564],[1404,562],[1410,564],[1412,560],[1414,564],[1422,556]]],"poly":[[1374,548],[1390,554],[1394,564],[1402,566],[1398,574],[1414,592],[1408,592],[1400,592],[1390,576],[1380,586],[1372,586]],"adj":["indonesia","western_australia","eastern_australia"]},{"id":"western_australia","name":"Perth Iron Ore","short":"Perth","continent":"au","cx":1292,"cy":677,"polys":[[[1334,598],[1344,600],[1344,624],[1326,728],[1324,728],[1322,728],[1320,720],[1304,716],[1284,722],[1278,730],[1262,730],[1254,736],[1246,738],[1240,732],[1246,724],[1246,698],[1242,690],[1246,662],[1260,652],[1280,648],[1286,632],[1296,626],[1300,616],[1312,612],[1318,618],[1324,604],[1332,604]]],"poly":[[1334,598],[1344,600],[1344,624],[1326,728],[1324,728],[1322,728],[1320,720],[1304,716],[1284,722],[1278,730],[1262,730],[1254,736],[1246,738],[1240,732],[1246,724],[1246,698],[1242,690],[1246,662],[1260,652],[1280,648],[1286,632],[1296,626],[1300,616],[1312,612],[1318,618],[1324,604],[1332,604]],"adj":["indonesia","new_guinea","eastern_australia"]},{"id":"eastern_australia","name":"Sydney ASX","short":"Sydney","continent":"au","cx":1370,"cy":696,"polys":[[[1376,594],[1382,606],[1380,614],[1388,618],[1388,642],[1398,650],[1404,672],[1410,678],[1410,698],[1400,722],[1394,724],[1378,750],[1368,750],[1366,754],[1344,752],[1338,748],[1338,740],[1330,738],[1332,734],[1336,726],[1328,736],[1326,736],[1324,736],[1324,728],[1340,656],[1344,602],[1352,600],[1346,622],[1360,630],[1360,632],[1360,634],[1366,634],[1372,622]],[[1462,762],[1470,762],[1470,764],[1470,766],[1436,788],[1426,784],[1452,772]],[[1478,734],[1484,738],[1488,750],[1496,748],[1480,760],[1472,766],[1476,762],[1472,754],[1480,748]],[[1352,762],[1366,762],[1360,772],[1356,776],[1350,774]]],"poly":[[1376,594],[1382,606],[1380,614],[1388,618],[1388,642],[1398,650],[1404,672],[1410,678],[1410,698],[1400,722],[1394,724],[1378,750],[1368,750],[1366,754],[1344,752],[1338,748],[1338,740],[1330,738],[1332,734],[1336,726],[1328,736],[1326,736],[1324,736],[1324,728],[1340,656],[1344,602],[1352,600],[1346,622],[1360,630],[1360,632],[1360,634],[1366,634],[1372,622]],"adj":["new_guinea","western_australia"]}];
+
+  // Classic Sea Lanes (dashed glowing ocean bridges)
   var SEA_LANES = [
     { a: 'alaska', b: 'kamchatka', wrap: true },
     { a: 'northwest_territory', b: 'greenland' },
@@ -289,57 +93,46 @@
     { a: 'great_britain', b: 'scandinavia' },
     { a: 'great_britain', b: 'northern_europe' },
     { a: 'great_britain', b: 'western_europe' },
-    { a: 'brazil', b: 'north_africa' },
     { a: 'western_europe', b: 'north_africa' },
     { a: 'southern_europe', b: 'north_africa' },
     { a: 'southern_europe', b: 'egypt' },
-    { a: 'east_africa', b: 'middle_east' },
+    { a: 'brazil', b: 'north_africa' },
     { a: 'east_africa', b: 'madagascar' },
     { a: 'south_africa', b: 'madagascar' },
-    { a: 'kamchatka', b: 'japan' },
-    { a: 'mongolia', b: 'japan' },
+    { a: 'east_africa', b: 'middle_east' },
     { a: 'siam', b: 'indonesia' },
     { a: 'indonesia', b: 'new_guinea' },
     { a: 'indonesia', b: 'western_australia' },
     { a: 'new_guinea', b: 'western_australia' },
-    { a: 'new_guinea', b: 'eastern_australia' }
+    { a: 'new_guinea', b: 'eastern_australia' },
+    { a: 'kamchatka', b: 'japan' },
+    { a: 'mongolia', b: 'japan' }
   ];
 
-  // Lookup maps
   var BY_ID = {};
-  var CONT_BY_ID = {};
-  var CONT_TERRITORIES = {};
-  CONTINENTS.forEach(function (c) {
-    CONT_BY_ID[c.id] = c;
-    CONT_TERRITORIES[c.id] = [];
-  });
+  var BY_CONT = {};
   TERRITORIES.forEach(function (t) {
     BY_ID[t.id] = t;
-    CONT_TERRITORIES[t.continent].push(t.id);
+    if (!BY_CONT[t.continent]) BY_CONT[t.continent] = [];
+    BY_CONT[t.continent].push(t.id);
   });
 
-  // Classic Risk Card trade-in ladder: 4, 6, 8, 10, 12, 15, 20, 25, 30...
-  function getTradeInValue(tradeIndex) {
-    var ladder = [4, 6, 8, 10, 12, 15];
-    if (tradeIndex < ladder.length) return ladder[tradeIndex];
-    return 15 + (tradeIndex - 5) * 5;
-  }
+  var CONT_BY_ID = {};
+  CONTINENTS.forEach(function (c) { CONT_BY_ID[c.id] = c; });
 
-  // Create shuffled 44-card classic Risk deck (14 Contract, 14 Spread, 14 Whale + 2 Black Swan Wild)
-  function createDeck() {
+  // Classic 44-card Risk Deck: 14 Contract, 14 Spread, 14 Whale + 2 Black Swan Wilds
+  function buildDeck() {
     var types = ['contract', 'spread', 'whale'];
     var deck = TERRITORIES.map(function (t, i) {
       return {
         id: 'card_' + t.id,
         territoryId: t.id,
         territoryName: t.name,
-        continent: t.continent,
         type: types[i % 3]
       };
     });
-    deck.push({ id: 'card_wild_1', territoryId: null, territoryName: 'Black Swan Wild', continent: null, type: 'wild' });
-    deck.push({ id: 'card_wild_2', territoryId: null, territoryName: 'Black Swan Wild', continent: null, type: 'wild' });
-    // Fisher-Yates shuffle
+    deck.push({ id: 'card_wild_1', territoryId: null, territoryName: 'Black Swan Wild', type: 'wild' });
+    deck.push({ id: 'card_wild_2', territoryId: null, territoryName: 'Black Swan Wild', type: 'wild' });
     for (var i = deck.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
       var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
@@ -347,53 +140,50 @@
     return deck;
   }
 
-  // Validate a 3-card set (3 of same type, 1 of each type, or using Black Swan Wilds)
+  function tradeInValue(tradeIndex) {
+    var ladder = [4, 6, 8, 10, 12, 15];
+    if (tradeIndex < ladder.length) return ladder[tradeIndex];
+    return 15 + (tradeIndex - ladder.length + 1) * 5;
+  }
+
   function isValidCardSet(cards) {
     if (!cards || cards.length !== 3) return false;
     var wilds = 0;
-    var nonWild = [];
+    var types = [];
     for (var i = 0; i < 3; i++) {
       if (cards[i].type === 'wild') wilds++;
-      else nonWild.push(cards[i].type);
+      else types.push(cards[i].type);
     }
     if (wilds >= 2) return true;
-    if (wilds === 1) return true; // Any 2 non-wilds + 1 wild makes either 3-of-a-kind or 1-of-each!
-    var a = nonWild[0], b = nonWild[1], c = nonWild[2];
-    if (a === b && b === c) return true;
-    if (a !== b && b !== c && a !== c) return true;
+    if (wilds === 1) return true;
+    if (types[0] === types[1] && types[1] === types[2]) return true;
+    if (types[0] !== types[1] && types[1] !== types[2] && types[0] !== types[2]) return true;
     return false;
   }
 
-  // Find all valid 3-card index triples in a hand (preferring sets with owned-territory bonus)
   function findBestCardSet(hand, ownedMap) {
     if (!hand || hand.length < 3) return null;
-    var best = null;
-    var bestScore = -1;
-    for (var i = 0; i < hand.length - 2; i++) {
-      for (var j = i + 1; j < hand.length - 1; j++) {
+    var best = null, bestScore = -999;
+    for (var i = 0; i < hand.length; i++) {
+      for (var j = i + 1; j < hand.length; j++) {
         for (var k = j + 1; k < hand.length; k++) {
           var trio = [hand[i], hand[j], hand[k]];
           if (!isValidCardSet(trio)) continue;
-          var sc = 0;
+          var sc = 1;
           if (ownedMap) {
             for (var m = 0; m < 3; m++) {
               if (trio[m].territoryId && ownedMap[trio[m].territoryId]) sc += 10;
             }
           }
-          // Prefer saving wilds if another valid set exists
           var wildCount = trio.filter(function (c) { return c.type === 'wild'; }).length;
           sc -= wildCount * 3;
-          if (sc > bestScore) {
-            bestScore = sc;
-            best = [i, j, k];
-          }
+          if (sc > bestScore) { bestScore = sc; best = [i, j, k]; }
         }
       }
     }
     return best;
   }
 
-  // Break an army count into classic 10 / 5 / 1 Options pieces
   function decomposePieces(count) {
     var n = Math.max(0, Math.floor(Number(count) || 0));
     var whales = Math.floor(n / 10);
@@ -412,7 +202,6 @@
     return parts.join(', ');
   }
 
-  // Point-in-polygon hit test
   function pointInPoly(px, py, poly) {
     var inside = false;
     for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -425,8 +214,7 @@
   }
 
   function hitTestTerritory(px, py) {
-    // First check badge proximity (generous click target for touch & desktop)
-    var bestBadge = null, bestDist = 28 * 28;
+    var bestBadge = null, bestDist = 30 * 30;
     for (var i = 0; i < TERRITORIES.length; i++) {
       var t = TERRITORIES[i];
       var dx = px - t.cx, dy = py - t.cy;
@@ -435,55 +223,54 @@
     }
     if (bestBadge) return bestBadge;
     for (var k = 0; k < TERRITORIES.length; k++) {
-      if (pointInPoly(px, py, TERRITORIES[k].poly)) return TERRITORIES[k];
+      var polys = TERRITORIES[k].polys || [TERRITORIES[k].poly];
+      for (var p = 0; p < polys.length; p++) {
+        if (pointInPoly(px, py, polys[p])) return TERRITORIES[k];
+      }
     }
     return null;
   }
 
-  // BFS connected owned territories for Fortify / Hedge phase
-  function getConnectedOwned(startId, ownerId, stateById) {
-    var visited = {};
-    var queue = [startId];
-    visited[startId] = true;
-    var result = [];
-    while (queue.length) {
-      var cur = queue.shift();
-      var t = BY_ID[cur];
-      if (!t) continue;
-      for (var i = 0; i < t.adj.length; i++) {
-        var nb = t.adj[i];
-        if (!visited[nb] && stateById[nb] && stateById[nb].owner === ownerId) {
-          visited[nb] = true;
-          result.push(nb);
-          queue.push(nb);
-        }
+  function getRankForXp(xp) {
+    var n = Math.max(0, Number(xp) || 0);
+    var cur = RANKS[0];
+    var next = RANKS[1] || null;
+    for (var i = 0; i < RANKS.length; i++) {
+      if (n >= RANKS[i].minXp) {
+        cur = RANKS[i];
+        next = RANKS[i + 1] || null;
       }
     }
-    return result;
+    return { current: cur, next: next };
   }
 
   var api = {
     MAP_W: MAP_W,
     MAP_H: MAP_H,
+    TERRAIN_URL: TERRAIN_URL,
     CONTINENTS: CONTINENTS,
     CONT_BY_ID: CONT_BY_ID,
-    CONT_TERRITORIES: CONT_TERRITORIES,
     DESKS: DESKS,
     PIECE_TYPES: PIECE_TYPES,
+    MARKET_EVENTS: MARKET_EVENTS,
+    RANKS: RANKS,
+    PIECE_FINISHES: PIECE_FINISHES,
+    MAP_THEMES: MAP_THEMES,
+    WAR_ROOM_BADGES: WAR_ROOM_BADGES,
     TERRITORIES: TERRITORIES,
     BY_ID: BY_ID,
+    BY_CONT: BY_CONT,
+    CONT_TERRITORIES: BY_CONT,
     SEA_LANES: SEA_LANES,
-    getTradeInValue: getTradeInValue,
-    createDeck: createDeck,
+    buildDeck: buildDeck,
+    tradeInValue: tradeInValue,
     isValidCardSet: isValidCardSet,
     findBestCardSet: findBestCardSet,
     decomposePieces: decomposePieces,
     formatPieces: formatPieces,
-    pointInPoly: pointInPoly,
     hitTestTerritory: hitTestTerritory,
-    getConnectedOwned: getConnectedOwned
+    getRankForXp: getRankForXp
   };
-
   if (typeof window !== 'undefined') window.AQRiskMap = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

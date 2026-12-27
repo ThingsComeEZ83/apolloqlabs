@@ -1623,6 +1623,13 @@
     size: { name: 'Disciplined Sizer', icon: '\u2696\uFE0F', how: 'Keep max loss at or under 2% of the account on 5 trades in a row.' }
   };
   var ORDER = ['first', 'spread', 'half', 'crush', 'journal', 'size'];
+  var RISK_BADGES = {
+    risk_dominator: { name: 'Global Dominator', icon: '\uD83C\uDF0D', how: 'Win your first RISK: Options War Room match.' },
+    risk_blitz: { name: 'Blitz General', icon: '\u26A1', how: 'Win RISK: Options War Room in 15 turns or fewer.' },
+    risk_hard: { name: 'Hard-Mode Whale', icon: '\uD83D\uDC0B', how: 'Win RISK: Options War Room against Hard AI.' },
+    risk_capital: { name: 'Capital Conqueror', icon: '\uD83D\uDC51', how: 'Win a Capital Conquest match in RISK: Options War Room.' }
+  };
+  var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital'];
   var MASTER = { name: 'Practice Master', icon: '\uD83C\uDFC6', how: 'Earn all 6 Practice Challenge badges.' };
   var pop = null;
   var syncTimer = null;
@@ -1661,7 +1668,14 @@
     var count = items.filter(function (x) { return x.done; }).length;
     if (count === 6 && !mine.masterAt) { mine.masterAt = new Date().toISOString(); changed = true; }
     if (changed) { store[scope()] = mine; writeStore(store); scheduleSync(mine); }
-    return { items: items, count: count, master: count === 6, masterAt: mine.masterAt || null };
+    var riskItems = RISK_ORDER.map(function (id) {
+      var at = mine.earned ? mine.earned[id] : null;
+      return { id: id, done: !!at, at: at, meta: RISK_BADGES[id] };
+    });
+    var riskCount = riskItems.filter(function (x) { return x.done; }).length;
+    var warlord = !!(mine.earned && mine.earned.risk_dominator);
+    if (riskCount > 0) scheduleSync(mine);
+    return { items: items, count: count, master: count === 6, masterAt: mine.masterAt || null, riskItems: riskItems, riskCount: riskCount, warlord: warlord, warlordAt: (mine.earned && mine.earned.risk_dominator) || null };
   }
 
   function scheduleSync(mine) {
@@ -1784,20 +1798,20 @@
     var hero = document.querySelector('#simAcct .p2-hero');
     if (!hero) return;
     var old = hero.querySelector('.aq-cb-strip');
-    var hsig = st.count + '|' + (st.master ? 1 : 0);
+    var hsig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
     if (old && old.getAttribute('data-sig') === hsig) return;
     if (old) old.remove();
-    if (!st.count) return;
+    if (!st.count && !st.riskCount) return;
     var hs = strip(st, false); hs.setAttribute('data-sig', hsig);
     hero.appendChild(hs);
   }
 
   function decorateStats(st) {
     var v = document.getElementById('view-mystats');
-    if (!v || !st.count) return;
+    if (!v || (!st.count && !st.riskCount)) return;
     var root = document.getElementById('msRoot') || v;
     var old = root.querySelector(':scope > .aq-cb-strip');
-    var ssig = st.count + '|' + (st.master ? 1 : 0);
+    var ssig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
     if (old && old.getAttribute('data-sig') === ssig) return;
     if (old) old.remove();
     var bar = root.querySelector('.ms-bar');
@@ -1808,14 +1822,14 @@
 
   function decorateCommunity(st) {
     var spot = document.getElementById('cmSpot-sim');
-    if (!spot || !st.count) return;
+    if (!spot || (!st.count && !st.riskCount)) return;
     var cards = spot.querySelectorAll('article.cm-card');
     Array.prototype.forEach.call(cards, function (c) {
       var nm = c.querySelector('.cm-name');
       var mine = nm && /\(you\)\s*$/.test(nm.textContent || '');
       var old = c.querySelector('.aq-cb-strip');
       if (!mine) { if (old) old.remove(); return; }
-      var msig = st.count + '|' + (st.master ? 1 : 0);
+      var msig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
       if (old && old.getAttribute('data-sig') === msig) return;
       if (old) old.remove();
       var s = strip(st, false);
@@ -1849,6 +1863,26 @@
     sp.textContent = st.master ? 'Unlocked' + (st.masterAt ? ' on ' + fmtDay(st.masterAt) : '') + '. You earned all 6 Practice Challenge badges.' : st.count + '/6 to unlock Practice Master in Vault';
     tx.appendChild(b); tx.appendChild(sp);
     tile.appendChild(m); tile.appendChild(tx);
+
+    var wt = document.getElementById('aqApexWarlord');
+    if (!wt) {
+      wt = document.createElement('section');
+      wt.id = 'aqApexWarlord';
+      if (tile.nextSibling) store.insertBefore(wt, tile.nextSibling); else store.appendChild(wt);
+    }
+    var wsig = (st.warlord ? 1 : 0) + '|' + (st.riskCount || 0);
+    if (wt.getAttribute('data-sig') !== wsig) {
+      wt.setAttribute('data-sig', wsig);
+      wt.className = 'aq-pm-tile ' + (st.warlord ? 'is-unlocked' : 'is-locked');
+      wt.innerHTML = '';
+      var wm = document.createElement('div'); wm.className = 'aq-pm-medal'; wm.setAttribute('aria-hidden', 'true'); wm.textContent = st.warlord ? '\uD83C\uDFC6' : '\uD83D\uDD12';
+      var wtx = document.createElement('div'); wtx.className = 'aq-pm-tx';
+      var wb = document.createElement('b'); wb.textContent = 'Apex Warlord Trophy (RISK: Options War Room)';
+      var wsp = document.createElement('span');
+      wsp.textContent = st.warlord ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + '. ' + (st.riskCount || 1) + '/4 War Room badges earned.') : 'Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.';
+      wtx.appendChild(wb); wtx.appendChild(wsp);
+      wt.appendChild(wm); wt.appendChild(wtx);
+    }
   }
 
   var queued = false;

@@ -1,6 +1,5 @@
-/* ApolloQLabs Games — RISK: Options War Room
-   Pure Classic Tabletop RISK Rules Engine, Smart AI & Battle Chronicle
-   100% Classic RISK Mechanics + Financial / Options Trading Theme */
+/* ApolloQLabs Games — RISK: Options War Room (v2.0 Engine)
+   Classic Tabletop RISK Rules + Exact Dice Probability AI + Market Events + Put Hedge */
 (function () {
   'use strict';
 
@@ -11,6 +10,68 @@
   if (!M) throw new Error('AQRiskMap must be loaded before AQRiskEngine');
 
   var STARTING_ARMIES = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 };
+
+  // ===== EXACT CLASSIC RISK DICE PROBABILITY TABLE (DP) =====
+  // Single-roll outcome probabilities: [P(def loses 2), P(split 1-1), P(atk loses 2)] for 2-die comparisons
+  // or [P(def loses 1), P(atk loses 1)] for 1-die comparisons.
+  var PROB_MAX = 65;
+  var WIN_DP = null;
+
+  function ensureWinDp() {
+    if (WIN_DP) return;
+    WIN_DP = new Float32Array((PROB_MAX + 1) * (PROB_MAX + 1));
+    // Index: a * (PROB_MAX + 1) + d, where a = attacking armies available to fight (troops - 1), d = defending troops
+    var stride = PROB_MAX + 1;
+    for (var a = 1; a <= PROB_MAX; a++) WIN_DP[a * stride + 0] = 1.0;
+    for (var d = 1; d <= PROB_MAX; d++) WIN_DP[0 * stride + d] = 0.0;
+
+    for (var aa = 1; aa <= PROB_MAX; aa++) {
+      for (var dd = 1; dd <= PROB_MAX; dd++) {
+        var ad = Math.min(3, aa);
+        var df = Math.min(2, dd);
+        var p = 0;
+        if (ad === 3 && df === 2) {
+          p = (2890 / 7776) * WIN_DP[aa * stride + (dd - 2)] +
+              (2611 / 7776) * WIN_DP[(aa - 1) * stride + (dd - 1)] +
+              (2275 / 7776) * WIN_DP[(aa - 2) * stride + dd];
+        } else if (ad === 3 && df === 1) {
+          p = (855 / 1296) * WIN_DP[aa * stride + (dd - 1)] +
+              (441 / 1296) * WIN_DP[(aa - 1) * stride + dd];
+        } else if (ad === 2 && df === 2) {
+          p = (295 / 1296) * WIN_DP[aa * stride + (dd - 2)] +
+              (420 / 1296) * WIN_DP[(aa - 1) * stride + (dd - 1)] +
+              (581 / 1296) * WIN_DP[(aa - 2) * stride + dd];
+        } else if (ad === 2 && df === 1) {
+          p = (125 / 216) * WIN_DP[aa * stride + (dd - 1)] +
+              (91 / 216) * WIN_DP[(aa - 1) * stride + dd];
+        } else if (ad === 1 && df === 2) {
+          p = (55 / 216) * WIN_DP[aa * stride + (dd - 1)] +
+              (161 / 216) * WIN_DP[(aa - 1) * stride + dd];
+        } else {
+          p = (15 / 36) * WIN_DP[aa * stride + (dd - 1)] +
+              (21 / 36) * WIN_DP[(aa - 1) * stride + dd];
+        }
+        WIN_DP[aa * stride + dd] = p;
+      }
+    }
+  }
+
+  // Exact probability that attacker with total atkTroops (must leave 1 behind) conquers defTroops
+  function winProbability(atkTroops, defTroops) {
+    var a = Math.floor(atkTroops) - 1;
+    var d = Math.floor(defTroops);
+    if (a <= 0) return 0;
+    if (d <= 0) return 1;
+    ensureWinDp();
+    if (a <= PROB_MAX && d <= PROB_MAX) {
+      return WIN_DP[a * (PROB_MAX + 1) + d];
+    }
+    // Scale proportionally into DP table for very large stacks
+    var scale = Math.max(a, d) / PROB_MAX;
+    var sa = Math.max(1, Math.min(PROB_MAX, Math.round(a / scale)));
+    var sd = Math.max(1, Math.min(PROB_MAX, Math.round(d / scale)));
+    return WIN_DP[sa * (PROB_MAX + 1) + sd];
+  }
 
   function shuffle(arr) {
     var a = arr.slice();
@@ -76,13 +137,18 @@
     var base = Math.max(3, Math.floor(owned / 3));
     var conts = ownedContinents(state, playerIdx);
     var contBonus = 0;
-    for (var i = 0; i < conts.length; i++) contBonus += conts[i].bonus;
+    var ev = state.optionsRules ? state.currentEvent : null;
+    for (var i = 0; i < conts.length; i++) {
+      contBonus += conts[i].bonus + (ev && ev.effect === 'continent_plus' ? 1 : 0);
+    }
+    var eventBonus = (ev && ev.effect === 'extra_deploy') ? 1 : 0;
     return {
       owned: owned,
       base: base,
       continentBonus: contBonus,
+      eventBonus: eventBonus,
       continents: conts,
-      total: base + contBonus
+      total: base + contBonus + eventBonus
     };
   }
 
@@ -93,767 +159,1026 @@
   function getAdjacentEnemies(state, fromId) {
     var from = state.territories[fromId];
     var def = M.BY_ID[fromId];
-    if (!from || !def || from.troops < 2) return [];
-    var out = [];
+    if (!from || !def) return [];
+    var res = [];
     for (var i = 0; i < def.adj.length; i++) {
-      var nb = def.adj[i];
-      if (state.territories[nb].owner !== from.owner && state.territories[nb].owner !== null) {
-        out.push(nb);
+      var nid = def.adj[i];
+      if (state.territories[nid].owner !== from.owner) res.push(nid);
+    }
+    return res;
+  }
+
+  function getAdjacentFriendly(state, fromId) {
+    var from = state.territories[fromId];
+    var def = M.BY_ID[fromId];
+    if (!from || !def) return [];
+    var res = [];
+    for (var i = 0; i < def.adj.length; i++) {
+      var nid = def.adj[i];
+      if (state.territories[nid].owner === from.owner) res.push(nid);
+    }
+    return res;
+  }
+
+  function areConnectedFriendly(state, startId, targetId) {
+    if (startId === targetId) return false;
+    var owner = state.territories[startId].owner;
+    if (state.territories[targetId].owner !== owner) return false;
+    var visited = {};
+    var q = [startId];
+    visited[startId] = true;
+    while (q.length) {
+      var cur = q.shift();
+      var adj = M.BY_ID[cur].adj;
+      for (var i = 0; i < adj.length; i++) {
+        var n = adj[i];
+        if (visited[n]) continue;
+        if (state.territories[n].owner !== owner) continue;
+        if (n === targetId) return true;
+        visited[n] = true;
+        q.push(n);
       }
     }
-    return out;
+    return false;
   }
 
   function hasAnyAttack(state, playerIdx) {
     for (var i = 0; i < M.TERRITORIES.length; i++) {
       var id = M.TERRITORIES[i].id;
       var t = state.territories[id];
-      if (t.owner === playerIdx && t.troops >= 2 && getAdjacentEnemies(state, id).length > 0) {
-        return true;
-      }
+      if (t.owner === playerIdx && t.troops > 1 && getAdjacentEnemies(state, id).length > 0) return true;
     }
     return false;
   }
 
-  function drawCard(state, playerIdx) {
-    if (!state.deck.length && state.discard.length) {
-      state.deck = shuffle(state.discard);
-      state.discard = [];
+  function drawMarketEvent(state) {
+    if (!state.optionsRules || !M.MARKET_EVENTS || !M.MARKET_EVENTS.length) {
+      state.currentEvent = null;
+      return null;
     }
-    if (!state.deck.length) return null;
-    var card = state.deck.pop();
-    state.players[playerIdx].cards.push(card);
-    return card;
+    // Avoid repeating same event back-to-back
+    var pool = M.MARKET_EVENTS.filter(function (e) {
+      return !state.currentEvent || e.id !== state.currentEvent.id;
+    });
+    var ev = pool[Math.floor(Math.random() * pool.length)] || M.MARKET_EVENTS[0];
+    state.currentEvent = ev;
+    addLog(state, ev.icon + ' Market Event — ' + ev.name + ': ' + ev.desc, 'event');
+    return ev;
   }
 
-  function buildPlayers(playerCount, humanDeskId) {
-    var count = Math.max(2, Math.min(6, Number(playerCount) || 4));
-    var desks = M.DESKS.slice();
-    var humanIdx = 0;
-    for (var i = 0; i < desks.length; i++) {
-      if (desks[i].id === humanDeskId) { humanIdx = i; break; }
+  function createGame(opts) {
+    opts = opts || {};
+    var numPlayers = Math.max(2, Math.min(6, Number(opts.playerCount) || 4));
+    var setupMode = opts.setupMode === 'manual' ? 'manual' : 'quick';
+    var victoryMode = opts.victoryMode === 'capital' ? 'capital' : 'domination';
+    var difficulty = opts.difficulty === 'easy' || opts.difficulty === 'hard' ? opts.difficulty : 'normal';
+    var optionsRules = opts.optionsRules !== false; // default ON
+    var humanDeskIdx = Math.max(0, Math.min(5, Number(opts.humanColorIdx) || 0));
+
+    var orderedDesks = [];
+    orderedDesks.push(M.DESKS[humanDeskIdx]);
+    for (var d = 0; d < M.DESKS.length && orderedDesks.length < numPlayers; d++) {
+      if (d !== humanDeskIdx) orderedDesks.push(M.DESKS[d]);
     }
-    var chosen = [desks[humanIdx]];
-    for (var j = 0; j < desks.length && chosen.length < count; j++) {
-      if (j !== humanIdx) chosen.push(desks[j]);
-    }
-    return chosen.map(function (d, idx) {
+
+    var startPool = STARTING_ARMIES[numPlayers] || 30;
+    var players = orderedDesks.map(function (desk, idx) {
       return {
-        index: idx,
-        id: d.id,
-        name: d.name,
-        colorName: d.colorName,
-        fill: d.fill,
-        fillSoft: d.fillSoft,
-        light: d.light,
-        dark: d.dark,
-        text: d.text,
-        emblem: d.emblem,
+        idx: idx,
+        id: desk.id,
+        name: desk.name,
+        colorName: desk.colorName,
+        fill: desk.fill,
+        fillSoft: desk.fillSoft,
+        light: desk.light,
+        dark: desk.dark,
+        text: desk.text,
+        emblem: desk.emblem,
         isHuman: idx === 0,
         eliminated: false,
         cards: [],
-        setupPool: STARTING_ARMIES[count] || 30,
+        setupPool: startPool,
         capitalId: null,
         stats: {
           territoriesTaken: 0,
           battlesWon: 0,
           battlesLost: 0,
-          troopsLost: 0,
-          troopsKilled: 0,
+          armiesDestroyed: 0,
+          armiesLost: 0,
           diceSum: 0,
           diceCount: 0,
-          cardsTraded: 0,
-          continentsClaimed: 0
+          setsTraded: 0
         }
       };
     });
-  }
 
-  function createGame(opts) {
-    opts = opts || {};
-    var playerCount = Math.max(2, Math.min(6, Number(opts.playerCount) || 4));
-    var difficulty = opts.difficulty === 'easy' || opts.difficulty === 'hard' ? opts.difficulty : 'normal';
-    var setupMode = opts.setupMode === 'manual' ? 'manual' : 'quick';
-    var victoryMode = opts.victoryMode === 'capital' ? 'capital' : 'domination';
-    var humanDeskId = opts.humanDeskId || 'red';
-
-    var players = buildPlayers(playerCount, humanDeskId);
     var territories = {};
-    for (var i = 0; i < M.TERRITORIES.length; i++) {
-      territories[M.TERRITORIES[i].id] = { owner: null, troops: 0, isCapital: false };
-    }
+    M.TERRITORIES.forEach(function (t) {
+      territories[t.id] = { owner: -1, troops: 0, isCapital: false };
+    });
 
     var state = {
       turn: 1,
+      roundStartPlayer: 0,
       currentPlayer: 0,
-      phase: 'deploy', // setup_claim | setup_place | pick_capital | deploy | attack | conquer_advance | fortify | gameover
+      phase: 'deploy',
       setupMode: setupMode,
       victoryMode: victoryMode,
       difficulty: difficulty,
+      optionsRules: optionsRules,
+      currentEvent: null,
+      hedges: {},
+      hedgeUsedThisTurn: false,
+      fortifiesLeft: 1,
+      capturesThisTurn: 0,
       players: players,
       territories: territories,
-      deck: M.createDeck(),
+      deck: M.buildDeck(),
       discard: [],
       tradeCount: 0,
-      deployPool: 0,
-      deployBreakdown: null,
+      reinforcements: 0,
+      reinforceBreakdown: null,
       conqueredThisTurn: false,
-      fortifiedThisTurn: false,
       pendingAdvance: null,
       lastBattle: null,
-      lastDrawnCard: null,
-      winner: null,
+      winner: -1,
+      aiAttacksThisTurn: 0,
       log: [],
       logSeq: 0
     };
 
     if (setupMode === 'quick') {
       var ids = shuffle(M.TERRITORIES.map(function (t) { return t.id; }));
-      for (var k = 0; k < ids.length; k++) {
-        var pIdx = k % playerCount;
-        state.territories[ids[k]].owner = pIdx;
-        state.territories[ids[k]].troops = 1;
-        players[pIdx].setupPool = Math.max(0, players[pIdx].setupPool - 1);
+      for (var i = 0; i < ids.length; i++) {
+        var pIdx = i % numPlayers;
+        territories[ids[i]].owner = pIdx;
+        territories[ids[i]].troops = 1;
+        players[pIdx].setupPool--;
       }
-      // Distribute remaining starting Contracts across owned territories (biased toward borders)
-      for (var p = 0; p < playerCount; p++) {
-        var myTerrs = ownedTerritories(state, p);
-        while (players[p].setupPool > 0 && myTerrs.length) {
-          var pick = myTerrs[Math.floor(Math.random() * myTerrs.length)];
-          state.territories[pick].troops += 1;
-          players[p].setupPool -= 1;
+      for (var p = 0; p < numPlayers; p++) {
+        var mine = ownedTerritories(state, p);
+        while (players[p].setupPool > 0) {
+          // Slightly smarter initial distribution: favor border territories
+          var border = mine.filter(function (tid) { return getAdjacentEnemies(state, tid).length > 0; });
+          var pickPool = border.length ? border : mine;
+          var pick = pickPool[Math.floor(Math.random() * pickPool.length)];
+          territories[pick].troops++;
+          players[p].setupPool--;
         }
       }
-      addLog(state, 'Quick-Deal complete — 42 global trading desks deployed across ' + playerCount + ' firms.', 'banner');
+
       if (victoryMode === 'capital') {
-        state.phase = 'pick_capital';
+        state.phase = 'setup_capital';
         state.currentPlayer = 0;
-        addLog(state, 'Capital Conquest: Select your HQ Capital territory (+1 Defense Die & +3 bonus Contracts).', 'banner');
+        addLog(state, 'Quick-Deal complete — select your Headquarters Market on the map!', 'phase');
       } else {
-        startDeployPhase(state);
+        addLog(state, 'Quick-Deal complete — 42 global financial markets deployed across ' + numPlayers + ' desks.', 'phase');
+        if (optionsRules) drawMarketEvent(state);
+        startTurn(state, 0);
       }
     } else {
       state.phase = 'setup_claim';
       state.currentPlayer = 0;
-      addLog(state, 'Manual Claim started — claim all 42 global territories one by one.', 'banner');
+      addLog(state, 'Manual Setup — claim markets in turn order until all 42 markets are taken.', 'phase');
     }
 
     return state;
   }
 
-  function startDeployPhase(state) {
-    var p = state.players[state.currentPlayer];
-    var calc = calcReinforcements(state, state.currentPlayer);
-    state.phase = 'deploy';
-    state.deployPool = calc.total;
-    state.deployBreakdown = calc;
-    state.conqueredThisTurn = false;
-    state.fortifiedThisTurn = false;
-    state.pendingAdvance = null;
-    state.lastDrawnCard = null;
-    var bonusTxt = calc.continents.length
-      ? ' (incl. ' + calc.continents.map(function (c) { return c.name + ' +' + c.bonus; }).join(', ') + ')'
-      : '';
-    addLog(state, 'Turn ' + state.turn + ' — ' + p.name + ' receives ' + calc.total + ' Contracts to deploy' + bonusTxt + '.', 'turn');
+  function advanceSetupPlayer(state) {
+    var n = state.players.length;
+    state.currentPlayer = (state.currentPlayer + 1) % n;
   }
 
-  function claimTerritory(state, territoryId) {
+  function claimTerritory(state, terrId) {
     if (state.phase !== 'setup_claim') return { ok: false, reason: 'Not in claim phase' };
-    var t = state.territories[territoryId];
-    if (!t || t.owner !== null) return { ok: false, reason: 'Territory already claimed' };
+    var t = state.territories[terrId];
+    if (!t || t.owner !== -1) return { ok: false, reason: 'Market already claimed' };
     var p = state.players[state.currentPlayer];
-    t.owner = state.currentPlayer;
+    t.owner = p.idx;
     t.troops = 1;
-    p.setupPool = Math.max(0, p.setupPool - 1);
-    addLog(state, p.name + ' claimed ' + M.BY_ID[territoryId].name + '.', 'deploy');
+    p.setupPool--;
+    addLog(state, p.name + ' claimed ' + M.BY_ID[terrId].name + '.', 'setup');
 
-    // Check if any unclaimed remain
     var unclaimed = 0;
     for (var i = 0; i < M.TERRITORIES.length; i++) {
-      if (state.territories[M.TERRITORIES[i].id].owner === null) unclaimed++;
+      if (state.territories[M.TERRITORIES[i].id].owner === -1) unclaimed++;
     }
-    state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
     if (unclaimed === 0) {
       var anyPool = state.players.some(function (pl) { return pl.setupPool > 0; });
       if (anyPool) {
-        state.phase = 'setup_place';
-        addLog(state, 'All 42 territories claimed! Place remaining starting Contracts.', 'banner');
+        state.phase = 'setup_reinforce';
+        advanceSetupPlayer(state);
+        var guard = 0;
+        while (state.players[state.currentPlayer].setupPool <= 0 && guard < 10) {
+          advanceSetupPlayer(state);
+          guard++;
+        }
+        addLog(state, 'All 42 markets claimed! Deploy remaining starting Contracts.', 'phase');
       } else {
         finishSetup(state);
       }
+    } else {
+      advanceSetupPlayer(state);
     }
-    return { ok: true, territoryId: territoryId };
+    return { ok: true };
   }
 
-  function placeSetupContract(state, territoryId) {
-    if (state.phase !== 'setup_place') return { ok: false, reason: 'Not in setup placement' };
-    var t = state.territories[territoryId];
+  function placeSetupContract(state, terrId) {
+    if (state.phase !== 'setup_reinforce') return { ok: false, reason: 'Not in setup reinforce' };
+    var t = state.territories[terrId];
     var p = state.players[state.currentPlayer];
-    if (!t || t.owner !== state.currentPlayer) return { ok: false, reason: 'Must place on owned territory' };
-    if (p.setupPool <= 0) return { ok: false, reason: 'No setup Contracts left' };
-    t.troops += 1;
-    p.setupPool -= 1;
-
-    var attempts = 0;
-    do {
-      state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
-      attempts++;
-    } while (state.players[state.currentPlayer].setupPool <= 0 && attempts <= state.players.length);
+    if (!t || t.owner !== p.idx || p.setupPool <= 0) return { ok: false, reason: 'Invalid market' };
+    t.troops++;
+    p.setupPool--;
 
     var anyLeft = state.players.some(function (pl) { return pl.setupPool > 0; });
-    if (!anyLeft) finishSetup(state);
-    return { ok: true, territoryId: territoryId };
-  }
-
-  function autoFinishSetup(state) {
-    if (state.phase === 'setup_claim') {
-      var unclaimed = shuffle(M.TERRITORIES.filter(function (t) { return state.territories[t.id].owner === null; }));
-      for (var i = 0; i < unclaimed.length; i++) {
-        claimTerritory(state, unclaimed[i].id);
-      }
-    }
-    if (state.phase === 'setup_place') {
+    if (!anyLeft) {
+      finishSetup(state);
+    } else {
+      advanceSetupPlayer(state);
       var guard = 0;
-      while (state.phase === 'setup_place' && guard < 400) {
+      while (state.players[state.currentPlayer].setupPool <= 0 && guard < 10) {
+        advanceSetupPlayer(state);
         guard++;
-        var p = state.players[state.currentPlayer];
-        if (p.setupPool <= 0) {
-          state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
-          continue;
-        }
-        var my = ownedTerritories(state, state.currentPlayer);
-        if (!my.length) break;
-        placeSetupContract(state, my[Math.floor(Math.random() * my.length)]);
       }
     }
     return { ok: true };
   }
 
   function finishSetup(state) {
-    state.currentPlayer = 0;
     if (state.victoryMode === 'capital') {
-      state.phase = 'pick_capital';
-      addLog(state, 'Setup complete! Select your HQ Capital (+1 Defense Die & +3 bonus Contracts).', 'banner');
+      state.phase = 'setup_capital';
+      state.currentPlayer = 0;
+      addLog(state, 'Setup complete — choose your Headquarters Market!', 'phase');
     } else {
-      startDeployPhase(state);
+      if (state.optionsRules) drawMarketEvent(state);
+      startTurn(state, 0);
     }
   }
 
-  function pickCapital(state, territoryId) {
-    if (state.phase !== 'pick_capital') return { ok: false, reason: 'Not picking Capital' };
-    var t = state.territories[territoryId];
-    var p = state.players[state.currentPlayer];
-    if (!t || t.owner !== state.currentPlayer) return { ok: false, reason: 'Must pick your own territory' };
-    p.capitalId = territoryId;
-    t.isCapital = true;
-    t.troops += 3;
-    addLog(state, p.name + ' fortified HQ Capital at ' + M.BY_ID[territoryId].name + ' (+3 Contracts).', 'banner');
-
-    // Auto-assign AI Capitals cleanly
-    for (var i = 0; i < state.players.length; i++) {
-      var pl = state.players[i];
-      if (!pl.capitalId && !pl.isHuman) {
-        var my = ownedTerritories(state, i);
-        my.sort(function (a, b) {
-          var ta = state.territories[a].troops + M.BY_ID[a].adj.length;
-          var tb = state.territories[b].troops + M.BY_ID[b].adj.length;
-          return tb - ta;
-        });
-        var cid = my[0];
-        pl.capitalId = cid;
-        state.territories[cid].isCapital = true;
-        state.territories[cid].troops += 3;
-        addLog(state, pl.name + ' established HQ Capital at ' + M.BY_ID[cid].name + '.', 'info');
+  function autoFinishSetup(state) {
+    if (state.phase === 'setup_claim') {
+      var unclaimed = shuffle(M.TERRITORIES.map(function (t) { return t.id; }).filter(function (id) {
+        return state.territories[id].owner === -1;
+      }));
+      for (var i = 0; i < unclaimed.length; i++) {
+        claimTerritory(state, unclaimed[i]);
       }
     }
-    state.currentPlayer = 0;
-    startDeployPhase(state);
-    return { ok: true, territoryId: territoryId };
+    if (state.phase === 'setup_reinforce') {
+      var safety = 0;
+      while (state.phase === 'setup_reinforce' && safety < 500) {
+        var p = state.players[state.currentPlayer];
+        var mine = ownedTerritories(state, p.idx);
+        var border = mine.filter(function (id) { return getAdjacentEnemies(state, id).length > 0; });
+        var pool = border.length ? border : mine;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        placeSetupContract(state, pick);
+        safety++;
+      }
+    }
+    return { ok: true };
   }
 
-  function tradeCards(state, playerIdx, indices) {
-    if (playerIdx !== state.currentPlayer) return { ok: false, reason: 'Not your turn' };
-    if (state.phase !== 'deploy' && !(state.phase === 'attack' && state.players[playerIdx].cards.length >= 6)) {
-      return { ok: false, reason: 'Trade cards during Deploy phase' };
+  function pickCapital(state, terrId) {
+    if (state.phase !== 'setup_capital') return { ok: false, reason: 'Not in capital phase' };
+    var p = state.players[state.currentPlayer];
+    var t = state.territories[terrId];
+    if (!t || t.owner !== p.idx) return { ok: false, reason: 'Must pick an owned market' };
+    p.capitalId = terrId;
+    t.isCapital = true;
+    t.troops += 3;
+    addLog(state, p.name + ' established Headquarters at ' + M.BY_ID[terrId].name + ' (+3 Contracts).', 'phase');
+
+    var next = -1;
+    for (var i = 0; i < state.players.length; i++) {
+      if (!state.players[i].capitalId) { next = i; break; }
     }
+    if (next === -1) {
+      if (state.optionsRules) drawMarketEvent(state);
+      startTurn(state, 0);
+    } else {
+      state.currentPlayer = next;
+    }
+    return { ok: true };
+  }
+
+  function clearExpiredHedges(state, playerIdx) {
+    var keys = Object.keys(state.hedges || {});
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (state.hedges[k] && state.hedges[k].owner === playerIdx) {
+        delete state.hedges[k];
+      }
+    }
+  }
+
+  function startTurn(state, playerIdx) {
+    state.currentPlayer = playerIdx;
+    state.phase = 'deploy';
+    state.conqueredThisTurn = false;
+    state.capturesThisTurn = 0;
+    state.pendingAdvance = null;
+    state.aiAttacksThisTurn = 0;
+    state.hedgeUsedThisTurn = false;
+    clearExpiredHedges(state, playerIdx);
+
+    var ev = state.optionsRules ? state.currentEvent : null;
+    state.fortifiesLeft = (ev && ev.effect === 'double_fortify') ? 2 : 1;
+
+    var calc = calcReinforcements(state, playerIdx);
+    state.reinforcements = calc.total;
+    state.reinforceBreakdown = calc;
+
     var p = state.players[playerIdx];
-    if (!indices || indices.length !== 3) return { ok: false, reason: 'Select exactly 3 cards' };
-    var uniq = indices.slice().sort(function (a, b) { return b - a; });
-    if (uniq[0] === uniq[1] || uniq[1] === uniq[2]) return { ok: false, reason: 'Duplicate card index' };
-    var cards = uniq.map(function (idx) { return p.cards[idx]; });
-    if (cards.some(function (c) { return !c; })) return { ok: false, reason: 'Invalid card index' };
-    if (!M.isValidCardSet(cards)) return { ok: false, reason: 'Need 3 of a kind or 1 of each (Wilds match any)' };
+    var parts = [calc.base + ' base'];
+    if (calc.continentBonus > 0) parts.push('+' + calc.continentBonus + ' continent');
+    if (calc.eventBonus > 0) parts.push('+' + calc.eventBonus + ' event');
+    addLog(state, 'Turn ' + state.turn + ' — ' + p.name + ' receives ' + calc.total + ' Contracts (' + parts.join(', ') + ').', 'phase');
+  }
 
-    var val = M.getTradeInValue(state.tradeCount);
-    state.tradeCount += 1;
-    state.deployPool += val;
-    p.stats.cardsTraded += 1;
+  function tradeCards(state, playerIdx, cardIndices) {
+    if (state.currentPlayer !== playerIdx) return { ok: false, reason: 'Not your turn' };
+    if (state.phase !== 'deploy' && state.phase !== 'attack') return { ok: false, reason: 'Trade cards during Deploy phase' };
+    var p = state.players[playerIdx];
+    if (!cardIndices || cardIndices.length !== 3) return { ok: false, reason: 'Select exactly 3 cards' };
+    var sorted = cardIndices.slice().sort(function (a, b) { return b - a; });
+    if (sorted[0] >= p.cards.length || sorted[2] < 0) return { ok: false, reason: 'Invalid card index' };
+    if (sorted[0] === sorted[1] || sorted[1] === sorted[2]) return { ok: false, reason: 'Duplicate selection' };
 
-    // Classic +2 bonus on an owned card territory (once per set)
+    var trio = [p.cards[sorted[0]], p.cards[sorted[1]], p.cards[sorted[2]]];
+    if (!M.isValidCardSet(trio)) return { ok: false, reason: 'Need 3 of a kind or 1 of each (Wilds match any)' };
+
+    var ev = state.optionsRules ? state.currentEvent : null;
+    var val = M.tradeInValue(state.tradeCount) + (ev && ev.effect === 'card_boost' ? 2 : 0);
+    state.tradeCount++;
+    state.reinforcements += val;
+    p.stats.setsTraded++;
+
     var bonusTerrId = null;
-    for (var i = 0; i < cards.length; i++) {
-      if (cards[i].territoryId && state.territories[cards[i].territoryId].owner === playerIdx) {
-        bonusTerrId = cards[i].territoryId;
-        state.territories[bonusTerrId].troops += 2;
+    for (var i = 0; i < 3; i++) {
+      var cid = trio[i].territoryId;
+      if (cid && state.territories[cid].owner === playerIdx) {
+        state.territories[cid].troops += 2;
+        bonusTerrId = cid;
         break;
       }
     }
 
-    // Remove from hand (sorted desc)
-    for (var j = 0; j < uniq.length; j++) {
-      state.discard.push(p.cards.splice(uniq[j], 1)[0]);
+    for (var k = 0; k < 3; k++) {
+      var removed = p.cards.splice(sorted[k], 1)[0];
+      state.discard.push(removed);
     }
 
-    var label = cards.map(function (c) {
-      return c.type === 'wild' ? 'Black Swan' : M.PIECE_TYPES[c.type].label;
-    }).join(' + ');
-    var bonusStr = bonusTerrId ? ' (+2 bonus on ' + M.BY_ID[bonusTerrId].name + '!)' : '';
-    addLog(state, p.name + ' traded [' + label + '] for +' + val + ' Contracts!' + bonusStr, 'card');
+    var msg = p.name + ' traded a card set for +' + val + ' Contracts!';
+    if (bonusTerrId) msg += ' (+2 bonus on ' + M.BY_ID[bonusTerrId].name + ')';
+    addLog(state, msg, 'card');
 
-    if (state.phase === 'attack' && state.deployPool > 0) {
+    if (state.phase === 'attack' && state.reinforcements > 0) {
       state.phase = 'deploy';
     }
-    return { ok: true, value: val, bonusTerrId: bonusTerrId, cards: cards };
+    return { ok: true, value: val, bonusTerrId: bonusTerrId };
   }
 
-  function deployTroops(state, territoryId, amount) {
+  function deployTroops(state, terrId, amount) {
     if (state.phase !== 'deploy') return { ok: false, reason: 'Not in Deploy phase' };
     var p = state.players[state.currentPlayer];
-    if (p.cards.length >= 5) return { ok: false, reason: 'Must trade a card set first (5+ cards held)' };
-    var t = state.territories[territoryId];
-    if (!t || t.owner !== state.currentPlayer) return { ok: false, reason: 'Select a territory you control' };
-    var qty = Math.max(1, Math.min(state.deployPool, Math.floor(Number(amount) || 1)));
-    if (qty <= 0) return { ok: false, reason: 'No Contracts left to deploy' };
+    if (p.cards.length >= 5) return { ok: false, reason: 'Must trade a card set when holding 5+ cards' };
+    var t = state.territories[terrId];
+    if (!t || t.owner !== p.idx) return { ok: false, reason: 'You do not control this market' };
+    var amt = Math.max(1, Math.min(state.reinforcements, Math.floor(Number(amount) || 1)));
+    t.troops += amt;
+    state.reinforcements -= amt;
+    addLog(state, p.name + ' deployed +' + amt + ' ' + (amt === 1 ? 'Contract' : 'Contracts') + ' to ' + M.BY_ID[terrId].name + '.', 'deploy');
 
-    t.troops += qty;
-    state.deployPool -= qty;
-    addLog(state, p.name + ' deployed +' + qty + ' ' + (qty === 1 ? 'Contract' : 'Contracts') + ' to ' + M.BY_ID[territoryId].name + '.', 'deploy');
-
-    if (state.deployPool === 0) {
+    if (state.reinforcements <= 0) {
+      state.reinforcements = 0;
       state.phase = 'attack';
     }
-    return { ok: true, territoryId: territoryId, amount: qty, remaining: state.deployPool };
+    return { ok: true, deployed: amt };
   }
 
-  function checkVictory(state, attackerIdx) {
-    if (state.victoryMode === 'capital') {
-      var allCaps = true;
-      for (var i = 0; i < M.TERRITORIES.length; i++) {
-        var t = state.territories[M.TERRITORIES[i].id];
-        if (t.isCapital && t.owner !== attackerIdx) { allCaps = false; break; }
-      }
-      if (allCaps) return true;
-    }
-    // Classic Domination: own all 42 territories
-    return ownedTerritories(state, attackerIdx).length === M.TERRITORIES.length;
+  // Optional Options War Room mechanic: Put Hedge (once per turn, absorbs 1 enemy hit)
+  function hedgeTerritory(state, terrId) {
+    if (!state.optionsRules) return { ok: false, reason: 'Options Mechanics are disabled' };
+    if (state.phase !== 'attack' && state.phase !== 'fortify') return { ok: false, reason: 'Hedge during Attack or Fortify' };
+    if (state.hedgeUsedThisTurn) return { ok: false, reason: 'Put Hedge already used this turn' };
+    var p = state.players[state.currentPlayer];
+    var t = state.territories[terrId];
+    if (!t || t.owner !== p.idx) return { ok: false, reason: 'Select one of your markets to Hedge' };
+    state.hedges[terrId] = { owner: p.idx, active: true };
+    state.hedgeUsedThisTurn = true;
+    addLog(state, '🛡️ ' + p.name + ' placed a Put Hedge on ' + M.BY_ID[terrId].name + ' (absorbs 1 hit).', 'event');
+    return { ok: true, terrId: terrId };
   }
 
-  function attackOnce(state, fromId, toId, requestedAtkDice) {
+  function attackOnce(state, fromId, toId, atkDiceReq) {
     if (state.phase !== 'attack') return { ok: false, reason: 'Not in Attack phase' };
     var from = state.territories[fromId];
     var to = state.territories[toId];
-    if (!from || !to) return { ok: false, reason: 'Invalid territory' };
-    if (from.owner !== state.currentPlayer) return { ok: false, reason: 'You do not control attacker' };
-    if (to.owner === state.currentPlayer) return { ok: false, reason: 'Cannot attack your own territory' };
-    if (M.BY_ID[fromId].adj.indexOf(toId) < 0) return { ok: false, reason: 'Territories are not adjacent' };
+    var pIdx = state.currentPlayer;
+    if (!from || !to) return { ok: false, reason: 'Invalid market' };
+    if (from.owner !== pIdx) return { ok: false, reason: 'Not your market' };
+    if (to.owner === pIdx) return { ok: false, reason: 'Cannot attack your own market' };
+    if (M.BY_ID[fromId].adj.indexOf(toId) === -1) return { ok: false, reason: 'Markets are not adjacent' };
     if (from.troops < 2) return { ok: false, reason: 'Need at least 2 Contracts to attack' };
 
-    var attacker = state.players[from.owner];
     var defenderIdx = to.owner;
-    var defender = state.players[defenderIdx];
-
     var maxAtk = Math.min(3, from.troops - 1);
-    var atkCount = Math.max(1, Math.min(maxAtk, Number(requestedAtkDice) || maxAtk));
-    var capBonus = (state.victoryMode === 'capital' && to.isCapital) ? 3 : 2;
-    var defCount = Math.min(capBonus, to.troops);
+    var atkCount = atkDiceReq ? Math.max(1, Math.min(maxAtk, atkDiceReq)) : maxAtk;
+    var defCount = Math.min(2, to.troops);
 
     var atkDice = rollDice(atkCount);
     var defDice = rollDice(defCount);
 
-    for (var d = 0; d < atkDice.length; d++) { attacker.stats.diceSum += atkDice[d]; attacker.stats.diceCount++; }
-    for (var e = 0; e < defDice.length; e++) { defender.stats.diceSum += defDice[e]; defender.stats.diceCount++; }
+    var atkP = state.players[pIdx];
+    var defP = state.players[defenderIdx];
+    for (var i = 0; i < atkDice.length; i++) { atkP.stats.diceSum += atkDice[i]; atkP.stats.diceCount++; }
+    for (var j = 0; j < defDice.length; j++) { defP.stats.diceSum += defDice[j]; defP.stats.diceCount++; }
 
-    var pairs = [];
+    var pairs = Math.min(atkDice.length, defDice.length);
     var atkLosses = 0;
     var defLosses = 0;
-    var cmp = Math.min(atkDice.length, defDice.length);
-    for (var i = 0; i < cmp; i++) {
-      // Classic RISK rule: tie goes to Defender!
-      var winner = atkDice[i] > defDice[i] ? 'attacker' : 'defender';
-      if (winner === 'attacker') defLosses++;
+    var comparisons = [];
+
+    for (var k = 0; k < pairs; k++) {
+      var atkWin = atkDice[k] > defDice[k]; // Classic RISK rule: ties go to defender!
+      if (atkWin) defLosses++;
       else atkLosses++;
-      pairs.push({ atk: atkDice[i], def: defDice[i], winner: winner });
+      comparisons.push({ atk: atkDice[k], def: defDice[k], atkWin: atkWin });
+    }
+
+    // Check Put Hedge protection on defending market
+    var hedgeTriggered = false;
+    if (state.optionsRules && defLosses > 0 && state.hedges[toId] && state.hedges[toId].active && state.hedges[toId].owner === defenderIdx) {
+      defLosses = Math.max(0, defLosses - 1);
+      delete state.hedges[toId];
+      hedgeTriggered = true;
+      addLog(state, '🛡️ Put Hedge on ' + M.BY_ID[toId].name + ' absorbed 1 hit and broke!', 'event');
     }
 
     from.troops -= atkLosses;
     to.troops -= defLosses;
-    attacker.stats.troopsLost += atkLosses;
-    attacker.stats.troopsKilled += defLosses;
-    defender.stats.troopsLost += defLosses;
-    defender.stats.troopsKilled += atkLosses;
+    atkP.stats.armiesLost += atkLosses;
+    atkP.stats.armiesDestroyed += defLosses;
+    defP.stats.armiesLost += defLosses;
+    defP.stats.armiesDestroyed += atkLosses;
 
-    if (defLosses >= atkLosses) { attacker.stats.battlesWon++; defender.stats.battlesLost++; }
-    else { attacker.stats.battlesLost++; defender.stats.battlesWon++; }
+    if (defLosses > atkLosses) { atkP.stats.battlesWon++; defP.stats.battlesLost++; }
+    else if (atkLosses > defLosses) { defP.stats.battlesWon++; atkP.stats.battlesLost++; }
 
     var conquered = to.troops <= 0;
-    var eliminatedIdx = null;
-    var seizedCards = 0;
-    var continentConquered = null;
-    var gameover = false;
+    var eliminatedPlayer = -1;
+    var stolenCards = 0;
+    var eventSurge = 0;
 
-    var fromName = M.BY_ID[fromId].name;
-    var toName = M.BY_ID[toId].name;
-    var lossMsg = [];
-    if (defLosses) lossMsg.push(defender.name + ' lost ' + defLosses);
-    if (atkLosses) lossMsg.push(attacker.name + ' lost ' + atkLosses);
-    addLog(
-      state,
-      attacker.name + ' attacked ' + toName + ' from ' + fromName + ' — rolled ' + atkDice.join('-') + ' vs ' + defDice.join('-') + ' — ' + lossMsg.join(', ') + '!',
-      conquered ? 'capture' : 'battle'
-    );
+    var rollTxt = atkP.name + ' struck ' + M.BY_ID[toId].name + ' from ' + M.BY_ID[fromId].name +
+      ' — rolled ' + atkDice.join('-') + ' vs ' + defDice.join('-');
+    if (atkLosses > 0 && defLosses > 0) rollTxt += ' — both lost ' + atkLosses + '.';
+    else if (defLosses > 0) rollTxt += ' — ' + defP.name + ' lost ' + defLosses + '!';
+    else if (hedgeTriggered) rollTxt += ' — Put Hedge blocked the hit!';
+    else rollTxt += ' — ' + atkP.name + ' lost ' + atkLosses + '.';
+    addLog(state, rollTxt, conquered ? 'capture' : 'battle');
 
     if (conquered) {
-      var prevConts = ownedContinents(state, attacker.index).map(function (c) { return c.id; });
-      to.owner = attacker.index;
+      var prevConts = ownedContinents(state, pIdx).map(function (c) { return c.id; });
+      to.owner = pIdx;
       to.troops = 0;
+      delete state.hedges[toId];
       state.conqueredThisTurn = true;
-      attacker.stats.territoriesTaken += 1;
+      state.capturesThisTurn = (state.capturesThisTurn || 0) + 1;
+      atkP.stats.territoriesTaken++;
 
-      // Check newly completed continent
-      var nowConts = ownedContinents(state, attacker.index);
-      for (var c = 0; c < nowConts.length; c++) {
-        if (prevConts.indexOf(nowConts[c].id) < 0) {
-          continentConquered = nowConts[c];
-          attacker.stats.continentsClaimed += 1;
-          addLog(state, attacker.name + ' conquered ' + continentConquered.name + ' — ' + continentConquered.subtitle + ' (+' + continentConquered.bonus + '/turn)!', 'banner');
-        }
+      // Market Event capture bonuses (when Options Mechanics ON)
+      var ev = state.optionsRules ? state.currentEvent : null;
+      if (ev) {
+        if (ev.effect === 'capture_surge' && state.capturesThisTurn === 1) eventSurge += 1;
+        if (ev.effect === 'whale_momentum' && (from.troops + atkLosses) >= 5) eventSurge += 1;
+        if (ev.effect === 'double_cap' && state.capturesThisTurn === 2) eventSurge += 2;
       }
 
-      // Check elimination of defender
+      var minMove = Math.min(atkCount, from.troops - 1);
+      var maxMove = from.troops - 1;
+      state.phase = 'conquer_advance';
+      state.pendingAdvance = {
+        fromId: fromId,
+        toId: toId,
+        min: Math.max(1, minMove),
+        max: Math.max(1, maxMove),
+        eventSurge: eventSurge,
+        prevConts: prevConts
+      };
+
       if (ownedTerritories(state, defenderIdx).length === 0) {
-        defender.eliminated = true;
-        eliminatedIdx = defenderIdx;
-        if (defender.cards.length) {
-          seizedCards = defender.cards.length;
-          while (defender.cards.length) attacker.cards.push(defender.cards.pop());
-          addLog(state, defender.name + ' liquidated! ' + attacker.name + ' seized ' + seizedCards + ' Risk ' + (seizedCards === 1 ? 'Card' : 'Cards') + '!', 'banner');
-        } else {
-          addLog(state, defender.name + ' liquidated from the market!', 'banner');
+        defP.eliminated = true;
+        eliminatedPlayer = defenderIdx;
+        stolenCards = defP.cards.length;
+        if (stolenCards > 0) {
+          atkP.cards = atkP.cards.concat(defP.cards);
+          defP.cards = [];
         }
+        addLog(state, atkP.name + ' LIQUIDATED ' + defP.name + '!' + (stolenCards ? (' Seized ' + stolenCards + ' cards!') : ''), 'capture');
       }
 
-      if (checkVictory(state, attacker.index)) {
-        // Place min troops so board renders cleanly
-        var mv = Math.min(atkCount, from.troops - 1);
-        from.troops -= mv;
-        to.troops = mv;
-        state.phase = 'gameover';
-        state.winner = attacker.index;
-        gameover = true;
-        addLog(state, attacker.name + ' achieved Global Market Domination in ' + state.turn + ' turns!', 'banner');
-      } else {
-        var minMove = Math.min(atkCount, from.troops - 1);
-        var maxMove = from.troops - 1;
-        state.phase = 'conquer_advance';
-        state.pendingAdvance = {
-          fromId: fromId,
-          toId: toId,
-          min: Math.max(1, minMove),
-          max: Math.max(1, maxMove)
-        };
-      }
+      checkVictory(state);
     }
 
-    var res = {
+    var result = {
       ok: true,
       fromId: fromId,
       toId: toId,
-      attackerIdx: attacker.index,
+      attackerIdx: pIdx,
       defenderIdx: defenderIdx,
       atkDice: atkDice,
       defDice: defDice,
-      pairs: pairs,
+      comparisons: comparisons,
       atkLosses: atkLosses,
       defLosses: defLosses,
+      hedgeTriggered: hedgeTriggered,
       conquered: conquered,
-      eliminatedIdx: eliminatedIdx,
-      seizedCards: seizedCards,
-      continentConquered: continentConquered,
-      gameover: gameover
+      eliminatedPlayer: eliminatedPlayer,
+      stolenCards: stolenCards,
+      eventSurge: eventSurge,
+      fromTroops: from.troops,
+      toTroops: to.troops
     };
-    state.lastBattle = res;
-    return res;
+    state.lastBattle = result;
+    return result;
   }
 
   function attackBlitz(state, fromId, toId) {
     var rounds = [];
-    var totalAtkLoss = 0;
-    var totalDefLoss = 0;
+    var totalAtkLoss = 0, totalDefLoss = 0;
     var last = null;
     var guard = 0;
-    while (state.phase === 'attack' && state.territories[fromId].troops >= 2 && state.territories[toId].owner !== state.currentPlayer && guard < 200) {
-      guard++;
+    while (state.phase === 'attack' && state.territories[fromId].troops > 1 && state.territories[toId].owner !== state.currentPlayer && guard < 120) {
       var r = attackOnce(state, fromId, toId);
       if (!r.ok) break;
       rounds.push(r);
       totalAtkLoss += r.atkLosses;
       totalDefLoss += r.defLosses;
       last = r;
-      if (r.conquered || r.gameover) break;
+      guard++;
+      if (r.conquered) break;
     }
-    if (!last) return { ok: false, reason: 'Cannot blitz' };
     return {
-      ok: true,
+      ok: rounds.length > 0,
       rounds: rounds,
-      roundCount: rounds.length,
+      last: last,
       totalAtkLoss: totalAtkLoss,
       totalDefLoss: totalDefLoss,
-      last: last,
-      conquered: last.conquered,
-      gameover: last.gameover,
-      continentConquered: last.continentConquered
+      conquered: !!(last && last.conquered)
     };
   }
 
   function advanceTroops(state, count) {
-    if (state.phase !== 'conquer_advance' || !state.pendingAdvance) {
-      return { ok: false, reason: 'No pending advance' };
-    }
+    if (state.phase !== 'conquer_advance' || !state.pendingAdvance) return { ok: false, reason: 'No pending advance' };
     var adv = state.pendingAdvance;
-    var qty = Math.max(adv.min, Math.min(adv.max, Math.floor(Number(count) || adv.min)));
-    state.territories[adv.fromId].troops -= qty;
-    state.territories[adv.toId].troops += qty;
-    var p = state.players[state.currentPlayer];
-    addLog(state, p.name + ' advanced ' + qty + ' ' + (qty === 1 ? 'Contract' : 'Contracts') + ' into ' + M.BY_ID[adv.toId].name + '.', 'move');
+    var from = state.territories[adv.fromId];
+    var to = state.territories[adv.toId];
+    var pIdx = state.currentPlayer;
+    var move = Math.max(adv.min, Math.min(adv.max, Math.floor(Number(count) || adv.min)));
+    var surge = adv.eventSurge || 0;
+    from.troops -= move;
+    to.troops += move + surge;
+
+    var p = state.players[pIdx];
+    addLog(state, p.name + ' advanced ' + move + (surge ? (' (+' + surge + ' event)') : '') + ' Contracts into ' + M.BY_ID[adv.toId].name + '.', 'capture');
+
+    var nowConts = ownedContinents(state, pIdx);
+    var newlyConqueredCont = null;
+    for (var i = 0; i < nowConts.length; i++) {
+      if (adv.prevConts.indexOf(nowConts[i].id) === -1) {
+        newlyConqueredCont = nowConts[i];
+        addLog(state, p.name + ' seized ' + newlyConqueredCont.name + ' (+' + newlyConqueredCont.bonus + '/turn)!', 'continent');
+      }
+    }
+
     state.pendingAdvance = null;
-    state.phase = 'attack';
-    return { ok: true, fromId: adv.fromId, toId: adv.toId, count: qty };
+    if (state.winner !== -1) {
+      state.phase = 'gameover';
+    } else if (p.cards.length >= 6) {
+      state.phase = 'deploy';
+    } else {
+      state.phase = 'attack';
+    }
+    return { ok: true, moved: move, surge: surge, newContinent: newlyConqueredCont };
+  }
+
+  function checkVictory(state) {
+    if (state.winner !== -1) return true;
+    var pIdx = state.currentPlayer;
+    if (state.victoryMode === 'capital') {
+      var allCaps = true;
+      for (var i = 0; i < state.players.length; i++) {
+        var capId = state.players[i].capitalId;
+        if (capId && state.territories[capId].owner !== pIdx) { allCaps = false; break; }
+      }
+      if (allCaps) {
+        state.winner = pIdx;
+        state.phase = 'gameover';
+        addLog(state, state.players[pIdx].name + ' captured ALL Headquarters — CAPITAL CONQUEST VICTORY!', 'victory');
+        return true;
+      }
+    }
+    var alive = [];
+    for (var j = 0; j < state.players.length; j++) {
+      if (!state.players[j].eliminated && ownedTerritories(state, j).length > 0) alive.push(j);
+    }
+    if (alive.length === 1) {
+      state.winner = alive[0];
+      state.phase = 'gameover';
+      addLog(state, state.players[alive[0]].name + ' achieved GLOBAL MARKET DOMINATION!', 'victory');
+      return true;
+    }
+    return false;
   }
 
   function endAttackPhase(state) {
     if (state.phase !== 'attack') return { ok: false, reason: 'Not in Attack phase' };
-    var p = state.players[state.currentPlayer];
-    var card = null;
-    if (state.conqueredThisTurn) {
-      card = drawCard(state, state.currentPlayer);
-      state.lastDrawnCard = card;
-      if (card) {
-        var cname = card.type === 'wild' ? 'Black Swan Wild' : (card.territoryName + ' (' + M.PIECE_TYPES[card.type].label + ')');
-        addLog(state, p.name + ' earned Territory Card: ' + cname + '!', 'card');
-      }
-    }
     state.phase = 'fortify';
-    return { ok: true, card: card };
+    return { ok: true };
   }
 
   function fortify(state, fromId, toId, amount) {
     if (state.phase !== 'fortify') return { ok: false, reason: 'Not in Fortify phase' };
+    var p = state.players[state.currentPlayer];
     var from = state.territories[fromId];
     var to = state.territories[toId];
-    if (!from || !to || from.owner !== state.currentPlayer || to.owner !== state.currentPlayer) {
-      return { ok: false, reason: 'Must move between owned territories' };
+    if (!from || !to || from.owner !== p.idx || to.owner !== p.idx) return { ok: false, reason: 'Both markets must be yours' };
+    if (from.troops < 2) return { ok: false, reason: 'Must leave at least 1 Contract behind' };
+    if (!areConnectedFriendly(state, fromId, toId)) return { ok: false, reason: 'Markets must be connected through your desks' };
+
+    var amt = Math.max(1, Math.min(from.troops - 1, Math.floor(Number(amount) || 1)));
+    from.troops -= amt;
+    to.troops += amt;
+    addLog(state, p.name + ' fortified ' + amt + ' Contracts from ' + M.BY_ID[fromId].name + ' → ' + M.BY_ID[toId].name + '.', 'fortify');
+
+    state.fortifiesLeft = Math.max(0, (state.fortifiesLeft || 1) - 1);
+    if (state.fortifiesLeft <= 0) {
+      endTurn(state);
     }
-    if (fromId === toId || from.troops < 2) return { ok: false, reason: 'Need at least 2 Contracts to hedge' };
-    var connected = M.getConnectedOwned(fromId, state.currentPlayer, state.territories);
-    if (connected.indexOf(toId) < 0) return { ok: false, reason: 'Territories are not connected' };
-    var qty = Math.max(1, Math.min(from.troops - 1, Math.floor(Number(amount) || 1)));
-    from.troops -= qty;
-    to.troops += qty;
-    state.fortifiedThisTurn = true;
-    var p = state.players[state.currentPlayer];
-    addLog(state, p.name + ' hedged ' + qty + ' ' + (qty === 1 ? 'Contract' : 'Contracts') + ' from ' + M.BY_ID[fromId].name + ' to ' + M.BY_ID[toId].name + '.', 'move');
-    endTurn(state);
-    return { ok: true, fromId: fromId, toId: toId, amount: qty };
+    return { ok: true, moved: amt, fortifiesLeft: state.fortifiesLeft };
+  }
+
+  function drawCardForPlayer(state, playerIdx) {
+    if (state.deck.length === 0 && state.discard.length > 0) {
+      state.deck = shuffle(state.discard);
+      state.discard = [];
+    }
+    if (state.deck.length === 0) return null;
+    var card = state.deck.pop();
+    state.players[playerIdx].cards.push(card);
+    return card;
   }
 
   function endTurn(state) {
     if (state.phase === 'gameover') return { ok: false };
-    var n = state.players.length;
-    var prev = state.currentPlayer;
-    var next = prev;
-    for (var i = 1; i <= n; i++) {
-      var cand = (prev + i) % n;
-      if (isAlive(state, cand)) { next = cand; break; }
+    var p = state.players[state.currentPlayer];
+    var earnedCard = null;
+    if (state.conqueredThisTurn) {
+      earnedCard = drawCardForPlayer(state, p.idx);
+      if (earnedCard) {
+        addLog(state, p.name + ' drew a Market Card' + (p.isHuman ? (': ' + earnedCard.territoryName + ' (' + M.PIECE_TYPES[earnedCard.type].label + ')') : '') + '.', 'card');
+      }
     }
-    if (next <= prev) state.turn += 1;
-    state.currentPlayer = next;
-    startDeployPhase(state);
-    return { ok: true, currentPlayer: next, turn: state.turn };
+
+    var n = state.players.length;
+    var next = (state.currentPlayer + 1) % n;
+    var guard = 0;
+    while (!isAlive(state, next) && guard < n) {
+      next = (next + 1) % n;
+      guard++;
+    }
+    if (next <= state.currentPlayer) {
+      state.turn++;
+      if (state.optionsRules) drawMarketEvent(state);
+    }
+    startTurn(state, next);
+    return { ok: true, earnedCard: earnedCard };
   }
 
-  // ===== SMART AI ENGINE (1 discrete animated action per step) =====
-  function scoreContinentNeed(state, playerIdx) {
-    var contScore = {};
+  // ===== SMARTER, TOUGHER PROBABILITY-DRIVEN AI =====
+  function scoreContinentNeed(state, pIdx) {
+    var scores = {};
     for (var i = 0; i < M.CONTINENTS.length; i++) {
       var c = M.CONTINENTS[i];
       var list = M.CONT_TERRITORIES[c.id];
       var mine = 0;
-      var enemyCounts = {};
+      var enemyTroops = 0;
+      var owners = {};
       for (var j = 0; j < list.length; j++) {
-        var ow = state.territories[list[j]].owner;
-        if (ow === playerIdx) mine++;
-        else if (ow !== null) enemyCounts[ow] = (enemyCounts[ow] || 0) + 1;
+        var t = state.territories[list[j]];
+        if (t.owner === pIdx) mine++;
+        else {
+          enemyTroops += t.troops;
+          owners[t.owner] = (owners[t.owner] || 0) + 1;
+        }
+      }
+      var enemyFull = false;
+      var enemyOwner = -1;
+      for (var o in owners) {
+        if (owners[o] === list.length) { enemyFull = true; enemyOwner = Number(o); }
       }
       var pct = mine / list.length;
-      var enemyFull = false;
-      for (var k in enemyCounts) {
-        if (enemyCounts[k] === list.length) enemyFull = true;
-      }
-      contScore[c.id] = { pct: pct, missing: list.length - mine, bonus: c.bonus, enemyFull: enemyFull };
+      scores[c.id] = {
+        cont: c,
+        mine: mine,
+        total: list.length,
+        missing: list.length - mine,
+        enemyTroops: enemyTroops,
+        pct: pct,
+        enemyFull: enemyFull,
+        enemyOwner: enemyOwner,
+        bonus: c.bonus,
+        ownFull: mine === list.length
+      };
     }
-    return contScore;
+    return scores;
+  }
+
+  function enemyPressureOn(state, terrId) {
+    var foes = getAdjacentEnemies(state, terrId);
+    var sum = 0;
+    for (var i = 0; i < foes.length; i++) {
+      sum += Math.max(0, state.territories[foes[i]].troops - 1);
+    }
+    return sum;
   }
 
   function aiStep(state) {
-    if (state.phase === 'gameover') return { type: 'noop' };
+    if (state.phase === 'gameover') return { type: 'gameover' };
     var pIdx = state.currentPlayer;
     var p = state.players[pIdx];
-    if (!p || p.isHuman) return { type: 'noop' };
+    if (p.isHuman) return { type: 'human' };
 
     var diff = state.difficulty;
 
-    // Manual setup support for AI
+    // Setup phases
     if (state.phase === 'setup_claim') {
-      var free = M.TERRITORIES.filter(function (t) { return state.territories[t.id].owner === null; });
-      if (!free.length) return { type: 'noop' };
-      // Prefer Australia/SA/NA early
-      free.sort(function (a, b) {
-        var w = { au: 4, sa: 3, na: 2, af: 2, eu: 1, as: 0 };
-        return (w[b.continent] || 0) - (w[a.continent] || 0) + (Math.random() - 0.5) * 1.5;
+      var empty = M.TERRITORIES.map(function (t) { return t.id; }).filter(function (id) {
+        return state.territories[id].owner === -1;
       });
-      var cid = free[0].id;
-      claimTerritory(state, cid);
-      return { type: 'claim', territoryId: cid };
+      var pref = ['eastern_australia', 'western_australia', 'indonesia', 'new_guinea', 'brazil', 'venezuela', 'peru', 'argentina', 'egypt', 'north_africa'];
+      var pick = null;
+      if (diff !== 'easy') {
+        for (var i = 0; i < pref.length; i++) {
+          if (empty.indexOf(pref[i]) !== -1) { pick = pref[i]; break; }
+        }
+      }
+      if (!pick) pick = empty[Math.floor(Math.random() * empty.length)];
+      claimTerritory(state, pick);
+      return { type: 'setup_claim', terrId: pick };
     }
 
-    if (state.phase === 'setup_place') {
-      var myT = ownedTerritories(state, pIdx);
-      var pick = myT[Math.floor(Math.random() * myT.length)];
-      placeSetupContract(state, pick);
-      return { type: 'deploy', territoryId: pick, amount: 1 };
+    if (state.phase === 'setup_reinforce') {
+      var mine0 = ownedTerritories(state, pIdx);
+      var borders0 = mine0.filter(function (id) { return getAdjacentEnemies(state, id).length > 0; });
+      var pool0 = borders0.length ? borders0 : mine0;
+      pool0.sort(function (a, b) { return enemyPressureOn(state, b) - enemyPressureOn(state, a); });
+      var pick0 = diff === 'easy' ? pool0[Math.floor(Math.random() * pool0.length)] : pool0[0];
+      placeSetupContract(state, pick0);
+      return { type: 'setup_reinforce', terrId: pick0 };
     }
 
-    // 1. Card trade-in during Deploy
+    if (state.phase === 'setup_capital') {
+      var mineC = ownedTerritories(state, pIdx);
+      mineC.sort(function (a, b) { return state.territories[b].troops - state.territories[a].troops; });
+      pickCapital(state, mineC[0]);
+      return { type: 'setup_capital', terrId: mineC[0] };
+    }
+
+    // 1. Smart Card Trade-In
     if (state.phase === 'deploy' && p.cards.length >= 3) {
       var ownedMap = {};
       ownedTerritories(state, pIdx).forEach(function (id) { ownedMap[id] = true; });
-      var set = M.findBestCardSet(p.cards, ownedMap);
-      if (set && (p.cards.length >= 5 || diff !== 'easy' || Math.random() < 0.65)) {
-        var tr = tradeCards(state, pIdx, set);
-        if (tr.ok) return { type: 'trade', value: tr.value, bonusTerrId: tr.bonusTerrId };
-      }
-    }
-
-    // 2. Deploy Contracts smartly to frontline & continent targets
-    if (state.phase === 'deploy' && state.deployPool > 0) {
-      var cs = scoreContinentNeed(state, pIdx);
-      var my = ownedTerritories(state, pIdx);
-      var bestId = my[0];
-      var bestVal = -1e9;
-      for (var i = 0; i < my.length; i++) {
-        var id = my[i];
-        var t = state.territories[id];
-        var def = M.BY_ID[id];
-        var adjEnemies = getAdjacentEnemies(state, id);
-        if (!adjEnemies.length) continue;
-        var enemyMax = 0;
-        var breaksEnemyCont = 0;
-        var helpsOwnCont = 0;
-        for (var j = 0; j < adjEnemies.length; j++) {
-          var nb = adjEnemies[j];
-          var nt = state.territories[nb];
-          if (nt.troops > enemyMax) enemyMax = nt.troops;
-          var nc = cs[M.BY_ID[nb].continent];
-          if (nc && nc.enemyFull) breaksEnemyCont += nc.bonus * 8;
-          if (nc && nc.pct >= 0.5 && nc.missing > 0) helpsOwnCont += nc.pct * 22 + nc.bonus * 3;
-          if (state.victoryMode === 'capital' && nt.isCapital) helpsOwnCont += 35;
+      var setIdxs = M.findBestCardSet(p.cards, ownedMap);
+      if (setIdxs) {
+        var mustTrade = p.cards.length >= 5;
+        var nextVal = M.tradeInValue(state.tradeCount);
+        var hasOwnedBonus = setIdxs.some(function (idx) {
+          var cid = p.cards[idx].territoryId;
+          return cid && ownedMap[cid];
+        });
+        // Hard AI holds 3-card sets unless forced, has +2 bonus, or trade value >= 8
+        var shouldTrade = mustTrade || diff === 'easy' || (diff === 'normal' && p.cards.length >= 4) ||
+          (diff === 'hard' && (p.cards.length >= 4 || nextVal >= 8 || hasOwnedBonus));
+        if (shouldTrade) {
+          var tr = tradeCards(state, pIdx, setIdxs);
+          if (tr.ok) return { type: 'trade', value: tr.value, bonusTerrId: tr.bonusTerrId };
         }
-        var val = enemyMax * 2.2 - t.troops * 0.7 + breaksEnemyCont + helpsOwnCont;
-        if (state.victoryMode === 'capital' && t.isCapital) val += 28;
-        if (diff === 'easy') val += (Math.random() - 0.5) * 30;
-        if (val > bestVal) { bestVal = val; bestId = id; }
       }
-      var chunk = state.deployPool > 4 ? Math.ceil(state.deployPool / 2) : state.deployPool;
-      deployTroops(state, bestId, chunk);
-      return { type: 'deploy', territoryId: bestId, amount: chunk };
     }
 
-    // 3. Smart Attack evaluation
-    if (state.phase === 'attack') {
+    // 2. Concentrated Strategic Deploy
+    if (state.phase === 'deploy' && state.reinforcements > 0) {
       var cNeed = scoreContinentNeed(state, pIdx);
-      var bestAtk = null;
+      var myTerrs = ownedTerritories(state, pIdx);
+      var bestId = myTerrs[0];
       var bestScore = -1e9;
-      var minRatio = diff === 'hard' ? 1.18 : (diff === 'normal' ? 1.35 : 1.65);
+
+      for (var d = 0; d < myTerrs.length; d++) {
+        var tid = myTerrs[d];
+        var t = state.territories[tid];
+        var foes = getAdjacentEnemies(state, tid);
+        if (foes.length === 0) continue; // never deploy to locked interior!
+
+        var sc = 0;
+        var contInfo = cNeed[M.BY_ID[tid].continent];
+        var pressure = enemyPressureOn(state, tid);
+
+        // Defend our own full continent choke point
+        if (contInfo && contInfo.ownFull) {
+          sc += 34 + contInfo.bonus * 6 + Math.min(24, pressure * 2.2) - Math.min(18, t.troops * 1.1);
+        }
+        // Defend our Capital
+        if (t.isCapital) sc += 26 + pressure * 2;
+
+        // Evaluate strike potential from this territory
+        for (var f = 0; f < foes.length; f++) {
+          var fid = foes[f];
+          var ft = state.territories[fid];
+          var fCont = cNeed[M.BY_ID[fid].continent];
+          var probWithDeploy = winProbability(t.troops + state.reinforcements, ft.troops);
+
+          // High priority: break an enemy-held continent!
+          if (fCont && fCont.enemyFull && probWithDeploy >= 0.58) {
+            sc += 58 + fCont.bonus * 9 * probWithDeploy;
+          }
+          // High priority: complete our nearly-complete continent!
+          if (fCont && !fCont.ownFull && fCont.missing <= 3 && (t.troops + state.reinforcements) > fCont.enemyTroops + fCont.missing) {
+            sc += 52 + fCont.bonus * 7 + (1 - fCont.missing / fCont.total) * 28;
+          }
+          // High priority: eliminate a weak opponent holding >= 2 cards!
+          var foeOwnerTerrs = ownedTerritories(state, ft.owner).length;
+          var foeCards = state.players[ft.owner].cards.length;
+          if (foeOwnerTerrs <= 2 && foeCards >= 2 && probWithDeploy >= 0.65) {
+            sc += 62 + foeCards * 14;
+          }
+          // Capital Conquest target
+          if (state.victoryMode === 'capital' && ft.isCapital && probWithDeploy >= 0.6) {
+            sc += 70 * probWithDeploy;
+          }
+          // Concentrate forces on existing strong stack rather than scattering
+          if (t.troops >= 3 && probWithDeploy >= 0.7) {
+            sc += 12 + Math.min(14, t.troops * 1.2);
+          }
+        }
+
+        if (diff === 'easy') sc = Math.random() * 100;
+        else if (diff === 'normal') sc += (Math.random() - 0.5) * 10;
+
+        if (sc > bestScore) { bestScore = sc; bestId = tid; }
+      }
+
+      // Hard AI concentrates 100% of pool into a decisive hammer on the highest-EV front
+      var amt = (diff === 'hard')
+        ? state.reinforcements
+        : (state.reinforcements >= 6 ? Math.ceil(state.reinforcements / 2) : state.reinforcements);
+      deployTroops(state, bestId, amt);
+      return { type: 'deploy', terrId: bestId, amount: amt };
+    }
+
+    // 3. Probability-Driven Attack Evaluation
+    if (state.phase === 'attack') {
+      var maxAttacksPerTurn = diff === 'hard' ? 140 : (diff === 'normal' ? 90 : 45);
+      if ((state.aiAttacksThisTurn || 0) >= maxAttacksPerTurn) {
+        endAttackPhase(state);
+        return { type: 'end_attack' };
+      }
+
+      var cNeedA = scoreContinentNeed(state, pIdx);
+      var bestAtk = null;
+      var bestScoreA = -1e9;
+      var minProb = diff === 'hard' ? (state.conqueredThisTurn ? 0.78 : 0.64) : (diff === 'normal' ? 0.66 : 0.58);
 
       var mine = ownedTerritories(state, pIdx);
       for (var m = 0; m < mine.length; m++) {
-        var fid = mine[m];
-        var ft = state.territories[fid];
-        if (ft.troops < 2) continue;
-        var foes = getAdjacentEnemies(state, fid);
-        for (var f = 0; f < foes.length; f++) {
-          var tid = foes[f];
-          var tt = state.territories[tid];
-          var ratio = (ft.troops - 1) / Math.max(1, tt.troops);
-          var tCont = cNeed[M.BY_ID[tid].continent];
-          var priority = 0;
-          if (tCont && tCont.enemyFull) priority += 40 + tCont.bonus * 4;
-          if (tCont && tCont.pct >= 0.55 && tCont.missing <= 3) priority += 30 + tCont.pct * 20;
-          if (state.victoryMode === 'capital' && tt.isCapital) priority += 55;
-          if (ownedTerritories(state, tt.owner).length <= 2 && state.players[tt.owner].cards.length >= 2) priority += 45;
-          if (!state.conqueredThisTurn && tt.troops <= 2 && ft.troops >= 4) priority += 20;
+        var fid2 = mine[m];
+        var ft2 = state.territories[fid2];
+        if (ft2.troops < 2) continue;
+        // Don't strip our own full continent choke point down to 1 if heavily threatened
+        var fromCont = cNeedA[M.BY_ID[fid2].continent];
+        var foes2 = getAdjacentEnemies(state, fid2);
+        for (var f2 = 0; f2 < foes2.length; f2++) {
+          var tid2 = foes2[f2];
+          var tt2 = state.territories[tid2];
+          var pWin = winProbability(ft2.troops, tt2.troops);
+          var tCont = cNeedA[M.BY_ID[tid2].continent];
 
-          var req = priority >= 40 ? Math.max(1.05, minRatio - 0.2) : minRatio;
-          if (ratio < req && !(ft.troops >= 6 && tt.troops <= 2)) continue;
-          var score = ratio * 18 + priority + (diff === 'easy' ? (Math.random() - 0.5) * 25 : 0);
-          if (score > bestScore) {
-            bestScore = score;
-            bestAtk = { fromId: fid, toId: tid };
+          var priority = 0;
+          var isContinentBreak = !!(tCont && tCont.enemyFull);
+          if (isContinentBreak) priority += 50 + tCont.bonus * 7;
+          if (tCont && !tCont.ownFull && tCont.missing <= 3 && ft2.troops >= tCont.enemyTroops + 1) {
+            priority += 42 + tCont.bonus * 6 + tCont.pct * 22;
+          }
+          if (state.victoryMode === 'capital' && tt2.isCapital) priority += 68;
+          var targetTerrCount = ownedTerritories(state, tt2.owner).length;
+          var targetCards = state.players[tt2.owner].cards.length;
+          if (targetTerrCount <= 2 && targetCards >= 2) priority += 56 + targetCards * 12;
+          if (!state.conqueredThisTurn && pWin >= 0.70) priority += 26; // guarantee card draw!
+          // Slight penalty for attacking into a hedged market unless strong
+          if (state.optionsRules && state.hedges[tid2] && state.hedges[tid2].active) priority -= 14;
+          // Penalty for leaving a continent choke point weak
+          if (fromCont && fromCont.ownFull && ft2.troops <= 3 && foes2.length > 1) priority -= 18;
+
+          var reqProb = (diff === 'hard' && priority >= 50) ? 0.62 : (priority >= 45 ? Math.max(0.55, minProb - 0.08) : minProb);
+          if (pWin < reqProb) continue;
+
+          // Hard AI strongly prefers high-probability sweeps & weak targets to preserve its hammer stack
+          var evBonus = diff === 'hard' ? ((pWin >= 0.80 ? 28 : 0) + (tt2.troops === 1 ? 14 : 0) - (pWin < 0.62 ? 22 : 0)) : 0;
+          var score = pWin * 65 + priority + evBonus + (diff === 'easy' ? (Math.random() - 0.5) * 45 : 0);
+          if (score > bestScoreA) {
+            bestScoreA = score;
+            bestAtk = {
+              fromId: fid2,
+              toId: tid2,
+              pWin: pWin,
+              threat: (tt2.owner === 0) && (isContinentBreak || tt2.troops >= 3 || tt2.isCapital)
+            };
           }
         }
       }
 
       if (bestAtk) {
+        state.aiAttacksThisTurn = (state.aiAttacksThisTurn || 0) + 1;
         var res = attackOnce(state, bestAtk.fromId, bestAtk.toId);
         var moved = 0;
         if (res.conquered && state.phase === 'conquer_advance' && state.pendingAdvance) {
           var adv = state.pendingAdvance;
           var fromHasEnemies = getAdjacentEnemies(state, adv.fromId).length > 0;
           var toHasEnemies = getAdjacentEnemies(state, adv.toId).length > 0;
+          var avail = state.territories[adv.fromId].troops;
           var keep = 1;
-          if (fromHasEnemies && toHasEnemies) keep = Math.max(1, Math.floor((state.territories[adv.fromId].troops) * 0.4));
-          else if (fromHasEnemies && !toHasEnemies) keep = Math.max(1, state.territories[adv.fromId].troops - adv.min);
-          moved = Math.max(adv.min, Math.min(adv.max, state.territories[adv.fromId].troops - keep));
+          if (fromHasEnemies && toHasEnemies) {
+            var pFrom = enemyPressureOn(state, adv.fromId);
+            var pTo = enemyPressureOn(state, adv.toId);
+            var frac = pFrom / Math.max(1, pFrom + pTo);
+            keep = Math.max(1, Math.min(avail - adv.min, Math.round(avail * frac)));
+          } else if (fromHasEnemies && !toHasEnemies) {
+            keep = Math.max(1, avail - adv.min);
+          }
+          moved = Math.max(adv.min, Math.min(adv.max, avail - keep));
           advanceTroops(state, moved);
         }
-        return { type: 'attack', battle: res, moved: moved };
+        return {
+          type: 'attack',
+          battle: res,
+          moved: moved,
+          threat: bestAtk.threat,
+          pWin: bestAtk.pWin
+        };
       }
 
-      var endRes = endAttackPhase(state);
-      return { type: 'end_attack', card: endRes.card };
+      // Before leaving Attack, Hard/Normal AI uses Put Hedge on most threatened valuable market!
+      if (state.optionsRules && !state.hedgeUsedThisTurn && diff !== 'easy') {
+        var hBest = null, hSc = 0;
+        var myH = ownedTerritories(state, pIdx);
+        for (var h = 0; h < myH.length; h++) {
+          var hid = myH[h];
+          var pr = enemyPressureOn(state, hid);
+          if (pr <= 1) continue;
+          var hc = cNeedA[M.BY_ID[hid].continent];
+          var scH = pr + (hc && hc.ownFull ? 10 : 0) + (state.territories[hid].isCapital ? 15 : 0);
+          if (scH > hSc) { hSc = scH; hBest = hid; }
+        }
+        if (hBest && hSc >= 5) {
+          hedgeTerritory(state, hBest);
+        }
+      }
+
+      endAttackPhase(state);
+      return { type: 'end_attack' };
     }
 
-    // 4. Smart Fortify: push surplus interior Contracts to threatened front lines
+    // 4. Smart Fortify (pull trapped interior stacks directly to highest-exposure front line)
     if (state.phase === 'fortify') {
-      var myIds = ownedTerritories(state, pIdx);
+      var myList = ownedTerritories(state, pIdx);
+      var cNeedF = scoreContinentNeed(state, pIdx);
+      var interior = [];
+      var frontier = [];
+      for (var k = 0; k < myList.length; k++) {
+        var id = myList[k];
+        if (getAdjacentEnemies(state, id).length === 0) {
+          if (state.territories[id].troops > 1) interior.push(id);
+        } else {
+          frontier.push(id);
+        }
+      }
+      interior.sort(function (a, b) { return state.territories[b].troops - state.territories[a].troops; });
+      frontier.sort(function (a, b) {
+        var sa = enemyPressureOn(state, a) + (cNeedF[M.BY_ID[a].continent].ownFull ? 8 : 0) + (state.territories[a].isCapital ? 12 : 0) - state.territories[a].troops * 0.5;
+        var sb = enemyPressureOn(state, b) + (cNeedF[M.BY_ID[b].continent].ownFull ? 8 : 0) + (state.territories[b].isCapital ? 12 : 0) - state.territories[b].troops * 0.5;
+        return sb - sa;
+      });
+
       var bestMove = null;
-      var bestGain = 0;
-      for (var x = 0; x < myIds.length; x++) {
-        var sid = myIds[x];
-        var st = state.territories[sid];
-        if (st.troops < 3) continue;
-        if (getAdjacentEnemies(state, sid).length > 0) continue; // Only pull from safe interior
-        var conn = M.getConnectedOwned(sid, pIdx, state.territories);
-        for (var y = 0; y < conn.length; y++) {
-          var did = conn[y];
-          var dFoes = getAdjacentEnemies(state, did);
-          if (!dFoes.length) continue;
-          var threat = 0;
-          for (var z = 0; z < dFoes.length; z++) threat += state.territories[dFoes[z]].troops;
-          var gain = (st.troops - 1) * 2 + threat - state.territories[did].troops;
-          if (gain > bestGain) {
-            bestGain = gain;
-            bestMove = { fromId: sid, toId: did, amount: st.troops - 1 };
+      for (var i2 = 0; i2 < interior.length && !bestMove; i2++) {
+        for (var j2 = 0; j2 < frontier.length; j2++) {
+          if (areConnectedFriendly(state, interior[i2], frontier[j2])) {
+            bestMove = { fromId: interior[i2], toId: frontier[j2], amount: state.territories[interior[i2]].troops - 1 };
+            break;
           }
         }
       }
@@ -885,11 +1210,13 @@
 
   var api = {
     createGame: createGame,
+    winProbability: winProbability,
     calcReinforcements: calcReinforcements,
     ownedTerritories: ownedTerritories,
     totalTroops: totalTroops,
     ownedContinents: ownedContinents,
     getAdjacentEnemies: getAdjacentEnemies,
+    areConnectedFriendly: areConnectedFriendly,
     hasAnyAttack: hasAnyAttack,
     claimTerritory: claimTerritory,
     placeSetupContract: placeSetupContract,
@@ -897,6 +1224,7 @@
     pickCapital: pickCapital,
     tradeCards: tradeCards,
     deployTroops: deployTroops,
+    hedgeTerritory: hedgeTerritory,
     attackOnce: attackOnce,
     attackBlitz: attackBlitz,
     advanceTroops: advanceTroops,
