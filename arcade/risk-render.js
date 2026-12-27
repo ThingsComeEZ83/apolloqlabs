@@ -467,12 +467,15 @@
     }
 
     var last = performance.now();
+    var started = last;
     function tick(now) {
       if (!alive) return;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      var elapsed = Math.max(0, now - started);
       ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
       ctx.clearRect(0, 0, dim.w, dim.h);
+      if (elapsed >= 1200) { alive = false; raf = 0; return; }
 
       // Radial golden celebration rays behind top trophy
       ctx.save();
@@ -493,15 +496,16 @@
       // Confetti ribbons
       for (var i = 0; i < pieces.length; i++) {
         var p = pieces[i];
+        p.vy += 900 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += p.vrot * dt;
-        if (p.y > dim.h + 15) { p.y = -12; p.x = Math.random() * dim.w; }
+        if (p.y > dim.h + 15) continue;
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.col;
-        ctx.globalAlpha = 0.88;
+        ctx.globalAlpha = 0.88 * Math.max(0, 1 - elapsed / 1200);
         ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
         ctx.restore();
       }

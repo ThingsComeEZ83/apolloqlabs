@@ -4610,6 +4610,32 @@
     }
   }
 
+  function riskHubBadgesHtml() {
+    var earned = {}, prog = {};
+    try {
+      var sc = (window.AQAuth && window.AQAuth.uid && window.AQAuth.uid()) || 'guest';
+      var store = JSON.parse(localStorage.getItem('apolloqlabs.practiceBadges.v1') || '{}') || {};
+      earned = (store[sc] && store[sc].earned) || {};
+      prog = JSON.parse(localStorage.getItem('apolloqlabs.riskProgress.v1') || '{}') || {};
+    } catch (_) {}
+    var xp = Math.max(0, Number(prog && prog.xp) || 0);
+    var ranks = [[0, '📋', 'Floor Clerk'], [300, '📊', 'Market Maker'], [750, '🎖️', 'Desk Chief'], [1400, '⚡', 'Vol Strategist'], [2400, '🏛️', 'Managing Director'], [4000, '👑', 'Apex Warlord']];
+    var rank = ranks[0];
+    ranks.forEach(function (r) { if (xp >= r[0]) rank = r; });
+    var defs = [
+      ['risk_dominator', '🌍', 'Global Dominator'],
+      ['risk_blitz', '⚡', 'Blitz General'],
+      ['risk_hard', '🐋', 'Hard-Mode Whale'],
+      ['risk_capital', '👑', 'Capital Conqueror']
+    ].filter(function (d) { return !!earned[d[0]]; });
+    return '<div class="aqa-risk-honors" id="aqaRiskHonors">' +
+      '<div class="aqa-risk-rank"><span>RISK: Options War Room</span><b>' + esc(rank[1] + ' ' + rank[2]) + '</b><span>' + xp + ' XP</span></div>' +
+      '<div class="rk-earned-badges">' + (defs.length ? defs.map(function (d) {
+        return '<span class="rk-earned-badge">' + esc(d[1] + ' ' + d[2]) + '</span>';
+      }).join('') : '<span class="rk-no-badges">Win a RISK match to earn War Room badges.</span>') + '</div>' +
+    '</div>';
+  }
+
   function renderStudioLobby(mount) {
     var st = Store.get();
     var sum = Store.getStudioSummary();
@@ -4621,6 +4647,7 @@
             '<span class="aqa-studio-eyebrow">APOLLOQLABS 2.0 · BLACK &amp; GOLD GAME STUDIO</span>' +
             '<h1>7 Full-Featured 60 FPS Games</h1>' +
             '<p>Synthesized Web Audio SFX, tight keyboard/mouse/touch controls, combo multipliers, escalating stages, and live high-score tracking.</p>' +
+            riskHubBadgesHtml() +
           '</div>' +
           '<div class="aqa-studio-hero-r">' +
             '<div class="aqa-studio-kpis">' +

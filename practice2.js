@@ -1577,15 +1577,93 @@
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
+  var syncBusy = false;
+  var pendingSig = '';
+  function isMap(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function signature(u, mine) {
+    return u + '|' + JSON.stringify((mine && mine.earned) || {}) + '|' + ((mine && mine.masterAt) || '');
+  }
   function scheduleSync(mine) {
     var u = uid();
-    if (!u || !window.AQAuth || !window.AQAuth.fs || typeof window.AQAuth.fs.set !== 'function') return;
+    var fs = window.AQAuth && window.AQAuth.fs;
+    // Never write remotely unless the existing remote badge data can be read first.
+    if (!u || !fs || typeof fs.set !== 'function' || typeof fs.get !== 'function') return;
+    var sig = signature(u, mine);
+    if (sig === lastSynced || syncBusy) return;
+    if (syncTimer && pendingSig === sig) return;
     clearTimeout(syncTimer);
+    pendingSig = sig;
     syncTimer = setTimeout(function () {
-      var payload = { practiceBadges: { earned: mine.earned || {}, masterAt: mine.masterAt || '', updatedAt: new Date().toISOString() } };
-      var sig = u + JSON.stringify(payload.practiceBadges.earned) + payload.practiceBadges.masterAt;
-      if (sig === lastSynced) return;
-      window.AQAuth.fs.set('users/' + u, payload, ['practiceBadges']).then(function () { lastSynced = sig; }, function () {});
+      syncTimer = null;
+      pendingSig = '';
+      if (uid() !== u) return;
+      syncBusy = true;
+      var processed = sig;
+      var path = 'users/' + u;
+      Promise.resolve().then(function () {
+        if (uid() !== u) throw new Error('Account changed');
+        return fs.get(path);
+      }).then(function (doc) {
+        if (uid() !== u) return;
+        if (doc !== null && !isMap(doc)) return;
+        var remote = {};
+        if (doc && Object.prototype.hasOwnProperty.call(doc, 'practiceBadges')) {
+          remote = doc.practiceBadges;
+          if (!isMap(remote)) return;
+        }
+        if (remote.earned !== undefined && !isMap(remote.earned)) return;
+        var store = readStore();
+        if (!isMap(store) || !isMap(store[u]) || !isMap(store[u].earned)) return;
+        var local = store[u];
+        var remoteEarned = remote.earned || {};
+        var additions = {};
+        var invalid = false;
+        var changed = false;
+
+        Object.keys(remoteEarned).forEach(function (k) {
+          if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+          if (remoteEarned[k] && !local.earned[k]) {
+            local.earned[k] = remoteEarned[k];
+            changed = true;
+          }
+        });
+        Object.keys(local.earned).forEach(function (k) {
+          if (!local.earned[k]) return;
+          if (Object.prototype.hasOwnProperty.call(remoteEarned, k) && remoteEarned[k]) return;
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') {
+            invalid = true;
+            return;
+          }
+          additions[k] = local.earned[k];
+        });
+        if (!local.masterAt && remote.masterAt) {
+          local.masterAt = remote.masterAt;
+          changed = true;
+        }
+        if (changed) {
+          try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {}
+        }
+        processed = signature(u, local);
+        if (invalid) return;
+
+        // Update only missing nested fields, preserving every existing remote badge.
+        var payload = { practiceBadges: { earned: additions } };
+        var mask = Object.keys(additions).map(function (k) { return 'practiceBadges.earned.' + k; });
+        if (!remote.masterAt && local.masterAt) {
+          payload.practiceBadges.masterAt = local.masterAt;
+          mask.push('practiceBadges.masterAt');
+        }
+        if (!mask.length || uid() !== u) return;
+        payload.practiceBadges.updatedAt = new Date().toISOString();
+        mask.push('practiceBadges.updatedAt');
+        return fs.set(path, payload, mask);
+      }).catch(function () {
+        // Read or write failed: keep local badges and do not overwrite remote data.
+      }).then(function () {
+        syncBusy = false;
+        lastSynced = processed;
+        schedule();
+      });
     }, 800);
   }
   function state() {
@@ -1611,7 +1689,7 @@
       Array.prototype.forEach.call(store.children, function (ch) { if (!host && ch.shadowRoot) host = ch; });
       if (host && host.nextSibling) store.insertBefore(wt, host.nextSibling); else store.appendChild(wt);
     }
-    var wsig = (st.warlord ? 1 : 0) + '|' + (st.riskCount || 0);
+    var wsig = scope() + '|' + (st.warlord ? 1 : 0) + '|' + st.riskItems.map(function (x) { return x.id + ':' + (x.done ? 1 : 0); }).join(',');
     if (wt.getAttribute('data-sig') !== wsig) {
       wt.setAttribute('data-sig', wsig);
       wt.className = 'aq-pm-tile ' + (st.warlord ? 'is-unlocked' : 'is-locked');
@@ -1620,9 +1698,27 @@
       var wtx = document.createElement('div'); wtx.className = 'aq-pm-tx';
       var wb = document.createElement('b'); wb.textContent = 'Apex Warlord Trophy (RISK: Options War Room)';
       var wsp = document.createElement('span');
-      wsp.textContent = st.warlord ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + '. ' + (st.riskCount || 1) + '/4 War Room badges earned.') : 'Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.';
+      wsp.textContent = st.warlord ? ('Unlocked' + (st.warlordAt ? ' on ' + fmtDay(st.warlordAt) : '') + ' · ' + (st.riskCount || 1) + '/4 War Room badges earned') : 'Win your first RISK: Options War Room match to unlock Apex Warlord in Vault.';
       wtx.appendChild(wb); wtx.appendChild(wsp);
       wt.appendChild(wm); wt.appendChild(wtx);
+      var list = document.createElement('ul');
+      list.className = 'aq-risk-vault-badges';
+      list.setAttribute('aria-label', 'RISK War Room badges');
+      st.riskItems.forEach(function (item) {
+        var li = document.createElement('li');
+        li.className = 'aq-risk-vault-badge ' + (item.done ? 'is-earned' : 'is-locked');
+        li.setAttribute('data-risk-badge', item.id);
+        var title = document.createElement('b');
+        title.textContent = item.meta.icon + ' ' + item.meta.name;
+        var status = document.createElement('span');
+        status.className = 'aq-risk-vault-status';
+        status.textContent = item.done ? ('✓ Earned' + (item.at ? ' · ' + fmtDay(item.at) : '')) : '🔒 Locked';
+        var how = document.createElement('small');
+        how.textContent = item.meta.how;
+        li.appendChild(title); li.appendChild(status); li.appendChild(how);
+        list.appendChild(li);
+      });
+      wt.appendChild(list);
     }
   }
   var queued = false;

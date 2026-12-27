@@ -59,6 +59,19 @@
     return newly;
   }
 
+  function earnedBadgesHtml() {
+    var earned = {};
+    try {
+      var store = JSON.parse(localStorage.getItem(BADGES_KEY) || '{}') || {};
+      earned = (store[getUserScope()] && store[getUserScope()].earned) || {};
+    } catch (_) {}
+    var defs = window.AQRiskMap.WAR_ROOM_BADGES;
+    var items = Object.keys(defs).filter(function (id) { return !!earned[id]; });
+    return '<div class="rk-earned-badges">' + (items.length ? items.map(function (id) {
+      return '<span class="rk-earned-badge" title="' + esc(defs[id].how) + '">' + esc(defs[id].icon + ' ' + defs[id].name) + '</span>';
+    }).join('') : '<span class="rk-no-badges">Win a RISK match to earn War Room badges.</span>') + '</div>';
+  }
+
   function mountRiskGame(mount, api) {
     var M = window.AQRiskMap;
     var E = window.AQRiskEngine;
@@ -223,11 +236,15 @@
       if (dc && R.render3DDiceTray) R.render3DDiceTray(dc, lastDiceView, prog, null);
     }
 
+    var mobileQuery = window.matchMedia('(max-width: 900px)');
+    function isMobileLayout() { return mobileQuery.matches; }
+
     function renderBattleStage() {
       if (!battleStageEl) return;
-      var show = state.phase === 'attack' && state.currentPlayer === 0 && !!(selectedId && attackTargetId && state.territories[selectedId].troops >= 2);
+      var show = !isMobileLayout() && state.phase === 'attack' && state.currentPlayer === 0 && !!(selectedId && attackTargetId && state.territories[selectedId].troops >= 2);
       if (!show) {
         battleStageEl.hidden = true;
+        battleStageEl.innerHTML = '';
         return;
       }
       var ft = state.territories[selectedId];
@@ -256,6 +273,7 @@
             '<button type="button" class="aqa-gbtn aqa-gbtn-gold" id="rkStageRollBtn">🎲 Roll Once</button>' +
             '<button type="button" class="aqa-gbtn rk-btn-blitz" id="rkStageBlitzBtn">⚡ Blitz</button>' +
             (state.optionsRules ? '<button type="button" class="aqa-gbtn" id="rkStageHedgeBtn"' + (canHedge ? '' : ' disabled') + '>🛡️ Hedge</button>' : '') +
+            '<button type="button" class="aqa-gbtn" id="rkStageFortifyBtn">Fortify →</button>' +
           '</div>' +
         '</div>';
 
@@ -266,6 +284,13 @@
       });
       battleStageEl.querySelector('#rkStageRollBtn').addEventListener('click', function () { executeHumanBattle(false); });
       battleStageEl.querySelector('#rkStageBlitzBtn').addEventListener('click', function () { executeHumanBattle(true); });
+      battleStageEl.querySelector('#rkStageFortifyBtn').addEventListener('click', function () {
+        E.endAttackPhase(state);
+        selectedId = null;
+        attackTargetId = null;
+        playSound('click');
+        renderAll();
+      });
       var sh = battleStageEl.querySelector('#rkStageHedgeBtn');
       if (sh) sh.addEventListener('click', function () {
         var hr = E.hedgeTerritory(state, selectedId);
@@ -557,6 +582,12 @@
         }
 
         var canHedge = !!(state.optionsRules && !state.hedgeUsedThisTurn && selectedId && state.territories[selectedId].owner === 0);
+        if (ready && !isMobileLayout()) {
+          trayTitleEl.textContent = 'BATTLE COMMAND';
+          trayBodyEl.innerHTML = probHtml +
+            '<div class="rk-tray-msg">Battle controls are on the battle stage over the map.</div>';
+          return;
+        }
         trayBodyEl.innerHTML =
           '<canvas id="rkDiceCanvas" class="rk-dice-canvas"></canvas>' +
           probHtml +
@@ -865,7 +896,7 @@
 
         modalEl.innerHTML =
           '<div class="rk-m-hd"><h3>⚙ New War Room Match</h3><button type="button" class="aqa-gbtn" id="rkCloseM">✕</button></div>' +
-          '<div class="rk-rank-strip">' + esc(rankInfo.current.icon + ' ' + rankInfo.current.name) + ' · ' + progress.wins + ' Wins · ' + progress.xp + ' XP</div>' +
+          '<div class="rk-rank-strip" id="rkNewMatchBadges">' + esc(rankInfo.current.icon + ' ' + rankInfo.current.name) + ' · ' + progress.wins + ' Wins · ' + progress.xp + ' XP' + earnedBadgesHtml() + '</div>' +
           '<div class="rk-cfg-row"><label>Desks</label><div class="rk-cfg-opts">' +
             [2, 3, 4, 5, 6].map(function (n) { return '<button type="button" class="aqa-gbtn' + (cfg.playerCount === n ? ' aqa-gbtn-gold' : '') + '" data-pc="' + n + '">' + n + 'P</button>'; }).join('') +
           '</div></div>' +
@@ -1184,6 +1215,7 @@
         }
         if (selectedId && M.BY_ID[selectedId].adj.indexOf(id) !== -1 && state.territories[selectedId].troops >= 2) {
           attackTargetId = id;
+          if (isMobileLayout()) mobileTab = 'actions';
           playSound('click');
           renderAll();
         }
@@ -1224,7 +1256,16 @@
       });
     });
 
-    function onResize() { renderer.fitToViewport(); }
+    var lastMobileLayout = isMobileLayout();
+    function onResize() {
+      renderer.fitToViewport();
+      var mobileNow = isMobileLayout();
+      if (mobileNow !== lastMobileLayout) {
+        lastMobileLayout = mobileNow;
+        renderTray();
+        renderBattleStage();
+      }
+    }
     window.addEventListener('resize', onResize);
 
     // Expose read/test hook for verification without polluting production logic
