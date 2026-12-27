@@ -812,11 +812,70 @@
       cam.fitScale = Math.min(sx, sy);
       cam.minScale = cam.fitScale * 0.95;
 
-      // Always fit the ENTIRE world map (North America through Asia & Australia) cleanly on load & Fit!
-      cam.scale = cam.fitScale;
-      cam.x = (viewW - M.MAP_W * cam.scale) * 0.5;
-      cam.y = (viewH - M.MAP_H * cam.scale) * 0.5;
-      void autoMobileFocus;
+      if (ui.mobileMode && autoMobileFocus) {
+        // Readable ~2.05x zoom on portrait mobile so miniatures are large & tappable, centered on player's strongest holdings
+        cam.scale = Math.max(cam.fitScale * 2.05, sy * 0.92);
+        var bestT = null, bestTroops = -1;
+        var st = ui.state;
+        if (st && st.territories) {
+          for (var i = 0; i < M.TERRITORIES.length; i++) {
+            var t = M.TERRITORIES[i];
+            var td = st.territories[t.id];
+            if (td && td.owner === 0 && td.troops > bestTroops) {
+              bestTroops = td.troops;
+              bestT = t;
+            }
+          }
+        }
+        var cx = bestT ? bestT.cx : 413;
+        var cy = bestT ? bestT.cy : 310;
+        cam.x = viewW * 0.5 - cx * cam.scale;
+        cam.y = viewH * 0.5 - cy * cam.scale;
+        clampCam();
+      } else {
+        cam.scale = cam.fitScale;
+        cam.x = (viewW - M.MAP_W * cam.scale) * 0.5;
+        cam.y = (viewH - M.MAP_H * cam.scale) * 0.5;
+      }
+    }
+
+    function focusContinent(contId) {
+      var list = M.CONT_TERRITORIES[contId];
+      if (!list || !list.length) return;
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (var i = 0; i < list.length; i++) {
+        var t = M.BY_ID[list[i]];
+        if (!t) continue;
+        if (t.cx < minX) minX = t.cx;
+        if (t.cx > maxX) maxX = t.cx;
+        if (t.cy < minY) minY = t.cy;
+        if (t.cy > maxY) maxY = t.cy;
+      }
+      var cx = (minX + maxX) * 0.5;
+      var cy = (minY + maxY) * 0.5;
+      var spanW = Math.max(260, (maxX - minX) + 210);
+      var spanH = Math.max(220, (maxY - minY) + 210);
+      var targetScale = Math.min(viewW / spanW, viewH / spanH);
+      cam.scale = Math.max(cam.fitScale * 1.65, Math.min(cam.fitScale * 2.6, targetScale));
+      cam.x = viewW * 0.5 - cx * cam.scale;
+      cam.y = viewH * 0.5 - cy * cam.scale;
+      clampCam();
+    }
+
+    function focusPair(idA, idB) {
+      var a = M.BY_ID[idA], b = M.BY_ID[idB];
+      if (!a || !b) return;
+      var cx = (a.cx + b.cx) * 0.5;
+      var cy = (a.cy + b.cy) * 0.5;
+      // Handle Pacific wrap lane gracefully
+      if (Math.abs(a.cx - b.cx) > M.MAP_W * 0.6) { cx = b.cx; cy = b.cy; }
+      var spanW = Math.max(240, Math.abs(a.cx - b.cx) + 240);
+      var spanH = Math.max(200, Math.abs(a.cy - b.cy) + 200);
+      var targetScale = Math.min(viewW / spanW, viewH / spanH);
+      cam.scale = Math.max(cam.fitScale * 1.9, Math.min(cam.fitScale * 2.7, targetScale));
+      cam.x = viewW * 0.5 - cx * cam.scale;
+      cam.y = viewH * 0.5 - cy * cam.scale;
+      clampCam();
     }
 
     function clampCam() {
@@ -1044,7 +1103,6 @@
       var lowZoomMobile = ui.mobileMode && cam.scale < cam.fitScale * 1.45;
       var placed = [];
 
-      // Prioritize selected, target, hovered, and high-value territories so key labels always win collisions
       var ordered = M.TERRITORIES.slice().sort(function (a, b) {
         function prio(t) {
           if (t.id === ui.selectedId || t.id === ui.targetId) return 1000;
@@ -1062,20 +1120,20 @@
       for (var i = 0; i < ordered.length; i++) {
         var t = ordered[i];
         var isFocus = (t.id === ui.selectedId || t.id === ui.targetId || t.id === ui.hoverId);
+        var optLbl = t.optLabel || t.short || t.name;
         var ticker = t.ticker || '';
         var lbl = lowZoomMobile
-          ? (isFocus ? ((t.short || t.name) + (ticker ? ' · ' + ticker : '')) : ticker)
-          : ((t.short || t.name) + (ticker ? ' · ' + ticker : ''));
+          ? (isFocus ? optLbl : (ticker || optLbl))
+          : optLbl;
         if (!lbl) continue;
 
         ctx.font = lowZoomMobile
           ? (isFocus ? '800 13px Inter, system-ui, sans-serif' : '800 11.5px Inter, system-ui, sans-serif')
-          : '700 11px Inter, system-ui, sans-serif';
+          : '800 11px Inter, system-ui, sans-serif';
 
         var ly = t.cy + 27;
         var tw = ctx.measureText(lbl).width + 8;
         var th = lowZoomMobile ? 16 : 15;
-        // Convert label rect to screen-space pixels to enforce zero overlap at any zoom
         var sx1 = (t.cx - tw * 0.5) * cam.scale + cam.x;
         var sy1 = ly * cam.scale + cam.y;
         var sx2 = (t.cx + tw * 0.5) * cam.scale + cam.x;
@@ -1094,29 +1152,11 @@
         }
         placed.push([sx1, sy1, sx2, sy2]);
 
-        ctx.lineWidth = 3.6;
+        ctx.lineWidth = 3.8;
         ctx.strokeStyle = 'rgba(3, 7, 18, 0.96)';
-        if (!lowZoomMobile && ticker && lbl.indexOf(' · ') > 0) {
-          // Two-tone render: crisp white market name + gleaming gold options ticker tag!
-          var parts = lbl.split(' · ');
-          var nameTxt = parts[0] + ' ';
-          var tickTxt = parts[1];
-          var wName = ctx.measureText(nameTxt).width;
-          var wTick = ctx.measureText(tickTxt).width;
-          var startX = t.cx - (wName + wTick) * 0.5;
-          ctx.textAlign = 'left';
-          ctx.strokeText(nameTxt, startX, ly);
-          ctx.fillStyle = isFocus ? '#fde047' : 'rgba(248, 250, 252, 0.96)';
-          ctx.fillText(nameTxt, startX, ly);
-          ctx.strokeText(tickTxt, startX + wName, ly);
-          ctx.fillStyle = '#f0b93a';
-          ctx.fillText(tickTxt, startX + wName, ly);
-          ctx.textAlign = 'center';
-        } else {
-          ctx.strokeText(lbl, t.cx, ly);
-          ctx.fillStyle = isFocus ? '#fde047' : (lowZoomMobile ? '#f0b93a' : 'rgba(248, 250, 252, 0.96)');
-          ctx.fillText(lbl, t.cx, ly);
-        }
+        ctx.strokeText(lbl, t.cx, ly);
+        ctx.fillStyle = isFocus ? '#fde047' : '#f8fafc';
+        ctx.fillText(lbl, t.cx, ly);
       }
       ctx.restore();
     }
@@ -1353,6 +1393,7 @@
       fitToViewport: fitToViewport,
       resetView: function () { fitToViewport(true); },
       zoomAt: zoomAt, panBy: panBy,
+      focusContinent: focusContinent, focusPair: focusPair,
       screenToMap: screenToMap, mapToScreen: mapToScreen,
       setCosmetics: setCosmetics,
       spawnMarch: spawnMarch, spawnClash: spawnClash,

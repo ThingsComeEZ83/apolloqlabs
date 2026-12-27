@@ -198,6 +198,14 @@
                 '<button type="button" class="aqa-gbtn rk-zbtn" id="rkZoomFit" aria-label="Fit world map">Fit</button>' +
               '</div>' +
             '</div>' +
+            '<div class="rk-bloc-jump" id="rkBlocJump" role="navigation" aria-label="Jump to market bloc">' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="na">Wall St</button>' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="sa">LatAm</button>' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="eu">London</button>' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="af">EMEA</button>' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="as">Asia-Pac</button>' +
+              '<button type="button" class="aqa-gbtn rk-bj-btn" data-bloc="au">Pacific</button>' +
+            '</div>' +
             '<div class="rk-hover-bar" id="rkHoverBar">Hover or tap any market to inspect Contracts, continent bonus &amp; sea lanes.</div>' +
           '</div>' +
 
@@ -359,8 +367,8 @@
       } catch (_) {}
       battleStageEl.setAttribute('data-pos', posKey);
       var aObj = M.BY_ID[selectedId], bObj = M.BY_ID[attackTargetId];
-      var aLbl = esc(aObj.short) + (aObj.ticker ? ' <em class="rk-stage-tick">' + esc(aObj.ticker) + '</em>' : '');
-      var bLbl = esc(bObj.short) + (bObj.ticker ? ' <em class="rk-stage-tick">' + esc(bObj.ticker) + '</em>' : '');
+      var aLbl = esc(aObj.optLabel || aObj.short) + (aObj.ticker ? ' <em class="rk-stage-tick">' + esc(aObj.ticker) + '</em>' : '');
+      var bLbl = esc(bObj.optLabel || bObj.short) + (bObj.ticker ? ' <em class="rk-stage-tick">' + esc(bObj.ticker) + '</em>' : '');
 
       battleStageEl.hidden = false;
       battleStageEl.innerHTML =
@@ -480,10 +488,10 @@
         if (def && td) {
           mHtml +=
             '<div class="rk-mc-row">' +
-              '<span class="rk-mc-name">' + esc(def.name) + '</span>' +
+              '<span class="rk-mc-name">' + esc(def.optLabel || def.name) + '</span>' +
               (def.ticker ? '<span class="rk-mc-tick">' + esc(def.ticker) + '</span>' : '') +
             '</div>' +
-            '<div class="rk-mc-desk">' + esc(def.desk || (cont ? cont.subtitle : '')) + '</div>' +
+            '<div class="rk-mc-desk">' + esc(def.name) + (def.desk ? (' · ' + esc(def.desk)) : '') + '</div>' +
             '<div class="rk-mc-meta">' +
               (own ? ('<span class="rk-dot-inline rk-c-' + esc(own.id) + '"></span>' + esc(own.name)) : 'Unclaimed') +
               ' · <strong>' + esc(M.formatPieces(td.troops)) + '</strong>' +
@@ -526,8 +534,8 @@
       var piecesTxt = M.formatPieces(td.troops);
       renderIntelPanel();
       hoverBarEl.innerHTML =
-        '<strong>' + esc(def.name) + '</strong>' + (def.ticker ? ' <span class="rk-hb-tick">' + esc(def.ticker) + '</span>' : '') +
-        (def.desk ? ' · <em>' + esc(def.desk) + '</em>' : '') +
+        '<strong>' + esc(def.optLabel || def.name) + '</strong>' + (def.ticker ? ' <span class="rk-hb-tick">' + esc(def.ticker) + '</span>' : '') +
+        ' · <em>' + esc(def.name) + '</em>' +
         ' (' + esc(cont.name) + ' +' + cont.bonus + ') · ' +
         (owner ? ('<span class="rk-dot-inline rk-c-' + esc(owner.id) + '"></span>' + esc(owner.name)) : 'Unclaimed') +
         ' · <strong>' + td.troops + '</strong> (' + esc(piecesTxt) + ')' +
@@ -961,6 +969,7 @@
     function executeHumanBattle(isBlitz) {
       if (!selectedId || !attackTargetId) return;
       var fromId = selectedId, toId = attackTargetId;
+      if (isMobileLayout() && renderer.focusPair) renderer.focusPair(fromId, toId);
       playSound('dice');
 
       var res = isBlitz ? E.attackBlitz(state, fromId, toId) : E.attackOnce(state, fromId, toId);
@@ -1199,24 +1208,31 @@
         var hStats = state.players[0].stats;
 
         var badgesHtml = vp.earnedBadgeIds.length
-          ? '<div class="rk-win-badges">' + vp.earnedBadgeIds.map(function (bid) {
+          ? '<div class="rk-win-medals">' + vp.earnedBadgeIds.map(function (bid, bIdx) {
               var bm = M.WAR_ROOM_BADGES[bid];
               var isNew = vp.newlyUnlockedBadges.indexOf(bid) !== -1;
-              return '<span class="rk-win-badge' + (isNew ? ' is-new' : '') + '">' + esc(bm.icon + ' ' + bm.name) + (isNew ? ' <b>NEW</b>' : '') + '</span>';
+              return '<div class="rk-medal-card' + (isNew ? ' is-new' : '') + '" data-seq="' + Math.min(3, bIdx) + '">' +
+                '<div class="rk-medal-orb">' + esc(bm.icon) + '</div>' +
+                '<div class="rk-medal-tx"><strong>' + esc(bm.name) + '</strong>' + (isNew ? '<span class="rk-medal-new">NEW</span>' : '<span class="rk-medal-own">EARNED</span>') + '</div>' +
+              '</div>';
             }).join('') + '</div>'
           : '';
 
-        var nextCosmetic = M.PIECE_FINISHES.concat(M.MAP_THEMES).find(function (c) { return c.winsReq > progress.wins; });
-        var newlyUnlockedCos = M.PIECE_FINISHES.concat(M.MAP_THEMES).filter(function (c) { return c.winsReq === progress.wins && c.winsReq > 0; }).map(function (c) { return c.name; });
-        var cosTxt = newlyUnlockedCos.length
-          ? ('✨ Unlocked: <strong>' + esc(newlyUnlockedCos.join(' & ')) + '</strong>' + (nextCosmetic ? (' · Next: ' + esc(nextCosmetic.name) + ' (' + nextCosmetic.winsReq + ' Wins)') : ''))
-          : (nextCosmetic ? ('🎨 Next Cosmetic Unlock: <strong>' + esc(nextCosmetic.name) + '</strong> (' + progress.wins + '/' + nextCosmetic.winsReq + ' Wins)') : '🎨 All War Room Cosmetics Unlocked!');
+        var allCos = M.PIECE_FINISHES.map(function (f) { return { id: f.id, name: f.name, kind: 'Pieces', req: f.winsReq }; })
+          .concat(M.MAP_THEMES.map(function (m) { return { id: m.id, name: m.name, kind: 'Atlas', req: m.winsReq }; }));
+        var cosSwatchesHtml = '<div class="rk-win-swatches">' + allCos.map(function (c) {
+          var unlocked = progress.wins >= c.req;
+          var isJust = vp.isHumanWin && c.req === progress.wins && c.req > 0;
+          return '<div class="rk-swatch-tile' + (unlocked ? ' is-unlocked' : ' is-locked') + (isJust ? ' is-just' : '') + '" data-sw="' + esc(c.id) + '">' +
+            '<span class="rk-swatch-chip rk-sw-' + esc(c.id) + '" aria-hidden="true"></span>' +
+            '<div class="rk-swatch-info"><b>' + esc(c.name) + '</b><small>' + (isJust ? '✨ Unlocked!' : (unlocked ? c.kind + ' Ready' : ('🔒 ' + c.req + 'W'))) + '</small></div>' +
+          '</div>';
+        }).join('') + '</div>';
 
         var rewardRows =
           '<div class="rk-reward-box"><span>Difficulty Base (' + esc(state.difficulty) + ')</span><strong>+' + vp.baseCoins + ' 🪙</strong></div>' +
           (vp.speedBonus > 0 ? '<div class="rk-reward-box"><span>Speed Bonus (≤15 Turns)</span><strong>+' + vp.speedBonus + ' 🪙</strong></div>' : '') +
-          (vp.modeBonus > 0 ? '<div class="rk-reward-box"><span>Mode / 5–6P Bonus</span><strong>+' + vp.modeBonus + ' 🪙</strong></div>' : '') +
-          '<div class="rk-reward-box rk-reward-total"><span>Total Credited</span><strong>+' + vp.totalCoins + ' Coins</strong></div>';
+          (vp.modeBonus > 0 ? '<div class="rk-reward-box"><span>Mode / 5–6P Bonus</span><strong>+' + vp.modeBonus + ' 🪙</strong></div>' : '');
 
         var trophySvg =
           '<svg class="rk-trophy-svg" viewBox="0 0 96 96" aria-hidden="true">' +
@@ -1258,7 +1274,7 @@
               (vp.isHumanWin ? ('<div class="rk-reward-grid">' + rewardRows + '</div>') : '') +
               badgesHtml +
               (vp.isHumanWin ? '<div class="rk-vault-banner">🏆 <strong>Apex Warlord</strong> Collectible Trophy ' + (vp.firstWinVaultUnlock ? 'UNLOCKED' : 'OWNED') + ' in your Store Vault!</div>' : '') +
-              '<div class="rk-cos-banner">' + cosTxt + '</div>' +
+              cosSwatchesHtml +
               '<div class="rk-rank-prog">' +
                 '<div class="rk-rank-row"><span>' + esc(rankInfo2.current.icon + ' ' + rankInfo2.current.name) + ' · +' + vp.xpGain + ' XP</span><span>' + progress.xp + (rankInfo2.next ? (' / ' + nextXp + ' XP') : ' MAX') + '</span></div>' +
                 '<progress class="rk-xp-prog" value="' + xpPct + '" max="100"></progress>' +
@@ -1479,6 +1495,15 @@
     mount.querySelector('#rkZoomIn').addEventListener('click', function () { renderer.zoomAt(1.22); });
     mount.querySelector('#rkZoomOut').addEventListener('click', function () { renderer.zoomAt(0.82); });
     mount.querySelector('#rkZoomFit').addEventListener('click', function () { renderer.fitToViewport(false); });
+    mount.querySelectorAll('.rk-bj-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cid = btn.getAttribute('data-bloc');
+        if (cid && renderer.focusContinent) {
+          renderer.focusContinent(cid);
+          mount.querySelectorAll('.rk-bj-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        }
+      });
+    });
     modalBackEl.addEventListener('click', function (e) { if (e.target === modalBackEl) closeModal(); });
 
     mount.querySelectorAll('.rk-mob-tab').forEach(function (btn) {
@@ -1506,6 +1531,8 @@
       renderAll: renderAll,
       mapToScreen: function (mx, my) { return renderer.mapToScreen(mx, my); },
       fitFull: function () { renderer.fitToViewport(false); },
+      focusContinent: function (cid) { renderer.focusContinent(cid); },
+      focusPair: function (a, b) { renderer.focusPair(a, b); },
       openModal: openModal
     };
 
@@ -1521,6 +1548,7 @@
       });
     }
     renderAll();
+    if (isMobileLayout()) renderer.fitToViewport(true);
 
     return {
       destroy: function () {

@@ -4212,3 +4212,220 @@
     min-height: 24px;
   }
 }
+
+
+/* ===== RISK v3.1 POLISH: MOBILE BLOC-JUMP, GRAND DESKTOP VICTORY CEREMONY & SWATCHES ===== */
+.rk-bloc-jump { display: none; }
+
+/* Grand Ceremonial Victory Screen on Desktop (~1080x680) */
+@media (min-width: 901px) {
+  .rk-modal:has(.rk-win-modal.is-win) {
+    width: min(1080px, calc(100vw - 64px));
+    max-width: 1080px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .rk-win-modal.is-win {
+    min-height: 660px;
+    max-height: calc(100dvh - 44px);
+    padding: 26px 36px 24px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .rk-win-modal.is-win .rk-win-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .rk-win-modal.is-win .rk-win-hero {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+    padding-right: 0;
+    gap: 10px;
+  }
+  .rk-win-modal.is-win .rk-win-trophy-stage {
+    width: 128px;
+    height: 128px;
+    flex: 0 0 128px;
+  }
+  .rk-win-modal.is-win .rk-win-trophy-stage svg {
+    width: 112px;
+    height: 112px;
+  }
+  .rk-win-modal.is-win .rk-win-rays { inset: -28px; }
+  .rk-win-modal.is-win .rk-win-kicker { font-size: 13px; letter-spacing: 0.14em; }
+  .rk-win-modal.is-win .rk-win-hero h3 {
+    font-size: 36px;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
+    color: #fef08a;
+    text-shadow: 0 4px 24px rgba(240, 185, 58, 0.45);
+    margin: 2px 0 4px;
+  }
+  .rk-win-modal.is-win .rk-win-sub { font-size: 15px; }
+  .rk-win-modal.is-win .rk-win-coin-hero {
+    padding: 12px 24px;
+    border-radius: 14px;
+  }
+  .rk-win-modal.is-win .rk-win-coin-lbl { font-size: 13px; }
+  .rk-win-modal.is-win .rk-win-coin-val { font-size: 34px; }
+  .rk-win-modal.is-win .rk-reward-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .rk-win-modal.is-win .rk-reward-box {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
+  .rk-win-modal.is-win .rk-win-stats {
+    text-align: center;
+    font-size: 13.5px;
+  }
+  .rk-win-modal.is-win .rk-m-ft {
+    justify-content: center;
+    gap: 14px;
+  }
+  .rk-win-modal.is-win .rk-m-ft .aqa-gbtn {
+    padding: 10px 22px;
+    font-size: 14px;
+  }
+}
+
+/* Sequential Badge Medallions */
+@keyframes rkMedalReveal {
+  0% { opacity: 0; transform: translateY(10px) scale(0.88); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.rk-win-medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+.rk-medal-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(240, 185, 58, 0.14), rgba(15, 23, 42, 0.88));
+  border: 1.5px solid rgba(240, 185, 58, 0.58);
+  animation: rkMedalReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rk-medal-card[data-seq="0"] { animation-delay: 0.12s; }
+.rk-medal-card[data-seq="1"] { animation-delay: 0.28s; }
+.rk-medal-card[data-seq="2"] { animation-delay: 0.44s; }
+.rk-medal-card[data-seq="3"] { animation-delay: 0.60s; }
+.rk-medal-orb {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  background: radial-gradient(circle at 32% 28%, #473915, #0a1020);
+  border: 2px solid #f0b93a;
+  box-shadow: 0 0 14px rgba(240, 185, 58, 0.38);
+}
+.rk-medal-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rk-medal-tx strong { font-size: 13px; color: #fef08a; line-height: 1.2; }
+.rk-medal-new { display: inline-block; width: fit-content; font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #10b981; color: #022c22; }
+.rk-medal-own { font-size: 10px; font-weight: 700; color: #94a3b8; }
+
+/* Visual Cosmetic Swatches */
+.rk-win-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.rk-swatch-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  min-width: 0;
+}
+.rk-swatch-tile.is-unlocked { border-color: rgba(240, 185, 58, 0.52); }
+.rk-swatch-tile.is-just {
+  border-color: #fde047;
+  background: rgba(240, 185, 58, 0.16);
+  box-shadow: 0 0 16px rgba(240, 185, 58, 0.28);
+}
+.rk-swatch-tile.is-locked { opacity: 0.56; }
+.rk-swatch-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex: 0 0 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+.rk-sw-classic { background: linear-gradient(135deg, #dc2626 0%, #f0b93a 55%, #1d4ed8 100%); }
+.rk-sw-gold { background: linear-gradient(135deg, #fef08a 0%, #d4af37 55%, #78350f 100%); }
+.rk-sw-obsidian { background: linear-gradient(135deg, #e2e8f0 0%, #334155 45%, #020617 100%); }
+.rk-sw-quant { background: linear-gradient(135deg, #67e8f9 0%, #0284c7 55%, #0f172a 100%); }
+.rk-sw-parchment { background: linear-gradient(135deg, #fde68a 0%, #b45309 55%, #451a03 100%); }
+.rk-sw-emerald { background: linear-gradient(135deg, #6ee7b7 0%, #059669 55%, #022c22 100%); }
+.rk-swatch-info { min-width: 0; }
+.rk-swatch-info b { display: block; font-size: 11px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-swatch-info small { display: block; font-size: 9.5px; color: #cbd5e1; }
+.rk-swatch-tile.is-just .rk-swatch-info small { color: #fde047; font-weight: 800; }
+
+/* Mobile Bloc-Jump Strip & Full Visibility for All 5 Top Action Chips (including New Match!) */
+@media (max-width: 900px) {
+  .rk-bloc-jump {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px 0 1px;
+    flex: 0 0 auto;
+  }
+  .rk-bj-btn {
+    padding: 3px 2px !important;
+    font-size: 9.8px !important;
+    min-height: 24px !important;
+    height: 24px !important;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rk-bj-btn.active {
+    border-color: #f0b93a !important;
+    background: rgba(240, 185, 58, 0.22) !important;
+    color: #fef08a !important;
+  }
+  .rk-win-medals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rk-medal-card { padding: 6px 8px; gap: 7px; }
+  .rk-medal-orb { width: 28px; height: 28px; flex: 0 0 28px; font-size: 15px; }
+  .rk-medal-tx strong { font-size: 11px; }
+  .rk-win-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .rk-swatch-tile { padding: 4px 5px; gap: 5px; }
+  .rk-swatch-chip { width: 16px; height: 16px; flex: 0 0 16px; }
+  .rk-swatch-info b { font-size: 9.5px; }
+  .rk-swatch-info small { font-size: 8.5px; }
+}
+
+@media (max-width: 720px) {
+  #aqArcadeOverlay.aqa-risk-mode .rk-top-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 3px;
+    overflow: visible;
+  }
+  #aqArcadeOverlay.aqa-risk-mode .rk-top-actions .aqa-gbtn {
+    padding: 2px 4.5px;
+    font-size: 9.4px;
+    min-height: 23px;
+    letter-spacing: -0.01em;
+  }
+}
