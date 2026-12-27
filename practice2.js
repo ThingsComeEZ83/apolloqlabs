@@ -764,15 +764,6 @@
       t);
   }
 
-  function signalFor(cardEl) {
-    var b = cardEl && cardEl.querySelector ? cardEl.querySelector('.cm-act[data-act]') : null;
-    var act = b ? String(b.getAttribute('data-act') || '').toUpperCase() : '';
-    if (act !== 'CLOSE' && act !== 'ROLL' && act !== 'HOLD') act = 'HOLD';
-    var why = b ? (b.getAttribute('aria-label') || '') : '';
-    return { action: act, why: why };
-  }
-  function signalClass(act) { return 'p2-sig p2-sig-' + String(act || 'HOLD').toLowerCase(); }
-
   function closeOverlay() {
     if (activeOverlay && activeOverlay.parentNode) activeOverlay.parentNode.removeChild(activeOverlay);
     activeOverlay = null;
@@ -858,7 +849,7 @@
           el('span', { class: 'p2-pill-tag purple', text: p.preset === 'custom' ? 'Custom' : stratLbl }),
           el('span', { class: 'p2-pill-tag cyan', text: 'POP ' + (an.pop != null ? Math.round(an.pop) + '%' : '—') }),
           el('span', { class: 'p2-pill-tag violet', text: 'POMP ' + (an.pomp != null ? Math.round(an.pomp) + '%' : '—') }),
-          (function () { var sg = signalFor(cardEl); return el('span', { class: 'p2-pill-tag ' + signalClass(sg.action), title: sg.why, text: sg.action }); })(),
+          el('span', { class: 'p2-pill-tag blue', text: 'HOLD' }),
           el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }))),
       el('div', { class: 'p2-d2-plbox ' + toneClass(pl) },
         el('span', { class: 'p2-d2-plarrow', text: pl >= 0 ? '▲' : '▼' }),
@@ -1085,97 +1076,40 @@
   }
 
   /* ---- Per-Card Alerts Sheet (synced with aqBell) ---- */
-  /* ---- Per-Card Exit Plan Alerts Sheet (same fields as the Exit Plan alerts editor: Target $, Stop $, Leave By date) ---- */
-  function addDaysLocal(ymd, n) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
-    if (!m) return '';
-    var d = new Date(+m[1], +m[2] - 1, +m[3], 12);
-    d.setDate(d.getDate() + n);
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-  }
-  function exitPlanDefaults(p) {
-    var out = { enabled: true, targetOn: true, target: null, stopOn: true, stop: null, leaveByOn: true, leaveBy: p.expiry || '' };
-    if (window.AQExitCore && typeof window.AQExitCore.compute === 'function') {
-      try {
-        var legs = (p.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: Number(L.entry) || 0, qty: L.qty }; });
-        var plan = window.AQExitCore.compute({ S: p.S0, iv: p.iv0, r: p.r != null ? p.r : 4.5, dte: p.dteAtOpen || 30, legs: legs });
-        if (plan && plan.status === 'ok') {
-          if (plan.tp && isFinite(plan.tp.pl) && plan.tp.pl > 0) out.target = Math.round(plan.tp.pl * 100) / 100;
-          if (plan.stop && isFinite(plan.stop.pl) && plan.stop.pl < 0) out.stop = Math.round(plan.stop.pl * 100) / 100;
-          if (p.expiry && plan.time && plan.time.exitDte > 0) out.leaveBy = addDaysLocal(p.expiry, -plan.time.exitDte);
-        }
-      } catch (_) {}
-    }
-    return out;
-  }
-  function exitPlanConfig(p) {
-    var d = exitPlanDefaults(p);
-    var c = p && p.exitAlerts && typeof p.exitAlerts === 'object' ? p.exitAlerts : null;
-    if (!c) return d;
-    return {
-      enabled: c.enabled !== false,
-      targetOn: c.targetOn !== false,
-      target: typeof c.target === 'number' && isFinite(c.target) ? c.target : (c.target === null ? null : d.target),
-      stopOn: c.stopOn !== false,
-      stop: typeof c.stop === 'number' && isFinite(c.stop) ? c.stop : (c.stop === null ? null : d.stop),
-      leaveByOn: c.leaveByOn !== false,
-      leaveBy: typeof c.leaveBy === 'string' ? c.leaveBy : d.leaveBy
-    };
-  }
   function openAlertsSheet(p) {
     var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
     if (!acct) return;
     var realPos = (acct.positions || []).filter(function (x) { return x.id === p.id; })[0] || p;
-    var ea = exitPlanConfig(realPos);
+    var ea = Object.assign({ enabled: false, targetOn: true, targetPct: 50, stopOn: true, stopPct: 100, leaveByOn: true, leaveByDays: 7 }, realPos.exitAlerts || {});
 
-    function makeSwitch(label, key) {
-      var sw = el('button', { type: 'button', class: 'p2-switch', role: 'switch', 'aria-checked': ea[key] ? 'true' : 'false', 'aria-pressed': ea[key] ? 'true' : 'false', 'aria-label': label, onclick: function () {
+    function makeSwitch(label, sub, key) {
+      var sw = el('button', { type: 'button', class: 'p2-switch', 'aria-pressed': ea[key] ? 'true' : 'false', 'aria-label': label, onclick: function () {
         ea[key] = !ea[key];
         sw.setAttribute('aria-pressed', ea[key] ? 'true' : 'false');
-        sw.setAttribute('aria-checked', ea[key] ? 'true' : 'false');
       } }, el('span', { class: 'p2-switch-knob' }));
-      return sw;
-    }
-    function row(label, key, input) {
       return el('div', { class: 'p2-al-row' },
-        el('div', { class: 'p2-al-lbl' }, makeSwitch('Enable ' + label, key), el('div', { class: 'p2-pc-strat', text: label })),
-        input);
+        el('div', null, el('div', { class: 'p2-pc-strat', text: label }), el('div', { class: 'p2-stat-k', text: sub })),
+        sw);
     }
-    var tpIn = el('input', { class: 'p2-inp p2-al-inp', type: 'number', inputmode: 'decimal', step: '1', value: ea.target != null ? String(ea.target) : '', placeholder: 'e.g. 250', 'aria-label': 'Target profit ($)' });
-    var stIn = el('input', { class: 'p2-inp p2-al-inp', type: 'number', inputmode: 'decimal', step: '1', value: ea.stop != null ? String(ea.stop) : '', placeholder: 'e.g. -250', 'aria-label': 'Stop loss ($)' });
-    var lbIn = el('input', { class: 'p2-inp p2-al-inp', type: 'date', value: ea.leaveBy || '', 'aria-label': 'Leave By date' });
 
     var content = el('div', null,
       el('div', { class: 'p2-sh-hd' },
-        el('h3', { class: 'p2-sh-title', text: 'Exit Plan Alerts \u00b7 ' + p.ticker }),
-        el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '\u00d7', onclick: closeOverlay })),
+        el('h3', { class: 'p2-sh-title', text: 'Alerts · ' + p.ticker }),
+        el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay })),
       el('div', { class: 'p2-box' },
-        el('div', { class: 'p2-al-row p2-al-master' },
-          el('div', null, el('div', { class: 'p2-pc-strat', text: 'Alert me in the top-bar bell' }), el('div', { class: 'p2-stat-k', text: 'Exit Plan alerts follow you across devices' })),
-          makeSwitch('Enable Exit Plan alerts for ' + p.ticker, 'enabled')),
-        row('Target profit ($)', 'targetOn', tpIn),
-        row('Stop loss ($)', 'stopOn', stIn),
-        row('Leave By date', 'leaveByOn', lbIn)),
+        makeSwitch('Sync to top-bar bell', 'Alerts follow you across devices', 'enabled'),
+        makeSwitch('Target profit', 'Notify at ' + (ea.targetPct || 50) + '% of max profit', 'targetOn'),
+        makeSwitch('Stop loss', 'Notify on loss limit trigger', 'stopOn'),
+        makeSwitch('Leave-by date', 'Notify ' + (ea.leaveByDays || 7) + ' days before expiration', 'leaveByOn')),
       el('div', { class: 'p2-sh-acts' },
         el('button', { type: 'button', class: 'p2-btn-sec', text: 'Cancel', onclick: closeOverlay }),
-        el('button', { type: 'button', class: 'p2-btn-pri', text: 'Save Exit Alerts', onclick: function () {
-          var tv = String(tpIn.value || '').trim() === '' ? null : Number(tpIn.value);
-          var sv = String(stIn.value || '').trim() === '' ? null : Number(stIn.value);
-          var lb = String(lbIn.value || '').trim();
-          realPos.exitAlerts = {
-            enabled: !!ea.enabled,
-            targetOn: !!ea.targetOn,
-            target: tv != null && isFinite(tv) && tv > 0 ? Math.round(tv * 100) / 100 : null,
-            stopOn: !!ea.stopOn,
-            stop: sv != null && isFinite(sv) && sv !== 0 ? -Math.abs(Math.round(sv * 100) / 100) : null,
-            leaveByOn: !!ea.leaveByOn,
-            leaveBy: /^\d{4}-\d{2}-\d{2}$/.test(lb) ? lb : ''
-          };
+        el('button', { type: 'button', class: 'p2-btn-pri', text: 'Save Alerts', onclick: function () {
+          realPos.exitAlerts = ea;
           try {
             localStorage.setItem(SIM_KEY, JSON.stringify(acct));
             if (window.AQAuth && typeof window.AQAuth.simChanged === 'function') window.AQAuth.simChanged(acct, 'alerts');
             if (window.AQAlerts && typeof window.AQAlerts.check === 'function') window.AQAlerts.check(false);
-            if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Exit Plan alerts saved for ' + p.ticker + '.');
+            if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Alerts saved for ' + p.ticker + '.');
           } catch (_) {}
           closeOverlay();
           if (window.AQSim && window.AQSim.render) window.AQSim.render();
@@ -1314,10 +1248,16 @@
 
   /* ---- Sticky Mobile CTA Bar ---- */
   function syncStickyBar() {
-    // Quick Paper Trade sticky bar removed (Joe, Dec 26 2026).
-    var old = $('p2StickyBar');
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-    stickyBar = null;
+    if (!stickyBar) {
+      stickyBar = el('div', { class: 'p2-sticky-bar', id: 'p2StickyBar' },
+        el('button', { type: 'button', class: 'p2-cta-btn', text: '+ Quick Paper Trade', onclick: openQuickTradeSheet }));
+      document.body.appendChild(stickyBar);
+    }
+    var onSim = document.body.getAttribute('data-tab') === 'sim';
+    var commOpen = $('cmSpot-sim') && !$('cmSpot-sim').classList.contains('hidden');
+    var viewMode = $('view-sim') ? $('view-sim').getAttribute('data-simview') : 'practice';
+    var show = onSim && !commOpen && viewMode !== 'compare';
+    stickyBar.classList.toggle('show', !!show);
   }
 
   /* ---- Enhance #view-sim after AQSim.render() ---- */
@@ -1399,7 +1339,7 @@
         var weekCard = el('div', { class: 'p2-week-card' },
           el('div', { class: 'p2-lbl', text: 'Summary' }),
           el('div', { class: 'p2-week-grid' },
-            el('div', null, el('div', { class: 'p2-stat-k', text: 'Closed Trades' }), el('div', { class: 'p2-week-v', text: String(fin(st.n) ? st.n : (fin(st.closed) ? st.closed : 0)) })),
+            el('div', null, el('div', { class: 'p2-stat-k', text: 'Closed Trades' }), el('div', { class: 'p2-week-v', text: String(st.closed || 0) })),
             el('div', null, el('div', { class: 'p2-stat-k', text: 'Win Rate' }), el('div', { class: 'p2-week-v', text: winRateStr })),
             el('div', null, el('div', { class: 'p2-stat-k', text: 'Games Streak' }), el('div', { class: 'p2-week-v', text: gpDesk.streakDays + 'd' })),
             el('div', null, el('div', { class: 'p2-stat-k', text: 'Open Trades' }), el('div', { class: 'p2-week-v', text: String((acct && acct.positions ? acct.positions.length : 0)) }))));
@@ -1442,8 +1382,12 @@
           }));
         hr.insertBefore(dWrap, hr.firstChild);
 
-        var pickBtn = hr.querySelector('#simPickBtn');
-        if (pickBtn) pickBtn.remove();
+        var origNew = hr.querySelector('.btn.pri');
+        if (origNew && !origNew.classList.contains('p2-cta-btn')) {
+          origNew.classList.add('p2-cta-btn');
+          origNew.textContent = '+ Quick Paper Trade';
+          origNew.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openQuickTradeSheet(); };
+        }
       }
 
       // 3. Position Cards 2.0 (Mockup 3: Standard Compact 2×4, Compact 3×4, Ultra Compact 4×4 + Mobile stack)
@@ -1474,7 +1418,7 @@
         var stratLbl = C ? C.labelOf(p.preset) : (p.preset || 'Custom');
         var compName = companyNameFor(p.ticker);
         var an = computePositionAnalytics(p, m, pl, basis, dl);
-        var alertOn = !(p.exitAlerts && p.exitAlerts.enabled === false);
+        var alertOn = !!(p.exitAlerts && p.exitAlerts.enabled);
         var isUltra = curD === '16';
         var sLine = strikesSummary(p);
         var expLine = (an.contracts ? an.contracts + '× ' : '') + (sLine ? sLine + ' ' : '') +
@@ -1510,8 +1454,7 @@
             el('span', { class: 'p2-pc-mitem' }, el('em', { text: 'Entry ' }), el('b', { text: (basis < 0 ? '−' : '') + money(basis) })),
             el('span', { class: 'p2-pc-mitem' }, el('em', { text: 'Now ' }), el('b', { text: (nowVal < 0 ? '−' : '') + money(nowVal) })),
             el('span', { class: 'p2-pc-sp' }),
-            el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }),
-            (function () { var sg = signalFor(cardEl); return el('span', { class: signalClass(sg.action), title: sg.why, text: sg.action }); })()),
+            el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt })),
           // POP % + POMP % + % of Max pills
           el('div', { class: 'p2-pc-pills' },
             el('span', { class: 'p2-pill-tag cyan', text: 'POP ' + (an.pop != null ? Math.round(an.pop) + '%' : '—') }),
@@ -1610,74 +1553,30 @@
   else boot();
 })();
 
-/* ---- Practice Challenge badges (Black & Gold), Vault tie-in ---- */
+
+/* RISK: Options War Room badge sync & Apex Warlord Vault trophy (preserved from dec1e18) */
 (function () {
   'use strict';
   var KEY = 'apolloqlabs.practiceBadges.v1';
-  var BADGES = {
-    first: { name: 'First Trade', icon: '\uD83C\uDFC1', how: 'Open your first paper trade.' },
-    spread: { name: 'Defined Risk', icon: '\uD83D\uDEE1\uFE0F', how: 'Open a defined-risk spread.' },
-    half: { name: 'Profit Taker', icon: '\uD83C\uDFAF', how: 'Close a trade at 50% or more of its max profit.' },
-    crush: { name: 'IV Crush Survivor', icon: '\u26A1', how: 'Close a trade with mark IV at least 10 points lower than at entry.' },
-    journal: { name: 'Trade Journaler', icon: '\uD83D\uDCD3', how: 'Write a thesis and a lesson learned for a closed trade.' },
-    size: { name: 'Disciplined Sizer', icon: '\u2696\uFE0F', how: 'Keep max loss at or under 2% of the account on 5 trades in a row.' }
-  };
-  var ORDER = ['first', 'spread', 'half', 'crush', 'journal', 'size'];
   var RISK_BADGES = {
-    risk_dominator: { name: 'Global Dominator', icon: '\uD83C\uDF0D', how: 'Win your first RISK: Options War Room match.' },
-    risk_blitz: { name: 'Blitz General', icon: '\u26A1', how: 'Win RISK: Options War Room in 15 turns or fewer.' },
-    risk_hard: { name: 'Hard-Mode Whale', icon: '\uD83D\uDC0B', how: 'Win RISK: Options War Room against Hard AI.' },
-    risk_capital: { name: 'Capital Conqueror', icon: '\uD83D\uDC51', how: 'Win a Capital Conquest match in RISK: Options War Room.' }
+    risk_dominator: { name: 'Global Dominator', icon: '🌍', how: 'Win your first RISK: Options War Room match.' },
+    risk_blitz: { name: 'Blitz General', icon: '⚡', how: 'Win RISK: Options War Room in 15 turns or fewer.' },
+    risk_hard: { name: 'Hard-Mode Whale', icon: '🐋', how: 'Win RISK: Options War Room against Hard AI.' },
+    risk_capital: { name: 'Capital Conqueror', icon: '👑', how: 'Win a Capital Conquest match in RISK: Options War Room.' }
   };
   var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital'];
-  var MASTER = { name: 'Practice Master', icon: '\uD83C\uDFC6', how: 'Earn all 6 Practice Challenge badges.' };
-  var pop = null;
   var syncTimer = null;
   var lastSynced = '';
 
   function readStore() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } }
-  function writeStore(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
   function uid() { try { return window.AQAuth && window.AQAuth.uid ? window.AQAuth.uid() : ''; } catch (_) { return ''; } }
   function scope() { return uid() || 'guest'; }
-
-  function challengeList() {
-    var C = window.AQSimCore;
-    var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
-    if (!C || !C.challenges || !acct) return null;
-    try {
-      var notesFor = window.AQSim.notesFor || function () { return null; };
-      return C.challenges(acct, C.stats(acct), notesFor);
-    } catch (_) { return null; }
+  function fmtDay(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
-
-  function state() {
-    var list = challengeList();
-    var store = readStore();
-    var mine = store[scope()] || { earned: {} };
-    var changed = false;
-    var items = ORDER.map(function (id) {
-      var found = list ? list.filter(function (x) { return x.id === id; })[0] : null;
-      var done = found ? !!found.done : !!(mine.earned && mine.earned[id]);
-      if (done && !(mine.earned && mine.earned[id])) {
-        mine.earned = mine.earned || {};
-        mine.earned[id] = new Date().toISOString();
-        changed = true;
-      }
-      return { id: id, done: done || !!(mine.earned && mine.earned[id]), at: mine.earned ? mine.earned[id] : null, meta: BADGES[id] };
-    });
-    var count = items.filter(function (x) { return x.done; }).length;
-    if (count === 6 && !mine.masterAt) { mine.masterAt = new Date().toISOString(); changed = true; }
-    if (changed) { store[scope()] = mine; writeStore(store); scheduleSync(mine); }
-    var riskItems = RISK_ORDER.map(function (id) {
-      var at = mine.earned ? mine.earned[id] : null;
-      return { id: id, done: !!at, at: at, meta: RISK_BADGES[id] };
-    });
-    var riskCount = riskItems.filter(function (x) { return x.done; }).length;
-    var warlord = !!(mine.earned && mine.earned.risk_dominator);
-    if (riskCount > 0) scheduleSync(mine);
-    return { items: items, count: count, master: count === 6, masterAt: mine.masterAt || null, riskItems: riskItems, riskCount: riskCount, warlord: warlord, warlordAt: (mine.earned && mine.earned.risk_dominator) || null };
-  }
-
   function scheduleSync(mine) {
     var u = uid();
     if (!u || !window.AQAuth || !window.AQAuth.fs || typeof window.AQAuth.fs.set !== 'function') return;
@@ -1686,196 +1585,38 @@
       var payload = { practiceBadges: { earned: mine.earned || {}, masterAt: mine.masterAt || '', updatedAt: new Date().toISOString() } };
       var sig = u + JSON.stringify(payload.practiceBadges.earned) + payload.practiceBadges.masterAt;
       if (sig === lastSynced) return;
-      // Only the signed-in member's own profile doc, only the practiceBadges field.
       window.AQAuth.fs.set('users/' + u, payload, ['practiceBadges']).then(function () { lastSynced = sig; }, function () {});
     }, 800);
   }
-
-  function fmtDay(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
-  function hidePop() { if (pop && pop.parentNode) pop.parentNode.removeChild(pop); pop = null; }
-  function showPop(anchor, title, lines) {
-    hidePop();
-    pop = document.createElement('div');
-    pop.className = 'aq-cb-pop';
-    pop.setAttribute('role', 'tooltip');
-    var b = document.createElement('b'); b.textContent = title; pop.appendChild(b);
-    lines.forEach(function (t, i) { var n = document.createElement(i ? 'small' : 'span'); n.textContent = t; pop.appendChild(n); });
-    document.body.appendChild(pop);
-    var r = anchor.getBoundingClientRect();
-    var w = pop.offsetWidth, h = pop.offsetHeight;
-    var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
-    var top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
-    pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
-  }
-  document.addEventListener('click', function (e) { if (pop && !(e.target.closest && e.target.closest('.aq-cb-badge'))) hidePop(); }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePop(); });
-  window.addEventListener('scroll', hidePop, true);
-
-  function badgeEl(item, st) {
-    var earned = !!item.done;
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'aq-cb-badge ' + (earned ? 'is-earned' : 'is-locked');
-    b.setAttribute('data-badge', item.id);
-    var ic = document.createElement('span'); ic.className = 'aq-cb-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = earned ? item.meta.icon : '\uD83D\uDD12';
-    var tx = document.createElement('span'); tx.textContent = item.meta.name;
-    b.appendChild(ic); b.appendChild(tx);
-    var status = earned ? 'Earned' + (item.at ? ' ' + fmtDay(item.at) : '') : 'Locked';
-    b.setAttribute('aria-label', item.meta.name + ' badge. ' + status + '. ' + item.meta.how);
-    b.title = item.meta.name + ' \u00b7 ' + status;
-    function open(e) {
-      if (e) { e.stopPropagation(); e.preventDefault(); }
-      showPop(b, item.meta.name + (earned ? ' \u00b7 Earned' : ' \u00b7 Locked'), [item.meta.how, earned ? (item.at ? 'Earned on ' + fmtDay(item.at) : 'Earned') : 'Progress: ' + st.count + ' of 6 badges earned']);
-    }
-    b.addEventListener('click', open);
-    b.addEventListener('mouseenter', function () { showPop(b, item.meta.name + (earned ? ' \u00b7 Earned' : ' \u00b7 Locked'), [item.meta.how, earned ? (item.at ? 'Earned on ' + fmtDay(item.at) : 'Earned') : 'Progress: ' + st.count + ' of 6 badges earned']); });
-    b.addEventListener('mouseleave', hidePop);
-    return b;
-  }
-
-  function masterEl(st) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'aq-cb-badge aq-cb-master ' + (st.master ? 'is-earned' : 'is-locked');
-    b.setAttribute('data-badge', 'master');
-    b.textContent = (st.master ? MASTER.icon + ' ' : '\uD83D\uDD12 ') + MASTER.name;
-    b.title = MASTER.name + ' \u00b7 ' + (st.master ? 'Unlocked' : st.count + '/6');
-    b.addEventListener('click', function (e) { e.stopPropagation(); showPop(b, MASTER.name + (st.master ? ' \u00b7 Unlocked' : ' \u00b7 Locked'), [MASTER.how, st.master ? (st.masterAt ? 'Unlocked on ' + fmtDay(st.masterAt) : 'Unlocked') : st.count + '/6 to unlock Practice Master in Vault']); });
-    return b;
-  }
-
-  function strip(st, withLocked) {
-    var s = document.createElement('div');
-    s.className = 'aq-cb-strip';
-    var k = document.createElement('span'); k.className = 'aq-cb-strip-k'; k.textContent = 'Badges ' + st.count + '/6';
-    s.appendChild(k);
-    st.items.forEach(function (it) { if (withLocked || it.done) s.appendChild(badgeEl(it, st)); });
-    if (st.master || withLocked) s.appendChild(masterEl(st));
-    return s;
-  }
-
-  function vaultNote(st) {
-    var v = document.createElement('div');
-    v.className = 'aq-cb-vault' + (st.master ? ' is-unlocked' : '');
-    var t = document.createElement('span');
-    t.textContent = st.master ? '\uD83C\uDFC6 Practice Master collectible unlocked in your Vault.' : st.count + '/6 to unlock Practice Master in Vault';
-    v.appendChild(t);
-    var a = document.createElement('a');
-    a.href = '#store';
-    a.textContent = st.master ? 'View in Vault / Store' : 'See the Vault';
-    a.addEventListener('click', function (e) { e.preventDefault(); if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('store'); try { location.hash = 'store'; } catch (_) {} setTimeout(function () { var tile = document.getElementById('aqPracticeMaster'); if (tile) tile.scrollIntoView({ block: 'center' }); }, 400); });
-    v.appendChild(a);
-    return v;
-  }
-
-  function decorateChallenges(st) {
-    var card = document.getElementById('simChallenges');
-    if (!card) return;
-    var csig = st.count + '|' + st.items.map(function (x) { return x.done ? 1 : 0; }).join('');
-    if (card.getAttribute('data-cb-sig') === csig && card.querySelector('.aq-cb-vault')) return;
-    card.setAttribute('data-cb-sig', csig);
-    var lis = card.querySelectorAll('.sim-checks li');
-    var list = challengeList() || [];
-    Array.prototype.forEach.call(lis, function (li, i) {
-      var old = li.querySelector('.aq-cb-badge'); if (old) old.remove();
-      var id = list[i] && list[i].id;
-      var item = st.items.filter(function (x) { return x.id === id; })[0];
-      if (item) li.appendChild(badgeEl(item, st));
+  function state() {
+    var store = readStore();
+    var mine = store[scope()] || { earned: {} };
+    var riskItems = RISK_ORDER.map(function (id) {
+      var at = mine.earned ? mine.earned[id] : null;
+      return { id: id, done: !!at, at: at, meta: RISK_BADGES[id] };
     });
-    var oldV = card.querySelector('.aq-cb-vault'); if (oldV) oldV.remove();
-    card.appendChild(vaultNote(st));
+    var riskCount = riskItems.filter(function (x) { return x.done; }).length;
+    var warlord = !!(mine.earned && mine.earned.risk_dominator);
+    if (riskCount > 0) scheduleSync(mine);
+    return { items: [], count: 0, master: false, masterAt: null, riskItems: riskItems, riskCount: riskCount, warlord: warlord, warlordAt: (mine.earned && mine.earned.risk_dominator) || null };
   }
-
-  function decorateHero(st) {
-    var hero = document.querySelector('#simAcct .p2-hero');
-    if (!hero) return;
-    var old = hero.querySelector('.aq-cb-strip');
-    var hsig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
-    if (old && old.getAttribute('data-sig') === hsig) return;
-    if (old) old.remove();
-    if (!st.count && !st.riskCount) return;
-    var hs = strip(st, false); hs.setAttribute('data-sig', hsig);
-    hero.appendChild(hs);
-  }
-
-  function decorateStats(st) {
-    var v = document.getElementById('view-mystats');
-    if (!v || (!st.count && !st.riskCount)) return;
-    var root = document.getElementById('msRoot') || v;
-    var old = root.querySelector(':scope > .aq-cb-strip');
-    var ssig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
-    if (old && old.getAttribute('data-sig') === ssig) return;
-    if (old) old.remove();
-    var bar = root.querySelector('.ms-bar');
-    var s = strip(st, false);
-    s.setAttribute('data-sig', ssig);
-    if (bar && bar.parentNode === root && bar.nextSibling) root.insertBefore(s, bar.nextSibling); else if (bar && bar.parentNode === root) root.appendChild(s); else root.insertBefore(s, root.firstChild);
-  }
-
-  function decorateCommunity(st) {
-    var spot = document.getElementById('cmSpot-sim');
-    if (!spot || (!st.count && !st.riskCount)) return;
-    var cards = spot.querySelectorAll('article.cm-card');
-    Array.prototype.forEach.call(cards, function (c) {
-      var nm = c.querySelector('.cm-name');
-      var mine = nm && /\(you\)\s*$/.test(nm.textContent || '');
-      var old = c.querySelector('.aq-cb-strip');
-      if (!mine) { if (old) old.remove(); return; }
-      var msig = st.count + '|' + (st.master ? 1 : 0) + '|' + (st.riskCount || 0);
-      if (old && old.getAttribute('data-sig') === msig) return;
-      if (old) old.remove();
-      var s = strip(st, false);
-      s.setAttribute('data-sig', msig);
-      s.classList.add('aq-cb-strip-cm');
-      var head = c.querySelector('.cm-ch');
-      if (head && head.nextSibling) c.insertBefore(s, head.nextSibling); else c.appendChild(s);
-    });
-  }
-
   function decorateVault(st) {
     var store = document.getElementById('view-store');
     if (!store) return;
-    var tile = document.getElementById('aqPracticeMaster');
-    if (!tile) {
-      tile = document.createElement('section');
-      tile.id = 'aqPracticeMaster';
-      var host = null;
-      Array.prototype.forEach.call(store.children, function (ch) { if (!host && ch.shadowRoot) host = ch; });
-      if (host && host.nextSibling) store.insertBefore(tile, host.nextSibling); else store.appendChild(tile);
-    }
-    var sig = st.count + '|' + (st.master ? 1 : 0);
-    if (tile.getAttribute('data-sig') === sig) return;
-    tile.setAttribute('data-sig', sig);
-    tile.className = 'aq-pm-tile ' + (st.master ? 'is-unlocked' : 'is-locked');
-    tile.innerHTML = '';
-    var m = document.createElement('div'); m.className = 'aq-pm-medal'; m.setAttribute('aria-hidden', 'true'); m.textContent = st.master ? MASTER.icon : '\uD83D\uDD12';
-    var tx = document.createElement('div'); tx.className = 'aq-pm-tx';
-    var b = document.createElement('b'); b.textContent = 'Practice Master Collectible';
-    var sp = document.createElement('span');
-    sp.textContent = st.master ? 'Unlocked' + (st.masterAt ? ' on ' + fmtDay(st.masterAt) : '') + '. You earned all 6 Practice Challenge badges.' : st.count + '/6 to unlock Practice Master in Vault';
-    tx.appendChild(b); tx.appendChild(sp);
-    tile.appendChild(m); tile.appendChild(tx);
-
     var wt = document.getElementById('aqApexWarlord');
     if (!wt) {
       wt = document.createElement('section');
       wt.id = 'aqApexWarlord';
-      if (tile.nextSibling) store.insertBefore(wt, tile.nextSibling); else store.appendChild(wt);
+      var host = null;
+      Array.prototype.forEach.call(store.children, function (ch) { if (!host && ch.shadowRoot) host = ch; });
+      if (host && host.nextSibling) store.insertBefore(wt, host.nextSibling); else store.appendChild(wt);
     }
     var wsig = (st.warlord ? 1 : 0) + '|' + (st.riskCount || 0);
     if (wt.getAttribute('data-sig') !== wsig) {
       wt.setAttribute('data-sig', wsig);
       wt.className = 'aq-pm-tile ' + (st.warlord ? 'is-unlocked' : 'is-locked');
       wt.innerHTML = '';
-      var wm = document.createElement('div'); wm.className = 'aq-pm-medal'; wm.setAttribute('aria-hidden', 'true'); wm.textContent = st.warlord ? '\uD83C\uDFC6' : '\uD83D\uDD12';
+      var wm = document.createElement('div'); wm.className = 'aq-pm-medal'; wm.setAttribute('aria-hidden', 'true'); wm.textContent = st.warlord ? '🏆' : '🔒';
       var wtx = document.createElement('div'); wtx.className = 'aq-pm-tx';
       var wb = document.createElement('b'); wb.textContent = 'Apex Warlord Trophy (RISK: Options War Room)';
       var wsp = document.createElement('span');
@@ -1884,18 +1625,10 @@
       wt.appendChild(wm); wt.appendChild(wtx);
     }
   }
-
   var queued = false;
   function refresh() {
     queued = false;
-    try {
-      var st = state();
-      decorateChallenges(st);
-      decorateHero(st);
-      decorateStats(st);
-      decorateCommunity(st);
-      decorateVault(st);
-    } catch (_) {}
+    try { decorateVault(state()); } catch (_) {}
   }
   function schedule() { if (queued) return; queued = true; setTimeout(refresh, 120); }
   function boot() {
