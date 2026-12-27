@@ -46,8 +46,8 @@ MIN_KEEP_VOL = 100
 TOP_PREM_PER_TICKER = 100
 
 REQUEST_TIMEOUT = 30
-MAX_RETRIES = 3
-BACKOFF_BASE = 1.5
+MAX_RETRIES = 5
+BACKOFF_BASE = 2.0
 MAX_WORKERS = 3
 
 CBOE_URL = 'https://cdn.cboe.com/api/global/delayed_quotes/options/{sym}.json'
