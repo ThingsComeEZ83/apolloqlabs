@@ -1516,3 +1516,286 @@
     outline-offset: 2px;
   }
 }
+
+
+/* ==========================================================================
+   PRACTICE TAB + MY STATS OVERHAUL (Dec 26, 2026)
+   ========================================================================== */
+
+/* Duplicate "Practice Account" sub-nav pill (the My Practice Account / Community Trades bar already switches views) */
+#view-sim > #simViews > #simVPractice { display: none !important; }
+
+/* Signal pills (real CLOSE / HOLD / ROLL recommendation) */
+.p2-sig{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.05em;border:1px solid rgba(148,163,184,.4);color:#cbd5e1;background:rgba(30,41,59,.7);white-space:nowrap}
+.p2-sig-hold{border-color:rgba(96,165,250,.6);color:#bfdbfe;background:rgba(29,78,216,.22)}
+.p2-sig-roll{border-color:rgba(240,185,58,.7);color:#fde68a;background:rgba(180,83,9,.24)}
+.p2-sig-close{border-color:rgba(251,113,133,.7);color:#fecdd3;background:rgba(225,29,72,.24)}
+.p2-pill-tag.p2-sig-hold{border-color:rgba(96,165,250,.6);color:#bfdbfe;background:rgba(29,78,216,.22)}
+.p2-pill-tag.p2-sig-roll{border-color:rgba(240,185,58,.7);color:#fde68a;background:rgba(180,83,9,.24)}
+.p2-pill-tag.p2-sig-close{border-color:rgba(251,113,133,.7);color:#fecdd3;background:rgba(225,29,72,.24)}
+.p2-pc.p2-d-16 .p2-sig{font-size:9px;padding:1px 6px}
+
+/* Alerts sheet rows */
+.p2-al-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.p2-al-row:last-child{border-bottom:0}
+.p2-al-lbl{display:flex;align-items:center;gap:10px;min-width:0}
+.p2-al-inp{width:140px;flex:none;margin:0}
+.p2-switch[aria-pressed="true"]{background:linear-gradient(180deg,#fcd34d,#f59e0b)}
+
+/* Sticky Quick Paper Trade bar removed: no reserved bottom space */
+.p2-sticky-bar{display:none!important}
+body[data-tab="sim"] #view-sim{padding-bottom:0!important}
+
+/* Standout My Stats button (Black & Gold 2.0) */
+#view-sim #msLinkPractice,
+#view-sim #msLinkPracticeM{
+  border:1px solid rgba(240,185,58,.85)!important;
+  background:linear-gradient(180deg,rgba(252,211,77,.30),rgba(245,158,11,.16))!important;
+  color:#fde68a!important;
+  font-weight:850!important;
+  box-shadow:0 0 0 1px rgba(240,185,58,.25),0 0 18px rgba(245,158,11,.38)!important;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+#view-sim #msLinkPractice:hover,
+#view-sim #msLinkPracticeM:hover{
+  transform:translateY(-1px);
+  border-color:#fcd34d!important;
+  box-shadow:0 0 0 1px rgba(252,211,77,.45),0 6px 22px rgba(245,158,11,.5)!important;
+}
+#view-sim #msLinkPractice:focus-visible,
+#view-sim #msLinkPracticeM:focus-visible{outline:2px solid #fde68a;outline-offset:2px}
+
+/* Density switcher pills */
+.p2-density{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;border:1px solid rgba(240,185,58,.28);background:rgba(8,14,32,.7)}
+.p2-d-btn{min-height:30px;padding:0 11px;border-radius:999px;border:1px solid transparent;background:transparent;color:#cbd5e1;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.p2-d-btn[aria-pressed="true"]{background:linear-gradient(180deg,#fcd34d,#f59e0b);color:#1a1202;border-color:rgba(253,230,138,.8);box-shadow:0 0 14px rgba(245,158,11,.35)}
+
+/* Desktop density: 4 columns, card height steps down so 8 / 12 / 16 cards fit one 1080p screen */
+@media (min-width:1100px){
+  #view-sim .sim-grid #simPositions[data-p2-density] > .sim-posgrid,
+  #view-sim #simPositions[data-p2-density] > .sim-posgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+
+  #view-sim #simPositions[data-p2-density="8"] .p2-mini-svg{height:64px!important}
+  #view-sim #simPositions[data-p2-density="8"] .p2-pc{gap:6px!important;padding:9px 11px 8px!important}
+
+  #view-sim #simPositions[data-p2-density="12"] .p2-mini-svg{height:34px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc{gap:4px!important;padding:7px 9px 6px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-comp{display:none!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-tk-ico{width:26px!important;height:26px!important}
+
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-chart{display:none!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc{gap:3px!important;padding:6px 8px 5px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-greeks span:nth-child(n+3){display:none!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-tk-ico{width:22px!important;height:22px!important}
+  #view-sim #simPositions[data-p2-density] > .sim-posgrid{gap:8px!important}
+}
+
+/* Tighter Practice chrome above the fold (desktop) */
+@media (min-width:769px){
+  #view-sim > .cm-bar{margin:0 0 6px!important;padding:3px!important}
+  #view-sim:not(.hidden) > #simViews.sim-views{margin:0 0 6px!important;gap:6px!important}
+  #view-sim .sim-banner{margin:0 0 6px!important;padding:5px 12px!important}
+  #view-sim .sim-grid{gap:8px!important}
+  #view-sim .sim-main{gap:8px!important}
+  .p2-hero{padding:10px 16px 9px!important}
+  .p2-hero-wrap{gap:8px!important}
+  .p2-eq{font-size:30px!important;line-height:1.05}
+  .p2-hr{margin:6px 0!important}
+  #view-sim #simAcct.p2-enhanced > .sim-setd{margin-top:6px!important}
+  #view-sim .sim-trades-hd{margin-bottom:6px!important}
+}
+
+/* Phone */
+@media (max-width:768px){
+  #view-sim #simViews .sim-quick #simQReview{display:inline-flex!important}
+  #view-sim .sim-views > #msLinkPractice{display:inline-flex!important}
+  #view-sim #msPracticeRowM{display:none!important}
+  .p2-density{display:inline-flex!important;margin:0 0 6px}
+  .p2-d-btn{min-height:36px;padding:0 10px;font-size:11.5px}
+  .p2-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 10px!important}
+  .p2-hero-stats .p2-stat-desk{display:block!important}
+  .p2-hero{padding:10px 12px 9px!important}
+  #view-sim > .cm-bar{margin:0 0 6px!important}
+  #view-sim:not(.hidden) > #simViews.sim-views{margin:0 0 6px!important}
+  #view-sim .sim-banner{margin:0 0 6px!important}
+  body[data-tab="sim"] #view-sim{padding-bottom:calc(12px + var(--aq-hint,0px))!important}
+
+  #view-sim #simPositions[data-p2-density="12"] .p2-mini-svg{height:52px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc{gap:5px!important;padding:9px 10px 8px!important}
+  #view-sim #simPositions[data-p2-density="16"] > .sim-posgrid,
+  #view-sim .sim-grid #simPositions[data-p2-density="16"] > .sim-posgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-chart{display:none!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-comp{display:none!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-greeks{display:none!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc{gap:4px!important;padding:8px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-top{flex-wrap:wrap}
+}
+
+/* Challenge badge previews */
+.aq-cb-badge{display:inline-flex;align-items:center;gap:5px;flex:none;padding:3px 9px 3px 6px;border-radius:999px;font-size:11px;font-weight:850;letter-spacing:.02em;border:1px solid rgba(148,163,184,.35);color:#94a3b8;background:rgba(15,23,42,.75);cursor:pointer;white-space:nowrap}
+.aq-cb-badge.is-locked{filter:grayscale(.6);opacity:.78}
+.aq-cb-badge.is-earned{border-color:rgba(240,185,58,.9);color:#1a1202;background:linear-gradient(180deg,#fde68a,#f0b93a);box-shadow:0 0 14px rgba(245,158,11,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+.aq-cb-ic{font-size:13px;line-height:1}
+#simChallenges .sim-checks li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aq-cb-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.aq-cb-strip-k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f5c65c;margin-right:2px}
+.aq-cb-vault{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:12px;border:1px dashed rgba(240,185,58,.55);background:rgba(240,185,58,.07);font-size:12.5px;color:#e2e8f0}
+.aq-cb-vault.is-unlocked{border-style:solid;border-color:rgba(240,185,58,.9);box-shadow:0 0 18px rgba(245,158,11,.3)}
+.aq-cb-vault a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:linear-gradient(180deg,#fcd34d,#f59e0b);color:#1a1202;font-weight:850;text-decoration:none}
+.aq-cb-pop{position:fixed;z-index:10080;max-width:280px;padding:10px 12px;border-radius:12px;border:1px solid rgba(240,185,58,.6);background:linear-gradient(180deg,#101a33,#070d1f);color:#f2f7ff;font-size:12.5px;line-height:1.4;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.aq-cb-pop b{display:block;color:#fde68a;font-size:13px;margin-bottom:3px}
+.aq-cb-pop small{display:block;color:#9db0c8;margin-top:3px}
+#view-mystats .aq-cb-strip{margin:0 0 8px}
+
+/* Practice Master tile in the Vault */
+.aq-pm-tile{margin:18px 0 0;padding:14px 16px;border-radius:16px;border:1px dashed rgba(212,175,55,.6);background:linear-gradient(135deg,#050811,#0c1324);color:#f4f0e6;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.aq-pm-tile.is-unlocked{border-style:solid;box-shadow:0 0 26px rgba(212,175,55,.35)}
+.aq-pm-medal{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid rgba(212,175,55,.7);background:radial-gradient(circle at 35% 30%,#3a2f12,#0b0f1a)}
+.aq-pm-tile.is-locked .aq-pm-medal{filter:grayscale(.7);opacity:.75}
+.aq-pm-tx{flex:1 1 240px;min-width:0}
+.aq-pm-tx b{display:block;color:#f5d061;font-size:16px}
+.aq-pm-tx span{display:block;font-size:13px;color:#cbd5e1;margin-top:2px}
+
+/* ===== My Stats: one-screen bento on 1080p desktops ===== */
+@media (min-width:1100px) and (min-height:760px){
+  body[data-tab="mystats"] #view-mystats{padding-top:6px!important}
+  #view-mystats .ms{padding-bottom:8px!important;--ms-gap:8px}
+  #view-mystats .mbar.ms-bar{margin-bottom:6px!important;padding-top:4px!important;padding-bottom:4px!important}
+  #view-mystats .ms-grid{grid-template-columns:230px minmax(0,1fr)!important;gap:8px!important;align-items:stretch!important}
+  #view-mystats .ms-rail{position:static!important;max-height:calc(100vh - 150px)!important;overflow:auto!important;padding:10px!important}
+  #view-mystats .ms-rail .ms-plain{display:none!important}
+  #view-mystats .ms-rail .ms-sl{margin-top:6px!important;padding-top:6px!important}
+  #view-mystats .ms-main{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:8px!important;align-content:start}
+  #view-mystats .ms-main > .ms-kpis{grid-column:1 / -1;display:grid!important;grid-template-columns:repeat(13,minmax(0,1fr))!important;gap:6px!important}
+  #view-mystats .ms-main > .ms-kpis > .ms-kpi-row{display:contents!important}
+  #view-mystats .ms-kpi{padding:5px 7px!important}
+  #view-mystats .ms-kpi .ms-kv{font-size:15px!important}
+  #view-mystats .ms-main > .ms-insights{grid-column:1 / -1;padding:6px 10px!important}
+  #view-mystats .ms-insights .ms-ins-l{margin-top:2px!important}
+  #view-mystats .ms-main > .ms-charts{grid-column:1 / -1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+  #view-mystats .ms-charts > #msEquity{grid-column:span 2}
+  #view-mystats .ms-charts > .ms-ch{padding:8px 10px!important;min-height:0!important}
+  #view-mystats .ms-charts .ms-svg,
+  #view-mystats .ms-charts svg{max-height:150px!important;height:150px!important}
+  #view-mystats .ms-charts > #msEquity svg{max-height:170px!important;height:170px!important}
+  #view-mystats .ms-main > .ms-tbl{grid-column:1 / -1;padding:8px 10px!important}
+  #view-mystats .ms-tbl .ms-twrap{max-height:150px!important;overflow:auto!important}
+  #view-mystats .ms-ch-head{margin-bottom:4px!important}
+  #view-mystats .ms-tbl .ms-plain{display:none!important}
+}
+@media (max-width:760px){
+  #view-mystats .ms-kpi-row7,#view-mystats .ms-kpi-row6{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #view-mystats{overflow-x:clip}
+}
+
+
+/* ---- density + one-screen tuning (pass 2) ---- */
+@media (min-width:1100px){
+  #view-sim #simAcct > #simSync{margin-top:6px!important;padding:6px 12px!important}
+  #view-sim #simAcct .aq-cb-strip{margin-top:5px!important}
+  #view-sim #simAcct .aq-cb-badge{padding:2px 8px 2px 6px}
+
+  #view-sim #simPositions[data-p2-density="8"] .p2-mini-svg{height:58px!important}
+  #view-sim #simPositions[data-p2-density="8"] .p2-pc{gap:5px!important;padding:8px 10px 7px!important}
+
+  #view-sim #simPositions[data-p2-density="12"] .p2-mini-svg{height:30px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc{gap:3px!important;padding:6px 9px 5px!important}
+
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc{gap:3px!important;padding:5px 8px 4px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-foot{padding-top:3px!important;margin-top:1px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-foot .p2-greeks,
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-greeks{font-size:10px!important}
+  #view-sim #simPositions[data-p2-density="16"] > .sim-posgrid{gap:6px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc button{min-height:26px!important;height:26px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-tk-ico{width:20px!important;height:20px!important}
+}
+@media (max-width:768px){
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-meta{font-size:10.5px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-foot{flex-wrap:wrap;gap:4px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-top{gap:4px!important}
+}
+@media (min-width:1100px) and (min-height:760px){
+  #view-mystats .ms-charts > .ms-ch{min-height:0!important;height:auto!important}
+  #view-mystats .ms-charts > #msEquity,
+  #view-mystats .ms-charts > #msByTicker,
+  #view-mystats .ms-charts > #msByStrat{height:236px!important;overflow:hidden!important}
+  #view-mystats .ms-charts > #msDist,
+  #view-mystats .ms-charts > #msTime{height:196px!important;overflow:hidden!important}
+  #view-mystats .ms-charts .ms-svg,
+  #view-mystats .ms-charts svg{max-height:100%!important}
+  #view-mystats #msRoot > .aq-cb-strip{margin:0 0 6px!important}
+  #view-mystats .ms-insights{padding:6px 10px!important}
+  #view-mystats .ms-insights .ms-ins-l{gap:4px!important}
+}
+
+
+/* ---- pass 3: phone chrome, guest note, denser compact/ultra ---- */
+@media (max-width:768px){
+  #view-sim:not(.hidden) > #simViews.sim-views{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important}
+  #view-sim #simViews > #simVCompare{order:0;min-height:40px!important}
+  #view-sim #simViews > .sim-quick{display:contents!important}
+  #view-sim #simViews .sim-quick > *{order:1}
+  #view-sim #simViews > #msLinkPractice{order:2}
+  #view-sim #simViews > .sp, #view-sim #simViews > .sim-views-pill{display:none!important}
+  #view-sim #simAcct > #simSync{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px!important;padding:6px 10px!important}
+  #view-sim #simAcct > #simSync .note{flex:1 1 100%;font-size:12px}
+  body[data-tab="sim"] #view-sim{padding-bottom:calc(96px + var(--aq-hint,0px))!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-foot{display:grid!important;grid-template-columns:auto 1fr!important;align-items:center}
+}
+@media (min-width:1100px){
+  #view-sim #simAcct > #simSync{padding:4px 12px!important;min-height:0!important}
+  #view-sim #simAcct .p2-hero{padding:8px 14px 7px!important}
+  #view-sim #simAcct .p2-hero-mid{margin-top:2px!important}
+  #view-sim .sim-trades-hd{padding-top:2px!important;padding-bottom:2px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-mini-svg{height:22px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc{gap:2px!important;padding:5px 8px 4px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-foot{padding-top:3px!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-top{min-height:0!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-meta{line-height:1.15!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc-pills{line-height:1!important}
+}
+@media (min-width:1100px) and (min-height:760px){
+  #view-mystats .ms-tbl .ms-twrap{max-height:120px!important}
+}
+
+
+/* ---- pass 4 ---- */
+@media (max-width:768px){
+  #view-sim:not(.hidden) > #simViews.sim-views{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  #view-sim #simViews > #simVCompare,
+  #view-sim #simViews .sim-quick > *,
+  #view-sim #simViews > #msLinkPractice{width:100%!important;justify-content:center!important;min-width:0!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view-sim #simViews > #simVCompare{order:1}
+  #view-sim #simViews .sim-quick > #simQChal{order:2}
+  #view-sim #simViews .sim-quick > #simQCore{order:3}
+  #view-sim #simViews .sim-quick > #simQReview{order:4}
+  #view-sim #simViews > #msLinkPractice{order:5}
+  #view-sim #simAcct > #simSync{position:relative;z-index:1}
+}
+@media (min-width:1100px){
+  #view-sim #simPositions[data-p2-density="12"] .p2-mini-svg{height:14px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-chart{margin:0!important;padding:0!important}
+  #view-sim #simPositions[data-p2-density="16"] .p2-pc{padding-top:4px!important;padding-bottom:3px!important}
+}
+
+@media (min-width:1100px){
+  #view-sim #simPositions[data-p2-density="12"] article.sim-pos.p2-card{padding:5px 8px 4px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-top{min-height:0!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-foot{padding-top:2px!important}
+  #view-sim #simPositions[data-p2-density="12"] .p2-pc-foot button{min-height:28px!important;height:28px!important}
+  #view-sim #simPositions[data-p2-density="12"] > .sim-posgrid{row-gap:6px!important}
+  #view-sim #simPositions[data-p2-density="16"] article.sim-pos.p2-card{padding:4px 8px 3px!important}
+  #view-sim #simPositions[data-p2-density="16"] > .sim-posgrid{row-gap:6px!important}
+}
+
+@media (min-width:1100px){
+  #view-sim #simPositions[data-p2-density="12"] .sim-posgrid article.sim-pos.p2-card{padding:5px 8px 4px!important}
+  #view-sim #simPositions[data-p2-density="12"] > .sim-posgrid{row-gap:6px!important;gap:6px!important}
+  #view-sim #simPositions[data-p2-density="16"] .sim-posgrid article.sim-pos.p2-card{padding:4px 8px 3px!important}
+  #view-sim #simPositions[data-p2-density="16"] > .sim-posgrid{row-gap:6px!important;gap:6px!important}
+}
+@media (min-width:1100px){
+#view-sim .sim-grid #simPositions[data-p2-density="12"] > .sim-posgrid{gap:6px!important}
+#view-sim .sim-grid #simPositions[data-p2-density="16"] > .sim-posgrid{gap:5px!important}
+#view-sim #simPositions[data-p2-density="16"] .p2-pc-foot button{min-height:26px!important;height:26px!important}
+}
