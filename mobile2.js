@@ -636,6 +636,24 @@
 
     renderMobileMarketRange();
     mkLoad();
+
+    // Keep the ticker tape and Daily Brief above the phone Markets content,
+    // regardless of which script mounts first.
+    var mobileHome = document.getElementById('m2MarketsHome');
+    var topTape = document.getElementById('fTape');
+    var topBrief = document.getElementById('aqgBriefBar');
+    if (mobileHome && mobileHome.parentNode === view) {
+      var anchor = topTape && topTape.parentNode === view ? topTape : null;
+      if (topBrief && topBrief.parentNode === view) {
+        if (anchor && topBrief.previousElementSibling !== anchor) {
+          view.insertBefore(topBrief, anchor.nextSibling);
+        }
+        anchor = topBrief;
+      }
+      if (anchor && (anchor.compareDocumentPosition(mobileHome) & Node.DOCUMENT_POSITION_PRECEDING)) {
+        view.insertBefore(mobileHome, anchor.nextSibling);
+      }
+    }
   }
 
   /* ── 2. TRADE: KPI STRIP + VISIBLE PAPER TRADE CTA + REACHABLE TOOLS ──── */
