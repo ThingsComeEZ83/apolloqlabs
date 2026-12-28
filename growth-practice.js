@@ -809,7 +809,7 @@
   function mountPracticeGrowth() {
     var g = G(); if (!g) return;
     var hub = g.$('pcHub');
-    if (hub && !g.$('aqgSimGrowth')) {
+    if (hub && hub.getAttribute('data-growth-merged') !== '1' && !g.$('aqgSimGrowth')) {
       var card = g.el('div', 'pc-bcard gold-b');
       card.id = 'aqgSimGrowth';
       var bh = g.el('div', 'pc-bh');
@@ -937,7 +937,7 @@
       if (simView) {
         new MutationObserver(function () {
           placePracticeGrowth();
-          if ((document.getElementById('pcHub') && !document.getElementById('aqgSimGrowth')) || (document.getElementById('pcEmptyBox') && !document.getElementById('aqgEmptyGrid'))) {
+          var _hubEl = document.getElementById('pcHub'); if ((_hubEl && _hubEl.getAttribute('data-growth-merged') !== '1' && !document.getElementById('aqgSimGrowth')) || (document.getElementById('pcEmptyBox') && !document.getElementById('aqgEmptyGrid'))) {
             mountPracticeGrowth();
           }
         }).observe(simView, { childList: true, subtree: true });
@@ -957,6 +957,8 @@
       window.AQGrowth.openDailyMarketChallenge = openDailyMarketChallenge;
       window.AQGrowth.openAITradeReview = openAITradeReview;
       window.AQGrowth.openScorecardModal = openScorecardModal;
+      window.AQGrowth.starterStatus = starterStatus;
+      window.AQGrowth.isGrowthBadgeEarned = isGrowthBadgeEarned;
     }
   }
 
