@@ -592,3 +592,25 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
     margin-bottom: 0 !important;
   }
 }
+@media (max-width: 760px) {
+  html body #aqgLearnGrowth {
+    overflow: visible !important;
+  }
+  html body #aqgLearnGrowth .aqg-bar-actions {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 5px;
+  }
+  html body #aqgLearnGrowth .aqg-bar-actions > * {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    padding: 4px 3px;
+    font-size: 11px;
+    line-height: 1.15;
+  }
+}
