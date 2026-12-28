@@ -517,21 +517,46 @@
     if (e2 && ml !== '—') e2.textContent = ml;
     if (e3 && pop !== '—') e3.textContent = pop;
 
-    // Live ticker · strategy · expiry above KPIs
+    // Live ticker · strategy · computed expiry date above KPIs (no hardcoded fallbacks)
     var tkInp = document.getElementById('inTicker');
     var dteInp = document.getElementById('inDTE');
     var sInp = document.getElementById('inS');
-    var activePreset = document.querySelector('#presets .btn.on, #presets .btn[aria-pressed="true"]');
-    var tk = (tkInp && tkInp.value ? tkInp.value.trim().toUpperCase() : 'XYZ');
-    var strat = activePreset ? (activePreset.textContent || '').replace(/🔒.*$|PRO|ULTRA|Unlock/gi, '').trim() : 'Long Call';
-    var dte = (dteInp && dteInp.value ? dteInp.value.trim() : '30');
-    var px = (sInp && sInp.value ? '$' + Number(sInp.value).toFixed(2).replace(/\.00$/, '') : '');
+    var activePreset = document.querySelector('#presets .btn.on, #presets .btn.active, #presets .btn[aria-pressed="true"]');
+    var tk = (tkInp && tkInp.value ? tkInp.value.trim().toUpperCase() : '');
+    var strat = activePreset ? (activePreset.textContent || '').replace(/🔒.*$|PRO|ULTRA|Unlock/gi, '').trim() : 'Custom';
+    var dteRaw = dteInp && dteInp.value !== '' ? Number(dteInp.value) : NaN;
+    var expStr = '—';
+    if (isFinite(dteRaw) && dteRaw >= 0) {
+      var dteDays = Math.round(dteRaw);
+      var expD = new Date();
+      expD.setDate(expD.getDate() + dteDays);
+      var monDay = expD.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      expStr = 'Exp ' + monDay + ' · ' + dteDays + 'd';
+    } else {
+      var expEl = document.getElementById('expDate');
+      if (expEl && expEl.textContent && expEl.textContent.trim() !== '—') expStr = 'Exp ' + expEl.textContent.trim();
+    }
+    var sNum = sInp && sInp.value !== '' ? Number(sInp.value) : NaN;
+    var px = (isFinite(sNum) && sNum > 0) ? ('$' + sNum.toFixed(2).replace(/\.00$/, '')) : '';
     var cTk = document.getElementById('m2CtxTk');
     var cStrat = document.getElementById('m2CtxStrat');
     var cExp = document.getElementById('m2CtxExp');
-    if (cTk) cTk.textContent = tk + (px ? ' ' + px : '');
+    if (cTk) cTk.textContent = (tk || '—') + (px ? ' ' + px : '');
     if (cStrat) cStrat.textContent = strat || 'Custom';
-    if (cExp) cExp.textContent = dte + 'd expiry';
+    if (cExp) cExp.textContent = expStr;
+
+    // Bind direct live listeners once so ticker/preset/DTE/spot changes update immediately
+    var bindLive = function (el, ev) {
+      if (el && !el.getAttribute('data-m2-ctx-wired')) {
+        el.setAttribute('data-m2-ctx-wired', '1');
+        el.addEventListener(ev, function () { setTimeout(syncTradeKpis, 0); });
+      }
+    };
+    bindLive(tkInp, 'input'); bindLive(tkInp, 'change');
+    bindLive(dteInp, 'input'); bindLive(dteInp, 'change');
+    bindLive(sInp, 'input'); bindLive(sInp, 'change');
+    var presetsWrap = document.getElementById('presets');
+    bindLive(presetsWrap, 'click');
   }
 
   function wireTrade() {
@@ -696,17 +721,20 @@
       if (!cards[i].querySelector('.m2-pos-expand')) {
         (function (card) {
           card.classList.add('m2-pos-card');
+          var actsRow = card.querySelector('.p2-pc-acts');
           var exp = h('button', {
             type: 'button',
             class: 'm2-pos-expand',
-            text: 'Details & Payoff ▾',
+            'aria-label': 'Details & Payoff',
+            text: actsRow ? 'Payoff ▾' : 'Details & Payoff ▾',
             onclick: function (e) {
               e.stopPropagation();
               var open = card.classList.toggle('m2-pos-expanded');
-              exp.textContent = open ? 'Hide details ▴' : 'Details & Payoff ▾';
+              exp.textContent = open ? (actsRow ? 'Hide ▴' : 'Hide details ▴') : (actsRow ? 'Payoff ▾' : 'Details & Payoff ▾');
             }
           });
-          card.appendChild(exp);
+          if (actsRow) actsRow.appendChild(exp);
+          else card.appendChild(exp);
         })(cards[i]);
       }
     }
@@ -817,19 +845,11 @@
       root.insertBefore(catBar, hdr.nextSibling);
     }
 
-    // Dynamically read Apps count from the site's own data (never hardcoded)
-    var appsCount = 0;
-    var appsSec = document.getElementById('stApps');
-    if (appsSec) {
-      var h2Txt = (appsSec.querySelector('h2, .st-h2') ? appsSec.querySelector('h2, .st-h2').textContent : '') || '';
-      var togTxt = (document.getElementById('stAppsToggle') ? document.getElementById('stAppsToggle').textContent : '') || '';
-      var cm = (h2Txt + ' ' + togTxt).match(/(\d+)\s+(?:ApolloQLabs\s+)?apps/i);
-      if (cm) appsCount = parseInt(cm[1], 10);
-      else appsCount = appsSec.querySelectorAll('.st-app, .st-card').length;
-    }
+    // Dynamically read Apps count from window.AQStoreApps.list.length (actual app list)
+    var appsCount = (window.AQStoreApps && Array.isArray(window.AQStoreApps.list)) ? window.AQStoreApps.list.length : 0;
     var appsCatBtn = document.querySelector('#m2StoreCats [data-sec="apps"]');
-    if (appsCatBtn && appsCount > 0) {
-      appsCatBtn.textContent = appsCount + ' Apps';
+    if (appsCatBtn) {
+      appsCatBtn.textContent = appsCount > 0 ? (appsCount + ' Apps') : 'Apps';
     }
 
     // Sync Cart count with proper spacing
@@ -1127,6 +1147,50 @@
       }
     }
 
+    // Alerts: group top half (between .alerts-head and first .alerts-sec) into one glass card
+    if (alertsPanel && !alertsPanel.querySelector('.m2-alerts-topcard')) {
+      var head = alertsPanel.querySelector('.alerts-head');
+      var firstSec = alertsPanel.querySelector('.alerts-sec');
+      if (head && firstSec) {
+        var topNodes = [];
+        var cur = head.nextElementSibling;
+        while (cur && cur !== firstSec) {
+          topNodes.push(cur);
+          cur = cur.nextElementSibling;
+        }
+        if (topNodes.length) {
+          var topCard = h('div', { class: 'm2-alerts-topcard' });
+          alertsPanel.insertBefore(topCard, firstSec);
+          for (var tn = 0; tn < topNodes.length; tn++) topCard.appendChild(topNodes[tn]);
+        }
+      }
+    }
+
+    // Games: move #aqaCloseBtn onto row 1 beside .aqa-brand, and move genre/stage badges into card body under thumbnail
+    var aqaOv = document.getElementById('aqArcadeOverlay');
+    if (aqaOv) {
+      var aqaTop = aqaOv.querySelector('.aqa-topbar');
+      var aqaClose = aqaOv.querySelector('#aqaCloseBtn');
+      var aqaHud = aqaOv.querySelector('.aqa-hud');
+      if (aqaTop && aqaClose && aqaHud && aqaClose.parentElement === aqaHud) {
+        aqaTop.insertBefore(aqaClose, aqaHud);
+      }
+      var gCards = aqaOv.querySelectorAll('.aqa-game-card');
+      for (var gc = 0; gc < gCards.length; gc++) {
+        var body = gCards[gc].querySelector('.aqa-game-body');
+        if (body && !body.querySelector('.m2-aqa-meta')) {
+          var genre = gCards[gc].querySelector('.aqa-game-genre');
+          var stage = gCards[gc].querySelector('.aqa-game-stage');
+          if (genre || stage) {
+            var metaRow = h('div', { class: 'm2-aqa-meta' });
+            if (genre) metaRow.appendChild(genre);
+            if (stage) metaRow.appendChild(stage);
+            body.insertBefore(metaRow, body.firstChild);
+          }
+        }
+      }
+    }
+
     // Sign-in: Cancel as text link + collapse explanatory bullets
     var sm = document.getElementById('aqModal');
     if (sm) {
@@ -1195,10 +1259,10 @@
             all[m].textContent = (gCount > 0 ? gCount + ' full-featured' : 'Full-featured') + ' options & trading games';
           }
           if (/Memberships,.*Apps,.*Merch/i.test(txt)) {
-            var aSec = document.getElementById('stApps');
-            var aH2 = aSec && aSec.querySelector('h2, .st-h2') ? aSec.querySelector('h2, .st-h2').textContent : '';
-            var aM = aH2.match(/(\d+)\s+(?:ApolloQLabs\s+)?apps/i);
-            if (aM) all[m].textContent = 'Memberships, ' + aM[1] + ' Apps, Add-Ons & Merch';
+            var liveAppsCnt = (window.AQStoreApps && Array.isArray(window.AQStoreApps.list)) ? window.AQStoreApps.list.length : 0;
+            all[m].textContent = liveAppsCnt > 0
+              ? ('Memberships, ' + liveAppsCnt + ' Apps, Add-Ons & Merch')
+              : 'Memberships, Apps, Add-Ons & Merch';
           }
         }
       }

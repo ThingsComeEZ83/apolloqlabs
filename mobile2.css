@@ -2072,18 +2072,25 @@
   }
   #view-sim .pc-surface.m2-pos-card .p2-pc-acts {
     display: grid !important;
-    grid-template-columns: 38px 1fr 1fr 1fr !important;
-    gap: 6px !important;
+    grid-template-columns: 34px repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
     width: 100% !important;
   }
-  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .pc-act-btn {
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .pc-act-btn,
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .m2-pos-expand {
     width: 100% !important;
     min-width: 0 !important;
     height: 34px !important;
-    padding: 0 6px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    font-size: 11.5px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
     white-space: nowrap !important;
+    border-radius: 10px !important;
   }
 
   /* 4. Trade: live Ticker · Strategy · Expiry context bar above KPIs */
@@ -2105,51 +2112,74 @@
   .m2-ctx-exp { margin-left: auto; font: 600 11.5px/1.2 var(--m2-mono); color: var(--m2-mut); white-space: nowrap; }
   .m2-ctx-dot { color: rgba(148, 163, 184, 0.45); }
 
-  /* 5. Games: 2-row compact topbar + non-overlapping thumbnail badges */
+  /* 5. Games: 2-row compact topbar (row 1: brand + Dashboard back; row 2: stats + SFX + Music all visible) + meta in card body */
   html body #aqArcadeOverlay .aqa-topbar {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 5px 6px !important;
+    gap: 6px !important;
     padding: 8px 10px !important;
   }
-  html body #aqArcadeOverlay .aqa-topbar .aqa-brand { font-size: 13.5px !important; flex: 1 1 auto !important; }
-  html body #aqArcadeOverlay .aqa-topbar .aqa-btn-back,
-  html body #aqArcadeOverlay .aqa-topbar button[class*="back" i] { height: 30px !important; min-height: 30px !important; padding: 0 10px !important; font-size: 11px !important; }
-  html body #aqArcadeOverlay .aqa-topbar .aqa-hud,
-  html body #aqArcadeOverlay .aqa-topbar .aqa-pills,
-  html body #aqArcadeOverlay .aqa-topbar .aqa-stats {
+  html body #aqArcadeOverlay .aqa-topbar .aqa-brand {
+    font-size: 13.5px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    order: 1 !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar #aqaCloseBtn,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-btn-back {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud {
+    order: 3 !important;
     width: 100% !important;
     display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    overflow: visible !important;
     gap: 4px !important;
     padding: 0 !important;
     margin: 0 !important;
   }
-  html body #aqArcadeOverlay .aqa-topbar .aqa-pill,
-  html body #aqArcadeOverlay .aqa-topbar button {
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud .aqa-pill,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud button {
     flex: 0 0 auto !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    padding: 0 8px !important;
-    font-size: 10.5px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
     white-space: nowrap !important;
   }
   html body #aqArcadeOverlay .aqa-game-cover { position: relative !important; overflow: hidden !important; }
-  html body #aqArcadeOverlay .aqa-game-genre {
-    position: absolute !important;
-    top: 6px !important; left: 6px !important; right: auto !important; bottom: auto !important;
-    font-size: 9px !important; padding: 2px 6px !important;
-    max-width: calc(100% - 12px) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  html body #aqArcadeOverlay .m2-aqa-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin: 0 0 5px !important;
   }
-  html body #aqArcadeOverlay .aqa-game-stage {
-    position: absolute !important;
-    top: auto !important; bottom: 6px !important; left: 6px !important; right: auto !important;
-    font-size: 9.5px !important; padding: 2px 7px !important;
-    max-width: calc(100% - 12px) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  html body #aqArcadeOverlay .m2-aqa-meta .aqa-game-genre,
+  html body #aqArcadeOverlay .m2-aqa-meta .aqa-game-stage {
+    position: static !important;
+    top: auto !important; left: auto !important; right: auto !important; bottom: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   /* 6. Who Invests: normal slim year slider */
@@ -2181,6 +2211,7 @@
     flex-direction: column !important;
     gap: 10px !important;
   }
+  html body .alerts-panel .m2-alerts-topcard,
   html body .alerts-panel .alerts-sec,
   html body .alerts-panel .alerts-form {
     background: var(--m2-card) !important;
@@ -2188,6 +2219,15 @@
     border-radius: 16px !important;
     padding: 12px 14px !important;
     margin: 0 !important;
+  }
+  html body .alerts-panel .m2-alerts-topcard {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  html body .alerts-panel .m2-alerts-topcard > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
   }
 
   /* 8. Markets subpages & global footer: tidy aligned glass footer card */
