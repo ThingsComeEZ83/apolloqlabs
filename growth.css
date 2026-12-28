@@ -1,0 +1,178 @@
+/* ApolloQLabs Growth Release 2.0 — Black & Gold Modular Styles
+   Scoped to .aqg-* classes plus explicit html[data-aq-cosmetic] Game Cosmetic packs. */
+.aqg-bar{height:auto!important;min-height:44px!important;overflow:visible!important;opacity:1!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 12px;background:linear-gradient(135deg,#070d1f 0%,#0b142c 100%);border:1px solid rgba(240,185,58,.28);border-radius:12px;color:#eef2f8;font-size:13px;line-height:1.4;position:relative;z-index:2}
+.aqg-bar-title{font-weight:700;color:#f0b93a;letter-spacing:.02em;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.aqg-bar-copy{color:#cbd5e1;flex:1 1 220px;min-width:160px}
+.aqg-bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.aqg-btn{appearance:none;border:1px solid rgba(240,185,58,.4);background:rgba(240,185,58,.12);color:#f5c65c;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.25;transition:background .15s,border-color .15s;text-decoration:none;display:inline-flex;align-items:center;gap:5px;min-height:32px;white-space:nowrap}
+.aqg-btn:hover,.aqg-btn:focus-visible{background:rgba(240,185,58,.24);border-color:#f0b93a;outline:none}
+.aqg-btn-teal{background:#14b8a6;border-color:#2dd4bf;color:#041218;font-weight:700}
+.aqg-btn-teal:hover,.aqg-btn-teal:focus-visible{background:#2dd4bf;border-color:#5eead4;color:#041218}
+.aqg-btn-ghost{background:rgba(15,23,42,.75);border-color:rgba(148,163,184,.3);color:#e2e8f0}
+.aqg-btn-ghost:hover{border-color:#f0b93a;color:#f5c65c}
+.aqg-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;border:1px solid rgba(240,185,58,.35);background:rgba(240,185,58,.12);color:#f5c65c}
+.aqg-pill-teal{border-color:rgba(45,212,191,.45);background:rgba(45,212,191,.13);color:#2dd4bf}
+.aqg-pill-pro{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.14);color:#38bdf8}
+.aqg-pill-red{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14);color:#f87171}
+.aqg-pill-amber{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.14);color:#fbbf24}
+.aqg-pill-muted{border-color:rgba(148,163,184,.28);background:rgba(15,23,42,.65);color:#94a3b8;font-weight:600}
+.aqg-updated-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;color:#94a3b8;background:rgba(7,13,31,.82);border:1px solid rgba(148,163,184,.22);margin-left:auto;white-space:nowrap}
+.aqg-card{height:auto!important;overflow:visible!important;opacity:1!important;background:linear-gradient(180deg,#070d1f 0%,#050a18 100%);border:1px solid rgba(240,185,58,.24);border-radius:14px;padding:14px 16px;margin:12px 0;color:#eef2f8}
+.aqg-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.aqg-card-title{margin:0;font-size:15px;font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:8px}
+.aqg-card-sub{margin:0 0 10px;font-size:12.5px;color:#94a3b8;line-height:1.45}
+.aqg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.aqg-subcard{background:rgba(11,20,44,.8);border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.aqg-subcard.is-done{border-color:rgba(45,212,191,.5)}
+.aqg-subcard h4{margin:0;font-size:13.5px;color:#f8fafc}
+.aqg-subcard p{margin:0;font-size:12.5px;color:#cbd5e1;line-height:1.45}
+.aqg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.aqg-kpi{background:rgba(15,23,42,.78);border:1px solid rgba(240,185,58,.2);border-radius:10px;padding:8px 10px}
+.aqg-kpi-l{font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em}
+.aqg-kpi-v{font-size:16px;font-weight:700;color:#f8fafc;margin-top:2px}
+.aqg-kpi-v.gold{color:#f0b93a}
+.aqg-kpi-v.teal{color:#2dd4bf}
+.aqg-modal-bg{position:fixed;inset:0;background:rgba(2,6,18,.78);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px}
+.aqg-modal{width:min(760px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#081024 0%,#050a18 100%);border:1px solid rgba(240,185,58,.42);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.65);color:#eef2f8}
+.aqg-modal-hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:rgba(7,13,31,.96);border-bottom:1px solid rgba(240,185,58,.22)}
+.aqg-modal-hd h3{margin:0;font-size:16px;color:#f0b93a}
+.aqg-modal-x{appearance:none;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;line-height:1}
+.aqg-modal-x:hover{border-color:#f0b93a;color:#f0b93a}
+.aqg-modal-bd{padding:16px}
+.aqg-input,.aqg-ta,.aqg-select{width:100%;box-sizing:border-box;background:#050a18;border:1px solid rgba(148,163,184,.35);border-radius:8px;color:#f8fafc;padding:9px 11px;font-size:13px;font-family:inherit}
+.aqg-input:focus,.aqg-ta:focus,.aqg-select:focus{border-color:#f0b93a;outline:none}
+.aqg-ta{min-height:84px;resize:vertical}
+.aqg-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.aqg-list li{background:rgba(11,20,44,.75);border:1px solid rgba(148,163,184,.18);border-radius:9px;padding:9px 11px;font-size:12.5px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.aqg-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.aqg-tab{appearance:none;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.7);color:#cbd5e1;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.aqg-tab.active{background:rgba(240,185,58,.18);border-color:#f0b93a;color:#f5c65c}
+.aqg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.aqg-chip{appearance:none;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.1);color:#5eead4;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.aqg-chip:hover{background:rgba(45,212,191,.22)}
+.aqg-grade{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;font-weight:800;font-size:15px;border:1px solid rgba(240,185,58,.45);background:rgba(240,185,58,.14);color:#f0b93a}
+.aqg-note{font-size:11.5px;color:#94a3b8;line-height:1.4;margin-top:6px}
+.aqg-canvas-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0}
+.aqg-canvas-wrap canvas{max-width:100%;height:auto;border-radius:12px;border:1px solid rgba(240,185,58,.35)}
+.aqg-progress{height:7px;background:rgba(148,163,184,.2);border-radius:999px;overflow:hidden;margin:6px 0}
+.aqg-progress>span{display:block;height:100%;background:linear-gradient(90deg,#f0b93a,#2dd4bf);border-radius:999px}
+.aqg-warn-banner{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);color:#fde68a;border-radius:9px;padding:8px 11px;font-size:12px;margin:8px 0}
+
+/* ===== GAME COSMETIC PACKS (data-aq-cosmetic on <html>) — Visibly changes ApolloQLabs Games ===== */
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-shell,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-studio-lobby {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 217, 104, .18), transparent 62%), linear-gradient(180deg, #161003 0%, #090601 100%) !important;
+}
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-studio-hero,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-game-card,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-card,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-fc-frame,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-stage {
+  border: 2px solid rgba(255, 217, 104, .68) !important;
+  box-shadow: 0 0 28px rgba(240, 185, 58, .22), inset 0 0 18px rgba(255, 217, 104, .08) !important;
+  background: linear-gradient(155deg, rgba(36, 26, 6, .95), rgba(14, 10, 2, .98)) !important;
+}
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-studio-eyebrow,
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-game-genre {
+  background: linear-gradient(90deg, #ffd968, #f0b93a) !important;
+  color: #1c1200 !important;
+  border-color: #ffe58f !important;
+}
+html[data-aq-cosmetic="aurum-dec2026"] .aqa-top {
+  border-bottom: 2px solid rgba(255, 217, 104, .55) !important;
+  background: linear-gradient(90deg, #1a1203, #0e0a02) !important;
+}
+
+html[data-aq-cosmetic="sovereign-brass"] .aqa-shell,
+html[data-aq-cosmetic="sovereign-brass"] .aqa-studio-lobby {
+  background: radial-gradient(110% 80% at 15% 0%, rgba(217, 138, 67, .22), transparent 58%), linear-gradient(180deg, #1a1109 0%, #0b0704 100%) !important;
+}
+html[data-aq-cosmetic="sovereign-brass"] .aqa-studio-hero,
+html[data-aq-cosmetic="sovereign-brass"] .aqa-game-card,
+html[data-aq-cosmetic="sovereign-brass"] .aqa-card,
+html[data-aq-cosmetic="sovereign-brass"] .aqa-fc-frame,
+html[data-aq-cosmetic="sovereign-brass"] .aqa-stage {
+  border: 2px solid rgba(217, 155, 67, .65) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(245, 198, 120, .24) !important;
+  background: linear-gradient(155deg, rgba(42, 26, 14, .95), rgba(18, 11, 6, .98)) !important;
+}
+html[data-aq-cosmetic="sovereign-brass"] .aqa-top {
+  border-bottom: 2px solid rgba(217, 155, 67, .55) !important;
+  background: linear-gradient(90deg, #21140a, #120b05) !important;
+}
+
+html[data-aq-cosmetic="midnight-bullion"] .aqa-shell,
+html[data-aq-cosmetic="midnight-bullion"] .aqa-studio-lobby {
+  background: radial-gradient(120% 85% at 85% 0%, rgba(45, 212, 191, .18), transparent 55%), radial-gradient(90% 80% at 10% 100%, rgba(240, 185, 58, .15), transparent 55%), linear-gradient(180deg, #04131c 0%, #02080f 100%) !important;
+}
+html[data-aq-cosmetic="midnight-bullion"] .aqa-studio-hero,
+html[data-aq-cosmetic="midnight-bullion"] .aqa-game-card,
+html[data-aq-cosmetic="midnight-bullion"] .aqa-card,
+html[data-aq-cosmetic="midnight-bullion"] .aqa-fc-frame,
+html[data-aq-cosmetic="midnight-bullion"] .aqa-stage {
+  border: 2px solid rgba(45, 212, 191, .6) !important;
+  box-shadow: 0 0 24px rgba(45, 212, 191, .18), inset 0 0 14px rgba(240, 185, 58, .1) !important;
+  background: linear-gradient(155deg, rgba(6, 26, 38, .96), rgba(3, 12, 20, .98)) !important;
+}
+html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
+  border-bottom: 2px solid rgba(45, 212, 191, .55) !important;
+  background: linear-gradient(90deg, #041824, #020b12) !important;
+}
+
+/* ===== PHONE COMPACTION (<= 768px): No long text on Markets outside popups, compact Learn row ===== */
+@media (max-width: 768px) {
+  .aqg-bar { padding: 8px 10px; gap: 6px; font-size: 12px; }
+  .aqg-btn { padding: 5px 9px; font-size: 11.5px; min-height: 30px; }
+  .aqg-modal { max-height: 92vh; border-radius: 12px; }
+  .aqg-kpis { grid-template-columns: repeat(2, 1fr); }
+
+  /* Phone Markets Brief: compact single-row button bar, ZERO long paragraph text on page */
+  #aqgBriefBar {
+    width: 100%;
+    max-width: calc(100vw - 28px);
+    box-sizing: border-box;
+    min-width: 0;
+    overflow-x: auto !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 7px 10px;
+    gap: 6px;
+    min-height: 40px !important;
+  }
+  #aqgBriefBar::-webkit-scrollbar { display: none; }
+  #aqgBriefBar .aqg-bar-copy { display: none !important; }
+  #aqgBriefBar .aqg-bar-title { display: none !important; }
+  #aqgBriefBar .aqg-bar-actions { flex-wrap: nowrap; gap: 6px; }
+
+  /* Phone Learn entry row: compact single-row horizontal scroll strip */
+  #aqgLearnGrowth {
+    width: 100%;
+    max-width: calc(100vw - 28px);
+    box-sizing: border-box;
+    min-width: 0;
+    overflow-x: auto !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 7px 10px;
+    gap: 6px;
+    min-height: 40px !important;
+  }
+  #aqgLearnGrowth::-webkit-scrollbar { display: none; }
+  #aqgLearnGrowth .aqg-bar-title { display: none !important; }
+  #aqgLearnGrowth .aqg-bar-actions { flex-wrap: nowrap; gap: 6px; }
+}
+
+/* Modal Overlay (.aqg-ov / .aqg-dlg used by growth-core.js ensureModal) */
+.aqg-ov{position:fixed;inset:0;background:rgba(2,6,18,.78);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px}
+.aqg-ov.hidden{display:none!important}
+.aqg-dlg{width:min(760px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#081024 0%,#050a18 100%);border:1px solid rgba(240,185,58,.42);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.65);color:#eef2f8}
+.aqg-dlg-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:rgba(7,13,31,.96);border-bottom:1px solid rgba(240,185,58,.22)}
+.aqg-dlg-head h3{margin:0;font-size:16px;color:#f0b93a}
+.aqg-dlg-x{appearance:none;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:18px;line-height:1}
+.aqg-dlg-x:hover{border-color:#f0b93a;color:#f0b93a}
+.aqg-dlg-body{padding:16px}
+.aqg-pc-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

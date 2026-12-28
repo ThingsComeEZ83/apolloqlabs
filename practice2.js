@@ -2050,9 +2050,11 @@
     risk_dominator: { name: 'Global Dominator', icon: '🌍', how: 'Win your first RISK: Options War Room match.' },
     risk_blitz: { name: 'Blitz General', icon: '⚡', how: 'Win RISK: Options War Room in 15 turns or fewer.' },
     risk_hard: { name: 'Hard-Mode Whale', icon: '🐋', how: 'Win RISK: Options War Room against Hard AI.' },
-    risk_capital: { name: 'Capital Conqueror', icon: '👑', how: 'Win a Capital Conquest match in RISK: Options War Room.' }
+    risk_capital: { name: 'Capital Conqueror', icon: '👑', how: 'Win a Capital Conquest match in RISK: Options War Room.' },
+    starter_challenger: { name: 'Starter Challenger', icon: '🎯', how: 'Complete all 3 steps of the Free Starter Practice Challenge.' },
+    ambassador: { name: 'Ambassador', icon: '🏅', how: 'Invite a new member who joins ApolloQLabs with your referral link.' }
   };
-  var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital'];
+  var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital', 'starter_challenger', 'ambassador'];
   var syncTimer = null;
   var lastSynced = '';
 
@@ -2163,7 +2165,8 @@
     });
     var riskCount = riskItems.filter(function (x) { return x.done; }).length;
     var warlord = !!(mine.earned && mine.earned.risk_dominator);
-    if (riskCount > 0) scheduleSync(mine);
+    var anyEarned = mine.earned && Object.keys(mine.earned).some(function (k) { return !!mine.earned[k]; });
+    if (anyEarned) scheduleSync(mine);
     return { items: [], count: 0, master: false, masterAt: null, riskItems: riskItems, riskCount: riskCount, warlord: warlord, warlordAt: (mine.earned && mine.earned.risk_dominator) || null };
   }
   var RISK_RANKS = window.AQRiskRanks || (window.AQRiskRanks = [

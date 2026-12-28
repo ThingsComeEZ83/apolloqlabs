@@ -1,0 +1,345 @@
+{
+  "id": "apolloqlabs-monthly-beginner-options",
+  "title": "ApolloQLabs Beginner Options: Four Weeks of Practice",
+  "description": "A guided four-week path through existing ApolloQLabs Learn lessons, with a new fake-money practice task after every lesson.",
+  "disclaimer": "Educational only, not investment advice. All examples are hypothetical and ignore fees, taxes, and dividends.",
+  "source": {
+    "repository": "origin/main",
+    "files": [
+      "learn2.js",
+      "lazy/app.9f0aa3cfa9e4.js (AQ_COURSE)"
+    ]
+  },
+  "schedule": {
+    "durationWeeks": 4,
+    "lessonsPerWeek": 3,
+    "lessonCount": 12,
+    "newCohort": "First Monday of each month",
+    "finalReview": "Days 27\u201328 are reserved for the final review. Any remaining days in the month are optional catch-up."
+  },
+  "access": {
+    "pricing": "No new price set. Include with Pro only after Joe approves, or set a separate price with his approval.",
+    "freeLessons": "Existing Learn lessons keep their current access settings."
+  },
+  "progress": {
+    "reuse": "Read completed existing modules from AQLearn2 and the existing course progress. Store monthly-course practice completion separately so existing Learn progress is not overwritten.",
+    "sync": "Use the member's existing cloud-synced Learn and journal storage for signed-in members."
+  },
+  "lessons": [
+    {
+      "id": "beginner-01",
+      "week": 1,
+      "day": 1,
+      "title": "What an Option Is",
+      "access": "free",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l1m1",
+        "title": "What an Option Is",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l1m1"
+      },
+      "newApplication": "Read a practice ticket and identify each part of the contract.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'What an Option Is'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open the practice ticket for one XYZ $100 call at $3 per share. Identify the underlying, strike, expiration, premium, and total cost, then open it with fake money.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "Total cost is $300 for a standard 100-share contract. The learner records all four contract parts."
+      }
+    },
+    {
+      "id": "beginner-02",
+      "week": 1,
+      "day": 3,
+      "title": "Moneyness and Value",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l1m2",
+        "title": "Moneyness and Value",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l1m2"
+      },
+      "newApplication": "Separate being in the money from making a profit.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Moneyness and Value'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice XYZ $100 call at $3. In your notes, calculate its expiration value and profit or loss if XYZ ends at $98, $102, and $108.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "Values: $0, $200, $800. Profit or loss: \u2212$300, \u2212$100, +$500."
+      }
+    },
+    {
+      "id": "beginner-03",
+      "week": 1,
+      "day": 5,
+      "title": "Buying, Selling and Implied Volatility",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l1m3",
+        "title": "Buying, Selling and Implied Volatility",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l1m3"
+      },
+      "newApplication": "Compare the rights of a buyer with the obligations of a seller.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Buying, Selling and Implied Volatility'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open one practice XYZ $100 put at $2. Write down what you have the right to do, what the seller must do if you exercise, and how higher implied volatility would generally affect the put's price.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bp100@2x1",
+        "completionCheck": "Buyer may sell at $100; seller must buy if assigned. Higher implied volatility generally raises the premium, all else equal."
+      }
+    },
+    {
+      "id": "beginner-04",
+      "week": 2,
+      "day": 8,
+      "title": "Long Calls and Long Puts",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l2m1",
+        "title": "Long Calls and Long Puts",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l2m1"
+      },
+      "newApplication": "Compare two directions using the same hypothetical stock.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Long Calls and Long Puts'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice XYZ $100 put at $2. Compare its expiration results at $94, $100, and $106 with the call from lesson 1.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bp100@2x1",
+        "completionCheck": "Put results: +$400, \u2212$200, \u2212$200. Put break-even: $98. Call break-even: $103."
+      }
+    },
+    {
+      "id": "beginner-05",
+      "week": 2,
+      "day": 10,
+      "title": "Covered Calls and Cash-Secured Puts",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l2m2",
+        "title": "Covered Calls and Cash-Secured Puts",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l2m2"
+      },
+      "newApplication": "Practice a sold option and record the cash or shares needed.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Covered Calls and Cash-Secured Puts'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open one practice cash-secured XYZ put: sell the $95 put for $2 per share. Record the cash needed to buy the shares if assigned and the break-even at expiration.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=sp95@2x1",
+        "completionCheck": "Cash to buy 100 shares: $9,500. Break-even: $93. Maximum profit: $200. Maximum loss if the stock goes to zero: $9,300."
+      }
+    },
+    {
+      "id": "beginner-06",
+      "week": 2,
+      "day": 12,
+      "title": "Vertical Spreads",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l2m3",
+        "title": "Vertical Spreads",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l2m3"
+      },
+      "newApplication": "Build a two-leg position with a known maximum loss.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Vertical Spreads'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice bull call spread: buy the XYZ $100 call for $4 and sell the $105 call for $2, both with the same expiration. Calculate net cost, maximum profit, maximum loss, and break-even.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@4x1,sc105@2x1",
+        "completionCheck": "Net cost and maximum loss: $200. Maximum profit: $300. Break-even: $102."
+      }
+    },
+    {
+      "id": "beginner-07",
+      "week": 3,
+      "day": 15,
+      "title": "Theta, Vega, Rho and IV Crush",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l3m2",
+        "title": "Theta, Vega, Rho and IV Crush",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l3m2"
+      },
+      "newApplication": "Observe how time and volatility affect a practice option.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Theta, Vega, Rho and IV Crush'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice XYZ $100 call. Record its value, then use the existing earnings volatility lesson and replay to compare what happens when time passes or implied volatility falls.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "Learner explains that time decay and falling implied volatility generally reduce the value of a purchased option, all else equal.",
+        "additionalUrl": "https://thingscomeez83.github.io/apolloqlabs/#history-crush"
+      }
+    },
+    {
+      "id": "beginner-08",
+      "week": 3,
+      "day": 17,
+      "title": "Assignment, Expiration and Pin Risk",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l3m3",
+        "title": "Assignment, Expiration and Pin Risk",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l3m3"
+      },
+      "newApplication": "Decide what to do before a practice option expires.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Assignment, Expiration and Pin Risk'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice XYZ $100 call at $3 and write an expiration plan. Then use the existing assignment simulator to work through an assigned contract.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "Plan states whether to close, exercise, or let expire, and recognizes that exercising a standard call at $100 requires $10,000.",
+        "additionalUrl": "https://thingscomeez83.github.io/apolloqlabs/#assignment-sim"
+      }
+    },
+    {
+      "id": "beginner-09",
+      "week": 3,
+      "day": 19,
+      "title": "Liquidity, Big Risks and Model Limits",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l3m4",
+        "title": "Liquidity, Big Risks and Model Limits",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l3m4"
+      },
+      "newApplication": "Include trading costs in a practice decision.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Liquidity, Big Risks and Model Limits'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Open a practice XYZ $100 put. Record the bid and ask shown. Separately calculate the cost of buying at a hypothetical ask of $2.20 and immediately selling at a hypothetical bid of $1.80.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bp100@2x1",
+        "completionCheck": "Difference is $0.40 \u00d7 100 = $40 before fees. Learner notes that simulated fills may differ from real fills."
+      }
+    },
+    {
+      "id": "beginner-10",
+      "week": 4,
+      "day": 22,
+      "title": "Position Sizing and Risk / Reward",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l4m1",
+        "title": "Position Sizing and Risk / Reward",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l4m1"
+      },
+      "newApplication": "Set a practice risk limit before opening a position.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Position Sizing and Risk / Reward'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Use a hypothetical practice risk limit of $300 for one trade. Compare one XYZ $100 call at $3 with two of the same calls. Open only the quantity that fits the limit.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "One contract costs $300; two cost $600. Only one fits. The $300 limit is an exercise assumption, not a recommended amount."
+      }
+    },
+    {
+      "id": "beginner-11",
+      "week": 4,
+      "day": 24,
+      "title": "Event Risk and the Economic Calendar",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l4m3",
+        "title": "Event Risk and the Economic Calendar",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l4m3"
+      },
+      "newApplication": "Check upcoming events before a practice trade.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Event Risk and the Economic Calendar'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Choose a ticker from the ApolloQLabs earnings calendar and note its report date. Open a practice XYZ $100 call as a separate exercise, and write how an earnings report before or after expiration would affect your plan.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=bc100@3x1",
+        "completionCheck": "Learner records the event date and source, and explains that prices and implied volatility can change sharply around earnings."
+      }
+    },
+    {
+      "id": "beginner-12",
+      "week": 4,
+      "day": 26,
+      "title": "Your Written Plan and Trading Log",
+      "access": "paid",
+      "estimatedMinutes": 20,
+      "existingLearn": {
+        "courseModuleId": "l4m4",
+        "title": "Your Written Plan and Trading Log",
+        "learn2ModuleId": "course",
+        "url": "?tab=learn&lesson=l4m4"
+      },
+      "newApplication": "Complete a full practice trade with a written plan.",
+      "aiCoachPrompt": "Help the learner apply the existing ApolloQLabs lesson 'Your Written Plan and Trading Log'. Ask one question at a time, use only the practice details provided, and do not reveal the answer before the learner tries. Keep the discussion educational.",
+      "simulatorPractice": {
+        "task": "Write a plan, then open one practice bull put spread: sell the XYZ $95 put for $2 and buy the $90 put for $1, with the same expiration. Close or review the position and compare your actions with the plan.",
+        "url": "https://thingscomeez83.github.io/apolloqlabs/#tryit=sim&t=XYZ&S=100&iv=30&dte=30&L=sp95@2x1,bp90@1x1",
+        "completionCheck": "Net credit and maximum profit: $100. Maximum loss: $400. Break-even: $94. Journal includes the plan, result, and one lesson."
+      }
+    }
+  ],
+  "weeklyReviews": [
+    {
+      "week": 1,
+      "day": 7,
+      "prompt": "Review your first three practice entries. Which contract detail was easiest to miss?"
+    },
+    {
+      "week": 2,
+      "day": 14,
+      "prompt": "Compare the maximum loss of each position you practiced this week."
+    },
+    {
+      "week": 3,
+      "day": 21,
+      "prompt": "Which affected your practice results more: time, volatility, or trading costs? Use your notes."
+    },
+    {
+      "week": 4,
+      "day": 28,
+      "prompt": "Review the whole month. Name one habit you followed and one you will change next month."
+    }
+  ],
+  "journalReview": {
+    "fields": [
+      "Plan before opening",
+      "Position and maximum loss",
+      "Result",
+      "Followed the plan?",
+      "What I learned"
+    ],
+    "aiCoach": "Review only entries the member chooses to share. Comment on the process, not just profit or loss. Do not recommend trades."
+  },
+  "completion": {
+    "requirement": "Complete all 12 simulator practice tasks and the four weekly reviews.",
+    "recognition": "Proposed monthly course completion badge, shown in the member's ApolloQLabs profile.",
+    "grading": "Completion depends on finishing the work, not on simulated profit."
+  },
+  "communityRoom": {
+    "name": "ApolloQLabs Beginner Options Room",
+    "description": "A moderated room for this month's beginner class. Ask questions about the lessons, share fake-money practice results, and learn from other members' wins and losses.",
+    "access": "Members enrolled in the current monthly course.",
+    "weeklyPrompts": [
+      "Week 1: What was new to you about calls and puts?",
+      "Week 2: Share one practice position and explain its maximum loss.",
+      "Week 3: What did you learn about time, volatility, or assignment?",
+      "Week 4: Share one lesson from your practice journal."
+    ],
+    "rules": [
+      "Discuss learning and fake-money practice only.",
+      "No selling of signals, paid tips, referral spam, or get-rich-quick pitches.",
+      "Do not post personal account details or another member's journal.",
+      "Journals stay private unless the member chooses to share an entry.",
+      "Be respectful. Moderators may remove posts that break these rules."
+    ],
+    "notifications": "Replies and mentions use the existing Firestore-synced ApolloQLabs notifications on desktop and mobile."
+  },
+  "implementationNotes": [
+    "The existing course link opens the overall Course module. Link directly to individual AQ_COURSE modules only after adding and testing per-module routing.",
+    "Simulator links fill in unconfirmed practice tickets; the learner must confirm.",
+    "Community room, monthly enrollment, and the proposed badge are not yet built."
+  ]
+}

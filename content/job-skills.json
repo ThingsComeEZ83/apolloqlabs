@@ -1,0 +1,432 @@
+{
+  "disclaimer": "Educational only. All businesses and data are fictional.",
+  "courses": [
+    {
+      "id": "job-spreadsheets",
+      "title": "Spreadsheets for Everyday Work",
+      "outcome": "Clean a small table, calculate totals, summarize categories, and present the result clearly.",
+      "lessons": [
+        {
+          "id": 1,
+          "title": "Build a simple sales summary",
+          "access": "free",
+          "content": "A spreadsheet stores information in rows and columns. Keep one record per row and put a clear heading at the top of each column. Multiply units by price to get sales for each row, then add the rows. In a spreadsheet, =B2*C2 multiplies the values in those cells, and =SUM(D2:D4) adds a range.",
+          "practice": {
+            "task": "Calculate sales for each item, total sales, and total units.",
+            "answer": {
+              "sales": [
+                60,
+                80,
+                45
+              ],
+              "totalSales": 185,
+              "totalUnits": 23
+            }
+          },
+          "data": {
+            "columns": [
+              "Item",
+              "Units",
+              "Price",
+              "Sales"
+            ],
+            "rows": [
+              [
+                "Notebook",
+                12,
+                5,
+                null
+              ],
+              [
+                "Pen",
+                8,
+                10,
+                null
+              ],
+              [
+                "Folder",
+                3,
+                15,
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "title": "Clean duplicate and inconsistent records",
+          "access": "paid",
+          "content": "Keep a copy of the original data before changing it. Remove extra spaces, make category names consistent, and use a unique record identifier to find duplicates. Two records with the same amount are not necessarily duplicates.",
+          "practice": {
+            "task": "Clean these records: R1, ' north ', 40; R2, 'North', 25; R2, 'North', 25; R3, 'South', 35. Treat identical record identifiers with identical contents as duplicates.",
+            "answer": {
+              "recordsKept": 3,
+              "northTotal": 65,
+              "southTotal": 35,
+              "total": 100
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Summarize data by category",
+          "access": "paid",
+          "content": "A conditional total adds only the rows that match a condition. A lookup finds a value using a matching identifier. Check that each identifier is unique before relying on a lookup.",
+          "practice": {
+            "task": "Orders: North 120, South 90, North 80, West 50, South 60. Calculate each region's total and North's share of all sales.",
+            "answer": {
+              "North": 200,
+              "South": 150,
+              "West": 50,
+              "total": 400,
+              "northSharePercent": 50
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Present a clear report",
+          "access": "paid",
+          "content": "Choose a chart that matches the question. A line chart works well for changes over time; a bar chart works well for comparing categories. Label units, start bar-chart axes at zero, and write one sentence stating what the data shows.",
+          "practice": {
+            "task": "You have weekly order counts for eight weeks and order counts for four regions. Choose a chart for each and describe the change from 40 orders in week 1 to 50 in week 2.",
+            "answer": {
+              "weekly": "Line chart",
+              "regions": "Bar chart",
+              "change": "Increase of 10 orders, or 25%."
+            }
+          }
+        }
+      ],
+      "certificateCheck": {
+        "questions": [
+          {
+            "question": "Three items sell for $8 each and two sell for $13 each. What is total sales?",
+            "answer": "$50",
+            "explanation": "3 \u00d7 $8 + 2 \u00d7 $13 = $24 + $26 = $50."
+          },
+          {
+            "question": "Two expense rows have the same amount but different unique identifiers. Should you automatically delete one?",
+            "answer": "No",
+            "explanation": "Different transactions can have the same amount. Check the identifiers and details first."
+          },
+          {
+            "question": "Which chart best compares sales across five departments?",
+            "answer": "Bar chart",
+            "explanation": "A bar chart makes it easy to compare separate categories."
+          },
+          {
+            "question": "A category total is 30 and the overall total is 120. What percentage is the category?",
+            "answer": "25%",
+            "explanation": "30 \u00f7 120 = 0.25."
+          },
+          {
+            "question": "What should you do before cleaning the only copy of a data file?",
+            "answer": "Save a copy of the original",
+            "explanation": "Keeping the original lets you check or undo changes."
+          }
+        ],
+        "practical": {
+          "task": "Create a summary of these fictional orders: A, East, 4 units at $6; B, West, 3 units at $10; C, East, 2 units at $6. Include row totals, regional totals, and a grand total.",
+          "answer": {
+            "rows": [
+              24,
+              30,
+              12
+            ],
+            "East": 36,
+            "West": 30,
+            "grandTotal": 66
+          }
+        },
+        "prerequisite": "Complete all four lessons.",
+        "passingRule": "At least 4 of 5 questions correct and a correct practical result. Retry allowed.",
+        "grading": "Use the answer key for fixed answers. The AI Assistant may suggest feedback, but a person reviews disputed results.",
+        "answerKeyHandling": "Keep certificate answers on the server when this course is implemented.",
+        "certificateText": "ApolloQLabs Certificate of Completion \u2014 Spreadsheets for Everyday Work",
+        "certificateNote": "ApolloQLabs certificate of completion. It is not an accredited or professional license and does not promise employment."
+      },
+      "level": "Beginner",
+      "screenDesign": "Original ApolloQLabs Black & Gold lesson screens, designed for 1920\u00d71080 and mobile.",
+      "aiCoach": {
+        "name": "ApolloQLabs AI Assistant",
+        "instructions": [
+          "Teach only the current lesson and use the fictional data provided.",
+          "Give one hint at a time and ask the learner to explain their next step.",
+          "Check calculations against the answer key. If the learner's answer differs, point to the first step that needs another look.",
+          "During the certificate check, do not give answers or hints. Explain mistakes only after submission.",
+          "Do not ask for real customer, employer, or financial account information."
+        ]
+      },
+      "access": {
+        "freeLesson": 1,
+        "remainingLessons": "Paid; price not set",
+        "certificate": "Paid; price not set"
+      }
+    },
+    {
+      "id": "job-bookkeeping",
+      "title": "Bookkeeping Basics for a Small Business",
+      "outcome": "Record common transactions, separate cash from profit, and reconcile a bank statement.",
+      "lessons": [
+        {
+          "id": 1,
+          "title": "Record income and expenses",
+          "access": "free",
+          "content": "Keep a dated record of every transaction and save the supporting receipt or invoice. Income is money earned from selling goods or services. Expenses are costs of running the business. In a simple cash record, ending cash equals starting cash plus money received minus money paid.",
+          "practice": {
+            "task": "A fictional repair shop starts with $500. Record a $300 cash sale, a $120 supply payment, and a $80 utility payment. Find ending cash.",
+            "answer": {
+              "moneyReceived": 300,
+              "moneyPaid": 200,
+              "endingCash": 600
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Use double-entry bookkeeping",
+          "access": "paid",
+          "content": "Every transaction has equal total debits and credits. Debits increase assets and expenses. Credits increase liabilities, equity, and revenue. The accounting equation is assets = liabilities + equity.",
+          "practice": {
+            "task": "The owner puts $1,000 of personal money into the business bank account. The business then buys $200 of supplies for cash. Write both entries.",
+            "answer": [
+              {
+                "debit": "Cash $1,000",
+                "credit": "Owner equity $1,000"
+              },
+              {
+                "debit": "Supplies $200",
+                "credit": "Cash $200"
+              }
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "title": "Track invoices and bills",
+          "access": "paid",
+          "content": "Under accrual accounting, revenue is recorded when earned and expenses when incurred. An unpaid customer invoice is an account receivable. An unpaid supplier bill is an account payable. Collecting an existing invoice increases cash and reduces receivables; it does not create revenue a second time.",
+          "practice": {
+            "task": "A business completes a $700 service and invoices the customer. The customer later pays $400. Record the two events and find the remaining receivable.",
+            "answer": {
+              "invoice": "Debit accounts receivable $700; credit service revenue $700",
+              "payment": "Debit cash $400; credit accounts receivable $400",
+              "remainingReceivable": 300
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Reconcile a bank account",
+          "access": "paid",
+          "content": "Compare the business's cash records with the bank statement. Account for timing differences and record items that appear only on the bank statement, such as bank fees. The adjusted balances should match.",
+          "practice": {
+            "task": "The bank statement shows $1,450. A recorded payment of $200 has not yet cleared the bank. The business's books show $1,270, but omit a $20 bank fee. Find the adjusted balances.",
+            "answer": {
+              "adjustedBank": 1250,
+              "adjustedBooks": 1250,
+              "entry": "Debit bank fee expense $20; credit cash $20"
+            }
+          }
+        }
+      ],
+      "certificateCheck": {
+        "questions": [
+          {
+            "question": "Assets are $8,000 and liabilities are $3,000. What is equity?",
+            "answer": "$5,000",
+            "explanation": "Equity = assets \u2212 liabilities."
+          },
+          {
+            "question": "A customer pays an invoice that was already recorded as revenue. Is the payment new revenue?",
+            "answer": "No",
+            "explanation": "The payment increases cash and decreases accounts receivable."
+          },
+          {
+            "question": "What is the entry when a business pays $150 cash for rent?",
+            "answer": "Debit rent expense $150; credit cash $150",
+            "explanation": "The expense increases with a debit and the asset decreases with a credit."
+          },
+          {
+            "question": "The owner takes $100 from the business for personal use. Is this a business operating expense?",
+            "answer": "No",
+            "explanation": "An owner's withdrawal reduces owner equity."
+          },
+          {
+            "question": "Bank balance is $900 and an outstanding payment is $125. What is the adjusted bank balance?",
+            "answer": "$775",
+            "explanation": "Subtract the outstanding payment: $900 \u2212 $125 = $775."
+          }
+        ],
+        "practical": {
+          "task": "A fictional business starts with no balances. The owner contributes $2,000 cash. The business earns and collects $600 cash revenue, pays $250 cash rent, and receives a $100 supplier bill that remains unpaid. Prepare ending totals for assets, liabilities, equity, revenue, and expenses.",
+          "answer": {
+            "cash": 2350,
+            "assets": 2350,
+            "liabilities": 100,
+            "ownerContributions": 2000,
+            "revenue": 600,
+            "expenses": 350,
+            "netIncome": 250,
+            "endingEquity": 2250
+          }
+        },
+        "prerequisite": "Complete all four lessons.",
+        "passingRule": "At least 4 of 5 questions correct and a correct practical result. Retry allowed.",
+        "grading": "Use the answer key for fixed answers. The AI Assistant may suggest feedback, but a person reviews disputed results.",
+        "answerKeyHandling": "Keep certificate answers on the server when this course is implemented.",
+        "certificateText": "ApolloQLabs Certificate of Completion \u2014 Bookkeeping Basics for a Small Business",
+        "certificateNote": "ApolloQLabs certificate of completion. It is not an accredited or professional license and does not promise employment."
+      },
+      "note": "General bookkeeping education. It does not cover country-specific tax or legal requirements.",
+      "level": "Beginner",
+      "screenDesign": "Original ApolloQLabs Black & Gold lesson screens, designed for 1920\u00d71080 and mobile.",
+      "aiCoach": {
+        "name": "ApolloQLabs AI Assistant",
+        "instructions": [
+          "Teach only the current lesson and use the fictional data provided.",
+          "Give one hint at a time and ask the learner to explain their next step.",
+          "Check calculations against the answer key. If the learner's answer differs, point to the first step that needs another look.",
+          "During the certificate check, do not give answers or hints. Explain mistakes only after submission.",
+          "Do not ask for real customer, employer, or financial account information."
+        ]
+      },
+      "access": {
+        "freeLesson": 1,
+        "remainingLessons": "Paid; price not set",
+        "certificate": "Paid; price not set"
+      }
+    },
+    {
+      "id": "job-project-planning",
+      "title": "Planning and Running Small Projects",
+      "outcome": "Turn a goal into tasks, build a schedule, assign owners, and report progress.",
+      "lessons": [
+        {
+          "id": 1,
+          "title": "Turn a goal into tasks",
+          "access": "free",
+          "content": "Start with a clear result and a way to know it is finished. Break the work into tasks, give each task one owner, and estimate its duration. A dependency means one task must finish before another can start.",
+          "practice": {
+            "task": "A fictional team is preparing a community event. Tasks: book venue (2 days), send invitations (1 day, after booking), prepare materials (3 days, can start immediately), hold event (1 day, after invitations and materials). Find the shortest duration.",
+            "answer": {
+              "shortestDurationDays": 4,
+              "path": "Book venue \u2192 send invitations \u2192 hold event",
+              "explanation": "Booking and invitations take 3 days. Materials take 3 days in parallel. The event adds 1 day."
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Find the critical path",
+          "access": "paid",
+          "content": "The critical path is the longest path through dependent tasks and determines the shortest project duration. A delay on that path delays the project unless something changes. Other tasks may have some flexibility, called float.",
+          "practice": {
+            "task": "Task A takes 2 days. B takes 4 days after A. C takes 2 days after A. D takes 3 days after both B and C. Find the critical path, duration, and float of C.",
+            "answer": {
+              "criticalPath": [
+                "A",
+                "B",
+                "D"
+              ],
+              "durationDays": 9,
+              "floatCDays": 2
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Assign work and spot overload",
+          "access": "paid",
+          "content": "List who owns each task and how much time they have available. If one person has more work than available time, move work, change dates, or reduce scope.",
+          "practice": {
+            "task": "Maya has 6 hours available on Tuesday. Her Tuesday tasks need 3, 2, and 4 hours. How much is she over capacity, and what could the team do?",
+            "answer": {
+              "assignedHours": 9,
+              "overCapacityHours": 3,
+              "options": "Reassign at least 3 hours, reschedule work, or reduce scope."
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Track risks and report status",
+          "access": "paid",
+          "content": "A risk is an uncertain event that could affect the project. Give each important risk an owner and a response. A short status report lists completed work, next work, blockers, and decisions needed.",
+          "practice": {
+            "task": "A project budget is $1,200. The team has spent $450 and expects remaining work to cost $900. Calculate the forecast total and the difference from budget.",
+            "answer": {
+              "forecastTotal": 1350,
+              "overBudget": 150
+            }
+          }
+        }
+      ],
+      "certificateCheck": {
+        "questions": [
+          {
+            "question": "Which goal is easier to verify: 'Improve onboarding' or 'Publish a five-step onboarding checklist by June 10'?",
+            "answer": "Publish a five-step onboarding checklist by June 10",
+            "explanation": "It names a specific result and a deadline."
+          },
+          {
+            "question": "Two parallel tasks take 3 and 7 days. A final 2-day task starts after both finish. What is the minimum duration?",
+            "answer": "9 days",
+            "explanation": "The longer parallel task takes 7 days, plus 2 days."
+          },
+          {
+            "question": "What happens if a critical-path task is delayed by one day and nothing else changes?",
+            "answer": "The project finishes one day later",
+            "explanation": "Critical-path tasks have no scheduling flexibility."
+          },
+          {
+            "question": "Who should own a task?",
+            "answer": "One clearly named person",
+            "explanation": "One owner makes responsibility clear, even when several people help."
+          },
+          {
+            "question": "What should a status report include when work is blocked?",
+            "answer": "The blocker, its effect, and the decision or help needed",
+            "explanation": "This lets the team act on the problem."
+          }
+        ],
+        "practical": {
+          "task": "Plan a fictional product launch with these tasks: write page (2 days), review page (1 day after writing), prepare images (2 days, starts immediately), launch (1 day after review and images). Assign an owner to each task and state the minimum duration.",
+          "answer": {
+            "minimumDurationDays": 4,
+            "criticalPath": [
+              "Write page",
+              "Review page",
+              "Launch"
+            ],
+            "owners": "Any one named owner per task is acceptable."
+          }
+        },
+        "prerequisite": "Complete all four lessons.",
+        "passingRule": "At least 4 of 5 questions correct and a correct practical result. Retry allowed.",
+        "grading": "Use the answer key for fixed answers. The AI Assistant may suggest feedback, but a person reviews disputed results.",
+        "answerKeyHandling": "Keep certificate answers on the server when this course is implemented.",
+        "certificateText": "ApolloQLabs Certificate of Completion \u2014 Planning and Running Small Projects",
+        "certificateNote": "ApolloQLabs certificate of completion. It is not an accredited or professional license and does not promise employment."
+      },
+      "level": "Beginner",
+      "screenDesign": "Original ApolloQLabs Black & Gold lesson screens, designed for 1920\u00d71080 and mobile.",
+      "aiCoach": {
+        "name": "ApolloQLabs AI Assistant",
+        "instructions": [
+          "Teach only the current lesson and use the fictional data provided.",
+          "Give one hint at a time and ask the learner to explain their next step.",
+          "Check calculations against the answer key. If the learner's answer differs, point to the first step that needs another look.",
+          "During the certificate check, do not give answers or hints. Explain mistakes only after submission.",
+          "Do not ask for real customer, employer, or financial account information."
+        ]
+      },
+      "access": {
+        "freeLesson": 1,
+        "remainingLessons": "Paid; price not set",
+        "certificate": "Paid; price not set"
+      }
+    }
+  ]
+}

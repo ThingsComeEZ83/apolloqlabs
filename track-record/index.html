@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ApolloQLabs Public Track Record — Every Signal's Hits &amp; Misses</title>
+<style>
+  :root{--bg:#050a18;--card:#070d1f;--gold:#f0b93a;--teal:#2dd4bf;--red:#f87171;--txt:#eef2f8;--mut:#94a3b8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+  .wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+  .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(240,185,58,.24);padding-bottom:14px;margin-bottom:18px}
+  h1{margin:0;font-size:22px;color:var(--gold)}
+  h2{margin:0 0 10px;font-size:16px;color:#f8fafc}
+  .sub{margin:4px 0 0;font-size:13px;color:var(--mut)}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:8px;border:1px solid rgba(240,185,58,.4);background:rgba(240,185,58,.12);color:#f5c65c;text-decoration:none;font-weight:600;font-size:12.5px}
+  .btn-teal{background:#14b8a6;border-color:#2dd4bf;color:#041218;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0 18px}
+  @media (max-width: 900px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width: 560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid rgba(240,185,58,.22);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+  .kpi-l{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
+  .kpi-v{font-size:20px;font-weight:700;margin-top:6px}
+  .gold{color:var(--gold)} .teal{color:var(--teal)} .red{color:var(--red)}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid rgba(240,185,58,.24);border-radius:14px;padding:16px;margin-bottom:16px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.16);text-align:left;white-space:nowrap}
+  th{color:#f5c65c;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .pill-pick{background:rgba(45,212,191,.14);border:1px solid rgba(45,212,191,.4);color:var(--teal)}
+  .pill-ctrl{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.3);color:#cbd5e1}
+  .note{font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>ApolloQLabs Public Track Record</h1>
+      <p class="sub">Append-only public ledger of every logged signal — hits, misses, and control benchmarks.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-teal" href="../?tab=markets">Open Markets</a>
+      <a class="btn" href="ledger.csv">Download ledger.csv</a>
+      <a class="btn" href="scorecard.json">Raw scorecard.json</a>
+    </div>
+  </div>
+
+  <p class="note" id="metaLine">Loading live scorecard...</p>
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="card">
+    <h2>Group Summary — Hits &amp; Misses</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Group</th><th>Entered</th><th>Open</th><th>Settled</th><th>Wins</th><th>Losses</th><th>Win Rate</th><th>Avg Return on Risk</th>
+        </tr>
+      </thead>
+      <tbody id="groupBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Per-Strategy Breakdown (Selected Signals vs Skipped Benchmark)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Strategy</th><th>Group</th><th>Entered</th><th>Settled</th><th>Wins</th><th>Win Rate</th><th>Total per $1,000 Risked</th>
+        </tr>
+      </thead>
+      <tbody id="stratBody"></tbody>
+    </table>
+    <p class="note">Nothing is ever edited or deleted after entry. Results are marked daily at closing quotes with slippage and commissions included. Educational only, not investment advice.</p>
+  </div>
+</div>
+<script>
+(function(){
+  function fmtMoney(n){
+    if (n == null || !isFinite(Number(n))) return '—';
+    var v = Math.round(Number(n));
+    return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US');
+  }
+  function fmtPct(n){
+    if (n == null || !isFinite(Number(n))) return '—';
+    return (Number(n) * 100).toFixed(1) + '%';
+  }
+  function fmtDateOnly(s){
+    if (!s) return '—';
+    var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return String(s);
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+  }
+  function fmtCtStamp(s){
+    if (!s) return '—';
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return fmtDateOnly(s);
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit'
+    }).format(d) + ' CT';
+  }
+  function td(tr, txt, cls){
+    var c = document.createElement('td');
+    if (cls) c.className = cls;
+    c.textContent = txt;
+    tr.appendChild(c);
+    return c;
+  }
+  fetch('scorecard.json?v=' + Date.now()).then(function(r){ return r.json(); }).then(function(sc){
+    var picks = sc.picks || {};
+    var avoid = sc.avoid || {};
+    document.getElementById('metaLine').textContent =
+      'Ledger started: ' + fmtDateOnly(sc.started) + ' · Last marked: ' + fmtDateOnly(sc.lastMark) + ' · Updated: ' + fmtCtStamp(sc.built);
+
+    var kpis = [
+      { l: 'Selected Entered', v: String(picks.entered || 0), c: 'gold' },
+      { l: 'Selected Open', v: String(picks.open || 0), c: '' },
+      { l: 'Selected Settled', v: String(picks.settled || 0), c: '' },
+      { l: 'Selected Win Rate', v: fmtPct(picks.winRate), c: 'teal' },
+      { l: 'Benchmark Entered', v: String(avoid.entered || 0), c: '' },
+      { l: 'Benchmark Win Rate', v: fmtPct(avoid.winRate), c: '' }
+    ];
+    var kr = document.getElementById('kpiRow');
+    kpis.forEach(function(k){
+      var d = document.createElement('div'); d.className = 'kpi';
+      var l = document.createElement('div'); l.className = 'kpi-l'; l.textContent = k.l;
+      var v = document.createElement('div'); v.className = 'kpi-v ' + k.c; v.textContent = k.v;
+      d.appendChild(l); d.appendChild(v); kr.appendChild(d);
+    });
+
+    var tb = document.getElementById('groupBody');
+    [
+      { name: 'Selected Signals', d: picks },
+      { name: 'Skipped Benchmark (Control)', d: avoid }
+    ].forEach(function(row){
+      var tr = document.createElement('tr');
+      var settled = Number(row.d.settled || 0);
+      var wins = Number(row.d.wins || 0);
+      var losses = Math.max(0, settled - wins);
+      td(tr, row.name);
+      td(tr, String(row.d.entered || 0));
+      td(tr, String(row.d.open || 0));
+      td(tr, String(settled));
+      td(tr, String(wins), 'teal');
+      td(tr, String(losses), losses > 0 ? 'red' : '');
+      td(tr, fmtPct(row.d.winRate));
+      td(tr, fmtPct(row.d.avgReturnOnRisk));
+      tb.appendChild(tr);
+    });
+
+    var sb = document.getElementById('stratBody');
+    var strats = Array.isArray(sc.strategies) ? sc.strategies.slice() : [];
+    strats.sort(function(a, b){
+      var ga = a.group === 'pick' ? 0 : 1, gb = b.group === 'pick' ? 0 : 1;
+      if (ga !== gb) return ga - gb;
+      return (Number(b.trades || 0) - Number(a.trades || 0));
+    });
+    if (strats.length) {
+      strats.forEach(function(s){
+        var tr = document.createElement('tr');
+        var entered = s.trades != null ? s.trades : (s.entered != null ? s.entered : 0);
+        td(tr, s.name || s.strategy || '—');
+        var gCell = document.createElement('td');
+        var sp = document.createElement('span');
+        sp.className = 'pill ' + (s.group === 'pick' ? 'pill-pick' : 'pill-ctrl');
+        sp.textContent = s.group === 'pick' ? 'Selected' : 'Control';
+        gCell.appendChild(sp);
+        tr.appendChild(gCell);
+        td(tr, String(entered));
+        td(tr, String(s.settled != null ? s.settled : 0));
+        td(tr, String(s.wins != null ? s.wins : 0), Number(s.wins || 0) > 0 ? 'teal' : '');
+        td(tr, fmtPct(s.winRate));
+        var tot = s.totalPer1000;
+        td(tr, fmtMoney(tot), tot != null && Number(tot) >= 0 ? 'teal' : 'red');
+        sb.appendChild(tr);
+      });
+    } else {
+      var tr = document.createElement('tr');
+      var c = td(tr, 'No strategy breakdown available yet.');
+      c.colSpan = 7;
+      sb.appendChild(tr);
+    }
+  }).catch(function(){
+    document.getElementById('metaLine').textContent = 'Could not load scorecard right now.';
+  });
+})();
+</script>
+</body>
+</html>

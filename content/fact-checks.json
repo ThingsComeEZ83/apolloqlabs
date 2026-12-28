@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "updated": "2026-12-27",
+  "series": "ApolloQLabs Weekly Fact-Check",
+  "cadence": "One free verified educational fact-check each week. Custom checks available on request (pricing pending approval).",
+  "disclaimer": "Educational only, not investment advice.",
+  "items": [
+    {
+      "id": "fc-2026-12-27-covered-calls",
+      "date": "2026-12-27",
+      "title": "Are covered calls safe passive income?",
+      "verdict": "Misleading",
+      "claim": "The video title promises $8,000 a month in \"Safe Passive Income\" from selling covered calls. Near the beginning, the presenter says the strategy works regardless of portfolio size, then gives an example of selling ten call contracts to collect about $7,200 over 44 days.",
+      "source": {
+        "creator": "Invest with Henry",
+        "title": "Make $8000/Month In Safe Passive Income Selling Covered Calls (Free Options Trading Course)",
+        "platform": "YouTube",
+        "published": "2024-10-07",
+        "url": "https://www.youtube.com/watch?v=hstDr_1QHxU",
+        "timestamps": "Chapters starting at 0:00 and 0:32"
+      },
+      "checkedNote": "Checked December 27, 2026, using the video description and the transcript available on the video page.",
+      "whatIsRight": [
+        "A covered call combines shares already owned with a call sold against those shares. The seller receives a premium. If the call is assigned, the seller must sell the shares at the strike price. Compared with holding the shares alone, the premium provides a small cushion if the stock falls. [1]",
+        "Later in the video, the presenter also says that a stock can fall sharply and that the investor may not always be able to sell covered calls afterward. The video description states the content is for entertainment only. Those points belong in a fair reading of the video."
+      ],
+      "whatIsMissingOrWrong": [
+        "The loss can be substantial. The premium offsets only part of a decline. If the stock falls to zero, the investor loses nearly all of the money put into the shares, less the premium received. [1]",
+        "Gains above the strike are given up. While the call remains open, the investor does not benefit from stock gains above the strike price. [1]",
+        "The example needs a large share position. A standard U.S. stock option usually covers 100 shares, so ten covered contracts require 1,000 shares. [2] The opening claim that the strategy works for any portfolio size leaves out this requirement.",
+        "The premium is not a fixed monthly payment. The example covers 44 days, and future premiums depend on future option prices. The presenter also says he would combine several positions to reach $8,000.",
+        "The position needs monitoring. Shares can be called away, and buying back the call to close it can cost more than the premium originally received. [1]"
+      ],
+      "workedExample": {
+        "note": "Separate hypothetical example; ignores fees, taxes, and dividends.",
+        "setup": "Buy 100 shares at $100, costing $10,000. Sell one call with a $105 strike for $3 per share, receiving $300.",
+        "rows": [
+          {
+            "price": "$70",
+            "coveredCall": "-$2,700",
+            "sharesOnly": "-$3,000"
+          },
+          {
+            "price": "$100",
+            "coveredCall": "+$300",
+            "sharesOnly": "$0"
+          },
+          {
+            "price": "$120",
+            "coveredCall": "+$800",
+            "sharesOnly": "+$2,000"
+          }
+        ],
+        "takeaway": "The $300 premium reduces the loss when the stock falls, but it does not prevent a large loss."
+      },
+      "tryIt": [
+        {
+          "label": "Review Covered Calls in Learn Hub",
+          "href": "../?tab=learn&lesson=learn-strategies"
+        },
+        {
+          "label": "Compare in the Free Simulator",
+          "href": "../?tab=sim&ticker=SPY&strategy=covered_call"
+        }
+      ],
+      "sources": [
+        {
+          "num": 1,
+          "title": "Options Industry Council: Covered Call (Buy/Write)",
+          "url": "https://www.optionseducation.org/strategies/all-strategies/covered-call-buy-write"
+        },
+        {
+          "num": 2,
+          "title": "SEC Investor.gov: An Introduction to Options",
+          "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-63"
+        }
+      ]
+    }
+  ]
+}
