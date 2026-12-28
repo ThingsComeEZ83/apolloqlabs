@@ -1143,6 +1143,12 @@
     if (b) b.click();
   }
 
+  function openNewPaperTrade() {
+    var b = document.querySelector('#simTrades .sim-trades-hr .btn.pri');
+    if (b) { b.click(); return; }
+    if (window.AQApp && window.AQApp.showTab) { window.AQApp.showTab('dash'); window.scrollTo(0, 0); }
+  }
+
   function openSettingsModal() {
     var setD = $('simSetD');
     if (!setD) return;
@@ -1262,17 +1268,28 @@
     return { name: name, initials: initials };
   }
 
+  var pcCommUser = null, pcCommAt = 0;
   function getRealCommunityList() {
     try {
       if (window.AQCommunity && window.AQCommunity._cm) {
-        var list = window.AQCommunity._cm.list ? window.AQCommunity._cm.list() : [];
-        if ((!list || !list.length) && !pcCommRequested && window.AQCommunity._cm.signedIn && window.AQCommunity._cm.signedIn() && window.AQCommunity._cm.load) {
+        var cm = window.AQCommunity._cm;
+        var signed = !!(cm.signedIn && cm.signedIn());
+        var who = signed ? ((cm.uid && cm.uid()) || (window.AQAuth && window.AQAuth.uid && window.AQAuth.uid()) || 'member') : '';
+        if (who !== pcCommUser) {
+          pcCommUser = who;
+          pcCommRequested = false;
+          pcCommAt = 0;
+        }
+        var list = cm.list ? cm.list() : [];
+        if (signed && cm.load && (!pcCommRequested || (pcCommAt && Date.now() - pcCommAt > 300000))) {
           pcCommRequested = true;
-          Promise.resolve(window.AQCommunity._cm.load()).then(function () {
-            if (document.body.getAttribute('data-tab') === 'sim') setTimeout(enhancePractice, 80);
+          pcCommAt = Date.now();
+          var requestedFor = who;
+          Promise.resolve(cm.load()).then(function () {
+            if (requestedFor === pcCommUser && document.body.getAttribute('data-tab') === 'sim') setTimeout(enhancePractice, 80);
           }).catch(function () {});
         }
-        return Array.isArray(list) ? list : [];
+        return Array.isArray(list) ? list.filter(function (t) { return t && !t.hidden && t.source !== 'journal'; }) : [];
       }
     } catch (_) {}
     return [];
@@ -1282,9 +1299,10 @@
     try {
       var myUid = window.AQAuth && window.AQAuth.uid ? window.AQAuth.uid() : '';
       if (!myUid || !commList.length || !window.AQCommunityCore || !window.AQCommunityCore.leaderboard) return null;
-      var lb = window.AQCommunityCore.leaderboard(commList);
-      for (var i = 0; i < lb.length; i++) {
-        if (lb[i].uid === myUid) return i + 1;
+      var lb = window.AQCommunityCore.leaderboard(commList, 'all', new Date().toISOString(), myUid);
+      var rows = Array.isArray(lb) ? lb : (lb && Array.isArray(lb.byPnl) ? lb.byPnl : []);
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].uid === myUid) return rows[i].rank || (i + 1);
       }
     } catch (_) {}
     return null;
@@ -1405,9 +1423,11 @@
       el('div', { class: 'pc-ch-l' },
         el('span', { class: 'pc-avatar me', text: userInfo.initials }),
         el('b', { text: userInfo.name }),
-        el('span', { class: 'pc-ch-dates', text: dateTxt })),
+        el('span', { class: 'pc-ch-dates', title: dateTxt },
+          el('span', { class: 'pc-date-full', text: dateTxt }),
+          el('span', { class: 'pc-date-short', text: (p.openedAt ? ('Opened ' + fmtExpTiny(String(p.openedAt).slice(0, 10)).replace(/, '\d\d$/, '')) : '') + (p.expiry ? (' · expires ' + fmtExpTiny(p.expiry).replace(/, '\d\d$/, '')) : '') }))),
       el('div', { class: 'pc-ch-r' },
-        rank ? el('span', { class: 'pc-rank-tag', text: 'Rank #' + rank }) : null,
+        el('span', { class: 'pc-rank-tag' + (rank ? '' : ' unranked'), title: rank ? 'All-time community leaderboard by realized P/L' : 'No rank yet on the community leaderboard', text: rank ? ('Rank #' + rank) : 'Unranked' }),
         el('span', { class: 'pc-trophy-tag', text: '🏆 ' + chalDone + '/' + chalTotal })));
 
     var tkRow = el('div', { class: 'pc-tk-row' },
@@ -1503,6 +1523,7 @@
           el('b', { text: userInfo.name }),
           el('span', { class: 'pc-ch-dates', text: dateTxt })),
         el('div', { class: 'pc-ch-r' },
+          rank ? el('span', { class: 'pc-rank-tag', text: 'Rank #' + rank }) : null,
           el('span', { class: 'pc-trophy-tag', text: 'CLOSED' }))),
       el('div', { class: 'pc-tk-row' },
         el('div', { class: 'pc-tk-l' },
@@ -1593,7 +1614,7 @@
       hub.appendChild(el('div', { class: 'pc-bcard gold-b', id: 'pcPortfolioCard' },
         el('div', { class: 'pc-bh' },
           el('span', { text: 'Practice Portfolio' }),
-          el('span', { class: 'pc-bh-r', text: 'FAKE MONEY' + (rank ? (' · RANK #' + rank) : '') })),
+          el('span', { class: 'pc-bh-r', title: rank ? 'All-time community leaderboard by realized P/L' : 'No rank yet on the community leaderboard', text: 'FAKE MONEY · ' + (rank ? ('RANK #' + rank) : 'UNRANKED') })),
         el('div', { class: 'pc-bal-row' },
           el('b', { class: 'pc-bal-val', text: money(sm.equity) }),
           el('span', { class: 'pc-bal-closed ' + toneClass(perf.closedPL), text: smoney(perf.closedPL) + ' closed' })),
@@ -1620,7 +1641,7 @@
             el('div', { class: 'pc-pk' }, el('span', { text: 'Expectancy' }), el('b', { class: perf.expectancy != null ? toneClass(perf.expectancy) : '', text: perf.expectancy != null ? smoney(perf.expectancy) : '—' })),
             el('div', { class: 'pc-pk' }, el('span', { text: 'Max DD' }), el('b', { class: perf.maxDd < -0.01 ? 'neg' : '', text: perf.maxDd < -0.01 ? smoney(perf.maxDd) : '$0' })),
             el('div', { class: 'pc-pk' }, el('span', { text: 'Streak' }), el('b', { text: perf.streak })))),
-        el('a', { class: 'pc-mystats-btn', id: 'msLinkPractice', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, '📊 Open Full My Stats Dashboard →')));
+        el('a', { class: 'pc-mystats-btn', id: 'msLinkPractice', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, el('span', { class: 'pc-ms-desktop', text: '📊 Open Full My Stats Dashboard →' }), el('span', { class: 'pc-ms-mobile', text: '📊 My Stats →' }))));
 
       // 1c. Challenge Trophy Case + Aki AI Insight
       var trophyGrid = el('div', { class: 'pc-trophies' });
@@ -1642,32 +1663,47 @@
           class: 'pc-aki-line',
           role: 'button',
           tabindex: '0',
+          title: akiTxt,
           onclick: function () { if (window.AQAssist && window.AQAssist.ask) window.AQAssist.ask(akiTxt.replace(/^✨ Aki AI:\s*/, '')); }
         }, akiTxt)));
 
-      // 1d. Community Trades Sidebar
+      // 1d. Community Trades Sidebar — only visible, shared member trades
       var commListEl = el('div', { class: 'pc-comm-list' });
-      if (commList.length) {
-        commList.slice(0, 8).forEach(function (t) {
-          var who = t.displayName || t.author || 'Member';
+      var recentComm = commList.slice().sort(function (a, b) {
+        return String(b.closedAt || b.updatedAt || b.openedAt || '').localeCompare(String(a.closedAt || a.updatedAt || a.openedAt || ''));
+      });
+      var sideComm = [], seenMembers = {}, laterComm = [];
+      recentComm.forEach(function (t) {
+        var key = t.uid || t.name || t.id;
+        if (!seenMembers[key]) { seenMembers[key] = true; sideComm.push(t); }
+        else laterComm.push(t);
+      });
+      sideComm = sideComm.concat(laterComm);
+      if (sideComm.length) {
+        sideComm.slice(0, 10).forEach(function (t) {
+          var who = String(t.name || t.displayName || t.author || 'Member');
           var ini = who.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').toUpperCase().slice(0, 2) || 'M';
           var plv = fin(t.pnl) ? t.pnl : (fin(t.pl) ? t.pl : null);
-          var sl = (C && t.preset) ? C.labelOf(t.preset) : (t.strategy || t.stratLabel || 'Options');
+          var CC = window.AQCommunityCore;
+          var sl = (CC && t.strategy && CC.labelOf) ? CC.labelOf(t.strategy) : ((C && t.preset) ? C.labelOf(t.preset) : (t.strategy || t.stratLabel || 'Options'));
           commListEl.appendChild(el('button', {
             type: 'button',
             class: 'pc-comm-row',
+            title: who + ' · ' + (t.ticker || '—') + ' · ' + sl,
             onclick: function () { switchPracticeSubView('comm'); }
           },
             el('span', { class: 'pc-avatar', text: ini }),
             el('div', { class: 'pc-comm-info' },
               el('b', { text: who }),
               el('small', { text: (t.ticker || '—') + ' · ' + sl })),
-            el('span', { class: 'pc-comm-pl ' + (plv != null ? toneClass(plv) : ''), text: plv != null ? smoney(plv) : 'Open' })));
+            el('span', { class: 'pc-comm-pl ' + (plv != null ? toneClass(plv) : ''), text: plv != null ? smoney(plv) : (t.status === 'closed' || t.status === 'expired' ? 'Closed' : 'Open') })));
         });
       } else {
-        commListEl.appendChild(el('div', { class: 'pc-comm-empty', text: 'Shared member practice trades appear here. Tap "View all" to browse Community Trades.' }));
+        var commSigned = false;
+        try { commSigned = !!(window.AQCommunity && window.AQCommunity._cm && window.AQCommunity._cm.signedIn()); } catch (_) {}
+        commListEl.appendChild(el('div', { class: 'pc-comm-empty', text: commSigned ? 'No shared community trades to show.' : 'Sign in to see trades shared by community members.' }));
       }
-      hub.appendChild(el('div', { class: 'pc-bcard pc-community', id: 'pcCommCard' },
+      hub.appendChild(el('div', { class: 'pc-bcard pc-community' + (recentComm.length ? '' : ' pc-comm-none'), id: 'pcCommCard' },
         el('div', { class: 'pc-bh' },
           el('span', { text: 'Community Trades' }),
           el('button', { type: 'button', class: 'pc-bh-link', text: 'View all' + (commList.length ? (' ' + commList.length) : '') + ' →', onclick: function () { switchPracticeSubView('comm'); } })),
@@ -1685,6 +1721,7 @@
         el('button', { type: 'button', class: 'pc-tool-btn', text: 'Core Principles', onclick: function () { openQuickPanel('core'); } }),
         el('button', { type: 'button', class: 'pc-tool-btn', onclick: function () { openQuickPanel('review'); } },
           'What to Review ', revNum > 0 ? el('span', { class: 'pc-cnt-pill', text: String(revNum) }) : null),
+        el('button', { type: 'button', class: 'pc-tool-btn pc-new-trade', text: '+ New Paper Trade', onclick: openNewPaperTrade }),
         el('button', { type: 'button', class: 'pc-tool-btn', text: 'Settings', onclick: openSettingsModal }));
 
       var barR = el('div', { class: 'pc-bar-r' },
@@ -1702,6 +1739,7 @@
 
       // 3. Mobile Controls
       var mobCtrl = $('pcMobCtrl');
+      if (window.AQPracticeDock) window.AQPracticeDock.release();
       mobCtrl.innerHTML = '';
       mobCtrl.appendChild(el('div', { class: 'pc-seg' },
         el('button', { type: 'button', class: 'pc-seg-btn' + (!isCommMode && !isCompareMode ? ' on-gold' : ''), text: 'My Practice (' + openPos.length + ')', onclick: function () { switchPracticeSubView('mine'); } }),
@@ -1711,6 +1749,7 @@
       var toolsDetails = el('details', { class: 'pc-mob-tools' },
         el('summary', { text: 'Tools ▾' }),
         el('div', { class: 'pc-mob-menu' },
+          el('button', { type: 'button', text: '+ New Paper Trade', onclick: function () { toolsDetails.open = false; openNewPaperTrade(); } }),
           el('button', { type: 'button', text: 'Compare Markets', onclick: function () { toolsDetails.open = false; switchPracticeSubView('compare'); } }),
           el('button', { type: 'button', text: 'Core Principles', onclick: function () { toolsDetails.open = false; openQuickPanel('core'); } }),
           el('button', { type: 'button', text: 'What to Review (' + revNum + ')', onclick: function () { toolsDetails.open = false; openQuickPanel('review'); } }),
@@ -1722,6 +1761,8 @@
           el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { setActiveTradeFilter('closed'); } }),
           el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + (openPos.length + closedPos.length) + ')', onclick: function () { setActiveTradeFilter('all'); } })),
         toolsDetails));
+      mobCtrl.firstChild.parentNode.insertBefore(el('div', { class: 'pc-chat-slot', id: 'pcChatSlotSim' }), null);
+      if (window.AQPracticeDock) setTimeout(window.AQPracticeDock.sync, 0);
 
       // 4. Trade Cards Grid (move real #simPositions & #simHistory inside .pc-grid-wrap or render cleanly)
       var gridWrap = $('pcGridWrap');
@@ -1740,12 +1781,27 @@
         simPosBox.classList.toggle('hidden', activeFilter === 'closed');
 
         var posCards = Array.prototype.slice.call(simPosBox.querySelectorAll('.sim-pos'));
+        // Feature the open trade with the highest current dollar P/L, as in the approved design.
+        var bestCard = null, bestPL = -Infinity;
+        posCards.forEach(function (cardEl) {
+          var pid = (cardEl.id || '').replace(/^simpos-/, '');
+          var p = openPos.filter(function (x) { return x.id === pid; })[0];
+          if (!p) return;
+          var m = mk[p.id];
+          var pl = m && fin(m.value) ? m.value - posBasis(p) : -Infinity;
+          if (!bestCard || pl > bestPL) { bestCard = cardEl; bestPL = pl; }
+        });
+        if (bestCard) {
+          var firstCard = posCards.filter(function (c) { return c.parentNode === bestCard.parentNode; })[0];
+          if (firstCard && firstCard !== bestCard) bestCard.parentNode.insertBefore(bestCard, firstCard);
+          posCards = Array.prototype.slice.call(simPosBox.querySelectorAll('.sim-pos'));
+        }
         posCards.forEach(function (cardEl, idx) {
           var pid = (cardEl.id || '').replace(/^simpos-/, '');
           var p = openPos.filter(function (x) { return x.id === pid; })[0];
           if (!p) return;
           var m = mk[p.id] || { value: posBasis(p) };
-          var isFeat = (curD === 'standard' && idx === 0);
+          var isFeat = (curD === 'standard' && cardEl === bestCard);
           cardEl.classList.add('pc-card', 'cm-card');
           cardEl.classList.toggle('pc-featured', isFeat);
           Array.prototype.slice.call(cardEl.querySelectorAll(':scope > .cm-nums')).forEach(function (n) { n.classList.remove('cm-nums'); });
@@ -1847,6 +1903,36 @@
       };
       window.AQTier._p2Wrapped = true;
     }
+    if (window.AQCommunity && typeof window.AQCommunity.authChanged === 'function' && !window.AQCommunity._p2AuthWrapped) {
+      var origCommAuth = window.AQCommunity.authChanged;
+      window.AQCommunity.authChanged = function () {
+        var out = origCommAuth.apply(this, arguments);
+        if (document.body.getAttribute('data-tab') === 'sim') setTimeout(enhancePractice, 50);
+        return out;
+      };
+      window.AQCommunity._p2AuthWrapped = true;
+    }
+    var pcCommLastKey = '';
+    setInterval(function () {
+      if (document.hidden || document.body.getAttribute('data-tab') !== 'sim') return;
+      try {
+        var cm = window.AQCommunity && window.AQCommunity._cm;
+        if (!cm) return;
+        var signed = !!(cm.signedIn && cm.signedIn());
+        var who = signed ? ((cm.uid && cm.uid()) || '') : '';
+        var list = cm.list ? cm.list() : [];
+        var key = who + '|' + (list ? list.length : 0);
+        if (key !== pcCommLastKey) {
+          var initial = pcCommLastKey === '';
+          pcCommLastKey = key;
+          if (!initial || (signed && !pcCommRequested)) {
+            var active = document.activeElement;
+            if (!(active && active.closest && active.closest('#pcShell input, #pcShell textarea, #pcShell select, .pc-mob-tools[open]'))) enhancePractice();
+          }
+        }
+      } catch (_) {}
+    }, 2000);
+
     window.AQPractice2 = {
       enhance: enhancePractice,
       setDensity: setDensity,
@@ -2068,4 +2154,77 @@
   }
   window.AQPracticeBadges = { state: state, refresh: refresh };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* Keep the community chat button in its own space on phone Practice and My Stats. */
+(function () {
+  'use strict';
+  var chat = null, home = null, marker = null, queued = false;
+  var mq = window.matchMedia('(max-width: 960px)');
+  function release() {
+    if (!chat) return;
+    if (marker && marker.parentNode) marker.parentNode.insertBefore(chat, marker);
+    else if (home) home.appendChild(chat);
+    chat.classList.remove('pc-chat-docked');
+  }
+  function sync() {
+    queued = false;
+    if (!chat) {
+      chat = document.getElementById('chTab');
+      if (!chat || !chat.parentNode) { chat = null; return; }
+      home = chat.parentNode;
+      marker = document.createComment('community chat home');
+      home.insertBefore(marker, chat);
+    }
+    var tab = document.body.getAttribute('data-tab');
+    var slot = null;
+    if (mq.matches && tab === 'sim') {
+      var view = document.getElementById('view-sim');
+      if (view && !view.classList.contains('pc-mode-comm') && view.getAttribute('data-simview') !== 'compare') {
+        slot = document.getElementById('pcChatSlotSim');
+      }
+    } else if (mq.matches && tab === 'mystats') {
+      var row = document.querySelector('#view-mystats #msRoot .ms-bar-row');
+      if (row) {
+        slot = document.getElementById('pcChatSlotStats');
+        if (!slot || slot.parentNode !== row) {
+          slot = document.createElement('div');
+          slot.className = 'pc-chat-slot';
+          slot.id = 'pcChatSlotStats';
+          row.appendChild(slot);
+        }
+      }
+    }
+    if (slot) {
+      if (chat.parentNode !== slot) slot.appendChild(chat);
+      chat.classList.add('pc-chat-docked');
+    } else if (chat.classList.contains('pc-chat-docked') || chat.parentNode !== home) {
+      release();
+    }
+  }
+  function queue() {
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(sync);
+  }
+  window.AQPracticeDock = { release: release, sync: sync };
+  function start() {
+    var obs = new MutationObserver(function (records) {
+      var tab = document.body.getAttribute('data-tab');
+      if (tab !== 'sim' && tab !== 'mystats' && !(chat && chat.classList.contains('pc-chat-docked'))) return;
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === 'attributes') { queue(); return; }
+        if (!chat || !chat.isConnected) { queue(); return; }
+        var t = r.target;
+        if (t.id === 'view-mystats' || t.id === 'msRoot' || t.id === 'pcMobCtrl' || t.id === 'sim' || t.id === 'view-sim' || (t.classList && t.classList.contains('ms-bar-row'))) { queue(); return; }
+        if ((tab === 'mystats' && !document.getElementById('pcChatSlotStats')) || (tab === 'sim' && chat.parentNode === home && document.getElementById('pcChatSlotSim'))) { queue(); return; }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tab'] });
+    if (mq.addEventListener) mq.addEventListener('change', queue); else if (mq.addListener) mq.addListener(queue);
+    document.addEventListener('aq:tabshow', queue);
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

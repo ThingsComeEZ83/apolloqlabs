@@ -1888,3 +1888,489 @@ body[data-tab="mystats"] {
 /* Ensure My Stats header actions never overlap on mobile */
 #view-mystats .ms-top-acts { position: relative; z-index: 5; }
 #view-mystats #msCsv { scroll-margin-top: 100px; scroll-margin-bottom: 96px; }
+
+/* === Practice C final polish === */
+.pc-ms-mobile { display: none; }
+.pc-rank-tag.unranked { color: var(--pc-mut); font-weight: 700; }
+
+#view-sim.pc-active #pcTrophyCard .pc-trophies {
+  grid-template-columns: repeat(5, minmax(0, .9fr)) minmax(0, 1.35fr);
+  gap: 3px;
+}
+#view-sim.pc-active #pcTrophyCard .pc-tr {
+  min-width: 0;
+  padding: 4px 0;
+}
+#view-sim.pc-active #pcTrophyCard .pc-tr span {
+  font-size: 9.5px;
+  letter-spacing: -.15px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  line-height: 1.1;
+}
+
+#view-sim.pc-active #pcCommCard {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+#view-sim.pc-active #pcCommCard .pc-comm-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+#view-sim.pc-active #pcCommCard .pc-comm-row {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 5px 2px;
+}
+#view-sim.pc-active #pcCommCard.pc-comm-none .pc-comm-empty {
+  padding: 0;
+}
+#view-sim.pc-active #pcHub > .pc-bcard:not(.pc-community) { flex-shrink: 0; }
+
+@media (min-width: 1100px) {
+  #view-sim.pc-active #pcHub {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+  #view-sim.pc-active #pcCommCard:not(.pc-comm-none) {
+    flex: 1 1 auto;
+  }
+  #view-sim.pc-active #pcCommCard:not(.pc-comm-none) .pc-comm-list {
+    flex: 1 1 auto;
+  }
+  #view-sim.pc-active #pcCommCard .pc-comm-row {
+    flex: 1 0 38px;
+  }
+}
+
+#view-mystats #msBadgesPill {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  #view-sim.pc-active {
+    padding: 6px 10px 90px !important;
+  }
+  #view-sim.pc-active #pcShell { gap: 6px; }
+  #view-sim.pc-active #pcHub {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    height: auto;
+    padding: 7px 9px;
+    border: 1px solid var(--pc-bdr-purple);
+    border-radius: 15px;
+    background: linear-gradient(145deg, #2b1d4b, #17132f 60%, #21163d);
+    box-sizing: border-box;
+    align-items: center;
+  }
+  #view-sim.pc-active #pcHub > #pcPortfolioCard,
+  #view-sim.pc-active #pcHub > #pcPerfCard,
+  #view-sim.pc-active #pcHub > #pcTrophyCard {
+    display: contents;
+  }
+  #view-sim.pc-active #pcPortfolioCard > .pc-bh {
+    grid-column: 1; grid-row: 1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0 5px;
+    font-size: 9px;
+    letter-spacing: .2px;
+    line-height: 1.2;
+  }
+  #view-sim.pc-active #pcPortfolioCard > .pc-bh > span:first-child {
+    display: none;
+  }
+  #view-sim.pc-active #pcPortfolioCard > .pc-bh::before {
+    content: 'Practice ·';
+  }
+  #view-sim.pc-active #pcPortfolioCard .pc-bh-r {
+    white-space: normal;
+    color: var(--pc-gold2);
+  }
+  #view-sim.pc-active #pcHub #msLinkPractice {
+    grid-column: 2; grid-row: 1;
+    justify-self: end;
+    width: auto;
+    min-height: 30px;
+    height: 30px;
+    padding: 2px 10px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  #view-sim.pc-active .pc-ms-desktop { display: none; }
+  #view-sim.pc-active .pc-ms-mobile { display: inline; }
+
+  #view-sim.pc-active #pcPortfolioCard > .pc-bal-row {
+    grid-column: 1 / -1; grid-row: 2;
+    flex-wrap: nowrap;
+  }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-val { font-size: 25px; line-height: 1; }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-closed { font-size: 12px; white-space: nowrap; }
+  #view-sim.pc-active #pcPortfolioCard > .pc-bal-meta {
+    grid-column: 1 / -1; grid-row: 3;
+    flex-wrap: nowrap;
+    font-size: 10.5px;
+    line-height: 1.2;
+    gap: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--pc-bdr-soft);
+  }
+  #view-sim.pc-active #pcPerfCard > .pc-bh { display: none; }
+  #view-sim.pc-active #pcPerfCard > .pc-perf-row {
+    grid-column: 1 / -1; grid-row: 4;
+    gap: 7px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--pc-bdr-soft);
+  }
+  #view-sim.pc-active #pcPerfCard .pc-ring { width: 30px; height: 30px; }
+  #view-sim.pc-active #pcPerfCard .pc-ring > span { width: 23px; height: 23px; font-size: 8.5px; }
+  #view-sim.pc-active #pcPerfCard .pc-pkpis { gap: 3px; }
+  #view-sim.pc-active #pcPerfCard .pc-pk span { font-size: 8px; letter-spacing: 0; white-space: nowrap; line-height: 1.2; }
+  #view-sim.pc-active #pcPerfCard .pc-pk b { display: block; font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+
+  #view-sim.pc-active #pcTrophyCard > .pc-bh {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    display: none;
+  }
+  #view-sim.pc-active #pcTrophyCard > .pc-trophies {
+    grid-column: 1 / -1; grid-row: 5;
+    gap: 3px;
+  }
+  #view-sim.pc-active #pcTrophyCard .pc-tr {
+    flex-direction: row;
+    gap: 2px;
+    min-height: 25px;
+    height: 25px;
+    padding: 1px 0;
+    border-radius: 7px;
+  }
+  #view-sim.pc-active #pcTrophyCard .pc-tr i { font-size: 10px; line-height: 1; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr span { font-size: 8.5px; }
+
+  #view-sim.pc-active #pcPortfolioCard > .pc-earn-row {
+    grid-column: 1 / -1; grid-row: 6;
+    font-size: 10px;
+    line-height: 1.2;
+    gap: 6px;
+  }
+  #view-sim.pc-active #pcPortfolioCard .pc-prog { height: 5px; }
+  #view-sim.pc-active #pcTrophyCard > .pc-aki-line {
+    grid-column: 1 / -1; grid-row: 7;
+    font-size: 10.5px;
+    line-height: 1.25;
+    padding: 4px 7px;
+    border-radius: 7px;
+  }
+
+  #view-sim.pc-active #pcMain { gap: 6px; }
+  #view-sim.pc-active #pcMobCtrl { gap: 5px; }
+  #view-sim.pc-active #pcMobCtrl .pc-seg-btn,
+  #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary {
+    min-height: 32px;
+    height: 32px;
+    padding: 2px 4px;
+    font-size: 11px;
+    line-height: 1.1;
+    box-sizing: border-box;
+  }
+  #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary { padding: 2px 9px; }
+
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid > .pc-card {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px !important;
+    padding: 7px 9px !important;
+    border-radius: 14px !important;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-feat-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-feat-boxes { display: none; }
+  #view-sim.pc-active #pcGridWrap .pc-ch { font-size: 9.5px; line-height: 1.2; }
+  #view-sim.pc-active #pcGridWrap .pc-ch .pc-avatar { width: 20px; height: 20px; font-size: 8.5px; }
+  #view-sim.pc-active #pcGridWrap .pc-ch-l { gap: 4px; }
+  #view-sim.pc-active #pcGridWrap .pc-ch-l b { font-size: 10.5px; }
+  #view-sim.pc-active #pcGridWrap .pc-ticker { font-size: 19px; }
+  #view-sim.pc-active #pcGridWrap .pc-pills-row { flex-wrap: nowrap; gap: 4px; }
+  #view-sim.pc-active #pcGridWrap .pc-legs { gap: 2px 5px; font-size: 10px; line-height: 1.3; }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-nums { padding: 3px 5px !important; gap: 3px; }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k { font-size: 7.5px; letter-spacing: 0; }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-v { font-size: 10.5px; }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+    flex: 0 0 auto;
+    height: 112px;
+    min-height: 112px;
+    max-height: 112px;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-foot { padding-top: 0; }
+  #view-sim.pc-active #pcGridWrap .pc-greeks { font-size: 8.5px; }
+  #view-sim.pc-active #pcGridWrap .p2-pc-acts { gap: 3px; }
+  #view-sim.pc-active #pcGridWrap .pc-act-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  #view-sim.pc-active #pcTrophyCard .pc-tr { flex-direction: column; height: 30px; min-height: 30px; gap: 0; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr i { display: none; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr span { font-size: 8.5px; }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-val { font-size: 22px; }
+}
+
+.pc-date-short { display: none; }
+.pc-chat-slot { display: none; }
+
+/* Legacy trade header is replaced by the Practice C toolbar; keep its nodes for the simulator. */
+#view-sim.pc-active #simTrades > .sim-trades-hd { display: none !important; }
+
+@media (min-width: 961px) {
+  body[data-tab="sim"] #view-sim.pc-active,
+  body[data-tab="mystats"] #view-mystats {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .pc-date-full { display: none; }
+  .pc-date-short { display: inline; }
+
+  #view-sim.pc-active #pcMobCtrl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 5px;
+  }
+  #view-sim.pc-active #pcMobCtrl > .pc-seg { grid-column: 1; grid-row: 1; }
+  #view-sim.pc-active #pcMobCtrl > .pc-mob-row { grid-column: 1 / -1; grid-row: 2; }
+  #view-sim.pc-active #pcChatSlotSim {
+    display: flex;
+    grid-column: 2; grid-row: 1;
+    align-items: center;
+    justify-content: center;
+  }
+  #view-sim.pc-active #pcMobCtrl .pc-mob-row .pc-seg-btn,
+  #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary {
+    min-height: 44px;
+    height: 44px;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+    height: 104px;
+    min-height: 104px;
+    max-height: 104px;
+  }
+
+  body[data-tab="sim"] #chTab.pc-chat-docked,
+  body[data-tab="mystats"] #chTab.pc-chat-docked {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    z-index: 2 !important;
+    flex: none !important;
+    animation: none !important;
+  }
+  body #chTab.pc-chat-docked .ch-tab-lbl { display: none !important; }
+  body #chTab.pc-chat-docked .ch-tab-ico { font-size: 15px !important; line-height: 1 !important; }
+  body #chTab.pc-chat-docked .ch-tab-badge { top: -4px !important; right: -4px !important; }
+
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-nums {
+    grid-template-columns: .9fr 1.1fr 1.15fr 1fr .85fr;
+    gap: 2px;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-v {
+    font-size: 10px;
+    letter-spacing: -.35px;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k {
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.1;
+  }
+
+  /* My Stats phone header */
+  body[data-tab="mystats"] #aqBackBtn {
+    display: none !important;
+  }
+  body[data-tab="mystats"] #aqBackBtn.on:not([hidden]) {
+    display: inline-flex !important;
+    position: relative !important;
+    z-index: 5;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 8px 0 -40px 9px !important;
+    justify-content: center;
+    align-items: center;
+    font-size: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    overflow: visible;
+  }
+  body[data-tab="mystats"] #aqBackBtn.on:not([hidden])::before {
+    content: '←';
+    font-size: 17px;
+    line-height: 1;
+  }
+  body[data-tab="mystats"].aq-back-on #view-mystats #msTitle {
+    padding-left: 40px;
+  }
+  body[data-tab="mystats"]:not(.aq-back-on) #view-mystats #msTitle::before {
+    content: none;
+  }
+
+  #view-mystats { padding-top: 6px !important; }
+  #view-mystats #msRoot .ms-bar-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px !important;
+    align-items: center;
+  }
+  #view-mystats #msRoot .ms-bar-row > .sp { display: none !important; }
+  #view-mystats #msRoot #msTitle {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  #view-mystats #msRoot #pcChatSlotStats {
+    display: flex;
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  #view-mystats #msRoot #msBadgesPill {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    padding: 4px 9px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+  #view-mystats #msRoot .ms-bar-row > .pill {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  #view-mystats #msRoot #msFiltersBtn { grid-column: 1; grid-row: 3; }
+  #view-mystats #msRoot .ms-bar-row > .ms-samp { grid-column: 2; grid-row: 3; }
+  #view-mystats #msRoot #msCsv.ms-top-csv { grid-column: 3; grid-row: 3; }
+  #view-mystats #msRoot #msFiltersBtn,
+  #view-mystats #msRoot .ms-bar-row > .ms-samp,
+  #view-mystats #msRoot #msCsv.ms-top-csv {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    min-height: 34px !important;
+    height: auto !important;
+    padding: 3px 4px !important;
+    margin: 0 !important;
+    font-size: 10.5px !important;
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+    box-sizing: border-box;
+  }
+  #view-mystats #msRoot #msCsv .aq-csv-lock {
+    font-size: 8px;
+    padding: 0 3px;
+    margin: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  html body[data-tab="mystats"] #aqBackBtn.aq-back {
+    display: inline-flex !important;
+    position: relative !important;
+    z-index: 5;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 8px 0 -40px 9px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  html body[data-tab="mystats"] #aqBackBtn.aq-back::before {
+    content: '←';
+    flex: none;
+    font-size: 17px;
+    line-height: 1;
+  }
+  html body[data-tab="mystats"] #view-mystats #msRoot #msTitle {
+    padding-left: 40px !important;
+  }
+  #view-mystats #msRoot .ms-bar-row {
+    grid-template-columns: .8fr 1fr 1.25fr;
+  }
+  #view-mystats #msRoot #msCsv.ms-top-csv {
+    white-space: nowrap;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k {
+    white-space: nowrap;
+    font-size: 7px;
+    letter-spacing: -.1px;
+  }
+}
+
+@media (max-width: 960px) {
+  html body[data-tab="mystats"] > .wrap { position: relative; }
+  html body[data-tab="mystats"] > .wrap > #aqBackBtn.aq-back {
+    position: absolute !important;
+    top: 7px !important;
+    left: 23px !important;
+    margin: 0 !important;
+  }
+}
