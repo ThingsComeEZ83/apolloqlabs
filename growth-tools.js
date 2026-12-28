@@ -228,8 +228,10 @@
     return '';
   }
 
+  function checkerEnabled() { return window.AQ_LIVE_FAKE_NEWS_CHECKER === true; }
+
   function mountBSCheckerUI(container, opts) {
-    if (!container) return;
+    if (!container || !checkerEnabled()) return;
     opts = opts || {};
     var showWeeklyLink = opts.showWeeklyLink !== false;
     var weeklyHref = opts.weeklyHref || 'fact-check/index.html';
@@ -293,7 +295,7 @@
     function renderResult(data) {
       out.innerHTML = '';
       var card = mkEl('div', 'aqg-subcard');
-      var head = mkEl('div', 'aqg-card-head');
+      var head = mkEl('div', 'aqg-card-head aqg-claim-head');
       head.appendChild(mkEl('span', verdictPillClass(data.overallVerdict), 'VERDICT: ' + String(data.overallVerdict || 'Unverified').toUpperCase()));
       if (data.source && isMeaningful(data.source.title)) {
         head.appendChild(mkEl('strong', '', data.source.title));
@@ -319,7 +321,7 @@
       (data.claims || []).forEach(function (c) {
         var cc = mkEl('div', 'aqg-subcard');
         cc.style.marginTop = '8px';
-        var ch = mkEl('div', 'aqg-card-head');
+        var ch = mkEl('div', 'aqg-card-head aqg-claim-head');
         ch.appendChild(mkEl('span', verdictPillClass(c.verdict), c.verdict || 'Unverified'));
         if (isMeaningful(c.claim)) ch.appendChild(mkEl('strong', '', c.claim));
         cc.appendChild(ch);
@@ -347,6 +349,7 @@
     }
 
     function runCheck() {
+      if (!checkerEnabled()) return;
       fallbackWrap.innerHTML = '';
       var ep = resolveBsEndpoint();
       if (!ep) {
@@ -412,6 +415,7 @@
   }
 
   function openBSChecker() {
+    if (!checkerEnabled()) return;
     var g = G(); if (!g) return;
     g.openModal('Fake News Checker', function (body) {
       mountBSCheckerUI(body, { showWeeklyLink: true, weeklyHref: 'fact-check/index.html' });
@@ -425,10 +429,14 @@
     if (wv && !g.$('aqgWatchBsBar')) {
       var wb = g.el('div', 'aqg-bar');
       wb.id = 'aqgWatchBsBar';
-      wb.appendChild(g.el('span', 'aqg-bar-title', 'Fake News Checker'));
-      wb.appendChild(g.el('span', 'aqg-bar-copy', 'Load any financial video URL or clip to verify claims against real market data and primary sources.'));
       var wa = g.el('div', 'aqg-bar-actions');
-      wa.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Open Fake News Checker', openBSChecker));
+      if (checkerEnabled()) {
+        wb.appendChild(g.el('span', 'aqg-bar-title', 'Fake News Checker'));
+        wb.appendChild(g.el('span', 'aqg-bar-copy', 'Load any financial video URL or clip to verify claims against real market data and primary sources.'));
+        wa.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Open Fake News Checker', openBSChecker));
+      } else {
+        wb.setAttribute('data-weekly-only', '1');
+      }
       var wfc = g.el('a', 'aqg-btn aqg-btn-ghost', 'Weekly Fact-Checks');
       wfc.href = 'fact-check/index.html';
       wa.appendChild(wfc);
@@ -440,6 +448,7 @@
   }
 
   window.AQBSChecker = {
+    enabled: checkerEnabled,
     mount: mountBSCheckerUI,
     resolveEndpoint: resolveBsEndpoint
   };
@@ -449,7 +458,7 @@
     document.addEventListener('aq:tabshow', function () { setTimeout(wireWatchEntry, 150); });
     document.addEventListener('aq:deeplink', function (ev) {
       var p = (ev && ev.detail) || {};
-      if (p.factcheck || p._hash === 'factcheck' || p._hash === 'bs-checker') openBSChecker();
+      if (checkerEnabled() && (p.factcheck || p._hash === 'factcheck' || p._hash === 'bs-checker')) openBSChecker();
       if (p.tool === 'event-planner') openWatchlistEventPlanner();
     });
     if (window.AQGrowth) {

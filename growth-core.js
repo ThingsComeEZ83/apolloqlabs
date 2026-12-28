@@ -281,9 +281,9 @@
       setTimeout(function () { openSimWithPrefill(p.ticker || 'SPY', p.strategy || '', ''); }, 260);
     }
     if (p.brief || p._hash === 'brief') setTimeout(openDailyBrief, 360);
-    if (p.challenge || p.course || p.guide || p.factcheck || p.cosmetics || p.tool ||
-        p._hash === 'starter-challenge' || p._hash === 'daily-challenge' ||
-        p._hash === 'factcheck' || p._hash === 'bs-checker' || p._hash === 'courses' || p._hash === 'job-skills') {
+    var checkerLink = window.AQ_LIVE_FAKE_NEWS_CHECKER === true && (p.factcheck || p._hash === 'factcheck' || p._hash === 'bs-checker');
+    if (p.challenge || p.course || p.guide || checkerLink || p.cosmetics || p.tool ||
+        p._hash === 'starter-challenge' || p._hash === 'daily-challenge' || p._hash === 'courses' || p._hash === 'job-skills') {
       setTimeout(function () { document.dispatchEvent(new CustomEvent('aq:deeplink', { detail: p })); }, 380);
     }
   }

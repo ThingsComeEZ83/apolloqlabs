@@ -226,6 +226,222 @@
     window.dispatchEvent(new Event('resize'));
   }
 
+  /* Phone Markets time range: same 11 ranges and data as desktop. */
+  var MK_RANGES = ['1H', '1D', '3D', '5D', '1W', '1M', '3M', '6M', '12M', 'YTD', 'ALL-TIME'];
+  var mkData = null, mkLoading = false, mkLoadedAt = 0, mkLocalRange = '12M';
+  var MK_MACRO = [
+    { sym: 'GC=F', name: 'Gold' },
+    { sym: 'CL=F', name: 'WTI Oil' },
+    { sym: 'BTC-USD', name: 'Bitcoin' }
+  ];
+  var MK_EQUITY = [
+    { sym: '^GSPC', name: 'S&P 500' },
+    { sym: '^DJI', name: 'Dow 30' },
+    { sym: '^NDX', name: 'Nasdaq 100' },
+    { sym: '^RUT', name: 'Russell 2000' }
+  ];
+
+  function mkRange() {
+    var k = window.AQRange && window.AQRange.get ? window.AQRange.get() : mkLocalRange;
+    return MK_RANGES.indexOf(k) >= 0 ? k : '12M';
+  }
+  function mkSetRange(index) {
+    index = Math.max(0, Math.min(MK_RANGES.length - 1, index));
+    var k = MK_RANGES[index];
+    mkLocalRange = k;
+    if (window.AQRange && window.AQRange.set) window.AQRange.set(k, { source: 'mobile-markets' });
+    renderMobileMarketRange();
+  }
+  function mkLoad() {
+    if (mkLoading || Date.now() - mkLoadedAt < 60000) return;
+    mkLoading = true;
+    mkLoadedAt = Date.now();
+    fetch('markets-strip.json', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('Market data unavailable');
+      return r.json();
+    }).then(function (d) {
+      if (!d || !Array.isArray(d.groups)) throw new Error('Invalid market data');
+      mkData = d; mkLoadedSignature++;
+    }).catch(function () {
+      mkLoadedAt = Date.now() - 45000;
+    }).then(function () {
+      mkLoading = false;
+      renderMobileMarketRange();
+    });
+  }
+  function mkItem(sym) {
+    if (!mkData) return null;
+    for (var i = 0; i < mkData.groups.length; i++) {
+      var items = mkData.groups[i].items || [];
+      for (var j = 0; j < items.length; j++) if (items[j].sym === sym) return items[j];
+    }
+    return null;
+  }
+  function mkNum(v) {
+    if (v == null || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+  function mkSeries(rec, key) {
+    var result = { pct: null, values: [], price: rec ? mkNum(rec.price) : null };
+    if (!rec || result.price == null) return result;
+    var rg = rec.rg && rec.rg[key];
+    var base = rg ? mkNum(rg.b) : null;
+    var vals = rg && Array.isArray(rg.s) ? rg.s : [];
+    if (key === '1D') {
+      if (base == null) base = mkNum(rec.prev);
+      if (vals.length < 2 && Array.isArray(rec.spark)) vals = rec.spark;
+    }
+    vals = vals.map(mkNum).filter(function (v) { return v != null && v > 0; });
+    if (base != null && base > 0 && (key === '1D' || vals.length >= 2)) {
+      result.pct = (result.price / base - 1) * 100;
+      if (vals.length >= 2) {
+        if (key !== '1D' && vals[0] !== base) vals = [base].concat(vals);
+        vals[vals.length - 1] = result.price;
+        result.values = vals;
+      }
+    } else if (key === '1D' && mkNum(rec.pct) != null) {
+      result.pct = mkNum(rec.pct);
+    }
+    return result;
+  }
+  function mkPrice(rec) {
+    if (!rec || mkNum(rec.price) == null) return '—';
+    var p = Number(rec.price);
+    var digits = rec.kind === 'cry' && p >= 1000 ? 0 : 2;
+    var s = p.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return rec.kind === 'px' || rec.kind === 'stk' || rec.kind === 'cry' ? '$' + s : s;
+  }
+  function mkPct(p) {
+    if (p == null || !isFinite(p)) return '—';
+    var rounded = Number(p.toFixed(2));
+    return (rounded > 0 ? '+' : rounded < 0 ? '-' : '') + Math.abs(rounded).toFixed(2) + '%';
+  }
+  function mkSpark(def, sr, key) {
+    if (sr.values.length < 2) return h('span', { class: 'm2-spark-empty', text: mkData ? 'Chart unavailable' : 'Loading…' });
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 300 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', def.name + ' over ' + key + ': ' + mkPct(sr.pct));
+    svg.setAttribute('data-range', key);
+    var vals = sr.values, lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var span = hi - lo;
+    var pts = vals.map(function (v, i) {
+      var x = i / (vals.length - 1) * 300;
+      var y = span > 0 ? 94 - (v - lo) / span * 88 : 50;
+      return x.toFixed(2) + ',' + y.toFixed(2);
+    });
+    var color = sr.pct != null && sr.pct < 0 ? '#f43f5e' : '#22c55e';
+    var area = document.createElementNS(ns, 'polygon');
+    area.setAttribute('points', '0,100 ' + pts.join(' ') + ' 300,100');
+    area.setAttribute('fill', color);
+    area.setAttribute('fill-opacity', '0.16');
+    var line = document.createElementNS(ns, 'polyline');
+    line.setAttribute('points', pts.join(' '));
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-linejoin', 'round');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(area);
+    svg.appendChild(line);
+    return svg;
+  }
+  function mkChange(sr, key, cls) {
+    var tone = sr.pct == null || Number(sr.pct.toFixed(2)) === 0 ? '' : sr.pct > 0 ? ' is-up' : ' is-dn';
+    return h('span', { class: cls + tone, 'data-range': key, text: mkPct(sr.pct) + ' ' + key });
+  }
+  function mkClear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  function renderMobileMarketRange() {
+    var home = document.getElementById('m2MarketsHome');
+    if (!home) return;
+    var key = mkRange(), index = MK_RANGES.indexOf(key);
+    var control = document.getElementById('m2MkRange');
+    if (!control) {
+      var slider = h('input', {
+        id: 'm2MkRangeSlider', type: 'range', min: '0', max: String(MK_RANGES.length - 1),
+        step: '1', value: String(index), 'aria-label': 'Markets time range'
+      });
+      slider.addEventListener('input', function () { mkSetRange(Number(slider.value)); });
+      slider.addEventListener('change', function () { mkSetRange(Number(slider.value)); });
+      var prev = h('button', { id: 'm2MkRangePrev', type: 'button', class: 'm2-range-step', 'aria-label': 'Shorter time range', text: '‹',
+        onclick: function () { mkSetRange(MK_RANGES.indexOf(mkRange()) - 1); } });
+      var next = h('button', { id: 'm2MkRangeNext', type: 'button', class: 'm2-range-step', 'aria-label': 'Longer time range', text: '›',
+        onclick: function () { mkSetRange(MK_RANGES.indexOf(mkRange()) + 1); } });
+      control = h('div', { id: 'm2MkRange', class: 'm2-mk-range' }, [
+        h('label', { for: 'm2MkRangeSlider', class: 'm2-range-label' }, [
+          h('span', { text: 'Time range' }),
+          h('strong', { id: 'm2MkRangeValue', text: key })
+        ]),
+        prev, slider, next
+      ]);
+      home.insertBefore(control, home.firstChild);
+    }
+    var input = document.getElementById('m2MkRangeSlider');
+    if (input.value !== String(index)) input.value = String(index);
+    input.setAttribute('aria-valuetext', key);
+    var label = document.getElementById('m2MkRangeValue');
+    if (label.textContent !== key) label.textContent = key;
+    document.getElementById('m2MkRangePrev').disabled = index === 0;
+    document.getElementById('m2MkRangeNext').disabled = index === MK_RANGES.length - 1;
+
+    var tr = document.getElementById('m2TickerRow'), sw = document.getElementById('m2IdxSwipe');
+    var tbills = extractTBillRates();
+    var tbill = tbills.length > 1 ? tbills[1] : null;
+    if (!tbill && mkData && mkData.tbill && mkData.tbill.rates && mkNum(mkData.tbill.rates['13']) != null) {
+      tbill = { name: 'T-Bill 13W', px: Number(mkData.tbill.rates['13']).toFixed(2) + '%', chg: 'Yield' };
+    }
+    var sig = JSON.stringify([key, mkLoadedSignature, tbill && tbill.px]);
+    if (home.getAttribute('data-mk-rendered') === sig && tr && sw && tr.children.length && sw.children.length) return;
+    if (!tr || !sw) return;
+    var scroll = sw.scrollLeft;
+    mkClear(tr);
+    mkClear(sw);
+    MK_MACRO.forEach(function (def) {
+      var rec = mkItem(def.sym), sr = mkSeries(rec, key);
+      tr.appendChild(h('button', {
+        type: 'button', class: 'm2-tk-pill', 'data-sym': def.sym,
+        onclick: function () { openMarketsPanel('overview'); }
+      }, [
+        h('span', { class: 'm2-tk-sym', text: def.name }),
+        h('span', { class: 'm2-tk-sub' }, [
+          h('span', { class: 'm2-tk-px', text: mkPrice(rec) }),
+          mkChange(sr, key, 'm2-tk-chg')
+        ])
+      ]));
+    });
+    if (tbill) {
+      tr.appendChild(h('button', {
+        type: 'button', class: 'm2-tk-pill',
+        onclick: function () { openMarketsPanel('overview'); }
+      }, [
+        h('span', { class: 'm2-tk-sym', text: tbill.name }),
+        h('span', { class: 'm2-tk-sub' }, [
+          h('span', { class: 'm2-tk-px', text: tbill.px }),
+          h('span', { class: 'm2-tk-chg is-up', text: 'Yield' })
+        ])
+      ]));
+    }
+    MK_EQUITY.forEach(function (def) {
+      var rec = mkItem(def.sym), sr = mkSeries(rec, key);
+      sw.appendChild(h('button', {
+        type: 'button', class: 'm2-idx-card', 'data-sym': def.sym,
+        onclick: function () { openMarketsPanel('overview'); }
+      }, [
+        h('span', { class: 'm2-idx-name', text: def.name }),
+        h('span', { class: 'm2-idx-px', text: mkPrice(rec) }),
+        mkChange(sr, key, 'm2-idx-chg'),
+        h('span', { class: 'm2-idx-spark', 'data-range': key }, [mkSpark(def, sr, key)])
+      ]));
+    });
+    sw.scrollLeft = scroll;
+    home.setAttribute('data-mk-rendered', sig);
+  }
+  var mkLoadedSignature = 0;
+
   function wireMarkets() {
     var view = document.getElementById('view-markets');
     if (!view) return;
@@ -418,77 +634,8 @@
       view.insertBefore(home, back ? back.nextSibling : view.firstChild);
     }
 
-    // Populate DISTINCT data:
-    // Top ticker strip: Macro/Commodities/Crypto/Bonds + T-Bills (Gold, Crude Oil, Bitcoin, TLT, 13W T-Bill)
-    // Swipe cards: Major US Equity Indices (S&P 500, Dow 30, Nasdaq 100, Russell 2000) — zero overlap!
-    var allTiles = extractAllTiles();
-    if (allTiles.length) {
-      var tr = document.getElementById('m2TickerRow');
-      var sw = document.getElementById('m2IdxSwipe');
-
-      var equityNames = ['S&P 500', 'Dow 30', 'Nasdaq 100', 'Russell 2000'];
-      var macroNames = ['Gold', 'Crude Oil', 'Bitcoin'];
-
-      var equityTiles = [];
-      equityNames.forEach(function (nm) {
-        var found = allTiles.find(function (t) { return t.name.toLowerCase() === nm.toLowerCase(); });
-        if (found) equityTiles.push(found);
-      });
-      if (!equityTiles.length) equityTiles = allTiles.slice(0, 4);
-
-      var macroTiles = [];
-      macroNames.forEach(function (nm) {
-        var found = allTiles.find(function (t) { return t.name.toLowerCase() === nm.toLowerCase(); });
-        if (found) {
-          var shortLabel = found.name.replace(/^20+ Yr Bond (TLT)$/i, 'TLT 20Y').replace(/^Crude Oil$/i, 'WTI Oil');
-          macroTiles.push({ name: shortLabel, px: found.px, chg: found.chg, isUp: found.isUp });
-        }
-      });
-      var tbills = extractTBillRates();
-      if (tbills.length > 1) macroTiles.push(tbills[1]); // 13W T-Bill
-      else {
-        var tlt = allTiles.find(function (t) { return /20\+ Yr Bond/i.test(t.name); });
-        if (tlt) macroTiles.push({ name: 'TLT 20Y', px: tlt.px, chg: tlt.chg, isUp: tlt.isUp });
-      }
-
-      if (tr && !tr.children.length && macroTiles.length) {
-        macroTiles.forEach(function (it) {
-          tr.appendChild(h('button', {
-            type: 'button',
-            class: 'm2-tk-pill',
-            onclick: function () { openMarketsPanel('overview'); }
-          }, [
-            h('span', { class: 'm2-tk-sym', text: it.name }),
-            h('span', { class: 'm2-tk-sub' }, [
-              h('span', { class: 'm2-tk-px', text: it.px }),
-              it.chg ? h('span', { class: 'm2-tk-chg ' + (it.isUp ? 'is-up' : 'is-dn'), text: ' ' + it.chg + (it.chg === 'Yield' ? '' : ' 12M') }) : null
-            ])
-          ]));
-        });
-      }
-
-      if (sw && !sw.children.length && equityTiles.length) {
-        equityTiles.forEach(function (it) {
-          var sparkBox = h('div', { class: 'm2-idx-spark' });
-          if (it.svg) {
-            var clone = it.svg.cloneNode(true);
-            clone.removeAttribute('width');
-            clone.removeAttribute('height');
-            sparkBox.appendChild(clone);
-          }
-          sw.appendChild(h('button', {
-            type: 'button',
-            class: 'm2-idx-card',
-            onclick: function () { openMarketsPanel('overview'); }
-          }, [
-            h('span', { class: 'm2-idx-name', text: it.name }),
-            h('span', { class: 'm2-idx-px', text: it.px }),
-            h('span', { class: 'm2-idx-chg ' + (it.isUp ? 'is-up' : 'is-dn'), text: (it.chg || '') + ' 12M' }),
-            sparkBox
-          ]));
-        });
-      }
-    }
+    renderMobileMarketRange();
+    mkLoad();
   }
 
   /* ── 2. TRADE: KPI STRIP + VISIBLE PAPER TRADE CTA + REACHABLE TOOLS ──── */
@@ -1373,6 +1520,9 @@
     wireInvestorsFlowFinder();
     wireSheetsAndFooter();
   }
+
+  document.addEventListener('aq:range', function () { if (mq.matches) renderMobileMarketRange(); });
+  setInterval(function () { if (mq.matches && !document.hidden) mkLoad(); }, 60000);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runAll);
   else runAll();

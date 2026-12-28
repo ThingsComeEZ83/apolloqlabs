@@ -468,3 +468,15 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
     min-height: 350px !important;
   }
 }
+
+/* Left-align Fake News Checker modal titles & claim titles on desktop and mobile */
+.aqg-card-head.aqg-claim-head {
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: 8px 10px !important;
+}
+.aqg-card-head.aqg-claim-head strong {
+  flex: 1 1 220px;
+  text-align: left !important;
+}

@@ -521,9 +521,11 @@
     bar.id = 'aqgLearnGrowth';
     bar.appendChild(g.el('span', 'aqg-bar-title', 'Courses, AI Coach & Fact-Checking'));
     var act = g.el('div', 'aqg-bar-actions');
-    act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Fake News Checker', function () {
-      if (window.AQGrowth && typeof window.AQGrowth.openBSChecker === 'function') window.AQGrowth.openBSChecker();
-    }));
+    if (window.AQ_LIVE_FAKE_NEWS_CHECKER === true) {
+      act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Fake News Checker', function () {
+        if (window.AQ_LIVE_FAKE_NEWS_CHECKER === true && window.AQGrowth && typeof window.AQGrowth.openBSChecker === 'function') window.AQGrowth.openBSChecker();
+      }));
+    }
     act.appendChild(g.btn('aqg-btn', '4-Week Beginner Course', openBeginnerCourse));
     act.appendChild(g.btn('aqg-btn', 'AI Learning Coach', function () { openLearningCoach(''); }));
     act.appendChild(g.btn('aqg-btn', 'Job-Skill Courses', openJobSkills));

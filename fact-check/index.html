@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fake News Checker</title>
+<title>Weekly Fact-Checks</title>
 <link rel="stylesheet" href="../growth.css">
 <style>
   :root{--bg:#050a18;--card:#070d1f;--card2:#0b142c;--gold:#f0b93a;--teal:#2dd4bf;--red:#f87171;--amber:#fbbf24;--txt:#eef2f8;--mut:#94a3b8}
@@ -35,6 +35,7 @@
   th{color:#f5c65c;font-size:11.5px;text-transform:uppercase}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
   .note{font-size:12px;color:var(--mut);margin-top:8px}
+  #bsCheckerCard[hidden]{display:none}
   #bsCheckerMount .aqg-input,#bsCheckerMount .aqg-ta{width:100%}
   @media (max-width: 560px){
     .wrap{padding:14px 12px 36px}
@@ -49,7 +50,7 @@
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Fake News Checker</h1>
+      <h1 id="factCheckTitle">Weekly Fact-Checks</h1>
       <p class="sub">Primary-source educational reviews of public trading videos and claims. Educational only, not investment advice.</p>
     </div>
     <div class="row" style="margin:0">
@@ -58,17 +59,21 @@
     </div>
   </div>
 
-  <div class="card" id="bsCheckerCard">
+  <div class="card" id="bsCheckerCard" hidden>
     <h2>Fake News Checker</h2>
     <div id="bsCheckerMount"></div>
   </div>
 
   <div id="weeklyList"><div class="card"><p class="sub">Loading verified Weekly Fact-Checks...</p></div></div>
 </div>
-<script src="../growth-tools.js"></script>
+<script src="../growth-flags.js?v=0.9.0-202612280215"></script>
+<script src="../growth-tools.js?v=0.9.0-202612280215"></script>
 <script>
 (function(){
-  if (window.AQBSChecker && typeof window.AQBSChecker.mount === 'function') {
+  if (window.AQ_LIVE_FAKE_NEWS_CHECKER === true && window.AQBSChecker && typeof window.AQBSChecker.mount === 'function') {
+    document.title = 'Fake News Checker';
+    document.getElementById('factCheckTitle').textContent = 'Fake News Checker';
+    document.getElementById('bsCheckerCard').hidden = false;
     window.AQBSChecker.mount(document.getElementById('bsCheckerMount'), { showWeeklyLink: false });
   }
 
