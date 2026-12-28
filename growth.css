@@ -338,3 +338,5 @@ body #view-learn.l2-on > #aqgLearnGrowth.aqg-learn-strip { display: flex !import
 }
 #view-sim.pc-active #pcEmptyBox { margin-top: 14px !important; align-self: flex-start; }
 #view-sim.pc-active #pcRight, #view-sim.pc-active #pcGridWrap { justify-content: flex-start !important; }
+
+.aqg-dlg .aqg-list a.aqg-btn, .aqg-dlg .aqg-list button.aqg-btn { white-space: normal; height: auto; text-align: left; word-break: break-word; }

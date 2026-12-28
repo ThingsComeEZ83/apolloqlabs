@@ -37,6 +37,38 @@
     return !/^(n\/?a|none|null|undefined|-|—)$/i.test(s);
   }
 
+  function localDateOffset(days) {
+    var d = new Date();
+    d.setDate(d.getDate() + (days || 0));
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getUserTickers(maxCount) {
+    var seen = {}, out = [];
+    function add(sym) {
+      var s = String(sym || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+      if (s && !seen[s] && out.length < maxCount) { seen[s] = 1; out.push(s); }
+    }
+    try {
+      var sim = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null');
+      if (sim && Array.isArray(sim.positions)) {
+        sim.positions.forEach(function (p) { add(p && (p.ticker || p.sym || p.symbol)); });
+      }
+    } catch (_) {}
+    try {
+      var wls = JSON.parse(localStorage.getItem('apolloqlabs.charts.watchlists.v1') || 'null');
+      var lists = Array.isArray(wls) ? wls : (wls && Array.isArray(wls.lists) ? wls.lists : []);
+      lists.forEach(function (l) {
+        var items = Array.isArray(l && l.symbols) ? l.symbols : (Array.isArray(l && l.items) ? l.items : []);
+        items.forEach(function (x) { add(typeof x === 'string' ? x : (x && (x.sym || x.symbol || x.ticker))); });
+      });
+    } catch (_) {}
+    return out;
+  }
+
   /* ---------- Watchlist Event Planner (reads real site JSON schemas) ---------- */
   function openWatchlistEventPlanner() {
     var g = G(); if (!g) return;
@@ -50,13 +82,21 @@
 
       var ctrl = g.el('div', 'aqg-bar');
       var tInp = g.el('input', 'aqg-input');
+      tInp.type = 'text';
+      tInp.id = 'aqgEpWatchlist';
+      tInp.setAttribute('aria-label', 'Watchlist (comma-separated)');
+      tInp.setAttribute('autocomplete', 'off');
+      tInp.setAttribute('spellcheck', 'false');
       tInp.style.flex = '1 1 180px';
-      tInp.value = pro ? 'AAPL, MSFT, NVDA, RPM' : 'AAPL, RPM';
-      tInp.placeholder = 'Tickers (e.g. AAPL, MSFT, RPM)';
+      var userSyms = getUserTickers(pro ? 12 : 2);
+      var defTickers = userSyms.length ? userSyms.join(', ') : (pro ? 'AAPL, MSFT, NVDA, RPM' : 'AAPL, RPM');
+      tInp.value = defTickers;
+      tInp.defaultValue = defTickers;
+      tInp.placeholder = 'e.g. AAPL, MSFT, RPM';
       var expInp = g.el('input', 'aqg-input');
       expInp.type = 'date';
       expInp.style.flex = '0 1 160px';
-      var defExp = new Date(Date.now() + (pro ? 30 : 7) * 86400000).toISOString().slice(0, 10);
+      var defExp = localDateOffset(pro ? 30 : 7);
       expInp.value = defExp;
       ctrl.appendChild(tInp);
       ctrl.appendChild(expInp);
@@ -71,7 +111,7 @@
         var today = g.ctToday();
         var maxDate = expInp.value || defExp;
         if (!pro) {
-          var lim = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+          var lim = localDateOffset(7);
           if (maxDate > lim) maxDate = lim;
         }
         Promise.all([
@@ -265,8 +305,8 @@
         if (data.source.usedDescriptionOnly) {
           card.appendChild(mkEl('div', 'aqg-warn-banner', 'Note: Video captions were unavailable, so this check used the video title and description only. For a full spoken-audio check, upload the video or audio clip.'));
         } else if (data.source.captionsRetrieved && data.source.method && data.source.method !== 'pasted-text') {
-          var methodLabel = data.source.method.indexOf('whisper') >= 0
-            ? 'Spoken audio transcribed via free Whisper'
+          var methodLabel = (data.source.method.indexOf('whisper') >= 0 || data.source.method.indexOf('audio') >= 0)
+            ? 'Audio transcribed'
             : 'Full video captions retrieved (' + (data.source.platform || 'Video') + ')';
           card.appendChild(mkEl('span', 'aqg-pill aqg-pill-teal', methodLabel));
         }
@@ -373,7 +413,7 @@
 
   function openBSChecker() {
     var g = G(); if (!g) return;
-    g.openModal('Financial Video Fake News Checker — Fact or Fiction', function (body) {
+    g.openModal('Fake News Checker', function (body) {
       mountBSCheckerUI(body, { showWeeklyLink: true, weeklyHref: 'fact-check/index.html' });
     });
   }
@@ -385,7 +425,7 @@
     if (wv && !g.$('aqgWatchBsBar')) {
       var wb = g.el('div', 'aqg-bar');
       wb.id = 'aqgWatchBsBar';
-      wb.appendChild(g.el('span', 'aqg-bar-title', 'Fake News Checker — Fact or Fiction'));
+      wb.appendChild(g.el('span', 'aqg-bar-title', 'Fake News Checker'));
       wb.appendChild(g.el('span', 'aqg-bar-copy', 'Load any financial video URL or clip to verify claims against real market data and primary sources.'));
       var wa = g.el('div', 'aqg-bar-actions');
       wa.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Open Fake News Checker', openBSChecker));

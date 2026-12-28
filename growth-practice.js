@@ -441,6 +441,10 @@
         b.style.width = '100%';
         b.style.justifyContent = 'flex-start';
         b.style.textAlign = 'left';
+        b.style.whiteSpace = 'normal';
+        b.style.height = 'auto';
+        b.style.lineHeight = '1.35';
+        b.style.padding = '9px 12px';
         btnWrap.appendChild(b);
       });
       body.appendChild(btnWrap);

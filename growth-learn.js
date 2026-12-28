@@ -26,8 +26,9 @@
     g.openModal('AI Learning Coach', function (body) {
       var pro = g.isPro();
       var pills = g.el('div', 'aqg-chips');
-      pills.appendChild(g.el('span', 'aqg-pill ' + (pro ? 'aqg-pill-pro' : ''),
-        pro ? 'PRO/ULTRA UNLIMITED' : 'FREE PREVIEW: ' + Math.max(0, FREE_COACH_DAILY - st.used) + '/' + FREE_COACH_DAILY + ' LEFT TODAY'));
+      var limitPill = g.el('span', 'aqg-pill ' + (pro ? 'aqg-pill-pro' : ''),
+        pro ? 'PRO/ULTRA UNLIMITED' : 'FREE PREVIEW: ' + Math.max(0, FREE_COACH_DAILY - st.used) + '/' + FREE_COACH_DAILY + ' LEFT TODAY');
+      pills.appendChild(limitPill);
       pills.appendChild(g.el('span', 'aqg-pill aqg-pill-muted', 'Guided Education Only'));
       body.appendChild(pills);
 
@@ -35,13 +36,46 @@
 
       var inp = g.el('input', 'aqg-input');
       inp.type = 'text';
-      inp.placeholder = 'Example: Explain probability of profit on a bull put spread...';
+      inp.placeholder = 'Example: What is a covered call or bull put spread?';
       if (seedPrompt) inp.value = seedPrompt;
       body.appendChild(inp);
 
       var out = g.el('div', 'aqg-subcard');
       out.style.marginTop = '10px';
       out.appendChild(g.el('p', '', 'Enter a question and click Ask Learning Coach.'));
+
+      function renderAssistBlocks(container, res) {
+        if (res.title) container.appendChild(g.el('h4', '', res.title));
+        if (res.source) container.appendChild(g.el('div', 'aqg-note', res.source));
+        (res.blocks || []).forEach(function (blk) {
+          if (typeof blk === 'string') {
+            container.appendChild(g.el('p', '', blk));
+          } else if (blk && blk.term && blk.text) {
+            var p = g.el('p', '');
+            p.appendChild(g.el('strong', '', blk.term + ': '));
+            p.appendChild(document.createTextNode(blk.text));
+            container.appendChild(p);
+          } else if (blk && Array.isArray(blk.rows)) {
+            var ulR = g.el('ul', 'aqg-list');
+            blk.rows.forEach(function (r) {
+              var li = g.el('li');
+              li.appendChild(g.el('strong', '', r[0] + ': '));
+              li.appendChild(document.createTextNode(r[1]));
+              ulR.appendChild(li);
+            });
+            container.appendChild(ulR);
+          } else if (blk && Array.isArray(blk.steps)) {
+            var ol = g.el('ol', 'aqg-list');
+            blk.steps.forEach(function (s) { ol.appendChild(g.el('li', '', s)); });
+            container.appendChild(ol);
+          } else if (blk && Array.isArray(blk.list)) {
+            var ulL = g.el('ul', 'aqg-list');
+            blk.list.forEach(function (s) { ulL.appendChild(g.el('li', '', s)); });
+            container.appendChild(ulL);
+          }
+        });
+        if (res.disclaimer) container.appendChild(g.el('div', 'aqg-note', res.disclaimer));
+      }
 
       function askCoach() {
         var q = (inp.value || '').trim();
@@ -51,20 +85,39 @@
           g.openProPreview('AI Learning Coach (Daily Free limit reached)');
           return;
         }
-        if (!pro) { st.used += 1; writeLS(COACH_KEY, st); }
         out.textContent = '';
-        var ans = '';
+        var res = null;
         try {
           if (window.AQAssist && typeof window.AQAssist.answer === 'function') {
-            var res = window.AQAssist.answer(q);
-            ans = typeof res === 'string' ? res : (res && (res.text || res.answer)) || '';
+            res = window.AQAssist.answer(q);
           }
         } catch (_) {}
-        if (!ans) {
-          ans = 'Coaching step for "' + q + '": Define your max risk first (2–3% of Practice equity), check implied volatility and probability of profit on the option chain, and log your Exit Plan target and stop before entering. Educational only, not investment advice.';
+
+        var hasRealAnswer = false;
+        if (typeof res === 'string' && res.trim()) {
+          hasRealAnswer = true;
+          out.appendChild(g.el('h4', '', 'Coach Response'));
+          out.appendChild(g.el('p', '', res.trim()));
+        } else if (res && res.kind !== 'unknown' && res.kind !== 'empty' && Array.isArray(res.blocks) && res.blocks.length) {
+          hasRealAnswer = true;
+          renderAssistBlocks(out, res);
+        } else if (res && (res.text || res.answer)) {
+          hasRealAnswer = true;
+          out.appendChild(g.el('h4', '', res.title || 'Coach Response'));
+          out.appendChild(g.el('p', '', res.text || res.answer));
         }
-        out.appendChild(g.el('h4', '', 'Coach Response'));
-        out.appendChild(g.el('p', '', ans));
+
+        if (!hasRealAnswer) {
+          out.appendChild(g.el('h4', '', 'No matching lesson found'));
+          out.appendChild(g.el('p', '', 'No use was counted. Try asking about a specific options topic (such as "covered call", "bull put spread", "theta", "implied volatility", or "Practice Simulator").'));
+          return;
+        }
+
+        if (!pro) {
+          st.used += 1;
+          writeLS(COACH_KEY, st);
+          limitPill.textContent = 'FREE PREVIEW: ' + Math.max(0, FREE_COACH_DAILY - st.used) + '/' + FREE_COACH_DAILY + ' LEFT TODAY';
+        }
         out.appendChild(g.el('div', 'aqg-note', 'Next step: Test this setup with fake money in Practice, then run a Practice Trade Review.'));
       }
 
@@ -257,8 +310,15 @@
           return { savedCloud: false };
         });
       }
-      // Signed-out email capture via public create-only document (safe once signup rules are active)
-      var proj = (window.AQ_FIREBASE_PROJECT_ID) || 'apolloqlabs-2f8a1';
+      // Signed-out email capture via public create-only document (reads real projectId from #fbCfg)
+      var proj = window.AQ_FIREBASE_PROJECT_ID || '';
+      if (!proj) {
+        try {
+          var cfgEl = document.getElementById('fbCfg');
+          if (cfgEl && cfgEl.textContent) proj = (JSON.parse(cfgEl.textContent) || {}).projectId || '';
+        } catch (_) {}
+      }
+      if (!proj) proj = 'apolloqlabs';
       var url = 'https://firestore.googleapis.com/v1/projects/' + proj + '/databases/(default)/documents/guideSignups?documentId=' + encodeURIComponent(key);
       var body = {
         fields: {
@@ -281,7 +341,16 @@
     var g = G(); if (!g) return;
     var existing = readLS(GUIDE_KEY, null);
     g.openModal('Free Beginner Options Guide', function (body) {
-      body.appendChild(g.el('p', 'aqg-card-sub', 'Enter your email to unlock the ApolloQLabs Beginner Options Guide right here — no account required. See privacy.html for details.'));
+      var subP = g.el('p', 'aqg-card-sub');
+      subP.appendChild(document.createTextNode('Enter your email to unlock the ApolloQLabs Beginner Options Guide right here — no account required. See our '));
+      var privA = g.el('a', '', 'Privacy Policy');
+      privA.href = 'privacy.html';
+      privA.target = '_blank';
+      privA.rel = 'noopener noreferrer';
+      privA.style.color = '#7dd3fc';
+      subP.appendChild(privA);
+      subP.appendChild(document.createTextNode(' for details.'));
+      body.appendChild(subP);
       var form = g.el('div', 'aqg-bar');
       var inp = g.el('input', 'aqg-input');
       inp.type = 'email';

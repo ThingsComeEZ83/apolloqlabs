@@ -127,7 +127,8 @@
       pillRow.appendChild(el('span', 'aqg-pill aqg-pill-pro', 'PRO PLAN · $29/MO'));
       pillRow.appendChild(el('span', 'aqg-pill aqg-pill-muted', 'PREVIEW CHECKOUT'));
       body.appendChild(pillRow);
-      body.appendChild(el('p', 'aqg-card-sub', (featureLabel ? featureLabel + ' is included with ApolloQLabs Pro. ' : '') + 'Upgrade to unlock unlimited Trade Reviews, the AI Learning Coach, Watch, Charts, Risk Index, Seasonality, Market-Moving Reports, and full Daily Briefs.'));
+      var introPrefix = (featureLabel && !/^ApolloQLabs Pro$/i.test(String(featureLabel).trim())) ? (featureLabel + ' is included with ApolloQLabs Pro. ') : '';
+      body.appendChild(el('p', 'aqg-card-sub', introPrefix + 'Upgrade to ApolloQLabs Pro to unlock unlimited Trade Reviews, the AI Learning Coach, Watch, Charts, Risk Index, Seasonality, Market-Moving Reports, and full Daily Briefs.'));
       var ul = el('ul', 'aqg-list');
       [
         'Unlimited Practice Trade Reviews & Costliest Habit audit',
