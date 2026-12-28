@@ -2228,3 +2228,106 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* Fit the My Stats equity curve to its panel without stretching labels. */
+(function () {
+  'use strict';
+  var observed = null, ro = null, queued = false;
+  var number = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi;
+
+  function fit() {
+    var s = document.querySelector('#msEquity svg.ms-svg');
+    if (!s) return;
+    var w = s.clientWidth, h = s.clientHeight;
+    if (!w || !h) return;
+    var st = s.__aqFit;
+    if (!st) {
+      var vb = (s.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (vb.length !== 4 || !vb[2] || !vb[3]) return;
+      st = { W: vb[2], H: vb[3], items: [], key: '' };
+      Array.prototype.forEach.call(s.children, function (e) {
+        var tag = e.tagName.toLowerCase(), attrs = {};
+        ['x','x1','x2','cx','y','y1','y2','cy','d'].forEach(function (a) {
+          if (e.hasAttribute(a)) attrs[a] = e.getAttribute(a);
+        });
+        st.items.push({ e: e, tag: tag, attrs: attrs });
+      });
+      s.__aqFit = st;
+    }
+    var desktop = window.innerWidth >= 1025;
+    var W = st.W, H = st.H;
+    if (desktop) {
+      // Keep the chart's coordinate system proportional to the available panel.
+      var ratio = w / h;
+      if (ratio >= W / H) W = Math.round(H * ratio);
+      else H = Math.round(W / ratio);
+    }
+    var key = W + 'x' + H;
+    if (key === st.key) return;
+    st.key = key;
+    var phone = st.W === 420;
+    var left = phone ? 58 : 62, right = 16, top = 14, bottom = 28;
+    function X(v) {
+      v = Number(v);
+      if (v <= left) return v;
+      if (v >= st.W - right) return W - (st.W - v);
+      return +(left + (v - left) * (W - left - right) / (st.W - left - right)).toFixed(2);
+    }
+    function Y(v) {
+      v = Number(v);
+      if (v <= top) return v;
+      if (v >= st.H - bottom) return H - (st.H - v);
+      return +(top + (v - top) * (H - top - bottom) / (st.H - top - bottom)).toFixed(2);
+    }
+    st.items.forEach(function (it) {
+      Object.keys(it.attrs).forEach(function (a) {
+        var v = it.attrs[a], out;
+        if (a === 'd') {
+          var i = 0;
+          out = v.replace(number, function (n) { return String((i++ % 2 === 0) ? X(n) : Y(n)); });
+        } else if (a === 'x' || a === 'x1' || a === 'x2' || a === 'cx') out = X(v);
+        else out = Y(v);
+        it.e.setAttribute(a, String(out));
+      });
+    });
+    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  }
+
+  function sync() {
+    queued = false;
+    var s = document.querySelector('#msEquity svg.ms-svg');
+    if (s !== observed) {
+      if (ro) ro.disconnect();
+      observed = s;
+      if (s && window.ResizeObserver) {
+        ro = ro || new ResizeObserver(function () { fit(); });
+        ro.observe(s);
+      }
+    }
+    fit();
+  }
+  function queue() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(sync);
+  }
+  function start() {
+    var root = document.getElementById('view-mystats');
+    if (root) new MutationObserver(function (records) {
+      var s = document.querySelector('#msEquity svg.ms-svg');
+      if (s !== observed) queue();
+    }).observe(root, { childList: true, subtree: true });
+    window.addEventListener('resize', queue);
+    document.addEventListener('aq:tabshow', queue);
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  // The lower phone link uses the same navigation as the main My Stats button.
+  document.addEventListener('click', function (e) {
+    var old = e.target && e.target.closest ? e.target.closest('#msLinkPracticeM') : null;
+    if (!old) return;
+    // Set the destination first, then let the original handler load My Stats and its styles.
+    if (location.hash !== '#mystats') location.hash = 'mystats';
+  }, true);
+})();

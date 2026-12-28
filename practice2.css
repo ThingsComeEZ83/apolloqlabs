@@ -2374,3 +2374,87 @@ body[data-tab="mystats"] {
     margin: 0 !important;
   }
 }
+
+/* My Stats desktop: the active-filter row must not shift the dashboard rows. */
+@media (min-width: 1025px) {
+  #view-mystats #msRoot .ms-main > #msActive[hidden] { display: none !important; }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) {
+    grid-template-rows: auto auto minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(200px, 1.05fr) !important;
+    gap: 6px !important;
+  }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) > #msActive { grid-row: 1; }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) > #msKpis { grid-row: 2; }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) .ms-row-top { grid-row: 3; }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) .ms-row-bot { grid-row: 4; }
+  #view-mystats #msRoot .ms-main:not(:has(> #msNoMatch)) > #msTable { grid-row: 5; }
+  #view-mystats #msRoot #msEquity .ms-ch-head { flex: 0 0 auto; min-height: 0; margin-bottom: 4px; }
+  #view-mystats #msRoot #msEquity .ms-eq { flex: 1 1 0; min-height: 0; gap: 3px; }
+  #view-mystats #msRoot #msEquity .ms-svg {
+    display: block;
+    flex: 1 1 0;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+  }
+  #view-mystats #msRoot #msEquity .ms-eq-leg { flex: 0 0 auto; margin: 0; }
+}
+
+/* Keep phone controls easy to tap while retaining the compact approved layout. */
+@media (max-width: 960px) {
+  html body #view-sim.pc-active #pcHub #msLinkPractice {
+    min-height: 44px;
+    height: 44px;
+    margin-top: -5px;
+    margin-bottom: -5px;
+  }
+  html body #view-sim.pc-active #pcTrophyCard .pc-tr {
+    min-height: 44px;
+    height: 44px;
+    min-width: 44px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  html body #view-sim.pc-active #pcTrophyCard > .pc-aki-line {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+  html body #view-sim.pc-active #pcMobCtrl .pc-seg-btn,
+  html body #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary {
+    min-height: 44px;
+    height: 44px;
+  }
+  html body[data-tab="sim"] #chTab.pc-chat-docked,
+  html body[data-tab="mystats"] #chTab.pc-chat-docked {
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+  html body #view-sim.pc-active #pcMobCtrl {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  html body #view-sim.pc-active #pcGridWrap .pc-card .pc-act-btn {
+    min-height: 44px;
+    height: 44px;
+    min-width: 44px;
+    box-sizing: border-box;
+  }
+  html body #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+    height: 76px;
+    min-height: 76px;
+    max-height: 76px;
+  }
+  html body #view-mystats #msRoot #msFiltersBtn,
+  html body #view-mystats #msRoot .ms-bar-row > .ms-samp,
+  html body #view-mystats #msRoot #msCsv.ms-top-csv,
+  html body #view-mystats .ms-samp {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    box-sizing: border-box;
+  }
+}
+#view-mystats #msRoot #msActive[hidden] { display: none !important; }
