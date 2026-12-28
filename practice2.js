@@ -70,6 +70,23 @@
     if (isNaN(d.getTime())) return String(ymd);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
+  function localTradeDay(value) {
+    if (!value) return '';
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    var d;
+    if (value instanceof Date) d = value;
+    else if (typeof value === 'object' && typeof value.toDate === 'function') d = value.toDate();
+    else d = new Date(value);
+    if (!d || isNaN(d.getTime())) return String(value);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function openedTradeDay(p) {
+    return p.openDay ? String(p.openDay).slice(0, 10) : localTradeDay(p.openedAt);
+  }
+  function closedTradeDay(p) {
+    var day = p.closedDay || p.closeDay;
+    return day ? String(day).slice(0, 10) : localTradeDay(p.closedAt);
+  }
   function fmtExpTiny(ymd) {
     if (!ymd) return '';
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd));
@@ -271,14 +288,33 @@
   function computePositionAnalytics(p, m, pl, basis, dl) {
     var M = window.OptMath;
     var mLegs = toOptMathLegs(p);
-    var S = fin(m && m.S) && m.S > 0 ? m.S : (fin(p.S) && p.S > 0 ? p.S : 0);
+    var S = fin(m && m.S) && m.S > 0 ? m.S : (fin(p.S) && p.S > 0 ? p.S : (fin(p.S0) && p.S0 > 0 ? p.S0 : 0));
     if (!(S > 0) && mLegs.length) {
       var st = mLegs.filter(function (L) { return L.strike > 0; }).map(function (L) { return L.strike; });
       if (st.length) S = st.reduce(function (a, b) { return a + b; }, 0) / st.length;
     }
-    var days = dl != null ? Math.max(0.25, dl) : (fin(p.dte) && p.dte > 0 ? p.dte : 14);
+    var days = dl != null ? Math.max(0.25, dl) : (fin(p.dteAtOpen) && p.dteAtOpen > 0 ? p.dteAtOpen : (fin(p.dte) && p.dte > 0 ? p.dte : 14));
     var r = fin(p.r) ? (p.r > 1 ? p.r / 100 : p.r) : 0.045;
-    var vol = fin(p.iv) ? (p.iv > 1 ? p.iv / 100 : p.iv) : 0.30;
+    // Saved simulator IVs are percentages; legacy and live values may be percentages or fractions.
+    var markMeta = m && m.mk;
+    var volCandidates = [
+      [m && m.iv, false], [m && m.ivMark, true], [m && m.ivNow, false],
+      [markMeta && markMeta.iv, false], [markMeta && markMeta.ivMark, true],
+      [p.ivMark, true], [p.iv0, true], [p.ivAtOpen, true], [p.iv, false],
+      [p.closedAt ? p.ivAtClose : null, true]
+    ];
+    var vol = 0.30;
+    for (var vi = 0; vi < volCandidates.length; vi++) {
+      var candidate = volCandidates[vi][0];
+      if (typeof candidate === 'string' && candidate.trim() !== '') {
+        var rawVol = candidate.trim();
+        candidate = rawVol.slice(-1) === '%' ? Number(rawVol.slice(0, -1)) / 100 : Number(rawVol);
+      }
+      if (fin(candidate) && candidate > 0) {
+        vol = (volCandidates[vi][1] ? candidate >= 1 : candidate > 1) ? candidate / 100 : candidate;
+        break;
+      }
+    }
     var hasOpt = (p.legs || []).some(function (L) { return L.type !== 'stock'; });
 
     var an = null;
@@ -833,7 +869,7 @@
         el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay })));
 
     // Hero Strip
-    var dateLine = 'Opened ' + fmtDateShort(p.openedAt) +
+    var dateLine = 'Opened ' + fmtDateShort(openedTradeDay(p)) +
       (p.expiry ? ' · Expires ' + fmtDateShort(p.expiry) + (dl != null ? ' (' + dl + 'd left)' : '') : '');
     var hero = el('div', { class: 'p2-d2-hero' },
       el('div', { class: 'p2-d2-herol' },
@@ -1437,8 +1473,7 @@
       var desc = L.type === 'stock'
         ? (L.qty + ' sh')
         : (L.qty + '× ' + fmtStrike(L.strike) + (L.type === 'call' ? 'C' : 'P') + expTxt);
-      wrap.appendChild(sideTag);
-      wrap.appendChild(el('span', { text: desc }));
+      wrap.appendChild(el('span', { class: 'pc-leg' }, sideTag, el('span', { text: desc })));
     });
     if (legs.length > 2) wrap.appendChild(el('span', { text: '+' + (legs.length - 2) + ' more' }));
     return wrap;
@@ -1459,7 +1494,7 @@
     var alertOn = !!(window.AQAlerts && window.AQAlerts.list && window.AQAlerts.list().some(function (a) { return a.posId === p.id && a.enabled !== false; }));
     var ivVal = fin(p.iv0) ? p.iv0 : (fin(p.ivAtOpen) ? p.ivAtOpen : (fin(p.iv) ? p.iv : (fin(an.iv) ? an.iv * 100 : null)));
 
-    var dateTxt = (p.openedAt ? ('Opened ' + fmtDateShort(String(p.openedAt).slice(0, 10))) : '') +
+    var dateTxt = ((p.openedAt || p.openDay) ? ('Opened ' + fmtDateShort(openedTradeDay(p))) : '') +
       (p.expiry ? (' · expires ' + fmtExpTiny(p.expiry) + (dl != null ? ' (' + Math.max(0, dl) + 'd left)' : '')) : '');
 
     var headerRow = el('div', { class: 'pc-ch' },
@@ -1468,7 +1503,7 @@
         el('b', { text: userInfo.name }),
         el('span', { class: 'pc-ch-dates', title: dateTxt },
           el('span', { class: 'pc-date-full', text: dateTxt }),
-          el('span', { class: 'pc-date-short', text: (p.openedAt ? ('Opened ' + fmtExpTiny(String(p.openedAt).slice(0, 10)).replace(/, '\d\d$/, '')) : '') + (p.expiry ? (' · expires ' + fmtExpTiny(p.expiry).replace(/, '\d\d$/, '')) : '') }))),
+          el('span', { class: 'pc-date-short', text: ((p.openedAt || p.openDay) ? ('Opened ' + fmtExpTiny(openedTradeDay(p)).replace(/, '\d\d$/, '')) : '') + (p.expiry ? (' · expires ' + fmtExpTiny(p.expiry).replace(/, '\d\d$/, '')) : '') }))),
       el('div', { class: 'pc-ch-r' },
         el('span', { class: 'pc-rank-tag' + (rank ? '' : ' unranked'), title: rank ? 'All-time community leaderboard by realized P/L' : 'No rank yet on the community leaderboard', text: rank ? ('Rank #' + rank) : 'Unranked' }),
         el('span', { class: 'pc-trophy-tag', text: '🏆 ' + chalDone + '/' + chalTotal })));
@@ -1489,12 +1524,12 @@
     var nowStr = nowVal < -0.004 ? (money(-nowVal) + ' cr') : money(nowVal);
     var pctMaxStr = an.pctOfMax != null ? (Math.round(an.pctOfMax) + '%') : '—';
 
-    var numsRow = el('div', { class: 'cm-nums' },
+    var numsRow = el('div', { class: 'cm-nums pc-open-nums' },
       el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'Entry' }), el('span', { class: 'cm-num-v', text: entryStr })),
       el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'Now' }), el('span', { class: 'cm-num-v', text: nowStr })),
       el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'P/L' }), el('span', { class: 'cm-num-v ' + toneClass(pl), text: smoney(pl) })),
       el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'P/L %' }), el('span', { class: 'cm-num-v ' + toneClass(plPct), text: spct(plPct) })),
-      el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: '% of Max Profit' }), el('span', { class: 'cm-num-v ' + (an.pctOfMax != null ? toneClass(an.pctOfMax) : ''), text: pctMaxStr })));
+      el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k pc-max-profit-k', text: '% of Max Profit' }), el('span', { class: 'cm-num-v ' + (an.pctOfMax != null ? toneClass(an.pctOfMax) : ''), text: pctMaxStr })));
 
     var featBoxes = isFeatured ? el('div', { class: 'pc-feat-boxes' },
       el('div', { class: 'pc-feat-box' },
@@ -1556,8 +1591,8 @@
     var denom = Math.abs(basis) > 0.01 ? Math.abs(basis) : 1;
     var plPct = (pl / denom) * 100;
     var ivVal = fin(r.ivAtOpen) ? r.ivAtOpen : (fin(r.iv0) ? r.iv0 : null);
-    var dateTxt = (r.openedAt ? ('Opened ' + fmtDateShort(String(r.openedAt).slice(0, 10))) : '') +
-      (r.closedAt ? (' · Closed ' + fmtDateShort(String(r.closedAt).slice(0, 10))) : '');
+    var dateTxt = ((r.openedAt || r.openDay) ? ('Opened ' + fmtDateShort(openedTradeDay(r))) : '') +
+      (r.closedAt ? (' · Closed ' + fmtDateShort(closedTradeDay(r))) : '');
 
     return el('article', { class: 'pc-card cm-card closed-card' },
       el('div', { class: 'pc-ch' },
