@@ -118,6 +118,14 @@
       } catch (_) {}
       return r;
     };
+    var saved = window.AQLearnCloud;
+    if (saved && saved.learn && saved.learn.learnHub && window.AQAuth && window.AQAuth.uid && window.AQAuth.uid() === saved.uid) {
+      try {
+        var initial = merge(S, saved.learn.learnHub);
+        if (JSON.stringify(initial) !== JSON.stringify(S)) { S = initial; evalBadges(); saveLocal(); render(); }
+        cloudAdopted = true;
+      } catch (_) {}
+    }
     return true;
   }
 
