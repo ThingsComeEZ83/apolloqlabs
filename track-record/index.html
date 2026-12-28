@@ -41,12 +41,13 @@
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-teal" href="../?tab=markets">Open Markets</a>
-      <a class="btn" href="ledger.csv">Download ledger.csv</a>
-      <a class="btn" href="scorecard.json">Raw scorecard.json</a>
+      <a class="btn" href="ledger.csv">Download Full Ledger (CSV)</a>
+      <a class="btn" href="scorecard.json">View Scorecard Data (JSON)</a>
     </div>
   </div>
 
   <p class="note" id="metaLine">Loading live scorecard...</p>
+  <p id="sampleNote" style="color:#f5c542;font-size:13px;margin:0 0 12px;font-weight:600;"></p>
   <div class="kpis" id="kpiRow"></div>
 
   <div class="card">
@@ -66,7 +67,7 @@
     <table>
       <thead>
         <tr>
-          <th>Strategy</th><th>Group</th><th>Entered</th><th>Settled</th><th>Wins</th><th>Win Rate</th><th>Total per $1,000 Risked</th>
+          <th>Strategy</th><th>Group</th><th>Entered</th><th>Settled</th><th>Wins</th><th>Win Rate</th><th>Open + settled P/L per $1,000 risked</th>
         </tr>
       </thead>
       <tbody id="stratBody"></tbody>
@@ -122,6 +123,9 @@
       { l: 'Benchmark Entered', v: String(avoid.entered || 0), c: '' },
       { l: 'Benchmark Win Rate', v: fmtPct(avoid.winRate), c: '' }
     ];
+    var settledN = Number(picks.settled || 0);
+    var sn = document.getElementById('sampleNote');
+    if (sn && settledN < 20) sn.textContent = 'Early sample notice: only ' + settledN + ' trades have settled so far, so the win rate is an early sample.';
     var kr = document.getElementById('kpiRow');
     kpis.forEach(function(k){
       var d = document.createElement('div'); d.className = 'kpi';

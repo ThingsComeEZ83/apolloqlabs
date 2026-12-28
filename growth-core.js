@@ -56,6 +56,18 @@
     } catch (_) { return String(raw); }
   }
 
+
+  function fmtShortDate(raw) {
+    if (!raw) return '';
+    var s = String(raw).slice(0, 10);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(raw);
+    try {
+      var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(d);
+    } catch (_) { return s; }
+  }
+
   function fetchJson(url) {
     return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now()).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -406,10 +418,10 @@
     var vixRegime = vixVal == null
       ? 'Check the VIX panel for the latest volatility level.'
       : vixVal < 16
-        ? 'Low-volatility regime (VIX under 16) — defined-risk debit spreads and calendars cost less.'
+        ? 'Low volatility means cheaper option premiums.'
         : vixVal < 22
-          ? 'Moderate volatility (VIX 16–22) — balanced pricing for credit and debit spreads.'
-          : 'Elevated volatility (VIX above 22) — wider expected moves; keep Practice sizing smaller.';
+          ? 'Normal volatility — option premiums are near typical levels.'
+          : 'Elevated volatility — option premiums are pricier and swings are wider.';
 
     // Live sector rotation from sectors.json
     var sectorLine = '';
@@ -427,7 +439,7 @@
     // Live upcoming earnings from earnings-calendar.json (rows[].s / d / t)
     var earnLine = '';
     if (earn && Array.isArray(earn.rows) && earn.rows.length) {
-      var topEarn = earn.rows.slice(0, 4).map(function (r) { return r.s + ' (' + r.d + ')'; });
+      var topEarn = earn.rows.slice(0, 4).map(function (r) { return r.s + ' (' + fmtShortDate(r.d) + ')'; });
       earnLine = 'Upcoming Earnings Watch: ' + topEarn.join(', ') + '.';
     }
 
@@ -436,7 +448,7 @@
     if (cal && Array.isArray(cal.events) && cal.events.length) {
       var nextEv = cal.events[0];
       calLine = 'Next Economic Release: ' + (nextEv.officialName || nextEv.plainName || nextEv.key) +
-        (nextEv.date ? ' on ' + nextEv.date : '') + '.';
+        (nextEv.date ? ' on ' + fmtShortDate(nextEv.date) : '') + '.';
     }
 
     function fmtSessionDate(iso) {
@@ -459,7 +471,7 @@
     var briefDate = sessionRaw ? fmtSessionDate(sessionRaw) : ((strip && strip.built && fmtCtStamp(strip.built)) || ctToday());
 
     var proBullets = [
-      'Volatility Regime: Cboe VIX at ' + vixStr + (vixChg ? ' (' + vixChg + ')' : '') + ' — ' + vixRegime
+      'Volatility Snapshot: Cboe VIX at ' + vixStr + (vixChg ? ' (' + vixChg + ')' : '') + (vix && vix.year_low && vix.year_high ? ' (52-week range ' + Number(vix.year_low).toFixed(2) + '–' + Number(vix.year_high).toFixed(2) + ').' : '.')
     ];
     if (sectorLine) proBullets.push(sectorLine);
     if (earnLine) proBullets.push(earnLine);
@@ -478,6 +490,7 @@
       date: briefDate,
       asOfRaw: latestStamp,
       headline: 'Daily 60-Second Market Brief',
+      barSummary: (movers.slice(0, 2).map(function (m) { return (m.label || m.symbol) + ' ' + m.price + (m.chg ? ' (' + m.chg + ')' : ''); }).join(' · ') + (movers.length ? ' · ' : '') + 'VIX ' + vixStr),
       summary: (leadMove ? leadMove + '. ' : '') + 'VIX at ' + vixStr + '. ' + vixRegime,
       tickers: movers,
       lesson: { id: 'learn-basics', title: 'Options Basics & Probability of Profit' },
@@ -537,15 +550,24 @@
   }
 
   /* Mount #aqgBriefBar cleanly BELOW sticky #fTape (never clipped at the top of Markets) */
-  function mountBriefBar() {
+  function mountBriefBar(forceRefresh) {
     var mv = $('view-markets');
-    if (!mv || $('aqgBriefBar')) return;
+    if (!mv) return;
+    if ($('aqgBriefBar') && !forceRefresh) return;
     loadBrief().then(function (b) {
-      if ($('aqgBriefBar')) return;
+      var existing = $('aqgBriefBar');
+      if (existing) {
+        if (!forceRefresh) return;
+        var tEl = existing.querySelector('.aqg-bar-title');
+        var cEl = existing.querySelector('.aqg-bar-copy');
+        if (tEl) tEl.textContent = 'Daily Brief (' + b.date + ')';
+        if (cEl) cEl.textContent = b.barSummary || b.summary;
+        return;
+      }
       var bar = el('div', 'aqg-bar');
       bar.id = 'aqgBriefBar';
       bar.appendChild(el('span', 'aqg-bar-title', 'Daily Brief (' + b.date + ')'));
-      bar.appendChild(el('span', 'aqg-bar-copy', b.summary));
+      bar.appendChild(el('span', 'aqg-bar-copy', b.barSummary || b.summary));
       var act = el('div', 'aqg-bar-actions');
       act.appendChild(btn('aqg-btn aqg-btn-teal', 'Read Brief', openDailyBrief));
       act.appendChild(btn('aqg-btn', 'Daily Challenge', function () {
@@ -597,7 +619,7 @@
 
   function boot() {
     loadDataStamps().then(function () {
-      mountBriefBar();
+      mountBriefBar(true);
       stampMarketPanels();
       syncDailyBriefAlert();
       setTimeout(stampMarketPanels, 800);
@@ -625,7 +647,7 @@
 
   window.AQGrowth = {
     $: $, el: el, btn: btn, tier: tier, isPro: isPro, isUltra: isUltra, uid: uid,
-    ctToday: ctToday, fmtCtStamp: fmtCtStamp, fetchJson: fetchJson, fetchText: fetchText,
+    ctToday: ctToday, fmtCtStamp: fmtCtStamp, fmtShortDate: fmtShortDate, fetchJson: fetchJson, fetchText: fetchText,
     openModal: openModal, closeModal: closeModal, openProPreview: openProPreview,
     showProPreviewPrompt: showProPreviewPrompt, openDailyBrief: openDailyBrief,
     openLearnLesson: openLearnLesson, openSimWithPrefill: openSimWithPrefill,

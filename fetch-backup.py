@@ -1,23 +1,44 @@
 #!/usr/bin/env python3
 """
-Free Backup Market Data Fetcher (Zero API Key) for ApolloQLabs.
-Updates markets-strip.json (from Yahoo Finance query2 backup host + Coinbase free public spot API
-for crypto) and/or vix.json (from Cboe official VIX_History.csv) in their EXACT schemas.
+Genuinely Independent Free Backup Market Data Fetcher (Zero API Key) for ApolloQLabs.
+- Markets (markets-strip.json): uses CNBC quote API (indices, futures, stocks, Europe, Asia,
+  rates, FX, commodities) + Coinbase Exchange 24h /stats (with Kraken Ticker fallback) for crypto.
+  Computes real 1-day prev/change/pct, writes ISO-8601 UTC asOf timestamps, and updates the
+  trailing point of existing spark and rg ranges so no field is left stale.
+- VIX (vix.json): uses CNBC .VIX quote (independent of Cboe VIX_History.csv used by fetch-vix.py).
 Usage:
   python3 fetch-backup.py --markets
   python3 fetch-backup.py --vix
   python3 fetch-backup.py --markets --vix
 """
 import argparse
-import concurrent.futures
 import datetime as dt
 import json
 import pathlib
+import re
 import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
+# Map Yahoo symbols in markets-strip.json -> CNBC symbols
+CNBC_MAP = {
+    "^GSPC": ".SPX", "^DJI": ".DJI", "^NDX": ".NDX", "^IXIC": ".IXIC", "^RUT": ".RUT",
+    "ES=F": "@SP.1", "YM=F": "@DJ.1", "NQ=F": "@ND.1",
+    "CL=F": "@CL.1", "GC=F": "@GC.1", "SI=F": "@SI.1", "BZ=F": "@BZ.1", "NG=F": "@NG.1", "HG=F": "@HG.1",
+    "^FTSE": ".FTSE", "^GDAXI": ".GDAXI", "^FCHI": ".FCHI", "^STOXX50E": ".STOXX50E", "^IBEX": ".IBEX",
+    "^N225": ".N225", "^HSI": ".HSI", "000001.SS": ".SSEC", "^KS11": ".KS11", "^AXJO": ".AXJO",
+    "^IRX": "US3M", "^FVX": "US5Y", "^TNX": "US10Y", "^TYX": "US30Y",
+    "DX-Y.NYB": ".DXY", "EURUSD=X": "EUR=",
+}
+
+KRAKEN_MAP = {
+    "BTC-USD": "XBTUSD",
+    "ETH-USD": "ETHUSD",
+    "SOL-USD": "SOLUSD",
+    "XRP-USD": "XRPUSD",
+}
 
 VIX_ZONES = [
     {"id": "calm", "label": "Calm / complacent", "min": 0, "max": 12},
@@ -27,40 +48,127 @@ VIX_ZONES = [
 ]
 
 
-def fetch_coinbase_spot(sym):
-    url = f"https://api.coinbase.com/v2/prices/{urllib.parse.quote(sym)}/spot"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=6) as r:
-        data = json.loads(r.read().decode("utf-8", "ignore"))
-    amt = float(data["data"]["amount"])
-    return {
-        "price": round(amt, 2),
-        "prev": None,
-        "asOf": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
-    }
+def _parse_num(v):
+    if v is None:
+        return None
+    s = str(v).strip().replace(",", "").replace("%", "")
+    if not s or s.upper() in ("UNCH", "N/A", "NA", "--"):
+        return 0.0 if s.upper() == "UNCH" else None
+    try:
+        return float(s)
+    except ValueError:
+        return None
 
 
-def fetch_yahoo_q2_quote(sym):
-    enc = urllib.parse.quote(sym, safe="")
-    url = f"https://query2.finance.yahoo.com/v8/finance/chart/{enc}?range=5d&interval=1d"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=7) as r:
-        data = json.loads(r.read().decode("utf-8", "ignore"))
-    res = (data.get("chart") or {}).get("result") or []
-    if not res:
-        return None
-    meta = res[0].get("meta") or {}
-    price = meta.get("regularMarketPrice")
-    prev = meta.get("chartPreviousClose") or meta.get("previousClose")
-    ts = meta.get("regularMarketTime")
-    if price is None:
-        return None
-    as_of = dt.datetime.fromtimestamp(ts, tz=dt.timezone.utc).strftime("%Y-%m-%d") if ts else dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    return {
-        "price": round(float(price), 4),
-        "prev": float(prev) if prev is not None else None,
-        "asOf": as_of,
-    }
+def _parse_cnbc_iso(ts_str):
+    now_iso = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    if not ts_str:
+        return now_iso
+    s = str(ts_str).strip()
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", s):
+        return s + "T21:00:00Z"
+    # e.g. 2026-12-27T22:18:34.000-0500
+    m = re.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?([+-]\d{2})(\d{2})$", s)
+    if m:
+        try:
+            d = dt.datetime.fromisoformat(f"{m.group(1)}{m.group(2)}:{m.group(3)}")
+            return d.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        except Exception:
+            pass
+    return now_iso
+
+
+def fetch_cnbc_batch(cnbc_syms):
+    out = {}
+    batch_size = 24
+    for i in range(0, len(cnbc_syms), batch_size):
+        chunk = cnbc_syms[i : i + batch_size]
+        sym_str = "|".join(chunk)
+        url = (
+            "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
+            f"?symbols={urllib.parse.quote(sym_str, safe='|.@=')}"
+            "&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            j = json.loads(r.read().decode("utf-8", "ignore"))
+        rows = (j.get("FormattedQuoteResult") or {}).get("FormattedQuote") or []
+        if isinstance(rows, dict):
+            rows = [rows]
+        for q in rows:
+            sym = q.get("symbol")
+            last = _parse_num(q.get("last"))
+            if not sym or last is None or last <= 0:
+                continue
+            chg = _parse_num(q.get("change"))
+            pct = _parse_num(q.get("change_pct"))
+            prev = _parse_num(q.get("previous_day_closing"))
+            # On holidays/closed sessions CNBC sometimes sets previous_day_closing == last while keeping true 1d change
+            if chg is not None and (prev is None or (abs(prev - last) < 1e-6 and abs(chg) > 1e-6)):
+                prev = round(last - chg, 4)
+            if prev is None or prev <= 0:
+                prev = last
+            if chg is None:
+                chg = round(last - prev, 4)
+            if pct is None:
+                pct = round((chg / prev) * 100.0, 2) if prev else 0.0
+            out[sym] = {
+                "price": last,
+                "prev": prev,
+                "change": round(chg, 4),
+                "pct": round(pct, 2),
+                "open": _parse_num(q.get("open")),
+                "high": _parse_num(q.get("high")),
+                "low": _parse_num(q.get("low")),
+                "yrhi": _parse_num(q.get("yrhiprice")),
+                "yrlo": _parse_num(q.get("yrloprice")),
+                "asOf": _parse_cnbc_iso(q.get("last_time")),
+                "rawTime": str(q.get("last_time") or ""),
+            }
+    return out
+
+
+def fetch_crypto_24h(sym):
+    now_iso = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    # Primary crypto backup: Coinbase Exchange 24h /stats
+    try:
+        url = f"https://api.exchange.coinbase.com/products/{urllib.parse.quote(sym)}/stats"
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            d = json.loads(r.read().decode("utf-8", "ignore"))
+        last = float(d["last"])
+        op = float(d["open"])
+        chg = round(last - op, 4)
+        pct = round((chg / op) * 100.0, 2) if op else 0.0
+        return {"price": last, "prev": op, "change": chg, "pct": pct, "asOf": now_iso}
+    except Exception:
+        pass
+    # Secondary crypto backup: Kraken public Ticker
+    kpair = KRAKEN_MAP.get(sym)
+    if kpair:
+        url = f"https://api.kraken.com/0/public/Ticker?pair={kpair}"
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            res = (json.loads(r.read().decode("utf-8", "ignore")).get("result") or {})
+        if res:
+            rec = next(iter(res.values()))
+            last = float(rec["c"][0])
+            op = float(rec["o"])
+            chg = round(last - op, 4)
+            pct = round((chg / op) * 100.0, 2) if op else 0.0
+            return {"price": last, "prev": op, "change": chg, "pct": pct, "asOf": now_iso}
+    return None
+
+
+def _digits_for(item):
+    k = item.get("kind")
+    if k == "fx":
+        return 4
+    if k == "yld":
+        return 3
+    if k == "cry" and (item.get("price") or 0) < 10:
+        return 4
+    return 2
 
 
 def update_markets_strip(out_path):
@@ -68,78 +176,84 @@ def update_markets_strip(out_path):
     if not p.exists():
         raise RuntimeError(f"{p} does not exist; cannot preserve markets-strip.json schema.")
     data = json.loads(p.read_text(encoding="utf-8"))
-    targets = []
+
+    cnbc_targets = []
+    crypto_targets = []
     for grp in data.get("groups", []):
         for item in grp.get("items", []):
-            sym = item.get("sym") or item.get("ticker")
-            if sym:
-                targets.append((item, sym))
+            sym = item.get("sym")
+            if not sym:
+                continue
+            if item.get("kind") == "cry" or sym.endswith("-USD"):
+                crypto_targets.append((item, sym))
+            else:
+                csym = CNBC_MAP.get(sym, sym)
+                cnbc_targets.append((item, sym, csym))
 
-    def _job(pair):
-        item, sym = pair
-        try:
-            q = fetch_yahoo_q2_quote(sym)
-            if q:
-                return item, q
-        except Exception:
-            pass
-        if sym in ("BTC-USD", "ETH-USD"):
-            try:
-                return item, fetch_coinbase_spot(sym)
-            except Exception:
-                pass
-        return item, None
-
+    cnbc_quotes = fetch_cnbc_batch(sorted(set(c for _, _, c in cnbc_targets)))
     updated = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        for item, q in ex.map(_job, targets):
-            if q:
-                prev = q["prev"] if q["prev"] is not None else item.get("price")
-                item["price"] = q["price"]
-                if prev and isinstance(prev, (int, float)) and prev > 0:
-                    item["change"] = round(q["price"] - prev, 4)
-                    item["pct"] = round(((q["price"] - prev) / prev) * 100, 2)
-                item["asOf"] = q["asOf"]
-                updated += 1
-    if updated == 0:
-        raise RuntimeError("Backup fetcher retrieved 0 quotes; refusing to overwrite markets-strip.json.")
-    data["built"] = dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
-    data["source"] = "Yahoo Finance query2 + Coinbase spot (free backup)"
+
+    def apply_quote(item, q):
+        dig = _digits_for(item)
+        px = round(q["price"], dig)
+        prev = round(q["prev"], dig)
+        chg = round(px - prev, dig)
+        pct = round((chg / prev) * 100.0, 2) if prev else 0.0
+        item["price"] = px
+        item["prev"] = prev
+        item["change"] = chg
+        item["pct"] = pct
+        item["asOf"] = q["asOf"]
+        # Keep spark and rg trailing point consistent with live price rather than leaving stale closes
+        if isinstance(item.get("spark"), list) and item["spark"]:
+            item["spark"][-1] = px
+        if isinstance(item.get("rg"), dict):
+            for rk, rv in item["rg"].items():
+                if isinstance(rv, dict) and isinstance(rv.get("s"), list) and rv["s"]:
+                    rv["s"][-1] = px
+                    if rk == "1D":
+                        rv["b"] = prev
+
+    for item, sym, csym in cnbc_targets:
+        q = cnbc_quotes.get(csym)
+        if q:
+            apply_quote(item, q)
+            updated += 1
+
+    for item, sym in crypto_targets:
+        try:
+            q = fetch_crypto_24h(sym)
+        except Exception:
+            q = None
+        if q:
+            apply_quote(item, q)
+            updated += 1
+
+    if updated < 10:
+        raise RuntimeError(f"Independent backup fetched only {updated} quotes; refusing to overwrite markets-strip.json.")
+
+    data["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    data["source"] = "CNBC quotes + Coinbase/Kraken 24h stats (independent free backup)"
     p.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     return updated
 
 
-def fetch_cboe_vix_latest(existing=None):
-    url = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=12) as r:
-        lines = r.read().decode("utf-8", "ignore").strip().splitlines()
-    if len(lines) < 3:
-        raise RuntimeError("Cboe VIX_History.csv returned too few rows.")
-    hdr = lines[0].split(",")
-    rows = [dict(zip(hdr, ln.split(","))) for ln in lines[1:] if ln.strip()]
-    prev = rows[-2]
-    curr = rows[-1]
+def update_vix(out_path):
+    p = pathlib.Path(out_path)
+    existing = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    quotes = fetch_cnbc_batch([".VIX"])
+    q = quotes.get(".VIX")
+    if not q:
+        raise RuntimeError("CNBC independent VIX backup (.VIX) returned no quote.")
 
-    def fmt_date(s):
-        if "/" in s:
-            m, d, y = s.split("/")
-            return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
-        return s
-
-    session = fmt_date(curr["DATE"])
-    prior_session = fmt_date(prev["DATE"])
-    val = round(float(curr["CLOSE"]), 2)
-    prior = round(float(prev["CLOSE"]), 2)
-    open_v = round(float(curr["OPEN"]), 2)
-    high_v = round(float(curr["HIGH"]), 2)
-    low_v = round(float(curr["LOW"]), 2)
+    val = round(q["price"], 2)
+    prior = round(q["prev"], 2)
+    # If CNBC reports UNCH on a closed holiday and existing prior differs, preserve existing prior if same session
+    session = q["rawTime"][:10] if re.match(r"^\d{4}-\d{2}-\d{2}", q["rawTime"]) else dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    if abs(val - prior) < 1e-6 and existing.get("session") == session and existing.get("prior") is not None:
+        prior = round(float(existing["prior"]), 2)
     chg = round(val - prior, 2)
-    chg_pct = round((chg / prior) * 100, 2) if prior else 0.0
-
-    recent = rows[-252:]
-    yr_low_row = min(recent, key=lambda r: float(r["LOW"]))
-    yr_high_row = max(recent, key=lambda r: float(r["HIGH"]))
+    chg_pct = round((chg / prior) * 100.0, 2) if prior else 0.0
 
     if val < 12:
         zone, status, status_label = "calm", "green", "Calm"
@@ -154,47 +268,41 @@ def fetch_cboe_vix_latest(existing=None):
         zone, status, status_label = "high", "red", "High fear"
         read_txt = f"At {val:.2f}, the VIX is in its high-fear zone. Keep defined-risk sizing smaller."
 
-    return {
+    out = {
         "session": session,
-        "prior_session": prior_session,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+        "prior_session": existing.get("prior_session") or session,
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "as_of": session,
         "as_of_kind": "close",
-        "source": "Cboe Volatility Index (VIX) official daily history (free backup)",
+        "source": "CNBC .VIX quote (independent free backup)",
         "value": val,
         "prior": prior,
         "change": chg,
         "change_pct": chg_pct,
-        "open": open_v,
-        "high": high_v,
-        "low": low_v,
-        "year_low": round(float(yr_low_row["LOW"]), 2),
-        "year_high": round(float(yr_high_row["HIGH"]), 2),
-        "year_low_date": fmt_date(yr_low_row["DATE"]),
-        "year_high_date": fmt_date(yr_high_row["DATE"]),
+        "open": round(q["open"], 2) if q.get("open") is not None else existing.get("open"),
+        "high": round(q["high"], 2) if q.get("high") is not None else existing.get("high"),
+        "low": round(q["low"], 2) if q.get("low") is not None else existing.get("low"),
+        "year_low": round(q["yrlo"], 2) if q.get("yrlo") is not None else existing.get("year_low"),
+        "year_high": round(q["yrhi"], 2) if q.get("yrhi") is not None else existing.get("year_high"),
+        "year_low_date": existing.get("year_low_date"),
+        "year_high_date": existing.get("year_high_date"),
         "status": status,
         "status_label": status_label,
         "zone": zone,
         "zones": VIX_ZONES,
-        "term": (existing or {}).get("term"),
+        "term": existing.get("term"),
         "read": read_txt,
-        "sources": [{"label": "Cboe VIX daily prices", "url": url}],
+        "sources": [{"label": "CNBC .VIX quote", "url": "https://www.cnbc.com/quotes/.VIX"}],
         "errors": [],
     }
-
-
-def update_vix(out_path):
-    p = pathlib.Path(out_path)
-    existing = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
-    out = fetch_cboe_vix_latest(existing=existing)
     p.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
-    return out["value"], out["as_of"]
+    return val, session
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--markets", action="store_true", help="Update markets-strip.json from free backup")
-    ap.add_argument("--vix", action="store_true", help="Update vix.json from Cboe official CSV")
+    ap.add_argument("--markets", action="store_true", help="Update markets-strip.json from independent free backup")
+    ap.add_argument("--vix", action="store_true", help="Update vix.json from independent free backup (CNBC .VIX)")
     ap.add_argument("--markets-out", default=str(ROOT / "markets-strip.json"))
     ap.add_argument("--vix-out", default=str(ROOT / "vix.json"))
     args = ap.parse_args()
@@ -203,10 +311,10 @@ def main():
         args.vix = True
     if args.markets:
         n = update_markets_strip(args.markets_out)
-        print(f"Updated {args.markets_out}: {n} symbols refreshed")
+        print(f"Updated {args.markets_out}: {n} symbols refreshed from independent backup")
     if args.vix:
         val, as_of = update_vix(args.vix_out)
-        print(f"Updated {args.vix_out}: VIX={val} as_of={as_of}")
+        print(f"Updated {args.vix_out}: VIX={val} as_of={as_of} from independent backup")
 
 
 if __name__ == "__main__":

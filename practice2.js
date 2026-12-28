@@ -2054,7 +2054,7 @@
     starter_challenger: { name: 'Starter Challenger', icon: '🎯', how: 'Complete all 3 steps of the Free Starter Practice Challenge.' },
     ambassador: { name: 'Ambassador', icon: '🏅', how: 'Invite a new member who joins ApolloQLabs with your referral link.' }
   };
-  var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital', 'starter_challenger', 'ambassador'];
+  var RISK_ORDER = ['risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital'];
   var syncTimer = null;
   var lastSynced = '';
 
@@ -2192,9 +2192,8 @@
     if (!wt) {
       wt = document.createElement('section');
       wt.id = 'aqApexWarlord';
-      // Place Apex Warlord Trophy & War Room Badges near the TOP of the Store page so it is immediately visible
-      if (store.firstChild) store.insertBefore(wt, store.firstChild);
-      else store.appendChild(wt);
+      // Place Apex Warlord Trophy & War Room Badges below the Store plans
+      store.appendChild(wt);
     }
     var rXp = 0, rWins = 0;
     try {

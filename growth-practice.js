@@ -12,6 +12,18 @@
   var FREE_REVIEW_LIMIT = 3;
 
   function G() { return window.AQGrowth; }
+
+  function sha256Hex(str) {
+    try {
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        });
+      }
+    } catch (_) {}
+    return Promise.resolve(str.replace(/[^a-z0-9]/g, '_').slice(0, 64));
+  }
+
   function fin(v) { return typeof v === 'number' && isFinite(v); }
   function readLS(k, fb) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
   function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -284,7 +296,7 @@
 
       var act = g.el('div', 'aqg-bar-actions');
       act.style.marginTop = '12px';
-      act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Share Scorecard PNG', function () { g.closeModal(); openScorecardModal(); }));
+      act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Share Scorecard', function () { g.closeModal(); openScorecardModal(); }));
       if (!pro) {
         act.appendChild(g.btn('aqg-btn', 'Unlock Unlimited with Pro ($29/mo)', function () { g.closeModal(); g.openProPreview('Unlimited Practice Trade Reviews'); }));
       }
@@ -417,7 +429,7 @@
         resBox.appendChild(g.el('p', '', q.coach));
         var act = g.el('div', 'aqg-bar-actions');
         act.style.marginTop = '8px';
-        act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Share Daily Score PNG', function () { g.closeModal(); openScorecardModal(); }));
+        act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Share Daily Score', function () { g.closeModal(); openScorecardModal(); }));
         act.appendChild(g.btn('aqg-btn', 'Open Volatility Lesson in Learn', function () {
           g.closeModal();
           g.openLearnLesson('learn-greeks');
@@ -518,6 +530,19 @@
     });
   }
 
+  var _scLogo = null, _scLogoReady = false;
+  function getScorecardLogo(onLoad) {
+    if (!_scLogo) {
+      _scLogo = new Image();
+      _scLogo.onload = function () { _scLogoReady = true; if (onLoad) onLoad(); };
+      _scLogo.src = 'brand/png/emblem-header-96.png';
+    } else if (!_scLogoReady && onLoad) {
+      var prev = _scLogo.onload;
+      _scLogo.onload = function () { _scLogoReady = true; if (prev) prev(); onLoad(); };
+    }
+    return _scLogoReady ? _scLogo : null;
+  }
+
   function renderScorecardCanvas(canvas, format) {
     var isIg = format === 'ig';
     canvas.width = isIg ? 1080 : 1200;
@@ -525,56 +550,114 @@
     var ctx = canvas.getContext('2d');
     var W = canvas.width, H = canvas.height;
     var grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#050a18');
-    grad.addColorStop(1, '#0d1936');
+    grad.addColorStop(0, '#070a14');
+    grad.addColorStop(0.55, '#10182b');
+    grad.addColorStop(1, '#080b14');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = '#f0b93a';
-    ctx.lineWidth = 6;
+    // Subtle gold radial accent top-right
+    var glow = ctx.createRadialGradient(W - 140, 110, 10, W - 140, 110, 380);
+    glow.addColorStop(0, 'rgba(240,185,58,0.18)');
+    glow.addColorStop(1, 'rgba(240,185,58,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(240,185,58,0.85)';
+    ctx.lineWidth = 4;
     ctx.strokeRect(24, 24, W - 48, H - 48);
 
+    // ApolloQLabs Logo + Brand Header
+    var logo = getScorecardLogo(function () { renderScorecardCanvas(canvas, format); });
+    if (logo) {
+      ctx.drawImage(logo, 58, 52, 60, 60);
+    } else {
+      ctx.fillStyle = '#f0b93a';
+      ctx.beginPath(); ctx.arc(88, 82, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#070a14';
+      ctx.font = 'bold 26px system-ui, sans-serif';
+      ctx.fillText('AQ', 68, 91);
+    }
     ctx.fillStyle = '#f0b93a';
-    ctx.font = 'bold 42px system-ui, sans-serif';
-    ctx.fillText('APOLLOQLABS', 64, 96);
+    ctx.font = '800 34px system-ui, sans-serif';
+    ctx.fillText('APOLLOQLABS', 132, 82);
     ctx.fillStyle = '#2dd4bf';
-    ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('PRACTICE SCORECARD · EDUCATIONAL ONLY', 64, 134);
+    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('FREE OPTIONS PRACTICE SCORECARD', 132, 108);
+
+    // Top-right badge
+    ctx.fillStyle = 'rgba(45,212,191,0.14)';
+    ctx.fillRect(W - 270, 62, 210, 38);
+    ctx.strokeStyle = 'rgba(45,212,191,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(W - 270, 62, 210, 38);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText('PAPER MONEY ONLY', W - 250, 87);
 
     var sim = readSimTrades();
+    var closedPl = sim.closed.reduce(function (acc, t) { return acc + (fin(t.pnl) ? Number(t.pnl) : 0); }, 0);
+    var plStr = (closedPl >= 0 ? '+$' : '-$') + Math.abs(closedPl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     var wins = sim.closed.filter(function (t) { return fin(t.pnl) && t.pnl > 0; }).length;
     var wr = sim.closed.length ? Math.round((wins / sim.closed.length) * 100) + '%' : '—';
     var daily = readLS(DAILY_KEY, { streak: 0 });
     var starter = starterStatus();
 
+    // Closed P/L Hero Banner
+    var by = 136, bh = isIg ? 164 : 122;
+    ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    ctx.fillRect(58, by, W - 116, bh);
+    ctx.strokeStyle = closedPl >= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(58, by, W - 116, bh);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText('CLOSED PRACTICE P/L', 84, by + 36);
+    ctx.fillStyle = closedPl >= 0 ? '#34d399' : '#f87171';
+    ctx.font = '800 ' + (isIg ? '62px' : '50px') + ' system-ui, sans-serif';
+    ctx.fillText(plStr, 84, by + (isIg ? 116 : 96));
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('Open Positions: ' + sim.open.length, W - 320, by + (isIg ? 66 : 52));
+    ctx.fillStyle = '#f0b93a';
+    ctx.fillText('Starter Progress: ' + (starter.earned ? 'EARNED ✓' : starter.done + '/3'), W - 320, by + (isIg ? 108 : 88));
+
+    // 4 KPI Tiles in 2x2 grid
     var metrics = [
-      { l: 'CLOSED PRACTICE TRADES', v: String(sim.closed.length) },
-      { l: 'WIN RATE', v: wr },
-      { l: 'DAILY STREAK', v: (daily.streak || 0) + ' DAYS' },
-      { l: 'STARTER BADGE', v: starter.earned ? 'EARNED' : starter.done + '/3' }
+      { l: 'CLOSED PRACTICE TRADES', v: String(sim.closed.length), s: wins + ' profitable closes' },
+      { l: 'WIN RATE', v: wr, s: sim.closed.length ? 'Paper practice record' : 'Close 1 trade to start' },
+      { l: 'DAILY STREAK', v: (daily.streak || 0) + ' DAYS', s: 'Daily Market Challenge' },
+      { l: 'STARTER BADGE', v: starter.earned ? 'EARNED ✓' : starter.done + '/3 STEPS', s: 'Free Starter Challenge' }
     ];
-    var cols = 2, boxW = (W - 160) / cols, boxH = isIg ? 180 : 130;
+    var cols = 2, gap = 22, boxW = (W - 116 - gap) / cols, boxH = isIg ? 204 : 132;
+    var startY = by + bh + 24;
     metrics.forEach(function (m, i) {
-      var x = 64 + (i % cols) * (boxW + 32);
-      var y = (isIg ? 240 : 185) + Math.floor(i / cols) * (boxH + 28);
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
+      var x = 58 + (i % cols) * (boxW + gap);
+      var y = startY + Math.floor(i / cols) * (boxH + gap);
+      ctx.fillStyle = 'rgba(15,23,42,0.88)';
       ctx.fillRect(x, y, boxW, boxH);
-      ctx.strokeStyle = 'rgba(240,185,58,0.4)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(240,185,58,0.35)';
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(x, y, boxW, boxH);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 20px system-ui, sans-serif';
-      ctx.fillText(m.l, x + 24, y + 46);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 48px system-ui, sans-serif';
-      ctx.fillText(m.v, x + 24, y + (isIg ? 120 : 102));
+      ctx.font = '700 16px system-ui, sans-serif';
+      ctx.fillText(m.l, x + 24, y + 36);
+      ctx.fillStyle = i === 3 && starter.earned ? '#f0b93a' : '#f8fafc';
+      ctx.font = '800 ' + (isIg ? '46px' : '38px') + ' system-ui, sans-serif';
+      ctx.fillText(m.v, x + 24, y + (isIg ? 114 : 84));
+      ctx.fillStyle = '#7e889b';
+      ctx.font = '500 16px system-ui, sans-serif';
+      ctx.fillText(m.s, x + 24, y + (isIg ? 160 : 112));
     });
 
     var rc = getReferralCode();
     var refUrl = rc ? ('thingscomeez83.github.io/apolloqlabs/?ref=' + rc) : 'thingscomeez83.github.io/apolloqlabs';
     ctx.fillStyle = '#f5c65c';
-    ctx.font = '600 24px system-ui, sans-serif';
-    ctx.fillText('Practice options free: ' + refUrl, 64, H - 64);
+    ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText('Practice options free: ' + refUrl, 58, H - 48);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('Educational only · Not advice', W - 320, H - 48);
   }
 
   function openScorecardModal() {
@@ -592,8 +675,8 @@
       body.appendChild(wrap);
 
       var act = g.el('div', 'aqg-bar-actions');
-      act.appendChild(g.btn('aqg-btn', 'X Format (1200×675)', function () { format = 'x'; renderScorecardCanvas(canvas, format); }));
-      act.appendChild(g.btn('aqg-btn', 'Instagram Square (1080×1080)', function () { format = 'ig'; renderScorecardCanvas(canvas, format); }));
+      act.appendChild(g.btn('aqg-btn', 'Share on X', function () { format = 'x'; renderScorecardCanvas(canvas, format); }));
+      act.appendChild(g.btn('aqg-btn', 'Share on Instagram', function () { format = 'ig'; renderScorecardCanvas(canvas, format); }));
       act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Download PNG', function () {
         var a = document.createElement('a');
         a.download = 'apolloqlabs-scorecard-' + format + '.png';
@@ -628,6 +711,21 @@
   }
 
   /* Mount cleanly inside Practice C's #pcHub (preserving Practice C's look and staying 100% visible on 1080p & mobile) */
+
+  function isGrowthBadgeEarned(id) {
+    try {
+      var u = G().uid() || 'guest';
+      var store = JSON.parse(localStorage.getItem('apolloqlabs.practiceBadges.v1') || '{}') || {};
+      var mine = store[u] || store.guest || {};
+      if (mine.earned && mine.earned[id]) return true;
+      if (id === 'starter_challenger') {
+        var st = starterStatus();
+        return !!st.earned;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function mountPracticeGrowth() {
     var g = G(); if (!g) return;
     var hub = g.$('pcHub');
@@ -640,11 +738,18 @@
       bh.appendChild(g.el('span', '', st.earned ? 'STARTER BADGE' : st.done + '/3 STEPS'));
       card.appendChild(bh);
 
+      var badgesRow = g.el('div', 'aqg-pc-badges');
+      var scEarned = isGrowthBadgeEarned('starter_challenger');
+      var amEarned = isGrowthBadgeEarned('ambassador');
+      badgesRow.appendChild(g.el('span', 'aqg-badge-pill ' + (scEarned ? 'is-earned' : ''), (scEarned ? '✓ ' : '') + '🎯 Starter Challenger'));
+      badgesRow.appendChild(g.el('span', 'aqg-badge-pill ' + (amEarned ? 'is-earned' : ''), (amEarned ? '✓ ' : '') + '🏅 Ambassador'));
+      card.appendChild(badgesRow);
+
       var grid = g.el('div', 'aqg-pc-actions');
       grid.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Trade Review', openAITradeReview));
       grid.appendChild(g.btn('aqg-btn', 'Starter Challenge', openStarterChallenge));
       grid.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Daily Challenge', openDailyMarketChallenge));
-      grid.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Scorecard PNG', openScorecardModal));
+      grid.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Scorecard', openScorecardModal));
       card.appendChild(grid);
       hub.appendChild(card);
     }

@@ -3,271 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ApolloQLabs Weekly Fact-Checks &amp; BS Checker</title>
+<title>Options BS Checker — ApolloQLabs</title>
+<meta name="description" content="Check options trading claims and finance videos against primary options education sources and market data. Free from ApolloQLabs.">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../growth.css">
 <style>
-  :root{--bg:#050a18;--card:#070d1f;--card2:#0b142c;--gold:#f0b93a;--teal:#2dd4bf;--red:#f87171;--amber:#fbbf24;--txt:#eef2f8;--mut:#94a3b8}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.55}
-  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
-  .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(240,185,58,.24);padding-bottom:14px;margin-bottom:18px}
-  h1{margin:0;font-size:22px;color:var(--gold)}
-  h2{margin:0 0 8px;font-size:17px;color:#f8fafc}
-  h3{margin:14px 0 6px;font-size:14.5px;color:#f5c65c}
-  .sub{margin:4px 0 0;font-size:13px;color:var(--mut)}
-  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:8px;border:1px solid rgba(240,185,58,.4);background:rgba(240,185,58,.12);color:#f5c65c;text-decoration:none;font-weight:600;font-size:12.5px;cursor:pointer}
-  .btn-teal{background:#14b8a6;border-color:#2dd4bf;color:#041218;font-weight:700}
-  .btn-ghost{background:rgba(15,23,42,.75);border-color:rgba(148,163,184,.3);color:#e2e8f0}
-  .card{background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid rgba(240,185,58,.24);border-radius:14px;padding:16px 18px;margin-bottom:16px}
-  .subcard{background:var(--card2);border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 14px;margin-top:10px}
-  .pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em}
-  .pill-misleading{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.45);color:var(--amber)}
-  .pill-false{background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.45);color:var(--red)}
-  .pill-supported{background:rgba(45,212,191,.15);border:1px solid rgba(45,212,191,.45);color:var(--teal)}
-  .pill-unverified{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35);color:#cbd5e1}
-  .meta{font-size:12.5px;color:var(--mut);margin:6px 0 10px}
-  .meta a,.src-list a{color:#7dd3fc}
-  ul{margin:6px 0;padding-left:20px}
-  li{margin:4px 0;font-size:13.5px;color:#dbe4f0}
-  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
-  th,td{padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.16);text-align:right}
-  th:first-child,td:first-child{text-align:left}
-  th{color:#f5c65c;font-size:11.5px;text-transform:uppercase}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-  .tab{padding:6px 11px;border-radius:8px;border:1px solid rgba(148,163,184,.28);background:#0b142c;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
-  .tab.active{border-color:var(--gold);background:rgba(240,185,58,.15);color:#f5c65c}
-  .inp,textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:#050a18;color:var(--txt);font:inherit;font-size:13px}
-  textarea{min-height:92px;resize:vertical}
-  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-  .note{font-size:12px;color:var(--mut);margin-top:8px}
-  .hidden{display:none}
+  :root { --bg:#08080c; --panel:#11131a; --line:#262936; --gold:#f5c542; --teal:#22d3ee; --ink:#eef2f7; --mut:#9aa3b2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:24px 16px 56px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--gold); font-weight:800; text-decoration:none; }
+  .brand img { width:32px; height:32px; border-radius:8px; }
+  h1 { margin:0 0 8px; font-size:28px; color:var(--gold); }
+  .sub { color:var(--mut); margin:0 0 20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .nav-links { display:flex; gap:8px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div>
-      <h1>ApolloQLabs Weekly Fact-Checks &amp; BS Checker</h1>
-      <p class="sub">Primary-source educational reviews of public trading videos and claims. Educational only, not investment advice.</p>
-    </div>
-    <div class="row" style="margin:0">
-      <a class="btn btn-teal" href="../?tab=learn">Open Learn Hub</a>
-      <a class="btn btn-ghost" href="../?tab=sim">Open Practice</a>
+    <a class="brand" href="../"><img src="../brand/png/emblem-header-96.png" alt="ApolloQLabs"><span>ApolloQLabs</span></a>
+    <div class="nav-links">
+      <a class="aqg-btn aqg-btn-ghost" href="../track-record/index.html">Track Record</a>
+      <a class="aqg-btn aqg-btn-teal" href="../">Open Free App</a>
     </div>
   </div>
-
-  <div class="card" id="bsCheckerCard">
-    <h2>Financial Video BS Checker — Fact or Fiction</h2>
-    <p class="sub">Load a financial video URL (YouTube or public video page), upload a video/audio file, or paste a transcript. The backend extracts actual financial claims and checks them against live ApolloQLabs market data, SEC filings, and retrieved primary sources.</p>
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab active" data-mode="url">Video URL</button>
-      <button type="button" class="tab" data-mode="file">Upload Video / Audio</button>
-      <button type="button" class="tab" data-mode="text">Paste Transcript / Claim</button>
-    </div>
-    <div id="paneUrl"><input id="bsUrl" class="inp" type="url" placeholder="https://www.youtube.com/watch?v=..."></div>
-    <div id="paneFile" class="hidden"><input id="bsFile" class="inp" type="file" accept="video/*,audio/*"></div>
-    <div id="paneText" class="hidden"><textarea id="bsText" placeholder="Paste the video transcript or financial claim to check..."></textarea></div>
-    <div class="row">
-      <button type="button" class="btn btn-teal" id="bsRunBtn">Check Fact or Fiction</button>
-      <button type="button" class="btn btn-ghost" id="bsCfgToggle">Backend Settings</button>
-      <span class="note" id="bsStatus" style="margin:0"></span>
-    </div>
-    <div id="bsCfgBox" class="subcard hidden">
-      <label class="note" for="bsEndpoint" style="display:block;margin:0 0 6px">BS Checker API endpoint (defaults to same-origin <code>/api/check</code> when hosted):</label>
-      <input id="bsEndpoint" class="inp" type="url" placeholder="/api/check or https://your-worker.workers.dev/api/check">
-    </div>
-    <div id="bsResult"></div>
-  </div>
-
-  <div id="weeklyList"><div class="card"><p class="sub">Loading verified Weekly Fact-Checks...</p></div></div>
+  <h1>Options BS Checker</h1>
+  <p class="sub">Fact-check options trading videos and social claims against Cboe, OIC, and SEC Investor.gov primary sources — free, no sign-in required.</p>
+  <div class="card" id="fcMount"></div>
 </div>
+<script src="../growth-core.js"></script>
+<script src="../growth-tools.js"></script>
 <script>
-(function(){
-  var EP_KEY = 'apolloqlabs.bsCheckerEndpoint.v1';
-  var mode = 'url';
-  var tabs = document.querySelectorAll('.tab[data-mode]');
-  function setMode(m){
-    mode = m;
-    tabs.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-mode') === m); });
-    document.getElementById('paneUrl').classList.toggle('hidden', m !== 'url');
-    document.getElementById('paneFile').classList.toggle('hidden', m !== 'file');
-    document.getElementById('paneText').classList.toggle('hidden', m !== 'text');
-  }
-  tabs.forEach(function(b){ b.addEventListener('click', function(){ setMode(b.getAttribute('data-mode')); }); });
-
-  var epInp = document.getElementById('bsEndpoint');
-  try { epInp.value = window.AQ_BS_CHECKER_URL || localStorage.getItem(EP_KEY) || ''; } catch(_){}
-  document.getElementById('bsCfgToggle').addEventListener('click', function(){
-    document.getElementById('bsCfgBox').classList.toggle('hidden');
-  });
-  epInp.addEventListener('change', function(){
-    try { localStorage.setItem(EP_KEY, epInp.value.trim()); } catch(_){}
-  });
-
-  function pillClass(v){
-    var s = String(v||'').toLowerCase();
-    if (s.indexOf('false') >= 0 || s.indexOf('fiction') >= 0) return 'pill pill-false';
-    if (s.indexOf('mislead') >= 0 || s.indexOf('mixed') >= 0) return 'pill pill-misleading';
-    if (s.indexOf('support') >= 0 || s === 'fact') return 'pill pill-supported';
-    return 'pill pill-unverified';
-  }
-  function el(t, c, txt){ var n = document.createElement(t); if(c) n.className = c; if(txt != null) n.textContent = txt; return n; }
-
-  function renderBsResult(data){
-    var out = document.getElementById('bsResult');
-    out.innerHTML = '';
-    var box = el('div', 'subcard');
-    var head = el('div', 'row');
-    head.style.marginTop = '0';
-    head.appendChild(el('span', pillClass(data.overallVerdict), 'VERDICT: ' + String(data.overallVerdict || 'Unverified').toUpperCase()));
-    if (data.source && data.source.title) head.appendChild(el('strong', '', data.source.title));
-    box.appendChild(head);
-    if (data.overallSummary) box.appendChild(el('p', '', data.overallSummary));
-
-    (data.claims || []).forEach(function(c){
-      var cc = el('div', 'subcard');
-      var ch = el('div', 'row');
-      ch.style.marginTop = '0';
-      ch.appendChild(el('span', pillClass(c.verdict), c.verdict || 'Unverified'));
-      ch.appendChild(el('strong', '', c.claim || ''));
-      cc.appendChild(ch);
-      if (c.whatIsRight) cc.appendChild(el('p', '', 'What is right: ' + c.whatIsRight));
-      if (c.whatIsMissingOrWrong) cc.appendChild(el('p', '', 'What is missing or wrong: ' + c.whatIsMissingOrWrong));
-      if (c.mathCheck) cc.appendChild(el('p', '', 'Math / Data Check: ' + c.mathCheck));
-      if (c.sources && c.sources.length) {
-        var ul = el('ul', 'src-list');
-        c.sources.forEach(function(s){
-          var li = el('li');
-          var a = el('a', '', s.title || s.url);
-          a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
-          li.appendChild(a);
-          ul.appendChild(li);
-        });
-        cc.appendChild(ul);
-      } else {
-        cc.appendChild(el('p', 'note', 'No verified primary source matched this claim — marked Unverified.'));
+  (function () {
+    function init() {
+      var host = document.getElementById('fcMount');
+      if (host && window.AQGrowthBS && typeof window.AQGrowthBS.mount === 'function') {
+        window.AQGrowthBS.mount(host, { basePath: '../', hideStandaloneLink: true, autoShowFirst: true });
       }
-      box.appendChild(cc);
-    });
-    box.appendChild(el('p', 'note', data.disclaimer || 'Educational only, not investment advice.'));
-    out.appendChild(box);
-  }
-
-  document.getElementById('bsRunBtn').addEventListener('click', function(){
-    var status = document.getElementById('bsStatus');
-    var out = document.getElementById('bsResult');
-    var ep = (epInp.value || '').trim() || '/api/check';
-    var opts = { method: 'POST' };
-    if (mode === 'file') {
-      var f = document.getElementById('bsFile').files[0];
-      if (!f) { status.textContent = 'Select a video or audio file first.'; return; }
-      var fd = new FormData();
-      fd.append('file', f);
-      opts.body = fd;
-    } else if (mode === 'url') {
-      var u = (document.getElementById('bsUrl').value || '').trim();
-      if (!u) { status.textContent = 'Paste a video URL first.'; return; }
-      opts.headers = { 'Content-Type': 'application/json' };
-      opts.body = JSON.stringify({ url: u });
-    } else {
-      var tx = (document.getElementById('bsText').value || '').trim();
-      if (!tx) { status.textContent = 'Paste a transcript or claim first.'; return; }
-      opts.headers = { 'Content-Type': 'application/json' };
-      opts.body = JSON.stringify({ text: tx });
     }
-    status.textContent = 'Fetching captions & verifying against primary sources...';
-    out.innerHTML = '';
-    fetch(ep, opts).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); }).then(function(res){
-      if (!res.ok || !res.j.ok) {
-        status.textContent = (res.j && res.j.error) ? res.j.error : 'Check could not complete.';
-        return;
-      }
-      status.textContent = 'Verified (' + (res.j.verifiedEvidenceCount || 0) + ' sources checked).';
-      renderBsResult(res.j);
-    }).catch(function(){
-      status.textContent = 'BS Checker backend is not reachable at ' + ep + '. Configure a live backend endpoint in Backend Settings or read the verified Weekly Fact-Checks below.';
-    });
-  });
-
-  // Render verified Weekly Fact-Checks from content/fact-checks.json
-  fetch('../content/fact-checks.json?v=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){
-    var host = document.getElementById('weeklyList');
-    host.innerHTML = '';
-    (d.items || []).forEach(function(it){
-      var card = el('article', 'card');
-      var head = el('div', 'row');
-      head.style.marginTop = '0';
-      head.appendChild(el('span', pillClass(it.verdict), 'VERDICT: ' + String(it.verdict||'').toUpperCase()));
-      head.appendChild(el('span', 'note', 'Checked ' + (it.date || '')));
-      card.appendChild(head);
-      card.appendChild(el('h2', '', it.title));
-      card.appendChild(el('p', '', 'Claim: ' + it.claim));
-      if (it.source) {
-        var meta = el('div', 'meta');
-        meta.appendChild(document.createTextNode('Source: ' + it.source.creator + ', '));
-        var a = el('a', '', '"' + it.source.title + '"');
-        a.href = it.source.url; a.target = '_blank'; a.rel = 'noopener';
-        meta.appendChild(a);
-        meta.appendChild(document.createTextNode(' (' + it.source.platform + ', ' + it.source.published + '; ' + it.source.timestamps + '). ' + (it.checkedNote || '')));
-        card.appendChild(meta);
-      }
-      if (it.whatIsRight && it.whatIsRight.length) {
-        card.appendChild(el('h3', '', 'What is right'));
-        var ul1 = el('ul');
-        it.whatIsRight.forEach(function(x){ ul1.appendChild(el('li', '', x)); });
-        card.appendChild(ul1);
-      }
-      if (it.whatIsMissingOrWrong && it.whatIsMissingOrWrong.length) {
-        card.appendChild(el('h3', '', 'What is missing or wrong'));
-        var ul2 = el('ul');
-        it.whatIsMissingOrWrong.forEach(function(x){ ul2.appendChild(el('li', '', x)); });
-        card.appendChild(ul2);
-      }
-      if (it.workedExample) {
-        card.appendChild(el('h3', '', 'Worked example'));
-        card.appendChild(el('p', 'note', it.workedExample.note + ' ' + it.workedExample.setup));
-        var tbl = el('table');
-        tbl.innerHTML = '<thead><tr><th>Stock price at expiration</th><th>Covered call result</th><th>Shares only result</th></tr></thead>';
-        var tb = el('tbody');
-        (it.workedExample.rows || []).forEach(function(r){
-          var tr = el('tr');
-          tr.appendChild(el('td', '', r.price));
-          tr.appendChild(el('td', '', r.coveredCall));
-          tr.appendChild(el('td', '', r.sharesOnly));
-          tb.appendChild(tr);
-        });
-        tbl.appendChild(tb);
-        card.appendChild(tbl);
-        card.appendChild(el('p', '', it.workedExample.takeaway));
-      }
-      if (it.tryIt && it.tryIt.length) {
-        var trRow = el('div', 'row');
-        it.tryIt.forEach(function(l, idx){
-          var a = el('a', idx === 0 ? 'btn btn-teal' : 'btn', l.label);
-          a.href = l.href;
-          trRow.appendChild(a);
-        });
-        card.appendChild(trRow);
-      }
-      if (it.sources && it.sources.length) {
-        card.appendChild(el('h3', '', 'Primary sources'));
-        var ol = el('ul', 'src-list');
-        it.sources.forEach(function(s){
-          var li = el('li');
-          li.appendChild(document.createTextNode('[' + s.num + '] '));
-          var a = el('a', '', s.title);
-          a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
-          li.appendChild(a);
-          ol.appendChild(li);
-        });
-        card.appendChild(ol);
-      }
-      card.appendChild(el('p', 'note', d.disclaimer || 'Educational only, not investment advice.'));
-      host.appendChild(card);
-    });
-  }).catch(function(e){
-    document.getElementById('weeklyList').innerHTML = '<div class="card"><p class="sub">Could not load fact-checks: ' + e.message + '</p></div>';
-  });
-})();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
 </script>
 </body>
 </html>
