@@ -823,6 +823,56 @@
       card.appendChild(grid);
       hub.appendChild(card);
     }
+
+    var emptyBox = g.$('pcEmptyBox');
+    if (emptyBox && !g.$('aqgEmptyGrid')) {
+      var st2 = starterStatus();
+      var eg = g.el('div', '');
+      eg.id = 'aqgEmptyGrid';
+      var cards = [
+        {
+          meta: st2.earned ? 'STARTER BADGE EARNED' : ('FREE CHALLENGE · ' + st2.done + '/3 STEPS'),
+          title: 'Free Starter Practice Challenge',
+          desc: 'Complete 3 risk-free fake-money steps to earn the Starter Challenger badge, climb the leaderboard, and unlock a Pro preview.',
+          cta: 'Start Starter Challenge',
+          cls: 'aqg-btn aqg-btn-teal',
+          fn: openStarterChallenge
+        },
+        {
+          meta: 'LIVE DAILY MOVE · AI COACH',
+          title: 'Daily Market Challenge',
+          desc: 'Predict today\u2019s real market move on a featured ticker and get an instant AI coach breakdown after you lock in your call.',
+          cta: 'Play Daily Challenge',
+          cls: 'aqg-btn',
+          fn: openDailyMarketChallenge
+        },
+        {
+          meta: 'FREE REVIEWS · UNLIMITED WITH PRO',
+          title: 'AI Trade Review & Costliest Habit',
+          desc: 'Once you close a Practice trade, grade your execution automatically and uncover the single habit costing you the most.',
+          cta: 'Open Trade Review',
+          cls: 'aqg-btn aqg-btn-ghost',
+          fn: openAITradeReview
+        },
+        {
+          meta: 'SHARE & EARN REFERRAL BADGE',
+          title: 'Branded Scorecard for X & Instagram',
+          desc: 'Export a crisp ApolloQLabs scorecard with your stats, badges, and referral link to earn Ambassador rewards when friends join.',
+          cta: 'Open Scorecard',
+          cls: 'aqg-btn aqg-btn-ghost',
+          fn: openScorecardModal
+        }
+      ];
+      cards.forEach(function (c) {
+        var box = g.el('div', 'aqg-empty-card');
+        box.appendChild(g.el('div', 'aqg-empty-meta', c.meta));
+        box.appendChild(g.el('h4', '', c.title));
+        box.appendChild(g.el('p', '', c.desc));
+        box.appendChild(g.btn(c.cls, c.cta, c.fn));
+        eg.appendChild(box);
+      });
+      emptyBox.appendChild(eg);
+    }
     var prof = g.$('phDaily');
     if (prof && !g.$('aqgProfileGrowth')) {
       var bar = g.el('div', 'aqg-bar');
@@ -847,7 +897,7 @@
       var simView = document.getElementById('view-sim');
       if (simView) {
         new MutationObserver(function () {
-          if (document.getElementById('pcHub') && !document.getElementById('aqgSimGrowth')) {
+          if ((document.getElementById('pcHub') && !document.getElementById('aqgSimGrowth')) || (document.getElementById('pcEmptyBox') && !document.getElementById('aqgEmptyGrid'))) {
             mountPracticeGrowth();
           }
         }).observe(simView, { childList: true, subtree: true });
