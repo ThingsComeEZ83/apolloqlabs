@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1c4cb62d743.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.bf8ea5dede14.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.1670d430684f.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-CHNu5B5sAYSJ9v/ctffOmk2E0yRPfPyhssbySSNAHPMwGrpbMGjjjnSTVVKHrqFm","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-kACuUO7fAvHNOxIrLW+nBag4tE1HipwsszWn8lWTQplXm1m/bov1cG+NNWRVTQ2f","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-0KaMvPsnfiF1Q8ESAVRMIydXKm720n1oblE/JvImjBolzTKmsOApY1wBBV5T9WHG","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1c4cb62d743.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.135bba2d0b4a.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.1670d430684f.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-CHNu5B5sAYSJ9v/ctffOmk2E0yRPfPyhssbySSNAHPMwGrpbMGjjjnSTVVKHrqFm","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-irY86vLVkX9UQEIgS64KsWatqODrNmLtfqs3fV/Si48qv/rnr6Fyl1MgPWDX3bDX","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-gGafoLYeEU9h2lkqrEA96Zv5tROgPDWkd29+8aksKHlCFVl3BFwaDaPHHvEe9m61","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -3846,6 +3846,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     var prevTab = document.body.getAttribute('data-tab');
     document.body.setAttribute('data-tab', name);
     try { document.dispatchEvent(new CustomEvent('aq:tabshow', { detail: name })); } catch (_) {}
+    // A tier guard or another listener may redirect this navigation; keep the redirected view.
+    if (document.body.getAttribute('data-tab') !== name) return;
     VIEWS.forEach(function (n) {
       var v = $('view-' + n); if (v) v.classList.toggle('hidden', n !== name);
       var t = $('tab-' + n); if (t) t.setAttribute('aria-selected', (n === name || (name === 'chain' && n === 'markets')) ? 'true' : 'false');
@@ -5229,7 +5231,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     return slot;
   }
   function tickerTape(symbols, title) {
-    return tv('ticker-tape', { symbols: symbols, showSymbolLogo: true, colorTheme: 'dark', isTransparent: true, displayMode: 'compact' }, 46, title);
+    return tv('ticker-tape', { symbols: symbols, showSymbolLogo: true, colorTheme: 'dark', isTransparent: true, displayMode: 'adaptive' }, 46, title);
   }
 
 
@@ -6634,11 +6636,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     });
     // Options sentiment + own data key live on the Tools tab. T-bill rates are in the Markets header.
     // NB-81: Sectors sits beside Index ETFs and Top Movers in the top 3-column Markets split.
-    if (!$('fSectors')) {
-      root.appendChild(h('div', { class: 'card', id: 'fSectors' }));
-    }
+    /* NB-128 (Joe): the Sectors card is removed from Markets. */
     var side = h('div', { class: 'fside' });
-    var lead = h('div', { class: 'fside' }, movers);
+    var lead = h('div', { class: 'fside' });   /* NB-128 (Joe): the Top Gainers, Losers & Most Active card is removed from Markets. */
     /* Dec 12, 2026 (Joseph): the Seasonality card is no longer shown on Markets. The Seasonality popup stays reachable from its own entry points. */
     var dailyRow = h('div', { class: 'dvixrow', id: 'fDailyVix' });
     root.appendChild(dailyRow);
@@ -10446,8 +10446,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
   function heatBadgeText(rk) { return { '1H': '1H · 1D map', '1D': '1D', '3D': '3D · 1W map', '5D': '5D · 1W map', '1W': '1W', '1M': '1M', '3M': '3M', '6M': '6M', '12M': '12M', 'YTD': 'YTD', 'ALL-TIME': 'ALL-TIME · 5Y map' }[rk] || rk; }
   function factory(name) {
     var tv = window.AQFree.tv, bc = heatBlockColor(heatRangeKey());
-    if (name === 'heat') return function () { var w = eagerTv(tv('stock-heatmap', Object.assign({}, TV_HEAT_SP, { blockColor: bc }), 520, 'S&P 500 stock heatmap')); w._bc = bc; return w; };
-    if (name === 'etf') return function () { var w = eagerTv(tv('etf-heatmap', Object.assign({}, TV_HEAT_ETF, { blockColor: bc }), 440, 'ETF Heatmap')); w._bc = bc; return w; };
+    if (name === 'heat') return function () { var w = eagerTv(tv('stock-heatmap', Object.assign({}, TV_HEAT_SP, { blockColor: bc }), 560, 'S&P 500 stock heatmap')); w._bc = bc; return w; };
+    if (name === 'etf') return function () { var w = eagerTv(tv('etf-heatmap', Object.assign({}, TV_HEAT_ETF, { blockColor: bc }), 560, 'ETF Heatmap')); w._bc = bc; return w; };
     if (name === 'overview') return function () { return eagerTv(tv('market-overview', TV_OVERVIEW, 440, 'Index ETF performance')); };
     if (name === 'marketsTape') return function () { return eagerTv(window.AQFree.tickerTape(window.AQFree.tapeMarkets, 'Commodities, FX, rates and indexes tape')); };
     return null;
@@ -10564,8 +10564,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
       window.AQFree.tvBadge(),
       goGaugesBtn(),
       h('p', { class: 'note lead mt-idea-blurb', text: 'S&P 500 and ETF heatmaps (color grids of gains and losses) side by side, then live technical gauges (TradingView\u2019s summary of common chart indicators). Index ETF performance, Top Movers and Sectors are at the top of Markets. TradingView data is delayed.' })));
-    var heatSlot = slot(460); heatSlot.id = 'mHeatSlot';
-    var etfSlot = slot(460); etfSlot.id = 'mEtfSlot';
+    var heatSlot = slot(560); heatSlot.id = 'mHeatSlot';
+    var etfSlot = slot(560); etfSlot.id = 'mEtfSlot';
     var heatRow = h('div', { class: 'mt-heat-row' });
     heatRow.appendChild(wcard('mHeat', 'S&P 500 Heatmap By Sector', 'heatmap', 'Every S&P 500 company sized by market value and colored by today\u2019s move. Use the top bar to switch the period or color by another measure. Broad green means a healthy rally; a few giant green boxes in a sea of red means the index is being carried by a handful of stocks.', heatSlot));
     heatRow.appendChild(wcard('mEtf', 'ETF Heatmap', 'heatmap', 'US-listed ETFs grouped by asset class (stocks, bonds, commodities\u2026). It shows where money is moving across whole markets, not just single companies.', etfSlot));
@@ -10591,9 +10591,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTitles;
     root.appendChild(tm);
     var ovSlot = slot(440, 'Loading the index ETF chart\u2026'); ovSlot.id = 'mOverviewSlot';
     var ovCard = wcard('mOverview', 'Index ETFs', null, 'SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow 30) and IWM (Russell 2000). This chart follows the Time range in the top bar (1H through ALL-TIME). Each line shows the percent change since the start of that range, so the four can be compared on one scale.', ovSlot);
-    var strip = $('fMoodStrip');
-    if (strip) strip.appendChild(ovCard);
-    else root.appendChild(ovCard);
+    /* NB-128 (Joe): the Index ETFs card is removed from Markets. */
     armBelowHold();
     schedule('heat', heatSlot, 900);
     schedule('etf', etfSlot, 1100);
@@ -12558,6 +12556,58 @@ var AQSimCore = (function (M) {
       return Math.max(intr, isFinite(bs) ? bs : intr);
     });
   }
+  /* ---- 15-minute delayed intraday quotes (flow.json, Options Flow snapshot) for Practice marks ----
+     flow.json contracts: [tickerIndex|SYM, expiry YYYY-MM-DD, strike, 'C'|'P', volume, openInterest, price]
+     (price = bid/ask midpoint, else last trade). Only contracts kept by the flow snapshot can be matched;
+     nothing is estimated. A flow quote is used only when its Eastern-time trading date is later than the
+     closing chain's asof date (i.e. the closing chain has not caught up with that session yet). */
+  var FLOW_IDX = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function flowIndex(flow) {
+    if (!flow || !Array.isArray(flow.contracts) || !Array.isArray(flow.watchlist)) return null;
+    if (FLOW_IDX && FLOW_IDX.has(flow)) return FLOW_IDX.get(flow);
+    var idx = {}, wl = flow.watchlist;
+    flow.contracts.forEach(function (c) {
+      if (!Array.isArray(c) || c.length < 7) return;
+      var sym = typeof c[0] === 'number' ? wl[c[0]] : String(c[0] || '').toUpperCase();
+      var px = Number(c[6]);
+      if (!sym || !(px > 0)) return;
+      idx[String(sym).toUpperCase() + '|' + String(c[1]) + '|' + (Math.round(Number(c[2]) * 1000) / 1000) + '|' + (c[3] === 'P' ? 'P' : 'C')] = px;
+    });
+    if (FLOW_IDX) FLOW_IDX.set(flow, idx);
+    return idx;
+  }
+  function etDayOf(iso) {
+    var d = new Date(iso); if (isNaN(d.getTime())) return '';
+    try { return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function flowAsofFor(flow, ticker) {
+    var t = flow && flow.tickers && flow.tickers[ticker];
+    return String((t && t.asOf) || (flow && (flow.asOf || flow.fetchedAt)) || '');
+  }
+  // All legs priced from flow.json, or null (all-or-nothing so multi-leg P/L stays consistent).
+  function flowLegPrices(pos, flow, today) {
+    var idx = flowIndex(flow); if (!idx) return null;
+    var sym = String(pos.ticker || '').toUpperCase(), t = flow.tickers && flow.tickers[sym];
+    if (!t) return null;
+    var out = [], hasOpt = false;
+    for (var i = 0; i < pos.legs.length; i++) {
+      var L = pos.legs[i];
+      if (L.type === 'stock') { if (!(Number(t.spot) > 0)) return null; out.push(Number(t.spot)); continue; }
+      hasOpt = true;
+      var exp = L.expiry || pos.expiry;
+      if (!exp || (today && exp < today)) return null;
+      var px = idx[sym + '|' + exp + '|' + (Math.round(Number(L.strike) * 1000) / 1000) + '|' + (L.type === 'put' ? 'P' : 'C')];
+      if (!(px > 0)) return null;
+      out.push(px);
+    }
+    return hasOpt && out.length ? { prices: out, spot: Number(t.spot) > 0 ? Number(t.spot) : null } : null;
+  }
+  function flowFresherThan(flow, ticker, chainAsof) {
+    var fd = etDayOf(flowAsofFor(flow, ticker));
+    if (!fd) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(chainAsof || ''))) return true;
+    return fd > chainAsof;
+  }
   function costBasis(pos) { return netDebit(pos.legs, 'entry'); }
   // opts.chains is a map of ticker -> chain or null (null = looked up, nothing there). A missing key means "not fetched this pass".
   function marks(acct, today, opts) {
@@ -12598,7 +12648,22 @@ var AQSimCore = (function (M) {
         p.chainMarks = prices && p.chainMarks ? p.chainMarks : null;
       }
       p.mk = mkMeta;
-      out[p.id] = { S: S, value: v, unreal: r2(v - costBasis(p)), dl: daysLeft(p, today), mk: mkMeta, prices: prices };
+      var res = { S: S, value: v, unreal: r2(v - costBasis(p)), dl: daysLeft(p, today), mk: mkMeta, prices: prices };
+      // Intraday 15-minute delayed overlay: returned to callers only; never written onto the saved position
+      // (p.mk / p.lastValue / p.chainMarks / acct.prices stay on the closing/model/override marks).
+      var flow = opts.flow || (typeof window !== 'undefined' && window.AQPracticeFlow) || null;
+      if (flow && !over && mkMeta.state !== 'override') {
+        var cAsof = (chain && chain.asof) || ((mkMeta.state === 'close' || mkMeta.state === 'old' || mkMeta.state === 'model') ? mkMeta.asof : '') || '';
+        if (flowFresherThan(flow, p.ticker, cAsof)) {
+          var fp = flowLegPrices(p, flow, today);
+          if (fp) {
+            var fv = valueFrom(p, fp.prices), fAsof = flowAsofFor(flow, p.ticker);
+            res = { S: fp.spot || S, value: fv, unreal: r2(fv - costBasis(p)), dl: daysLeft(p, today), prices: fp.prices,
+              mk: { state: 'delayed', asof: fAsof, day: etDayOf(fAsof), src: flow.source || 'Cboe delayed quotes (15-min delayed)', delayMinutes: flow.delayMinutes || 15, closeAsof: cAsof, saved: pr.at || p.openedAt || '' } };
+          }
+        }
+      }
+      out[p.id] = res;
     });
     return out;
   }
@@ -12796,7 +12861,7 @@ var AQSimCore = (function (M) {
   }
 
   return { fin: fin, VERSION: VERSION, STARTS: STARTS, MULT: MULT, newAccount: newAccount, fill: fill, commission: commission, netDebit: netDebit, requirement: requirement, preview: preview, open: open, close: close, roll: roll,
-    settleExpired: settleExpired, isExpired: isExpired, daysLeft: daysLeft, value: value, legMarks: legMarks, costBasis: costBasis, marks: marks, summary: summary, buyingPower: buyingPower, setPrice: setPrice, clearOverride: clearOverride, isOverride: isOverride, isCloseSrc: isCloseSrc, priceOf: priceOf, chainLegPrices: chainLegPrices, valueFrom: valueFrom,
+    settleExpired: settleExpired, isExpired: isExpired, daysLeft: daysLeft, value: value, legMarks: legMarks, costBasis: costBasis, marks: marks, summary: summary, buyingPower: buyingPower, setPrice: setPrice, clearOverride: clearOverride, isOverride: isOverride, isCloseSrc: isCloseSrc, priceOf: priceOf, chainLegPrices: chainLegPrices, flowLegPrices: flowLegPrices, flowFresherThan: flowFresherThan, flowAsofFor: flowAsofFor, valueFrom: valueFrom,
     stats: stats, review: review, challenges: challenges, validAccount: validAccount, units: units, ymd: ymd, addDaysYmd: addDaysYmd, daysBetween: daysBetween, labelOf: labelOf, fmt: fmt, point: point, r2: r2,
     tradeAdvice: tradeAdvice, headerState: headerState, PRACTICE_TIP: PRACTICE_TIP, DEFAULT_START: DEFAULT_START };
 })(typeof OptMath !== 'undefined' ? OptMath : require('./math.js'));
@@ -13164,7 +13229,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
   function today() { return C.ymd(new Date()); }
   /* Closing-quote cache for this visit. Never stored on the account (the chain files are large). */
   var CH = {}, fetchP = null, fetchAt = 0;
-  function markOpts() { return { chains: CH, nowIso: now() }; }
+  function markOpts() { return { chains: CH, nowIso: now(), flow: FLOWJ }; }
+  /* 15-minute delayed flow.json for Practice marks (in memory only). Loaded when Practice marks refresh,
+     re-checked every 15 minutes and when the tab becomes visible again. Never stored on the account. */
+  var FLOWJ = null, flowP = null, flowAt = 0, flowTimer = false;
+  function flowSig() { return FLOWJ ? String(FLOWJ.fetchedAt || '') + '|' + String(FLOWJ.asOf || '') : ''; }
+  function loadFlow(force) {
+    if (!/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return Promise.resolve(false);
+    if (flowP) return flowP;
+    if (!force && flowAt && Date.now() - flowAt < 14 * 60000) return Promise.resolve(false);
+    var before = flowSig();
+    flowP = fetch('flow.json?t=' + Math.floor(Date.now() / 60000), { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+      .then(function (j) {
+        flowP = null; flowAt = Date.now();
+        if (j && Array.isArray(j.contracts) && Array.isArray(j.watchlist)) { FLOWJ = j; try { window.AQPracticeFlow = j; } catch (_) {} }
+        return flowSig() !== before;
+      }, function () { flowP = null; return false; });
+    if (!flowTimer) {
+      flowTimer = true;
+      setInterval(function () { if (!document.hidden && acct && acct.positions.length) remarkAndPaint(false, true); }, 15 * 60000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden && acct && acct.positions.length && Date.now() - flowAt >= 14 * 60000) remarkAndPaint(false, true); });
+    }
+    return flowP;
+  }
+  function paintOnly() { if (!acct) return; if (visible()) render(true); else practiceHeader(); }
   function fetchChains(force) {
     if (!acct) return Promise.resolve(false);
     var D = window.ApolloQLabsData, need = {}, changed = false;
@@ -13181,13 +13270,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
     fetchP = run().then(function (v) { fetchP = null; fetchAt = Date.now(); return v; }, function (e) { fetchP = null; throw e; });
     return fetchP;
   }
-  function remarkAndPaint(force) {
+  function dispSig() {
+    if (!acct) return '';
+    var mk = C.marks(acct, today(), markOpts());
+    return acct.positions.map(function (p) { var m = mk[p.id] || {}; return p.id + ':' + m.value + ':' + ((m.mk && m.mk.state) || '') + ':' + ((m.mk && m.mk.asof) || ''); }).join('|');
+  }
+  function remarkAndPaint(force, flowForce) {
     var before = acct ? acct.positions.map(function (p) { return p.id + ':' + p.lastValue + ':' + ((p.mk && p.mk.state) || ''); }).join('|') : '';
-    return fetchChains(force).then(function () {
+    var dBefore = dispSig();
+    return Promise.all([fetchChains(force), loadFlow(!!(force || flowForce))]).then(function () {
       if (!acct) return;
       C.marks(acct, today(), markOpts());
       var after = acct.positions.map(function (p) { return p.id + ':' + p.lastValue + ':' + ((p.mk && p.mk.state) || ''); }).join('|');
       if (after !== before) { var td = today(); C.point(acct, now(), C.marks(acct, td, markOpts())); save('price'); if (visible()) render(true); else practiceHeader(); }
+      else if (dispSig() !== dBefore) paintOnly(); // intraday flow marks changed: repaint only, nothing saved
     });
   }
   function money(v) { return C.fmt(v); }
@@ -14033,7 +14129,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQSimCore;
       h('div', { class: 'sim-trades-hl' }, h('h2', null, 'Practice Trades'), tabs),
       h('div', { class: 'sim-trades-hr' },
         h('button', { class: 'btn sm pri', type: 'button', text: '+ New Paper Trade', title: 'Open a new paper trade on the Trading Dashboard', onclick: function () { A.showTab('dash'); window.scrollTo(0, 0); } }),
-        window.AQDecide ? h('button', { class: 'btn sm ghost', type: 'button', id: 'simPickBtn', text: '\uD83E\uDDED Help me pick a strategy', onclick: function () { window.AQDecide.picker(); } }) : null));
+        null,));
     c.appendChild(hd);
     if (!openList.length) {
       openWrap.appendChild(h('div', { class: 'empty sim-empty' },
@@ -16028,7 +16124,7 @@ window.AQSocialVideos = {
   "sources": {
     "youtube": "Live fetch Dec 23, 2026 CT of https://www.youtube.com/@ApolloQLabs/videos and /shorts (ytInitialData) and per-video watch pages; channel RSS feed returned 503",
     "facebook": "Latest 12 reels from Joe Apollo Facebook timeline, fetched Dec 23, 2026 CT via Facebook connector",
-    "instagram_tiktok": "No verified ApolloQLabs Instagram or TikTok profile found on disk; left null"
+    "instagram_tiktok": "Instagram reels published Dec 27, 2026 CT; TikTok coming soon"
   },
   "youtube": {
     "channelHandle": "@ApolloQLabs",
@@ -16137,6 +16233,28 @@ window.AQSocialVideos = {
       }
     ],
     "shorts": [
+      {
+        "id": "Z-V6dbOBHXQ",
+        "title": "Options Time Decay Isn't What You Think",
+        "url": "https://www.youtube.com/shorts/Z-V6dbOBHXQ",
+        "embedUrl": "https://www.youtube.com/embed/Z-V6dbOBHXQ",
+        "thumbnail": "https://i.ytimg.com/vi/Z-V6dbOBHXQ/hqdefault.jpg",
+        "publishedAt": "2026-12-27T12:47:00-06:00",
+        "durationSeconds": 59,
+        "duration": "0:59",
+        "type": "short"
+      },
+      {
+        "id": "wK-19cpenWA",
+        "title": "Calls vs Puts: What's the Difference?",
+        "url": "https://www.youtube.com/shorts/wK-19cpenWA",
+        "embedUrl": "https://www.youtube.com/embed/wK-19cpenWA",
+        "thumbnail": "https://i.ytimg.com/vi/wK-19cpenWA/hqdefault.jpg",
+        "publishedAt": "2026-12-27T12:45:00-06:00",
+        "durationSeconds": 46,
+        "duration": "0:46",
+        "type": "short"
+      },
       {
         "id": "T6thQA9z9eo",
         "title": "Nike Stock Is Down 49%. Comeback or Collapse in 2027?",
@@ -16496,18 +16614,32 @@ window.AQSocialVideos = {
     ]
   },
   "instagram": {
-    "handle": null,
-    "profileUrl": null,
-    "status": "ready_for_post",
-    "reels": [],
-    "note": "No verified Instagram profile found; fill in when posted"
+    "handle": "@apolloqlabs",
+    "profileUrl": "https://www.instagram.com/apolloqlabs/",
+    "status": "active",
+    "reels": [
+      {
+        "id": "DhdnUaoNEmz",
+        "title": "Calls vs Puts: What's the Difference?",
+        "url": "https://www.instagram.com/reel/DhdnUaoNEmz/",
+        "thumbnail": "data:image/jpeg;base64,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SfOItw1tojI1wIt22BFkFK/afF2yxFs7IHU8rHxNjhawRuYHNAAAsB0nXHbc3Wkm0uJSCQb2FrZM92siaAM0RiNv/o4j068V6Gp2nwTeFwo/KXPkh373UccZmjEr3PZYXynI5rL8TZdjtJs0+urJpaToSwCKzKJobJ0ZOIJJaQXM1BGjeGgQULtq8cpqh2+fG2QHM6Oamba/QIJaRxBjYR6O9cW7U4syRsgqI8zXMcDum6FrnvHtkf6+5epO1uzsuJsq5aJ19xuyZacSDefq7ynW5Lmtcy19LC3EqFRbSbPxGmfLhbd4XvbNaBpbGxofuXNF9SC9uYX/APGNSg87TY0+ixMVtDTUsY3TY9w+MSMcA0A3B7SW5r8bqdU43j1Rg8stTC19JPVGQ1ZpQDvrDUPA0IFgOQ0HarCv2iwaekraeGhjY2dtSRlpGt6bt3unA3JbYtebA6X71rFtBhR2RpcOrvKamWGRoEDBurMEgc5peDZzCM1rtLgT3ahE929o6mpB8m3pfC6R0AoGlkrHODnSOYG2ddzWnNzAVUcarziEWI74Csje6QThjQ5znOJJdp0uJGvZpwXt4ducJdiUdXIytjPk0LHB7RI1pjmc8NaGltrAtDTwFtQvAVxp3TmSlfK5r7ucJWgFpJOl/jaW10vyQW8G1+MU4cynfTRRFoAijpWNYzRw6IA0PTdr3+hV+JYvW4nFBHWSNe2C+7AYBbotb2dzG+pQERGw4Ig4Io0IiICIiAiIgIiICEIiDFkssommMWSyyiaYxZLLKJpjFksrMVlER06Qn9W1vAaaC/43WGVOHtkB8jc5obYNNtTzOqaYrbJZWT6qhJv5Fr28B9R//i51E9E8xbmncwMcC5pt0x26+HtTTEGyWU+apo3QPbFSBkjm2zcbHmPzp4ro6toXy5pKEZb3s2w8EMVlksrHyqh1tRkWOmt9PXx70NTQGeM+Ru3TWm7bi7iQNfYfWmmK6yWVkaugu39iNmi3EC41v48NfSuFTLTPha2GAskDyS/mOVr6JpiJZLLKJpjFkssommMWSyyiaYIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiIP/9k=",
+        "publishedAt": "2026-12-27T12:52:00-06:00"
+      },
+      {
+        "id": "DhdmyXTtur3",
+        "title": "Options Time Decay Isn't What You Think",
+        "url": "https://www.instagram.com/reel/DhdmyXTtur3/",
+        "thumbnail": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAHgAQ4DASIAAhEBAxEB/8QAHAAAAAcBAQAAAAAAAAAAAAAAAAIDBAUGBwEI/8QAWBAAAQIEAwMGCQcHBgwHAQEAAQIDAAQFEQYSITFBUQcTFCJhcTJUdIGRk7LR0hcjQlKhscEVFjM1NnLhJDRikpTwCDdTVWNkZXN1gqLxJSZDRIOzwkWE/8QAGgEAAgMBAQAAAAAAAAAAAAAAAAECAwQFBv/EADoRAAIBAgMEBggFBQEBAQAAAAABAgMRBBIhBTFScRMUFUFRYSIyMzRTgZGhIyRC4fAGYrHB0fE1kv/aAAwDAQACEQMRAD8APjXFtQoNValZNmWW2tgOEupUTckjcRwivL5SqykfzaQ/qL+KO8q1/wA4pe3iifaVFKUL7Y42CwWHnh4SlBNtG+tWqRqNJlx+U2t+KyHq1/FAHKZW/FZD1a/iiptyjzjZdSizQOUuK0Tfhc7+yDdDczFKChxSU5iG1XIHG220aeo4TdkRX09bxLX8pda8WkPVr+KOjlLrXi0h6tfxRT0tFWyFktpTu17YktnYXgRF4mrxFsHKRWzslZD+ov4oMOUat75eQ9Wv4oqJIEEKjD7OwvAhdZrcRcvlGrPi0j/UV8UD5R6x4vI/1FfFFLNzHLQdnYX4aDrFXiLoeUesbpeQ/qK+KOHlHre6WkD/AMi/iil2juo2QdnYXgQdYq8RcFcpVbTtlZAf/Gv4oKeUyt+KyHq1/FFSCjv1744UJV4PVPDdC7OwvAh9Zq8RbvlMrfish6tfxRw8ptb8VkPVr+KKeUlJsRYwRQg7PwvAg6xV4i5fKdW/FZD1a/ijh5T634rT/Vr+KKZljloOz8LwIOsVeIufyoVvxWn+rX8UD5UK34rT/wCov4opeWOEQ+zsJwIXWKvEXT5Ua54rT/Vr+KB8qNc3StP9Wv4opWXSOWINxtg7OwnAg6xV4i7fKjXPFaf6tfxRz5Uq54rT/Vr+KKSdY5aH2dhPhoXWKvEXkcqFct/Naf6tfxQPlQrfitP9Wv4opCe2OmF2dheBD6xV4i6HlSrg/wDa0/1a/ijnyp1zxWn+rX8UUhUctD7Ownw0LrNXiLv8qdc8Vp3q1/FA+VOueK071a/iikFNhBbQ+zsJ8NC6zW4i8/KnXPFad6tfxQPlUrnitO9Wv4oo0ctB2bhPhoXWa3EXn5VK74rTvVr+KL9gLEE3iOjvTk82y24iYLQDIIFglJ3k66xhFo2Hke/ZmZ8tV7CI521cHh6WGcoQSd0acHXqTq2kyF5VR/5gl/JE+0qKewyXnm2wQCtQTcnZeLlypC+IJfyRPtKiqMKUy826i2dCgpN+IN414C/VIW8CFf2rJxtmXeYaTLzhbWEpW0pvrJCSesMt72SNSd9ieEHnJOmicLwm3VyhZQlAbdCy3lSMt1KJGzUAXPhboaNvNsKTLqCugOqIS8pIKlpvqLDZbYRtNh3wtNTLCFIFPbXMLI0Qpm2Ww3an07t/GGqTazZvsDqJSSyjCottIdCmkgNkWBAIBI0Jsdlzrbtjk7TZiWp0vPuZObd+iD1kAi6cw3ZgCRxAgVAtB9tDTiZgISOcdtYPLOqjbTT6Pba++DOVKZednVulCumpyupKeqNQU2G7LYW4bI2Ur5FconbM7C5oI54SyajLKnC2FhjI4Cepntmy5b27bQgmlMpaZXNVOWllvNpdS2ptxRCVagkpSRqNYWmq7U5oKQZt5tkoS3zKFkIyhITa3aBAFRYcbZE3TGJhxptLQcLriCUp0Fwk22aRYRGk/S35BJL5RcTDjBCTfrICST3dYWhByUWiTZmiU5HlrQkDaCnLe/8AWESq6wJhLgn5BiZK5hb9+cWjKpYAIGU7OqITbqLAlUyz1NZebQ6txu7ziSjNa40Oo6o2wANpemIclG5mZnmJVDqlJbDiFqK8trnqg2Go2wZyjlpxWebYDAaQ6HwFFKkr0TYWzXuDoRpaFWqg0JdMvMU9l9tta1tBTi0lvNa4uDqNBtgOVQuuKC5Rky5aQ0GApQCUoN02Ve97k7dt4Ur20BCKKQp5TfRpll5C+cGcBSbFCCsggi+waRHAXtYbYm26yGVS3M0+XbQznzIClfO5k5DmN73sTqIbieaZmpeYkpBmXcYOYddbgJ3EhR3HUdsEb21B+QJyjTMnNyspMlsqmSlKVJVcIWSEqSTuUkmxG6DVvDr9JlW5hx0OtrdW3dLDqMpTa98yQN+nGEGKg+w2lHVcSiZTMp5zUhY2m/bpfjYcIfTFfU+1NNplQ0ZpKkuLMy65YKIJslSiNoG7TdDaBMZzVD6GxnmZ1pDnNpXzfMum+ZIUBny5bkEb7REZYn3ayoSD0i1KhpDjfNKvMuuJCbg6JUrKNm22m6IcjSIXJCBEFIhYpgpTDEJERzLCuWOpTrDARKDBLQ8ywgpOpgTE0JWjhEKWjhESIidoASTcjdB7QAIBCarwW0KqEFy3hoTCWgJTmIAgxFo62cqweEMXeOUyYy6nWNW5JW+aw7MpPjivYTGZpcQpN8wjUOSxYXQJkp2CbUP+lMcbbDfVXzR0MGl0qITlOTevseSp9pUVIJi48pIvXWPJU+0qKshIBurYnUxbs/3aHIjiPaSFZdS5dtYSq2cWWCAQfTHZyqTkzziVvZUuIShaW0hAWkbAbDXZDVybBc5pScqjs1vHMsbejg3doozSStcJljuWFAmFxJzJFxLPkHYQ0r3RNtLeK1xplso9ojuWHhkZq6f5K/6pXujpkpnxV/1SvdCzx8QsxlljmWHvQpnxV/1SvdHOhTXir/qle6DPHxCzGZTHMsPDJTXir/qle6OdCmvFX/VK90GePiFmM8scyw86FNeKv+qV7oHQprxV/wBUr3Q88fEMrGRTCak6GJDoM14q/wCqV7oSVIzdj/JZj1SvdBnj4hZje2ZF96dvdBCmHaJOaSoEykxbf8yrZ6IN0CaFx0WY0Nr80r3RCUo+I4pjApgJ6igqwNuMPlyE0NkrMH/4Ve6CdAm7/wA1mPUq90LPHxHlYxIubxy0PlyE0DYSswf/AIVe6CdBm/FJj1KvdDzx8RWY1JNoTtxiT6BM5f5pMepV7oQVITd/5pMepV7oFOPiJxYxIjqWyow76BN+KTHqVe6DokpxJuJSY9Sr3RLPHxFlYydYU3YqFgYSIiVmWJ14AGTmLD/Qq90NTITnicz6lXuhqa8RNMZERzZDl2UmGklbsu8hI+kttQHpIhHLE009xW9BNWpgtoVUkpNiLGCkRIiwmvGNd5Iv2bmfLFeymMktGvckyQnDb9t82o/9KY5G2/dHzRtwHtiP5Rk3rbB/1ZPtKiq2089/R/cxbuUIXrTJ/wBWHtKiqplQ8jO8Vc2QMqUm1+2JbO1w0ORPEe0ZW5p8l8uJOubMPwicbstKVJ2KFxEHUZfo80pAN07Uk8Im6d1pNo9lo6K3GfvLDgiVZmcQspfbC0oQpYSoXGYDSNUueJ9MZrgMWxCj/cufcI0qPJ7cbeJS8v8Ap1cEl0fzBc8T6YFzxPpgQBtEcY2EXP4jo1OmxKT1UlmJg2+bW5qL8eHngVHEdHpjyGZ+psMOLQHEpWs6pOwi27Qxls8wilzOIZKt0OZnqjPOqVJTSWyoa3sQd20HThaAqhVdVZw9TFhpM5+S1IUZpvnENgl05TodQk2HA2jtLZtCyblpby10vdb9O4wvEz3Jfy5p0ziqhSvNdIq8qgPNhxs85cKSSRcW7QfRB5XE1Gm3ZdqWqbDrkwopZSlRusjaBpFDxdhlFC5PJeUSEzM03MpzPpb63WKiQN4TDyvyXNYywoiRZSwCyvVtvKlKiDqbdsVLB4eUbxk/1a6fpV/DvJOtUT1S7vuXBzEtFbqHQF1WVTNZsvNl3UK4X2X7IXRWae5UHqeieaM4wkqcZzdZIGpNvOIxkyaWaFMYfmMOzS8RLmOpMhu+lxrm4Wv2a3vDuYpNZTiWqTUotZqFMl2nCQkkPWQlKwDv0v36xe9l0dfTto99td1np3O5DrU+H+a/c1JWKKGiRTPKq0uJVay2lzObKUNoG87YXVXKYmmCpmoM9BJA58Lum97W9MY9LSaPzRpky81PNuszr3NvtS4dQ3fIbLQdbG2ncY0Lk9aM3hTLUKTLy6VvKPNhjKl0ACyyg7D7ooxOBo0YZ027O3d/P5uJ0q85ytbuJRvGGHnQst1mWVkSVqss6Ab9kOG8Q0l2bl5RupMqmJhCVsthRutJFwR3iMzoskn5Ma+6qVHSekKSlZa6+X5vQG17RGVCXnRUqdNyiHA9I0mWmU9U6lAFxF62ZQlKUVJqza7vBf8ASDxM0k2jYHcQUlmcek3aiymZYQVutFRuhITmJPcNY5TMRUiqzBl6dUmZh4JKyhtRvYb/ALRGQyDM87WZyfnG3Odn6ZOTJGU9XMlYA+z7osnJK6EuiXceJcEuohkyIQW+sLnnbXVt2e6IV9m06VKUlJtpL/d+7+eJKniZSmlbeXVjFdBmJkSzNYlVPKVlCOcsSeGsdnsUUSnza5SeqsuxMN2ztrUQU3Fxu4ERjjKGJiiT9LRSJiYrD89mlnUseAm4v1tvHTZreJKqB+QxnMdNmC2pEswhx0yImg4oNt5gARYbDrFr2VRztZnufztbXRPTXwIdana9v5qapUMR0emvoYn6pLsOrAIQtzWx2E8PPDmfqsjTpNM5OzjbMsogJdUvqm+yxG2MsqKZalYjrxxBQJip9OWFyS0JNiknQBQ2aEDTUZbQpiRMxO/kCgytFm0sy7RmXpBt0rUgG9k5zvA17M1ooWzqbcNXZ6t6Wta+mvy1J9Ykk9P8mkzNepcrKS03MVBluWmbcy6pRyrvroYVTVpFdTVTETjap1Cc6mAolQFr3PpHpjPMNyi61gKqYeqbTjUzTlKLfOJN0WupPoIUO4xJ8k9PUKXM1ibUtc7OOZFKcvmShFgBrx/ARVVwdKlCbcneLtzvuf0vcnCtKUopLf8Axl8ueJ9MC54n0wIEc01BXmkTDSmX0BxpYyqQvUKB3ER5+qLKZapzTTQshp9aUX3AKIEegxtEYJWkf+Lz3lLntGPRf0+3mmuRzNorSLGDzin3czhFztMJuoCFlIUFAbxBymClMenSOQ2J2jWuSX9nJjyxXspjKCI1jkm0w5MeWK9lMcnbfuj5o27P9sM+URSU1djNeymEg222zKitpfTMNJU2boOyJjlUeDdUZTcgqlgAe9Sr/dFaw+SthxG9C9PPE9nL8rB+RPEP8VoZ4gatzLltt0mHNF1kU9ijDjEUuRT0rO0OD7jCVCF5Afvqjf3FHeWTCk2zIVpp6ZVlbKVIKvq33nsjSRNyxAImGSDv5we+MlCYGQfVHojlY3ZkMVNTzWe41UcS6UbWua10qX8YZ9YPfA6VL+MM+sHvjJggFC9Bv3dkdSgZR1RsG6MfYMfifb9y3rz4TWelS/jDXrB7450qX8YZ9YPfGUZB9UeiOc2Pqj0Qdgx+J9v3Drz4TWOlS/jDPrB74HSpfxhn1g98ZPzY+qPRHC2Pqj0Qdgx+J9v3Drz4TWely/jDXrB74HS5bxhn1g98ZIWx9UeiOc2n6o9EHYMfifb9w68+E1zpct4yz6we+B0yW3zLPrU++MgWgWPVHohBaE3AyjZwh9gR+J9v3Dr74TZemSvjLHrU++B0yV2dKY1/0qffGKlCfqj0QjkSZtgWHVzL2cBDf9Pxt7T7fuLr74Tcely3jDPrB74HS5bxln1iffGSlpP1R6I4GEFVuqBxtFXYkeP7fuWdcfga30yW8ZZ9an3wOmS3jLPrE++MeU0m/gj0QUtJ+qPRD7Djx/b9xddfCbH0yW8aZ9an3wOly3jLPrE++MealudVYBI80JvMc2soIGnZB2HH4n2/cXXnwmydMlfGWPWp98Dpkr40x61PvjFS0D9EeiEy0n6o9ES7Bj8T7fuR6/LhNu6ZK+NMetT74HTZTxpj1qffGIhtP1R6ITW2m+iR6Ia2DH4n2/cT2hJfpNsmqtT5Rhb784wltAubOAnzAbTGJTzyZmdmJhIIS66pYB2gEkwTIBsAHmgpTHSwGzo4S7UrtmTEYqVa11awgpNzBSmH8vK87qdkLrkkFNhtjoOaTsZlBtXIltAUuyo1fkuSE0CYCdnS1eymMteaLSyDGoclf7PTHlavZTHL237o35o17Pf41is8rpP5elU7uiA/9Soi8OKQ2pw/WQCe+8SPK6f/ADFLD/U0+0qIfDhzLe/opSIu2d7nDkGI9uyQriVzcoGUWBU4kC+6OysuiXaSy2OqkadvGFZkasji6PuMI1RXNU6YcBIKWzYg2sY1lZ1+bl5YXedSnsvrEc9iBhKsrDLjhtfRJivglS7k3VvUdTGkchVYpVJrNWXV52WlFOy7YacmHAgEBRzAE+aEndg9EVaWryTmExLPJCthShRtp3Q8RWZAITnW6mwAJUysAee0emZGclKhKompGYZmJdy+R1pQUlVjY2I7RFXx3iPDzOHa5ITVUkeldDdbMqXk84VlBsnLtvciJWFmMPNZp9zldWsDapDSlD0gQt+UZLovSukI5m+XN28LbbxuHJclI5PqFYAXlEk2HfGNBaTyz9ELaOb/ADhK7W82yFYMxHCs08qAL5Tm2Fbakg+ciA5VpFDikc4pRSbEobUoA94EbpyqISeT6uXSk2lSRcbDcRD8hAHyfs6D+dPe1DsGYyD8ryX1nvUL90OJWZYm0KXLrzBJsoEEEHtBjf6li3DlLnHJOo1mRlplu2dp10JUm4uLjuIjDsSVSmz2Oq/OyM2w5KOrZ5txChlWQ2AojjrBYExq4NAIjVzjBfUy1nedGmRlBWR6O+Jmh0peLsQy9FknyhgoL04+2dUNA6gdpJA88b1TKZRsLUrmpNmWp8kym61khI71KO09pMANnmczbIdDTudlw7EPNlBPphuJxnp5WnOtLaMpLbZULk67BG5cp9ew5O4CqC0TMhUlOjmJUNOJcIeVsItqCNvmh1yKJA5N6XYAEl6+m351cO5EyKRmWJ1nPLuBeWwULWKTwIMKOZEA5lAW2xKYtZK+UbEqUqKE52LhItf5oQfBWEmcXYhmGpsKFIpuXpCUqIMw6dQi/wBUDU2/GKMvpWLs2lysCpyzq1IlkPzKk7eYZK7eiONVCWde5nrtvf5N1ORXoMeklLo2G6ehC1yVMkkkJQFKSygHgNgvCFcoFFxXTeaqMuzNsOJu28mxUm+xSFjZ5onkRDOzz+lWRehKVcFCxhnNzrDTwbdcKnlbG0AqUfMIJU8O1ilY0VhSXmFuvuPpbl1q8FaFapWR2DbwsY9DYRwhSMJ09LUkylUxlu/OOAFx07yTuHZsEPJYHI87OzjLJAmUPy+bYX2VIB85Edfm5dKw2kqW5luUtIK9Nx0j0RUsS4Xepk+ZmpU2cl5dpSphkPIc0A2Zbm/DvjOf8HVNncRnmubClS6ko+qkhZA9BEOxG5m4m2FKUkqU2pKcxS4gpNuOsJGelinNdzL9bmlW9No2LlMw2rFGP8L08pPRuZedmiNzSVIJHn0T54umMq7LYUwxM1BbaCWkBuXYAsFuHRCQOH4AwxHnBoIfaDrSwtB2EQVSLQ4lUuJbUqYVmfeWp15QFrrUbmA4L7IabuQklYXk7Fq2+FiiI9C1Nm6YUXNrKbRFwbehKNVJajaogF3SNG5LRbD8x5Wr2UxmzgUesq+saXyYC1AmPKleymOdtpWwdvNF+Ad8RcqfK4L4ilreJp9pUQmH7hEwtOl3APQIsvKy1arSz+UkCXCb9uZRH4xAURvmpBBI8Mlfu+6L9m+6U+Q8Qvx5D9S1LmJdJ+uT6En3wjiI5aS4PrqSn7YUbINRZTwQs917AfjDbFasskwj6zpPoBjVIgisoGpPYYSyg7QD3wuBZKiNmWEgNRFKZNo9McjX+LSjfuu//auMO5TAk4/r90gkTO0j+gmNx5Gv8WtH/dd/+1cYdyl/t/iDyn/8Ji2e4qjvN+5L/wDF9QfI0/jDj8ycNflv8tfkpr8pc9z/AEjOq/Obb2vb7Ib8l/8Ai+oPkafxjL04sxB8sX5L/K810D8sFno+YZMl/BtbZEiJp/Kn/i+rvkivvEQvIR/i/Y8pe9qJrlT/AMX1d8kV94iF5CP8X7HlL3tQALYx5M8PVycn61PqnEzbjWZSkPWSMqLA2twAjzUyoqSm53cI9A425LqniTEU5U5fERlGJgIAl8iyE2QEnYoDW3DfGL4nw+9hjEU3Rn3kPrl8lnUJyhQUkKGm7bCluJR3mm/4OjCDN4gfIHOJTLoHYDnJ+4Q8/wAImafEpQ5FKlCWfddccSNilICct+PhGKzyJ15ij4vdkZpwNtVRpLaFE2HOpN0g94Kh32jZsbYRkMY0tMlPLcaW0vnGH2rZm1Wtv2gjaIFuE9Gea6eywWEzbjDSXEJJzJTaN85FdeTald73/wBq4pmIOR4UvC8/NSlYnJuclmi422UpQ2pCdVJKRtJGw33Rc+RTXk2pPe9/9q4k2Iz3FSljlHxKEJSbrl9VHQfNCLryGIT+a0+/oXHqo+VqG+2UD7IGJ+StuvV2fqork3KmdKC4y20kjqpCRqduz7Yg+RCqN0mq13B82+C+zOOOMKOnO5TkXbt6oNu08Iilq2Sb0sQPLlUFqxuxKzTXPS0vIpLTSlEJClqOZXfoB5ouH+D/ADr0xheel15uYlp5SWATfIlSQopHYCT6Ym+UDk6kMaOy80ubdkpxhPNh5tAWFovfKQeBvY33mJrB+GZLCVEbpkgVrSFFbjrlsziztUbdwHcIehEq1VlGFct1FfKRzgpDqvOFKAPoUYc8tc49J4AnOYWpAedaZcUjQ5FKGYecaeeM7rmPZRHLRLVVDwXTZICRW4NUlBuFqHEBSif+WNtrVKkMR0V+nTwD0nNNgEoVu2hSTxBsQYAPJ7k9T7gNU1o5TcEj+9413/B6fMy/iR4pCcypbQbBouFE8g1OSH81bnFkoVzI5pKcqrdUqOtwOAtCX+DxLuykxieWmU5XmHmW3E8FJ5wH7RDsu4bbZsPRmek9J5tPP5Obz78t729MYvy1zc67iumSM40tumtMl2VI1S+7sUT2pFhbbrffFyxfixWG8d4el5l4pp1QadZeBPVQrMnIvzHQ9hMTWOcLSuLqA9TpiyHh15Z+2rTg2Hu3HsMIRgAAULg3EANZ1W0HfES45P0effkKk2pMzLLLbqFHVJHA7wdovpaJOWmm5hIKSLn+/mh2aE0gnNpCwF3y31tCK0DMct7brw9WiCtsc4vLe0SvbUpabdkMVAkWO6NJ5MxahP8AlSvZTFBmGOaWU3vGg8m4tQ3/AClXspjk7ad8G+aNmATWIsxvj6VbmCOebzthoBYBsQLnUHdY2+2KckBACQmyUiwTwAjRMQJzTibi45oA+kxQMUsO0eXExLIDjS1ZQCf0Zt9oiWy5rq8E/AuxMfxGzlOSl2Zml7QnK0PRc/eIYYvbXzUmqxKOv1u3T8IaYNnFdOeZeXczPXBP1h/D7otdTken0x9gJu4kc43+8No84vG+RREz8J6pgJZNxpC7SRnAOy4i31ZNEMnLc0oqnHEANsS7ZWtwgfVH3xlcneyLrLvHeF8dYmw1QJelyUvSn5VhKi2p8OBYCiVG9jY6kxR63UJqsVecqc8GhMTbnOLDQISDYCwv3RY3JCtdHOTDtSCctgcgvs4bYq00C06tt9p5l1O1p1spX6DBTruppdPkEqcY7i30HlWxJQaPLUuVl6Y4xLNhttTrS81hxsoCKuK9UBif84vmen9K6VbJ83nvstfZ54OaBXCNKHUv7OqGk3TahIozztOnJdH1nWFJHptFqrRlomit07dxbsQcq+I69R5mlzcvTW2JlGRxTTS81uy6iIbYT5S67hSkCl06Xp7sulxTiTMNrKgVG5FwoRULFWUIBWVEBISLkk7AIkfzcruv/glRv5OqJOqo+s7EVC+4u/y44p8RpHqnPjil1qsTmIq5NViohoTMxlKktAhKQEhIAuTuEJKw9XEJK10WoJQkXUTLq0EFp0nOz6FmnSE1NBFsxZaKgm+y8RdWLV01YahZ7hNhgTLyr3sN43RpWFuUDGkrL9GSJSqMN9VDk7mS5YcVJ2951io0qk1CXV/K6DV1JGuVuWOp7bxPGtS8gnmp2nzlN+bK2xNM5QsDbbieyFGrF6RaZPJ3yJfEWM8ZViVcp6lU+ntvoKVplApbhQdDdStEjtGsQNB5Qq9g+nii0s06ck2FqLa32l3Tc3IuFC4uTCdQdqs1K5JGhVcJe1ceVLnMsdkVefkajKIK5qmTss39Z1hQA88WU6sJOzkvqQnCy0Relct2KRtkqN38058cZq9U5x2qOVJLym5xb6pjnmyUkLJvccNTCCiXTp4P3wpLSzr7yWZZlx55XgttoKlHzCNDSSuynV6Gi0jlsxPJy6WZyXkp8gWDriFIWe/KbH0RHYp5VcUV6WXJqW1ISqxZxuUSUqWOBUSTbutEMrC+IWmMyaHPAkaq5u5A7ANYgXWHGHVNzDS23UnrIcSUqHeDEITpT9SSfJg1NesrBLAC+nZFywjyn4iwvLIk5d1qbkkaIYm0lQbHBKgQQOzZFSbZXMOpZYacdcUbIbQkqKj2AQ6mMP1dhlTz9Jn2m0i6lql1AAcSbaQ5zhF2k0hpN6pGhVHltxNMsFuUlKdJqUP0qUqcUO65t9hitYSx5W8KTM/MSPRplyfWHJhU2hSipQJN7gj6xitU+SnZ10tSUq/MqAzFLLZWQOOkOZ2lVKnth2fp03LNk2zuslKb8LwZqaeVvULStexK41xjU8ZzMs/VWpVoyyFIbTLoUkdYgm9yeAifTyv4sRRWqc2uUS62gN9N5sl0gCwOpy37bRUWqBWnmkOtUefW2sBSVBhVlA7CI49R6pKJK5ylTzLY+muXUAPPaEqlFu2ZfUMs99hFUw9MPOzEy6t591RU464oqUpXEmOszBaczINjvB2GE2wCkqSQQdhEJqG8eiL7aELlmp9RQ9ZLht2nd39nbEgpJSbjQxS2nlNqCkk6RYqZVGnkpaeUEq2AnZFco+APUeLSVG51jQOTwWor3lKvZTFJSAhYUUhQGtjsMXrAmtKfIAF5hRsP3Uxx9tP8o+aNWAX41x3WWyqZSobkD7zEFW5FM5SphlYFshV6NffFiqgJmE/uD7zEZURkp00oDUMrP/SYqwL/AAIcjTX9dmKSy1ykylxs9dly6T3GNQkX0PsszTBulaQtPu/CM0n0hurTraRYB248+sXTCE2l1h2VBHUs6gD6IVtHmUD6Y7G9XMSdpWIjFNOFPqS1NJsw6OdbtwO7zG49EXvkupDEtQW6qtAVOz11KcO1KASAkcBpeIjFTTT1EJcB51hWZsgfROih9x80PuSzEEs5SkUOYdS3OSylBpKjbnUE3GXiRc6RxtrQn1d5PFX5f+2NuFcekWYsdWxZRKPPpkqjOhl9SQqxbUQAdlyBpGf47mWa9WunSTqHZOmiXZDyDcOOOOAkA9gjRq7h6l15nm6nKIcUBZDo6riO5Q182yMpxJSprC0yzSFOc7IzDyHZd3LYmyxcKA3jTWMGy1h86cb57bnu5r/hdiuktZ+qbU6tLaFuLNkpBUTwAhjSavTq7KKfpsyiZYvkXYHQ22EEQ7mmy9LvNAgFaFJBO64Iiv4Hwv8AmtTXWFzImHnnAtxaU5UiwsAI5MI0+ilJv0tLL/JqblmSS0KBjSiS9ExtTTJIDctOPNOpbTsQoOAKA7Nh88bC+4hltx11WVCAVKPADUxlfKFOtz2NaayyoFNPdZQ4R/lFuA5fMAI1OYaRMNOsuAlDiVIUAbaHQxvx0pSo0HU32f8APoUUElOeUrL+PcMGXcy1VCjkNgG166bNkQXIw2tqQqqHEKQoPt3SoWI6l4JizC1OwxT5ao0VD7U2ibaQgLeKkrCjYpIOkSvJ4l5M9iITSgp7pqM5HHJF8qdCOBnKjeza327n5cytSqOvFTtp4FgrGIqTRFtIqk4mXU6CpAKVG4G3YDGa8pddptedpIpMx0kS61KeUlCgEBRQBe43xotfwvS8QOsu1Jp5a2ElKC26pFgdTsjJ682xS5yr0iVzqZanGQ1nUVFKbgkXPaYlsilh5zUk3nSb7reHPvDFyqJNO1n9TcFKCUlSjYAXJO6G0hUZGpsqckJtiaaGii0sKA7DCk3/ADR//dq+4xkPI64tGJHW0E5HJJRWNxIULH7Y52HwirUKlW+sbGipVyVIxtvHXKnhiWpharFOaSy085zcw0gWSFHUKA3XsQYtvJrRZemYblptKEmbnWw667bWx2JvwAt54HKmlKsFTmbaHGinvziEOTSvy83RmKQ86lFQkk82WlGxcQPBUnjpoe6Ns6tets1b2oys+VtLlEY04Yq3iiXqOL6DTKmqnz0+lmZSAVBSFWTcXF1AWGkZPyi1VisYpedlFpcYYbSwhxJuF2uSQd4uSPNGu4gwxScQN2qMqkugWS+jquI7j+BuIxXFOHn8NVUyLyw60tPOMPAWzpvbUbiN8adiLDOrdN57bnu+RVjnVy2e4W5PdMbUr/eq9hUbZiD9QVLyR32DGK4AFsaUntdV7Co2rEH6gqXkjvsGI7b98hyX+WSwPsZGaci361qHkiPaiz8rv7Fvf79r7zFY5Fv1rUPJEe1Fn5Xf2Le/37X3mFiv/rR5x/0FL3R/MtFF/U8h5M17IhOl1ym1Z2Yap82l5yWVleQAQUm5Gw7tDrClE/U9P8ma9kRB4RwkaBP1Keemg89OLNkoSQlCcxVv2nX7I5GWk1Uc3Zrd566my8vRSWneU7lUoctTp6VqUm2llE4VNvoSLJzgXCgNxOt+6KAY0jlkqLbjlPpbSgp5sqmHB9W4skHv1jNknML+mPZbIlOWDhn/AIji4xRVZ5ThG8QEk30OsG3wUjfHTMpKUybqRBEolbyUeEi2a0a3ycOTLlDeVNscyvpKrJ4jKnWMYk5p2UfRMMKstJ14EdvZG2cn041PUJT7Wl3iFJP0VWFxHF26vyj5o24D2xLVAKL4yNLWcu0aAd5MV+tzrSZRyX6XL866Uthpu6ybkDbsGl4j+UerOSc8zLpUtSVMheTNZN7nU8dkU2lzkxOVRokgIZu8UpGhCYrwEPy0H5F1Z/itELXF2xDOLHgqeUn0HSJzBDmWtZNzrKh6LH8IrNRV0h590a5lqXfvMSuEJm1bkFk7XcivOCPxjqpaWMd/SL9iNAFFm1HYlpZ9AJ/CG1O5OJGp4Yp00mYdlqk60H1PpOYEq6wBT2AjUWian5cPSTraxcKSUkHffT8YpmHcdVSgyrdPdl25+WaAS1nXkcQOF9QR3iOfj44hwTw7s0/r/r6mmi6eZ9ItDT8MU6oUulJlapUTPvJWcrpSQQnSybnU79Txilcr0y2Z+gygILqXi6ocElSQPSQfRBJzlSmw3ll6GhtwjRT0xmSPMAL+mKFUJ+cqNQVUZ13nppS0qJIskAHRIG4Ry8FgayxHT1rLf4d/LQ0V60HTyQPQ804WWHnQLlCFKAO+wJjH5/lKrs+xklUS0glY8NsFa/MToPRD2a5Up16VcaFHYSpxBSVGYJAuLbLRn7YyISngIns/ZvRpuvBX0t3ir4jNZQehIU5w/lKQTmUoqnWlKUo3KjnFyTxj0DPMqmJSYZQrItxtaEq4EggGPOTDy2Jhl9AClsupcSFbCUm9o0qY5SKpLS0vMP0OXQmYSVtgzZzFPG1rgRPaWErV5QdJXtfvX+xYarCCeYbs8nVdlnUTH5WlJlxk520PhxacwGhsTa8SfJROrqKa3OOpCXHZltSkjYDk1g8pi3EdRlFvSuH5ZKLEZ1zlspttsRuvEDRnqtgKSmCZSVnWpgoWsl8oU2vLqm1tYUqOMr4edOqlm0tu8ddw06UJxlG9u/eWvHGFqhiGYlHJCoplEsoUlQJWMxJv9GM6xNhqewv0ZM3MMzSZ5y3OICswUlSTrfbeLF8qk7/mRj+0n3RXMX4pm8ULk0uSjUoJUqWkJcK8yjbbp2RZs+htCjKMJxtDXw/93leIqYeacovU3F5HONLbvbMkpvwuLRVsD4Lbwup992a6VNOoDeYIypQgG9gO0/dFab5UqgcqTRZcrI1ImSAT6IRneUysuMqErT5OWUTbnFuFwjuGgjBT2XtGMJU4qylv1XcaJYrDtqTeqJTlhqqGqVL0tpQL7yw+4kfRbRsJ7zb0Qmnkzk5qjSD0rOPSlSDKVuPglSVrIve17jba4MV+WklVSnuzc66uZnJ1ILrzh1I3AcBbdDuh47q1IYEi/Kt1FhgZW1lzm3AkGwBOoOyOpU2di8PhoRwz1Tu/O/MwUsbRr159ItNyNKw9JT1PpTMrU54z0yi93ymxIvoOJtxMZzyxTDblZpssgguMsLWu24KIt9xhzNcqE842pEjRUNOW8N97ME+YAX9MUSddmpybdm594vTT6ipazvt9w2ACKdmbMxEMT09ZW3+HfyNGKxNN0+jg7jvCc21T8U0qamFBLSHwlajsSFApufTG8Tssmckn5VxRSl5pTainaARbT0x59MunmTnF8wAiwULlDq1GbRJzDaKhLoFm+dUUuJSN2bf5xGnbGzateUatLeu4rweJjTThPcy+4KwWnC8xNPmeM0p5AbSOayBKQb8Tcww5Y5pprCqZZShzsxMJyJ3kJBJP3emIx3lUmFt2laIlLh2KdmbpB7gIo1cqk/XZtc1U3w46UFCEpFkNp4JG6MeF2djKmKVfE6W5a23bi2riaMaTp0ze6J+p6f5M17IjMazylVkvTMtIy8pLc26tsOkFatCRex0jslynzspIsS35HYWpltKAvpBANgBe1uyKKt1Uw+88sBK3HFLUBsBJv+MWbP2S1VnLEw07iOIxacUqcgPvPTMw5MTLq3n3VZnHFm5UYbL6jmbcdsLwR1GZJEekypKyObe71AdRpABhOXXcZTtEKW1IgWomcScqtdkbHyShIw08E5v52q9/3U7IxzaO0RsHJAb4ZmPLFeymORt33N80bMB7YHKtSi9SWKs2m5lVFt231FbD5lffGaUSZ5pNTeJsoShSjvUoCNzqjaZsOSL4Kpd9opWjje4MYTV6TM0GpzdPmL3Cuqr/ACiNqVef77wtnK+FgvIsxDtVbGaE3CgdhGkJUt4ydTYWdAh5BPZZQMOm06I7jDKdbyzB4KTeOiZDd3kXQu0Y/PMlmfdRbwXCPQSIvXJ9iL8ryJkJtd56WTa52ut7Ae8bD5jDbHVA5hxNTlW7MvKs6lI/Rue47R23jPVWhohqUid8NI7IbQ5nB84P3YQtFUdw5bxNWyCwdcFtE0QY5prTS3y5NAmXZHOOgbVAbEjtJsPTD6W6RW6wHHgFKUQSkbAkbEgcNgAhigESqW0jVxZUe22g/wD1F/wLQ1MOJmHknNa5FvBG30mwA4XgbJxV9C0sMN06mIac0bZb5x4/afSfujOsaVJczNplSbc3q4P6atVDzaD/AJYvOKqg3KoRJrIK13fmANzaOtbzkAemMmedW+84+8buOKKlHiSbmLsNTu8zDEzssqExt7oIk3UpXbaDjRBV54LLoKwBe2lyTu7Y2mIMm4BV5oSmXSEgA620hV9xKRcaJGiRv/7w2SkrBWraogDshAXigvJRJyrShoptFjw0ivIWkOrubXVb8YlqQc0jLqG1F0+gmIB8FL7qTucV98WyVkmc/CP8WaY7cWnLooa/Z2wySsOuLXsTohPdvhFxRtlTtMGSmyQkbIhe50BV5/OoBOiR9sHlaaZ5iZU0PnmQlTfbtuPPDe3WAi5cn0gJtx8LSSkqsbdif4xTXk4wuXUIKc7MpYN0g7jAPGLJi+grpk6tWWzTpvcDQK4+fb33ittKKrpV4adDEoTU4pohUg4SszhFtYSHVf7FCF7WNuOyG73UUD9U3HdE2QFSI4oaQpaCqGkFhDFZyPZh+9Dq4IBGwwmhYbmWyq2UKynuMLOJyOKRYAcBEFvsN7ghHDbGvckFvzambb5xXspjITfziNf5IgPzbmSN84o/9CY5O3fc3zRrwHti3utc5NAnYlMVnlEw2us0VdTlm801TwSvKNVt7VDzeEPPFuVokmGNZmX5GXZQw6pvnbhzKfCGmn2xHZ9+rU+RdiF6cjBE/QhvUU2LTnA2MLuEJmHkDYhxQA7AqBOpzyyxvAuPNHRMYyYmpil1FmdkllDzSsySPuPZG24fq0jiaiF1SApl5PNzLF9W1cO8bQYxF0Z2UnfbSH2FK+9hyph9IK5V2yX2gfCTxHaN3o3wSV0OMrMmMV0R+j1FTLnWbtdt0DRaTsP99huIgyI2KpP02p0qVW+0JyWdVnZWhZSpII1IO7tEV1/DdBeJLb02weCkJWPfGfopdxe5JmdK2x1KCdg02RdncHSJN2qoj/nZUPxhel4bYkJsPdPQ4Ei5bbbJz9hzXFvMYMkvAjp4jbB+G3agWXy1mS3cDN4O29yeG3vIjRFCVoUs664q6Gm+cdWdqlf3tbzRQq/jqpyTjdNo7rKnQchKGE2SdgSLaX82kJYyn35WUlqM7MKemUoDs88Tqt065e4cO6GqUpSUWWqpCMXJEVUqo9PoqE88fnJpxLYHBO2w7LCINarDzQutR6Ky3xUpw/cPuMIobU6tQSNE2JO4DtjfFKKMM25M6UKWgobF1EWAgLUlpsoSeqPCV9Y+6DvuoabKUHq/SVbVX8IZpzPrJOiRuhkdxxILy86/BGwQdw5Q2OKhCgFk2G/SFWJNU486QDll2S4e/d/fsgbUVdjjFydkSuH3uq4wTsVmHn/7RH1cczPPjiq47b6wnLvqlnw4jUjdxEOarLFC231rK1OA3O6/Z2Wi294mJQ6PEX4kRyU21PhHbCltY4nUjug1uv5ogbLBRq+BwST9sahyYy2WnOvkeEo29Nv/AMxnIYyS7Tyhq6VkfuiwH4xsODpToeHpRBFlKQFnzxixU7wt5m3CQtK/kOa7SWavIrl3RZRHVVwMZC9RnETz8g8A3NoJLZOgURu7iNR3Rtky+zLMqemXUNNJ2rcUEgecxTMRtpr5anKFLPuTEucyZrLzbagNbAq1V2WFoz0ZuOncaK0Iy5mZOIUklCwUrSbWO0GGr4zIvv2GL1UKE5WpD8qslpt25S4y2gjm1DalRJv3HtilTTKmlLQ4lSVpNlpVtBjoU6imvM59Wk4a9xxo5m0nsEGVBJf9GOy/3wc7YtRSMX9U332EOZ4n5l3YopBPnHvhq6bKPDUQ7f68i2f6FvQTFT9YktwTNmTmEa9yQG+GpnyxXspjGmlEC/pEbHyP64ambbOmq9hEcrbr/JvmjVgPbl8bRncSNw1MRWKzZUoP3j9oheddcpr7VSzEyiiGZpO5Av1XPMTY9h7IZ4pcCpiWANwEE/b/AAhbN93p8i7EevIwSaWRPTJG95ftGHiSHGxwIiOmFZph1XFxR+0w7lFgtBO8EiOkzEmN5f8ARqbP0SRDZ1spNjqDDtfzc4obAsXHfBX0XQSNqT9kIBzSMRz1JY6MjI9LhRUlty/VJ22O68TTON2yPn5FYPFtwH7xFQUAYLl7YYrl5TjKnK8JuZT3oB/GGVVxbzsupmmhxvP4byhZQHBPDvipAXMKKF1JbSNTpYQwuXTAclKqQqrTbQIp2aYKid4HUT51G/miFqMy7Ozbr7pKnXllSj2kxOOLTS8EMMIPXqD6nHD9ZCNB5s33QjV6aaW5IsuZSpILi1J2KNgq/wBw80Km1e/iWSTypfzUjH1sh3KUrVzYDYSLAG3b3w2dmlLTlSEobBJCUjS/4ntMFUq6zxtCKEhR17dPPF6RQ2ziwpxKjuA28YWasEG0GtdojiDBGDdA7TDEHP6RCfPF6wHRxNSry3Egh8KvfhYpT9pJikoZVq/9EEoHfa5jYsHSolaO1pY5Up9A95MZMVP0bI3YSn6TbMdWgtulChZQuD3g6w/YX02muShPzzSczd94H97Q/wAVUssYknWmxpdTzYG9JGb3+iIJsrYmUONmygbgxqp1E0YMRQb5p6BUiDNpKlEJFyTYQ4fCFnnmxZKjcp+qeHdD/DEiqdqzLYFwk5z5v4kQqksqbLaKztId1SQS1MUyTKglJaSklRsACqxJ9BMXCYxSuYcFPwvK9JWkZekOCzaBxHHvNvPEO7Svy5ix5iZSUy8qhKSlB3JGgJ46mLW21KUdlLUuzdSjZDTY1V/fjHOnNJJPVnShCTba0Q3kMOhbyZyuzCqjODUBz9E3+6nZ/fZE8opSBmITwubRWMQ4oYojYTNr5ybWLolZc2t+8vcP72ihzGIq/X3FS9MD2dSCVMSDRJy7yVaqPadIgoynqxyqQpaLeacpEszOGclHEfPizrQOj1t4/pD7RodxiuYpw3KVdkTVOWhL1jlGzN2W3j7ozCZTPqALr6ylItcvKVlT7oli1X8PKE0H1c2uyS6hzOlQ3A31tFipyjqnqVOsp+i46DDo7sq44w+gocQqxSYKqwv3Q+qTs3MTq359CEPLSglKBawKRbz2iPdPVWY6EHeKbMFSKUmkR7565HfD1JvTkDeMw+6EkMrUsrAvmVZI3mHiWEMtlK05u/jFbd2HcRjarHXYY2bkeFsNTI/11XsIjHploJ6yBYbxfZGw8jpvhiYvt6Yr2ERy9ue5vmjVgPbI0Ntpt+UdZeSFtuApUk7CCNYynFlYmMPTJps2h15TabSzm5bd9Lq4jYf4xrMp+jPfFS5TqAmsUfnmUpM5LHO0N6uKfOPttBs12w8ORZiU3N2MFcSpHzhByk698LSy8qyPPErKtNvyy0KFwTrxiJdYXJzORQukag8RHRv3GO1tRSoJ0bc+qbHugmYo23UkiF1gPS5SDfS0NEqzNgHaIEDEVWCiAdN0FVoIVPbCaki40ESIhW9NdsKy9w4twalCbjv3QQ8IdUhAdnpZo7HX20nzrEDBbyw4wBTNs05mxTTpRpop4kAFX2n7ILNT/T6TKJWSXmhzJPYNh9AhjPVHNimcnljOhU24VJ4ozEW9ESdTkmqZTOcQvN0hagweKdLq9AA85hRS0LW23JkCCCtat14Iyev6YBOVrvhKXVsJ3GxjQZx6jZaEWAR1eCrQsnb54TtkmbfWIIgehJIsSqQpOH5ab5x053gCm/VBWDqNOAEXuUw+6iTaLFaqrJKb2D+ZI8xEV6t1anSOHmKep1JfJbUEJN1ApI2jcLA6wzRykrzob6EQlAynNMFObhsGh9McyTnNXR0l0cHZ+Q+xHSanT3Wqq9P9O5pQQFvIAKRrbNbaNSPPFVqUm9KTBQ+0GiFXSlKrjKdljFlOOKXUWXJaebnGG3BkWUuB5NjxBF4UnZZNYw/dhbcxMSKOo8g6vNbiRxsPSIsp1JRazEZ04zTyMqAGVPYRY9sXXk+aZl2ZufmDkFylKlDSwFzrxioc2VuNoQLlRFgP790ajR6UmTl2mUpzMOISZlFri42Hz7xwETxM/RykMPD0swvhuQWzLuzUwm0xNrLywdqc2oHmFh6YPXXUyEo9OhN3EN6E7v8AvoLDX74mUgBICbW3WhJ5hDxQXEhQQcwB2X4xhbu7m5aKxkNSw5PPUadrNSDi3xlWpGwNpzC9+2x2bo7IStapoE9SXHGHCObUGSQS2oa7NbXtGxXZEuWnGkrQQQpBSCFA7b3iDkJedk3Flwyz9lkoccBzEE7wLC47IlUqyUVkK4UYtvMjPThKY/JqStpwzSmvA3lWth39kXeo0Bh+SpUg42kcwhC5gp0KsqbAec39EO5uVenXULmnWghtYcDbTVkqINxmuTfd54XeeTLMuvuKJCAXFKUbk2F9YrhOdvS3lrpRumluMnxS4lddn1JACUulItwSAPwiBUMyUpJtmUBeHk84p1alq8JxRJ7ybmGiyA+hP1bmOzH0YWONN5ptk7TpKUfnXC0QW2kBKbHao7T6Pvh3TqexMTjr81/MZVBdcJHhAbB5zEBKOlDBUDYqJP4RP1KcLOEGWxouefJURvbbFgPSYVNa3ZmxUnkUI6Nu38+Q0q1SZrkhNjojTDkqA4zzY1Ld7FJ7rgxeeRz9mJjyxXsIjL5BWVM6dxlVg/ZGo8jothiZ8sV7CI5W3W5YNt+KNWyqap1skdxO4lxU1QcsuVgOrTnCQMyju0A7ohaYir4tZRNpe6NJLJstXWWbHWw2A+mGuPZZ6axFLtSrKnXlSyQEtpuo9ZUWXAlHqFHk3254tpbdWFtsg3Ug77nZrwgwDSwlO2+xqrXdaV9xTcVYR/IRTNSIWuUKbPXNyk/XPn2994qFRbBbDlhmbO8bjoY9BzTDb7CmnAClQtYi4jM8R4CnG0PLpOR5pYNpdSsq0diSdFDvse+Nal4lUo+Bn3R23kFyXWW3B4SDqO8dkRjrS2lkqtYnQjZEnMS8zJPlmZZdYfRtQ4kpUPTBHUpdbNxooajhFqKnqRu7bBTthdMv1TZarjaITU0frfZEkyDQirZ2mHEi7zM9LObm3ELPmIMJhkkjUk7oeSlJm3lH5rmm/pOvqCEDvJ/CB+Y0n3CtMpzlRrhk9l3VlxW5KQTmJO4Wh/iWoJqE+BLC0s0AzLp/ojQHz7YNMz8vJyypGlqLz0xlRMzQTYvkbEpG5P2nfCszTW5CjszLvWmnTnF9iBsAHpv5oI6ask91l8yBmbC6U7B1RCTA6qu+DOm5HpgrWiFW2giLykeoOdAPERx42Db1j1FAmw3XhNpQSrLuVqIVKghXX/Rq0V2QpK6JRY9pdOdxBXw3UXVoCgVK0ykgbEjhp+MWnGWGVSNFk5yUl0NMyr1lADXKvQKO82NtTxgmDm5eolEq6tTc5KjNLvJ8IAbO8dkaV0pt6XVLVFgOJcTkWAjMhwHaLbo50qji8rOkqKlHMtbmSNsVaSpM61KALZm0pRMIDYUVJ2pI0J0VwiXw5Rp2nvqdWVNsLk1rcbUnqpVlBIPA2v8AZFrlmH5aoOqlGGnpdS87anRzXNg/RygagbrWiV5jnpkvvqSpWUpCEoypANr6b9g2xk6Wo5We409FBK6KTh3C61uyi51JRdsvKF7EXsEDsO1UX9lCkICVWJG8aX80KNNZ1gITdSj6YM82pl1Tato4RZObk7sUYqOiCwUmOxwxAkJLMIqhwRBCiEWJjUg3iu4ymy3TlSjX6R5JUs/UbG0nvNhFpUg5eqAT2xXKpSlVCa6KklSFKC5p361vBR3DbbdpvJidOyldkajbjZGXvsqQtCl6XRcDvO37Iiyu76zfdaLLW0Gcq0y3LagEpSdwSgWv9n2xVEnXvEdRSvFHFqRs9B82oCXQL7hEvXifyVQ0jweiqPnKzeIBpOZkqzJBTbqk6nui0yiZKr4flW5idalX5EqSec+k2TfQb4spq6aMOKlkcJvcn/pkGlPNU19w6F5SWk918yvuT6Y1Pkg/ZqZ4dMV7CYyyoPtvvpblkkSzIythW08Se0nX/tGr8kybYYd8qV5+qmOTt1WwT5o6Gzb9Nd+Ze2EJ6ygkZjoTbUjhCp0hNhQCbX1JhS0VYD3WHI2VvaMLYk3O2OlIIsReDR3dGwqIyq0eSqjPMz0s1MIGwODVPcdojPK9yclrOujTBttEvMHX/lX7/TGqEQhMNhQ1FwRYiJJtEWkzza8Cy6QsFKknKtJ2g9vngigk7bRfOUfD5lJn8pS6Pm3CEvabDuV59h7QOMURaE/VT6BFydyiSsIOJA2GELi5OhO4Q5KE/VT6IdUiUE1UpdrSxWDl4ga/hEiJZaVQZaTSHJl4BYSFvOK0DaN9vu7TEfieYmZ5SJlTSmZS+RhChYlIG20XJiREy8A8AptopUU20KraX423cPPEHjxnm2Jcjwc5+6HH1rk5aRsipPyhRIMzJBu4VjzC1vxho2LJWOMXioUZSsLymUXdl28ygB4QOpHmv9kUoIIQpRGl7RbF3KZKwmLrbUn6SDcd0LMuh1HNuHrW374RVdtwLHnjjqBmCk+Cr7IGCZYaA89IuNTbBJcll3Uk70+4i4jWafPsVCXD0so20zIVopB4Ef3vGJUmYWJhCS8G1HRClDQngY07CU8hbPRJ+XKJmXHUmEAlJbJ0BUNRY6a6WtHPxMdTp4SehaU3hdsQVCQoAggjiDeFki0Yzc2PKe8hh7M4Lgi1xuhF94TD7ridmcix3WgggBAC1KAsVWv22hlVtbgtAtBo5AMKRHLQfbHIAuJrTcWuR3RF1ya/JlMcMsi8w583LtpFytxWz8T5olzs0hm7KIceD7vWcCSlJ+ok7QnhfedsNWT1E7taGeuU4UKjOTkzZThCio8bDYOy527zGbozPOJQkXWo2AG8xoXKrUs/NU5i2RsjnbbBwT9n2RSZYmnhMxe0wdWxvR298b6Kclmfec3FNJqEe4UqaW5NaJUZM7QstSfrHaL9mzzQ1SoHRGvbuEJkc44VL1J1iYw3SFVeook0nKVg68I1KNtXuMd3ZLvHGG6I7Wnn2WbhTbCnR2qHgjzkxpfJYFow6+04gpU3NrSQdoNk3vENyXS3NKqZcSUuoKGiDtFs1/tEaDIsNMh1TSEpLrmdZA8JVgLnzARxNvVb4dw80b9nw/EUuZJyqAUKJG02MKgHUHaPtjkkPmj3wupFxptGyDAe7Q5F1b2jEcscIhTaI4RGwqE4KsXSRChghgAjKnIsz0suXmEBba0lKkneDtEVFfJvRTsdqA/+RPwxe3RvhIiJJsi0nvKA7ycUkeC7P+dxHwxySwfTqVNpmGukqWEkDO4LWO3YIvTqbiGU23maJ3p1iabIuKIYNpbulAsLkntPGK9jKW5+VlNLjpKEnuJAizOJstXfEfWJfn5FYAupspcSO1JB/CLVoRYfmwElG4bBGd4hpokEKCRZCpteX93Kkj740ckLGZOqVC4PYYrmKZRUyqnNISFKVMqWQdLgAA/dEouzITSylHnJYoS2q2ik284hkk5douk7RFrmZK8shtwEXzJFxsIUbRWn2i28pChY3jRKPeYaNXM3F70JobzlKEEKzGw88WbCmJnqPU5VyZHOMNqyPX8LmjoodvHvAiFoLaF1aVQ8AUFzYoaHQ6emHtep5kZ3On9E7cpPbvBimUFPRmyE5R1Ru62UtqHNqSttQCkLTsWk6gjvEctFI5NcVNTEo1h+puhDrZyyL6zYEf5Ind/R9HCLypKkKKVghQNiDujlVKbhKzOrSqqpG5y0cUpKRdRAHEmOw0VTZNU2Jsy6BMjXnkiyuG0RAsY8SFLF0IUocbWEccStA66kIPDVR9EcK3bW5xZ71QW1zmIHmh6Cs+8aPSaptxJmH3gyk35lCsoX+9bW3ZfvvD28cER1VrkjTCG33Cp9Q6rDQzLV5t3ngScnZA3GCu2SJMReIKsxR6cuafIKvBaRvWvcBFcxJXcRyEo1UOiNSEqteVtt1Odxen0uA7oqS26lW3hN1R9YChpc9YjgBsSO6LlQcdZ6GaOKjU0pakXVZ9cwVvOJ5xYXnUSL2UdLn7gN0Qiypxd1G6idTFtrMq0xRXm2kpQkZSBxNx9sVNA61+EbaDTWhjxEZRlqxRCConKCdbacN8aByayIDon/APSLZ/6AR+MUemTapOYDoQhYKVpKVJuCFJKT9hibw5iqZocquWbZZdaU4HPnAbhQ00IPYItqZnFqJni4qV2agxThT6zMT0uLtTiQH0D6KxsWOw3IPp4xPSpu2e+KFTcfyMyQicYcl1H6SDnT+B+wxd6U+3MygeZcS42s3StJuCI85tmM1h/SXejp4KUXU9EmpH9Er96HERTTxYeChqCLKHERKJUlaAtBuk7DGjAL8rDkSre0YVYt1h54KYVhNaebSFKslB2Em3mjWVCZEFMdK0nYoHuMchgJO7IRIhZ/QhO/aYRMNCE1jqmG603BHGHKtkN1RJAyGfTZ1QhEw5mx8+qG5i5FbGqGuYTzaBdseCN6Rw7oYTDYmagnNsYRoeCion7hEsrtiMkzzjZe3uqKvNsH2RJFUlewyrsr/JpdxO8uf/k/jFNrErnb6QgdZPhAcOMaNNtdIp6U70P+0g/DFPmkFhxYKbjbbiI2U/ShY4lWTpYltEDQ5ITz6285QsIK21j6KgRaJ+tBU5Rll9ARNSykqWnjuKhxBvDSiy4l6sFs6suoUE/0TobGJqrBJpcyVD/01RS1ZnWpyUoXRWl09TdGlqigHK46ttzsIOh+w+iLZhnlBelUIk64lc1LpGVEwnV5sdt/DHfr2wn0bJhB6VWOs2zzvcq+aK87R1N4eZqdiCt4pP7h0SfSD6YrnGM1aRbGUoO8TZpGelKhLCZkJhuYYP02zsPAjaD2GF7xhrCqlQ0SdSk5hxkzSFKQtBtfKogpI2HcbHjF4oXKA05zbFeaEq4pIUmYQPm1A7CRtT3i47owVMNKOsdUb6eJjLSWjL1AhNp1DzaXGlpW2sXStJuFDiDB4zGoB2RSqmxWKLX56sSCpPmJhA+emVD5g6bjrfTS14sVbrUnR2QuZWVOL/Rso1W53Dh2nSKLOT05W5gPzhCWUH5thB6qPee30RbSlKDzIor0oVo5JDJ1E1WJwzdWm3psX6ocuAf+XcOyH9rCwGkdAAFgLAR2Jym5O7HSpQpRywVhjNSqZghUxqhFyG91+J4xRRpnHDSNCmUFxpSEnLmFr8BFCmmDLzj7VrAOEAdl9I0YaW9GTGRskziE209EGsN8BsKXolN4ctspRqs5lcNwjYlc5MpW3nJZq6g4vRI2DjGvcmPOfm89nJy9KXkHAWTf7bxk6LqcSO2Ni5PUZMMsn67ri/Sr+Ecfb+mCt5o3bKbeIv5E+74Q7oXk5nmVZVH5tW3s7YbPH5y3ZBSYjs9flYcjdX9oyUqlWkaNKiYnXApS/wBEyg3U4eyMrxTimarD7jbrxRlQpTbDSuq3bXU7zEfjSrPKr02htdggJaB3pAAvbhqYrkov+VIv9IlJ84tGxQM7kORVJ1HgzTw7nD74UFfqiPBnn/65iKKo4TFliu5MjFFYTsn3v60G/O6tjZPufZ7ogiYKTBYLsnjjGu+PK/qiCKxhXPHVf1REETBCYkkK7JdzFVZUokzir/uiEF4jqyts655rRFE3JjhiViN2P3K1Ul3zTjp/5on8KV0qIkptVz/6aj90U8w4p+k/Lf71P3iGhXNWUq7Ey3xbzjvT/BRiHrEuHEImUDRQ17Dv+3XzxJZ8hzHW17jiCLH7CYYS84wgt0+ZcAEysoaUdgcA0v2EaecRdTnlZhxmHzpyW8rDLSk1FltK1IStWU27rgxP5HHEBqZSFJBBzJ2Ksb6jdEdUWFSc2lS0kFpYzX7DE402t3NzYBQjVbiiEoR+8o6D7+yHV0YYKalTuB1pUywuXSrKl5ORahuSdvntAxE9LM4XelkWCcoS0L6aKFgCdvmvEbUK5Ly125ICadG11abNp/dSdVd6tOyKxOTT848XZl1bjh3qN4r6NvVl8sSlpEeVirdJp0nT2h/J5RACSUgEqtqfPEM4SUpv9EWhRQgiheJ5UtEVdK27sksP4jqVAWeiO5mdqmHNUK8249oi4K5QJ2elLyEg3LLJKVPOuc4En+imwv54zpWsTWFXRz0xKqAKVpCwDxGh+wiMuIpRtmtqdDCV5OSg2SjLTs2+uYmXXHXFn5x1w3Urs/gNBEklISkACwGwR1KQAABYDYBHbRibOqlY5AhObfTLMlxSSo3CUpG0k7BEPMzL7wPPOBtv6jZt6TtMW0qM6m7cZcTjKWH0lv8AAkJufl2CU5ucc+o3qfPwitzyEzU2X3khBtbIk39MOSbDK0kITxjiGwNbXPEx0KWGjDXeziYjaE6um5DZDJOiE5E9sEdCUqyp3bSd8PHVBCCfREedYvasZYNy1FZYfO5tydY2jBSObw5JpP8Ak0n0gH8YxpkhCNdqhGscnEy7MYeyvKzcw6WkE7coSmwPHbHC/qFPqd/NHX2S109vInZpWWYTwywCoJSSdgF4LPfph+7EdXZzolBnZi9ihlVu+1hEdnr8rT5G2u/xJGRVGYM1PTD5N+cdUv0kwg2rK4lXBQMJnQ24aQCY6BkuGd0cWOCj98EJjrpu4o8TeCQAdvBSYF44TDEcJgijHSYKo7oaEEjkdgsSIg3iHFP1n5Yf6VH3iG++HdKGapyo/wBKn74aF3mizS7JyjadvdFUmZOcrNTdYkWFrDC7ZhogE2BzK2DURYZt4NNOvubEJKj5oj8MTq5jD0/LJW4XOkc84y2i3OJIuVKVuAsRYQ5OwSvZ2JWelekMdGmJhl+osMjnuaJPOI/FSd/HbEDPz05MtIYmnRzDIyoabASkW32HHbCkw6tqZTMsKKFqs4lSTsVsP2g+mBMlupILzKQiYA+dYGxX9JHujQlZK5xU25NrvIRRvcw3MOn0ZQSNhhsYGXQYkqE1GFFnWGzzljYbfuiDdi+CbOlWthEphMpOIpNpfgvKU0fOk2+20R8lJTM5bo7ZKd61aJ/jFlodGTI1CSeUS4/0luyj9Hra2EZa1SOVo6GGoTzqXcixTEuuXdLbgsRv4jjCdotc7JtzbWVeih4KhuiAmJJ6WVZxOm5Q2GOcpHbsQ9UKEyT5XLc4bjm3Co2QbDUAHbqNYgVG6ipXGJqtjLLgZXQVO7b9U2I90QyHebWdwUkgkDtjq4b0ad0eb2haeIUW7BduzfB7WFoK0NLwSYcyjKNp29kbO45bXpWQ3mnMyrDZCB0FzAWrr90dsD4WwRC5oSsjiCtSs9tBsvGr8lpJw/MXN/5Wr2UxlGZbhsgWHGNV5Kk5cPTAPjavZTHE2/7k+aOpsv3lcmWWf/TD92Klj6Z5rD6mQbF91CfNe5+6LPUnck6lCthQPTcxnfKjOFBkZdB3qWR5rfjC2avytPkbMS7VJFPvAhNpwOJuNu8QeN5lOuHUdwgl46s7O6CkwWABMcJjl44TEhAJghMdJ0gsAjhgQLR2GROCJChIzVaW7FX+wwxSNItWCKBPVKeEww0EsN3CnnDZIP4nsH2RLcRvYVxTMc3TwwnwnlWP7o1P4QbC8rMsWUw1MrZKCJhTCdLHXU7NDbfeNBl8KUwOIfmWemvIFkqdHUHcnZ98TSmwlrJZKW7WyJGluEQlJPQj0tndGP1JlctMLZWkpCScoJvYboYti4N+MTmIWEB1TjKkqbbcLRcz5isjf/fjEKgWTGqlLNHU52IgoTdtz1QhN3KesSTfbfbDJeiYeTSrqtwhi+baQ5aDp3YirMo2QLqOwfjEzRsPptz06A4sm+U7B5t8L0+lLal23Vou664kEH6I1IH2RZJVnnVoZbFlHQJVpaOfiKjvZHewWHVszEGmUoSAhIFodU6XLlSlr7ErzeiJcUpuXl1rdPOLCSeAEK0eR5r59fhKFk9gjE5HSUSUEJTVuZUDY30tCqiEpJUbAQyeczXUdiRe0VkyiV9XzjaQXbZ1KsrZv2emIW11WiRrLhU42MzhsgmyxaxNv4wxSEllZBOcHzbLx3KLUKaueVxUXVxDSAtYbR9who5e2Y7T9sOAnOcyvBGwQ3mHQVdmwDjF7McFqIhIT1lmAUlQzL0Tw3xxAKl516gbB2wplUo3Xs3CIFzdgpUoiyBZPGNT5KklOHpgHxtXspjNUtKUNB5zGn8mLfN0F9JN7zSj/wBKY4231+SfNHQ2TJPEpeTJCvqInEAf5MfeYpWN6OqpSAm2AVTMqCSN62947xa/deLrX/54j/dj7zEaCbgjQjfD2b7pT5G7Ea1ZGKoWUKukw9acDibjbvETGNqCKdMielEWk31dZIGjS+Hcdo843RWULKFXSdY3bzJuY/WdkFJgiXQ4kEbd4jpMAzt4KYF45eAQDHIECGRYIFr6R0R1I63bEkJkvhqjuVqrMySCUpV1nV/UQNp/AdpEbhIycvLSrTEu2G5dtIShsbABx4++5im8nlLEhROmrT/KJ9V0k7Q0nZ6Tr5xD7FVaUhf5Lk12OiXVDeT9H3wrObsjLVqJFtS6lxAWhQUkjRQOhijYtxQXc8lT12bGjjo+l2DshXFda6FLIpMmuy0thLqh9EW8GKBOO2GUbTtidOn+pmapUb9FDmQeEwqYlsjZLiLpWv6JHD++6EArbDaXWGHmnFpSqyx1V7LdsOJ08284nMlRCjqnZFkdJvzJzWaivLQZOK1JhzRJEzs2HlC7bawAOJhjZTq0to2qNhF5w9IJalWgBbW4iNSRowtK7zMkZiUCZDqJuppSXT222/YTEyzJSsxKtKLSTdAsoaEHvhWkSfTJhIt82NV93CHj0kKYpTaQRKKJU0raEX2oPC27s7o5mI1d0dzDysrMYSuZaXJeY6ykG1z9JO6Fn3m5ZAKzt0SkC5PYBCgcaJulQUf6IufsgxaWpWdMu4VWsFKTl+1VozWbNTkl3jBTc1MjMopZG5JGYge+G0/KFuSfcdmXlZWzoiyezYIk3w42nrLQgnYEjMfwH3xBV54NSgLjqwSsWJ1tbXZs3DdFsKUmUzrxSsikVZwLm3CFqWlICQVCx2k/jDJtBUSSSE79dsGm3s7qlqUVZlnUbwNBDR59ShlToOyOzBJRSPL1XKVSTQq/MZjzTWp3w3KbKyjrKO+FGEhttS7awrKtEnOdp2RK1yF1FaHW2dAkbBtMOEtIGwemDEBKQkR0DSJ2KHJsFo0fk4/Uj/lKvZTGdWjRuTn9SP8AlKvZTHE/qH3J80dTY3vS5Md1/wDnqP8Adj7zEcIfYhcCZ9CTvaH3mI0OCFs33SnyOpiPayBNSzM5LOy0yjOy6nKtPEdnbvBjJq9SXqNUFyrxzIPWacto4jce/cRuMa3zgiMxBTGazT1S67JeT1mHD9BXuOw+ndG3cUSVzJ0qKSCDrB+eX2eiOPtOS7y2XklDjailSTuIhOJFQrzquz0QOcV2QmI7pAIU5xXZ6IAWrj9kEEGESEGueJiTo1PXUJ6Wk2/CfcCL8Adp8wuYj2kFxxKUgkk2AG0xomCZNqmuuT0yAXG0BPcpZsAPNf0wyE5WTZaarUGaWqzQARKsJS2jtN8o9CBFEanSJ9D7pzqSrnVX+kdov54kMUTvPT00kHTpJHmShKR95iuMOZluL4m0XU4pI5dRuTHUw8txa3nlFS1EqUTtJMMgnOorXHXV84vKNg298H0tbdFhBaDGaBUCoiwOgh1UlXf1DQulJs14I0htMq510pSf6IheabVM1AMthCbnLdsaADaRFMn6VzdTi3Ta5DqhyRcSubcHVsUtjj/cxoclJFuVQ7sSlQbHbprEHJSgQ0wkIyjMlKEcBF3mWktU5pkfQIue3W8Z6kzp0qeVWJSjspl2kJygc8gLB4m2o/GF3FnnCpJI3AgxxOR2SaQnQpSMp4QkeeAuotgDaVRk3s1HVuLtqtXpho+4ltJUradg4wHnwNEuBR7E6fbEdNuJ1W6u/n/ARJITYhMvAEqWoXMVTEk8Ak2cLakp0SR4V/8AsPTE8/MJAJACU7zvig4iqXOPdRzOlRzBNvBOmn2D0RfGN3Yz1Z5YtkRME3CSbqAsRw43hNKCpYSO6AhJylxZv+Jh1KIsMx2nZG1I4spWQC1mUlseCnUw4JCE3tAFgT2mEZhdyEiJlGstA6bnrHaYX3QiNBaDrcCU9sMTDFVtI0bk4N6I/wCUq9lMZqlWl40nk1N6G/5Ur2Uxw/6h9yfNHU2MvzS5MJi9zLUmx/oR95iJbmLjbrD3HC8tWaH+gHtGIFlxKnQlTgbTYqUs65UpBKj5gDEdnNRwcG/A6eI1rNEmqYCUkqNgNpMV+vYlRLILbRJWRokbT7hERPYxccdKZOQlEy4PV6Q3zi1dpN7A9gERyq6VKKlUqklRNyTK7ftjT0k+6JU0vEjJl12afU86TnUdcugEJZV8VRMfly3/APJpH9k/jA/Ln+yaR/ZP4wuknw/cjlXiRGVfFUDKv6yol/y5/smkf2T+MD8uf7JpH9k/jD6SfD9wyrxInKv6yo7kVxV6Ylfy5/smkf2T+MD8uf7JpH9k/jB0k+H7hkXiNKUsy9SYWL+Fb06RfXpnmJCRbB1mJkPK/dBATFNFdsbilUm4/wBU/jDlzFs45k5ySpiubASi8qOqBsG2JRrSX6fuVVaOeNlIfTsyp12YdO1Ti1ekw1ZWUMX3mG5xK+QQadStdv8AJP4wPzlesB+TqVYbP5J/GLOsy4fuZ+pLiHbKFKNhfiTBnFFCDl27BDROKppKSlMhSwFbR0Qa/bHPznmP830v+yfxh9Zlw/cXUtfWF5ZAQvMQhWQZ1Z9htu+6JrDUhcGceT4XgJtuiunErxSUmm0og7uiD3w5TjWpISEolqcABYASg0+2KpVpv9P3NVKjGC1ZoskM87L32JVm9Aidmnrs2vvjIk4+rKV50tyAVa1+ij3wc8oVcULFMiR5KPfFTlUb9X7mpSiu82FmoqTLoSkC4FrmEXZtbhutZMZGOUGtgWCZG3ko98D5Qa39WR/so98R9Ph+488fE1N6cCBYaq4QzUXHbrWbDifwjNfz9rF781IX8lHvgy8f1pYspEgf/wDKPfDTmv0/cTlF95bq1PJl28qF5SdhIve39/vijOlczMKcXfbtgz2MJ99JS9KU1YO0GVHvhEYlfGynUr+yfxi2FWUdXH7metDpFZMO71lpQN0OknKLCGP5yPXv+TqVfj0T+MG/OeY/zfS/7J/GLesy4fuZHgr/AKh4VQ2UrM754J+c8x/m+l/2T+MF/OR69/ybSr+Sfxh9Zlw/cFgrfqHuaElOZlQh+cz/APm+l/2T+MOadUZerTKJOZlJaVfeORl+XSUJznYlabkWJ0uLEX3wdaa1lHQXUn3O7OhXVEabyY60F/ypXspjLFEpJSoEEGxB3WjT+StRVh6YUd82q3dlTHO2+74J80X7JjbE/JkPynT7cnV2StQB6Mk/9SopNNqD05MTpNw30CY03nqHbE3yzD/zRK+RJ9tcVnDtw9PDcafMewYhg/cI8jdW94fMiYcS0hOTaVKlJSYfSk2UWmlKAPbYQ3iaoOKavh9l5qlzCGkPKC1hTQVcgW3xsquoo/hpN+ZTHLf0twz/ACLVf82Tv9nX7oQck5psXclX0D+k0ofhFn+UnFHjrX9nRDhHKjiRJ66pNwcFMW+4xlz4xfoj/wDp/wDCzLR8X9P3KSbDaQO+BF8HKW8+P/EaDS5m+05CL+m8c/OLBVR6tSwwuUJ/9STWND3C33Q+sV4+vSfyaf8AwOjg90yiQIvf5uYMqn6pxMqUcOxqdRs7LnL95hlU+TqvSaC9KttVBjalyVXckccp19F4ccdQbtJ5X5q3+ROhPeteWpUYEKTEu9LOlmZZcZdG1DiSlQ8xhONad9UVAgQIEMAQIECAAQIECAAQIECAAQIETeCaVLVvFdMpk6XBLzL+Rzm1WVaxOh80AEJAja3uSCmS+OpWQWucVRZuUccQoODOh1FrpKrbLG48/CG+HeTzCTlErVUrr881L0+ozEuXEOnRttQSCQEkk67oVwMcgReZPDVArvKVK0XDszMP0Z0pKnVEheVKCpepA3i2zfExyscntJwtQ5SqUJyYcaVMFl4uuhwDQ2tYC2qSIAMugRu0nyW4KVI0VE9OVBmeqjCVMgPeGvmwtVuqQNu+MjxnQfzZxNP0fn+fTLLGVy1ipKkhQuONjrABCwIECGAId0j9bSXlDftiGkO6R+tpLyhv2xEJ+qxx3olKqq9SnBxmHB5sxjT+So3w9MeVq9lMZXU1Xq06eEw4B/WMalySm+HJnyxXspjn7Zf5D6EtnxtivqVDlk0xRKn/AFJPtrisYfPz87/w+Y9gxZuWb9p5byJPtrir4dP8onf+HzHsGJYP3CPItre3fMi4ECBHRM4IECBAAIECBAAIfUusVKkuBdNnX5c3vZC+qe9Ow+iGMCIyjGStJXQ02ndF6l+UBFQQmWxZSJWos3tzyEBLiBvIHHuIgzmD6NX21P4OqqFOnUyE2rKtPcdvpuO2KHBmnFsuJcaWpDiTdK0EgpPYRsjI8Goa0JZX4b19P+WLemzaTV/8/Ud1WlT9ImjLVKVcYdGwKGiu0HYR3Qyi70vHpmJX8mYtlE1SRVpzhHzqO2+/v0PbBqzgZqZk1VXCE2KjJbTLg3db7O3uNj3wo4qVNqGIWV+P6X8+75g6Skr03fy7yjQI6pJSopUCCDYgixBjkbikECBAgAECBAgAEWnkuIHKDQiTb+VD2VRVoGohAes6PididxdW6BMKbExT1tuS50utpTaSbdoUSD2ERDYD6Y5h7EaaU9LInDW5zmVTAKmwc42gakWjzNre+t+MAEjYSO4wWA3nA9FfoWPsV1vEExKuuyksHXXZcWQC7dasoOosE288LTUxRcYckFaYoXSyiTLjoTOkc6FhXPHYTobkD0RgFyd517YFyNhIvBYD1PKVmSkEYLlZplhRnpXm2H12zNLDSSADuzC49Eef+UyTXJY5qzbk8mdUt7nOeCwo2VqEqtsKdluwRWLq01OmzXZHIABAgQIYAh3SP1tI+Ut+2IaQ7pH62kfKW/bEQn6rHHehzVFWqk6P9Yc9sxqvJCb4amfLFewmMlqyv/FZ3ylz2zGr8jhvhma8tV7CI5m2H+R+hfgl+ZvzKpyzftRK+RJ9tcVfDn84nf8Ah8x7Bi0cs/7TyvkSfbXFXw5/OJ3/AIfMewYswnuEeQ63t3zIyBAgR0jMCBAgQACBAgQACBAgQACBAgQACH9FrM/RJwTVNmFNOfSG1KxwUN4hhAiMoxmnGSuhptO6NJH5D5Q2iMrVKxEBe48CYP4+0O0RQ6xSZ2jTq5OosKZeTqL6hQ4pO8QzSpSFBSFFKkm4INiDxjQaLiSQxRJJoeMCgO2tK1E2Ckq/pHcdmuw7+MYHGphNYelT8O9cvFeX0L7xq6PSX+eZnsCJnE+Gp/Dc6GJ1IW2vVp9HgOD8DxEQ0bqdSNSKlB3TKJRcXZmg8mlDpVUpdVmalTenOS6k82hJOY9UnKLEamFKOxhmcxu9SpmgqlWXWkttszJIU28BcjRX0geO4Qhyb1+k0mmVWVqs+5JrmVJ5tbaFFQGUgkEA2IvCtGn8K0/Gj1VdrEzMsNshTTsy2ta3HlXCjokbBxG/sji1lW6WtfNa3o2vvst3dvNsMmSG7z3DjFOGaJhXC73PMImajNPqRLOKUq6Ek6aX+in7TFjfwZhd+cTTBSHGnHJYvCZaUoJRqE2vfwtb2tFYxFimi4pwq4ieeEvVWHVOS6OaUbi5sLgW1TYHtEGxvygLeSzLYaqH8ncZIfWlopUFbLAqFxpwihUsbUUY3kpXld6pd1vl4E3KjG70tpYXwzS8LO4WnZ2dpHSHaWVomHM5u8U3N0622Wh3h/DuG3sO0aZm6KqYdn182VoKiUXKiFKsdAALXiOwjVsKSWEHqZP1N5p2fSelJDSiUE6dUhJGwDjDmkY4pdIoVClJebUssv8ANzbfNKuGTn617WuLpOkFaOJbmoZvW81pZ7vn/oIOmks1t3kRMphOQXymLozaS9T2LuuIUomycgOUn94gQ8xjRsO0h6h1iWkc9IdWpMw00onnBa6dp79+6DU/EmGqTXcRVaSfWtcw2OjNLaVZxZuV2NtElVttt8Naziqk1zASpF5LMlUGXApiVYaVksDplNrC4J3xd+alWg2pZbJPet61dvK+/usQ/CUJLS+rJTEslg2k0KTnjQlnp6ApjIogp0Ctbq00PbCeKKLhwUCmrpVI5iarC20SrmY/NFRSetrwNoh8WVyk1WgYakWZsqVKhCZoJbUC2MiUnaNTodkS2J6/hlyg09qlVN12bpCm1yaC0oc4UlI6xKQNg7IhCnXj0b9K93ffbyv5bvkSlKDzbty8PmP1UHBVOqsphqZknHp6Ybv0hSlXub2uQdCbGwAtCGG8CUlc9X6dUGTMGXeQmXeKiFIQpGYHQ2vqPRCqsTYJn6jK4im3X2qlLt2DBQom+ttALKIubG8RkljiTWxiibcfVKTk6QZJGUqPVRlTqBYHQRUo4xwajmTsr3v62bu8reBJuimr2/a3eNMTYWlaJgWXeelUpqiZwtOvgnrpzLsbXtYgJMUyj/raR8pb9sRe8bYxpuIcISrDTpFQLrbjzGRQCCAc2trWuYolH/W0j5S37Yjq4J1nQk61813v/wBeXgZa2TpFk3aArH62nvKHPaMazyNfsxM+Wq9hEZLWP1tPeUue0Y1vka/ZiZ8tV7CIo2v7l9CeD9v9Sq8s37TyvkSfbXFXw5/OJ3/h8x7Bi0cs/wC08r5En21xV8N6zc2gaqVITASOJ5sn8DF2E9wjyI1vbvmRkCBAjpGYECBAgAECBAgAECBAgAECBAgAECBAgAECBAgAv+D64qpUtdFq7zT7TKkrYRMJBNhuudtt2/XhFUxK3JM1l9FOKeYFtEm6QreB2RFwIop0I05uUdL9xrqYrPQjScVdd/eCBAgReZAQIECAAQIECAAQIECAAQIECAAQIECAAQ7o/wCtpHylv2xDSHtFSV1iQSkEqMy0ABv64iFT1GOO9BKx+t57ylz2jGt8jX7MTXlqvYRGR1RSV1ScWghSVTDhBG8ZjGucjX7MTXlqvYRHK2v7l9DVg/b/AFKtyzg/nNKnd0JPtrijSky9JzLUzLLLbzSgpChuIi+8sQCsSSwPiSfbXGekWNjujVs5J4SCfgV4nStIl1PUOaPOuszsm4fCblghxu/9HMQUjs1745loHjFV9Q18URECNPRW3SZVn8iXy0Dxiq+oa+KBloHjFV9Q18URECH0b4n/AD5Bm8iWtQPGKr6hr4oMlFAUbCYqnqGviiHheXaW4tDbSSt1xQQhI2kk2A9MHRviYs3kSPN0C9uk1T1DXxRzJQPGKp6hr4oIKJU+nrkkybiphHhoRZWXbtINhsO07oaJlZlxYbRLvKWo5QkNqJJte1rbbawdH/cwz+Q+y0Dxiqeoa+KBkoHjFU9Q18UNJWnT00tCJaTmHS44Gk5WibrJAy32XuRAdp84ySHJZ0FKOcWAknIm5BKreDqCNYOj/uYZ/Id5KB4xVPUNfFBuaoPjNU9Q18UR6pKbDjTZlXwtwXQktKusdgtr5oWdkZphDCnpdxAfKg0CnVRBsRbbtg6P+5jzeQ75ig+M1T1DfxR3mKD4zVPUN/FDQyc0AsqlnwGzlcJaUAg8DpptG3jHZqTmpN91iZYcbcZJS4CnwSDbbs26XhdG+JjzeQ66PQvGan6hv4oHMUHxmqeob+KE00yeVKomRKO8w4046hy3VUhBssg9h2wT8nTwZfdMnMBuXCS8pTZAbCtEk32A20g6N8TDMvAX6PQvGan6hv4oHR6D4zVPUN/FHHaNUmEMqclHfnkpW2hIzKKVDMDlGuo1hqJWYWlS0S7ykJVlUoNqISeBNtD2QdG+J/z5BmXgO+YoPjNU9Q38UcLNBH/uap6hr4obGTmg6WjKzAcSnOUc0rME8bWvbtjj0jNpF+juKSEpUVISVJAUkKFyNBobwdG+JizeQ4yUDxiqeoa+KOZKB4xVPUNfFDRdPnETb8qZZ0vy6ih1tCCooINje19+kdFOnTJqnRKvdGSQC7kOXXNbvHVVr2Q+i/uYs/kO8lA8YqnqGvigZKB4xVPUNfFDNVPmwlCujunMguWSkkhINiSBqB3witl1tDa3G1oQ4LoUpJAWOIO/zQ+i/uYs/kSWSgeMVT1DXxRzJQPGKp6hr4oi45C6L+5jz+RK5KB4xVPUNfFAyUDxiqeoa+KIqBB0X9zDP5ErloHjFU9Q18UGTUJCnBSqS3MrmlApTMzOUc0DoShKb9a30idNwvrEPAO2Dok97bDP4HRGy8jX7MTXlqvYRGNRsvIz+zE15ar2ERztte6PmjTgfbFb5YtMSy3kSfbXFBdF+t6Y2LH2CqliOsMzki/KobRLhoh5SgbhSjuB01itfJXXLWM1Trf7xfwxDA47DU8NCMppNIlXoVJVG0jPYEX75J6743TvWL+GB8k9e8bp3rF/DGvtLCfERT1arwlBgRfvknr3jdO9Yv4YHyT17xunesX8MHaWE+Ig6tV4ShAXIEOpSZMpOy8wlIVzDqHAkm18pBt9kXVHJRXUm5m6d6xfwxz5KK743TvWL+GDtLCfEQurVuEYs425qamXkyDhDz63wnpWWylNlBCsqAFpsbgEC2upuYKcZ5m8pp6kl3MZhbc0pKlEtoRdBt1P0YO/aRsiQ+Siu+N071i/hgHkorvjdO9Yv4YO0cJ8RB1atwjCXxy8w31ZNZdGVIJnFlOVMwHhdO9VxYqJuQb7YK3jVxphLKJJWVq5aJmVXKrufpNOumzng6bO0iJH5KK743TvWL+GB8lFd8bp3rF/DB2jhPiIOrVuEjXMbzDq3g/LKUh0rHVmVJWhKm0IshVur+jB4HUWgT2MHZysylT6GlCpdbqsheUSoOCx620EDYrbfWJE8k9e8bp3rF/DB08lVdAt0unesX8MHaOE+Ih9Wq8JHu4zmFtttIl1JYbQ43kVMKUXEqZ5oZzbrEbb24DS0crGJW6lTUtutXdfmnnXkpUQUtlRU03mtqAta1egRJjkrrnjVO9Yv4YHyWVzxqn+sX8MHaOE+Ih9Wq8JE0nF0xTZFqUTKsvNtMKbRzhJAWXCvPbuOUjeO4QKpipc/JTMl0ZxDLyAAVzKnFhXOFy5UR1k3JATu43vEv8AJZXPGqf6xfwwDyWVzxqn+sX8MHaOE+Ig6tV4SJTi+ZRJOSzbRQpculgOh5QKQGg3cei/nh4Mdu53nFSJzuFywTMqSiy1pWcybWUq6fC4HsEOfkrrnjVP9Yv4Y78llc8ap/rF/DB2jhPiIOrVeEjfzyfcChMMOrKipRcRNrbcvzqnEjONcozkW36HQwHMaumREsqSN0yapVKkTKkpKVNpQSpNrKPVuOGzWwiS+SyueNU/1i/hgi+Squn/AN3T/WL+GDtHCfEQdWq8JE03GTklVZyeMmVdIn0zwQ1MqaKVgqISVAdZPWOn8YVTjZfMttrkM6StozCFTKubdbQ0tooSi1kBSVm9r6+iH/yUV7xunesX8MD5KK743TvWL+GDtHCfERHq1bhI1eNX3mFtTEss5lqczszS2lZipagLjXKAu2XsGohtXMUrrNOl5OYlEo5lIsULAGcISgEDLoLJ2XOp7Im/korvjdO9Yv4YHyUV3xunesX8MPtHCfEQdWrcJQ45F9+Siu+N071i/hgfJRXfG6d6xfwwdpYT4iDq1bhKFAi+/JRXfG6d6xfwwPkorvjdO9Yv4YO0sJ8RB1atwlBjkX/5J6743TvWL+GOfJPXvG6d6xfwwdpYT4iDq1bhKFujZuRn9mJry1XsIir/ACUV7xunesX8MX/k/wAPTeG6M9JzzjLji5gugskkWKUjeBrpHM2rjMPVwzjCSbujVhKNSFW8kf/Z",
+        "publishedAt": "2026-12-27T12:49:00-06:00"
+      }
+    ]
   },
   "tiktok": {
     "handle": null,
     "profileUrl": null,
-    "status": "ready_for_post",
+    "status": "coming_soon",
     "videos": [],
-    "note": "No verified TikTok profile found; fill in when posted"
+    "note": "ApolloQLabs on TikTok is coming soon."
   }
 };
 
@@ -16710,24 +16842,107 @@ window.AQSocialVideos = {
   }
 
   function renderReadyQuad(id, cls, name, info, desc) {
-    var hasUrl = !!(info && info.profileUrl);
+    info = info || {};
+    function safeUrl(value) {
+      if (typeof value !== 'string' || !value.trim()) return '';
+      try {
+        var u = new URL(value);
+        return u.protocol === 'https:' ? u.href : '';
+      } catch (_) { return ''; }
+    }
+    var handle = typeof info.handle === 'string' ? info.handle.trim() : '';
+    var profile = safeUrl(info.profileUrl);
+    if (!profile && name === 'TikTok' && handle) {
+      var clean = handle.replace(/^@/, '');
+      if (/^[A-Za-z0-9._]+$/.test(clean)) profile = 'https://www.tiktok.com/@' + encodeURIComponent(clean);
+    }
+    if (handle && handle.charAt(0) !== '@') handle = '@' + handle;
     var quad = h('section', { class: 'wt-quad ' + cls, id: id, 'aria-label': name });
     quad.appendChild(h('div', { class: 'wt-qhd' },
       h('div', { class: 'wt-qtitle' },
         h('h2', { text: name }),
-        info && info.handle ? h('span', { class: 'wt-handle', text: info.handle }) : null
+        profile && handle ? h('span', { class: 'wt-handle', text: handle }) : null
       ),
       h('div', { class: 'wt-qacts' },
-        h('span', { class: 'wt-badge ' + (hasUrl ? 'live' : 'ready'), text: hasUrl ? 'LIVE EMBED' : 'READY FOR URL' }),
-        hasUrl ? h('a', { class: 'btn sm ghost', href: info.profileUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }) : null
+        h('span', { class: 'wt-badge ' + (profile ? 'live' : 'ready'), text: profile ? 'ACTIVE' : 'COMING SOON' }),
+        profile ? h('a', { class: 'btn sm ghost', href: profile, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' }) : null
       )
     ));
-    quad.appendChild(h('div', { class: 'wt-qbody' },
-      h('div', { class: 'wt-ready-box' },
-        h('h3', { text: name + ' Hub Ready' }),
+    var body = h('div', { class: 'wt-qbody' });
+    if (!profile) {
+      body.appendChild(h('div', { class: 'wt-ready-box' },
+        h('h3', { text: name + ' Coming Soon' }),
         h('p', { text: desc })
-      )
-    ));
+      ));
+    } else {
+      var items = Array.isArray(info.reels) ? info.reels : (Array.isArray(info.videos) ? info.videos : []);
+      var grid = h('div', { class: 'wt-social-cards' });
+      grid.style.display = 'grid';
+      grid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+      grid.style.gap = '12px';
+      grid.style.minWidth = '0';
+      var count = 0;
+      items.forEach(function (v) {
+        if (!v) return;
+        var url = safeUrl(v.url);
+        if (!url) return;
+        var card = h('a', {
+          href: url, target: '_blank', rel: 'noopener noreferrer',
+          'aria-label': (v.title || name + ' video') + ' — Watch on ' + name
+        });
+        card.style.display = 'flex';
+        card.style.flexDirection = 'column';
+        card.style.gap = '8px';
+        card.style.minWidth = '0';
+        card.style.padding = '8px';
+        card.style.border = '1px solid var(--line, #1d2738)';
+        card.style.borderRadius = '10px';
+        card.style.color = 'inherit';
+        card.style.textDecoration = 'none';
+        if (typeof v.thumbnail === 'string' && (v.thumbnail.indexOf('data:image/') === 0 || safeUrl(v.thumbnail))) {
+          var img = h('img', { src: v.thumbnail, alt: v.title || name + ' video thumbnail', loading: 'lazy' });
+          img.style.display = 'block';
+          img.style.width = '100%';
+          img.style.height = '300px';
+          img.style.objectFit = 'contain';
+          img.style.borderRadius = '7px';
+          img.style.background = '#070b12';
+          card.appendChild(img);
+        }
+        var title = h('span', { class: 'wt-now-title', text: v.title || name + ' video' });
+        title.style.overflowWrap = 'break-word';
+        card.appendChild(title);
+        card.appendChild(h('span', { class: 'wt-now-meta', text: 'Watch on ' + name + ' ↗' }));
+        grid.appendChild(card);
+        count++;
+      });
+      if (count) {
+        body.appendChild(grid);
+        var layoutCards = function () {
+          var width = grid.clientWidth;
+          if (!width) return;
+          var narrow = width < 300;
+          grid.style.gridTemplateColumns = narrow ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))';
+          grid.style.gap = narrow ? '8px' : '12px';
+          Array.prototype.forEach.call(grid.children, function (card) {
+            var image = card.querySelector('img');
+            if (!image) return;
+            image.style.height = narrow ? '220px' : '300px';
+            image.style.objectFit = 'contain';
+          });
+        };
+        if (typeof ResizeObserver === 'function') {
+          var observer = new ResizeObserver(layoutCards);
+          observer.observe(grid);
+        }
+      }
+      else body.appendChild(h('div', { class: 'wt-ready-box' },
+        h('h3', { text: 'ApolloQLabs on ' + name }),
+        h('p', { text: 'Visit our profile for educational videos.' }),
+        h('a', { class: 'btn sm ghost', href: profile, target: '_blank', rel: 'noopener noreferrer', text: 'Open ' + name + ' ↗' })
+      ));
+    }
+    quad.appendChild(body);
     return quad;
   }
 
@@ -16800,8 +17015,8 @@ window.AQSocialVideos = {
     var grid = h('div', { class: 'wt-grid', id: 'wtGrid' },
       renderYouTube(data),
       renderFacebook(data),
-      renderReadyQuad('wtQuadInstagram', 'wt-ig', 'Instagram', data.instagram, 'Ready for ApolloQLabs Instagram Reels. Once a profile and Reel URL are published, embeds appear here automatically.'),
-      renderReadyQuad('wtQuadTikTok', 'wt-tt', 'TikTok', data.tiktok, 'Ready for ApolloQLabs TikTok clips. Once a profile and video URL are published, embeds appear here automatically.')
+      renderReadyQuad('wtQuadInstagram', 'wt-ig', 'Instagram', data.instagram, 'ApolloQLabs educational Reels on Instagram are coming soon.'),
+      renderReadyQuad('wtQuadTikTok', 'wt-tt', 'TikTok', data.tiktok, 'ApolloQLabs educational videos on TikTok are coming soon.')
     );
     root.appendChild(grid);
   }
@@ -17396,7 +17611,7 @@ window.AQSocialVideos = {
           h('span', { class: 'pill st-pill-prev', text: 'PREVIEW · LIVE CHECKOUT COMING SOON' })
         ),
         h('h1', { class: 'st-title', text: 'Level Up Your Options Edge' }),
-        h('p', { class: 'st-sub', text: 'Memberships, strategy playbooks, and ApolloQLabs trader gear — built for learners and active options traders.' })
+        h('p', { class: 'st-sub', text: 'Memberships, playbooks & trader gear' })
       )
     );
     wrap.appendChild(hero);
@@ -22946,7 +23161,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
       CH[x[2]] = C.attach({ card: sec, body: body, btn: tog, key: x[2], label: x[3], defaultOpen: false });
     });
   }
-  function show() { setupCollapse(); briefing(); paint(); painted = true; if (window.AQChallenge) window.AQChallenge.show(); spy(); }
+  var profileVixP = null;
+  function loadProfileVix() {
+    if (profileVixP || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) return;
+    profileVixP = fetch('vix.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || typeof d.value !== 'number' || !isFinite(d.value) || d.value <= 0) return;
+      var cur = DATA.vix, stamp = String(d.session || d.as_of || '');
+      if (cur && cur.ok && String(cur.session || cur.as_of || '') > stamp) return;
+      DATA.vix = Object.assign({}, cur || {}, d, { ok: true, missing: false, invalid: false, message: '' });
+      if (!DATA.vix.zones || !DATA.vix.zones.length) DATA.vix.zones = (cur && cur.zones) || [];
+      if (visible()) briefing();
+    }).catch(function () { profileVixP = null; });
+  }
+  function show() { setupCollapse(); briefing(); loadProfileVix(); paint(); painted = true; if (window.AQChallenge) window.AQChallenge.show(); spy(); }
   function refresh() { if (visible() || painted) paint(); }
 
   // Remember where you came from, so Esc goes back there and focus returns to the header control.
@@ -25307,7 +25534,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQDecideCo
     var r = K.whatIf(dashT, { S: S2 > 0 ? S2 : dashT.S, daysLeft: isFinite(d2) ? d2 : dashT.dte, iv: v2 > 0 ? v2 : dashT.iv });
     clear(line); if (!r) return;
     line.appendChild(h('span', { class: 'dk-wil-t ' + (r.pl > 0.5 ? 'pos' : r.pl < -0.5 ? 'neg' : 'neu'), text: r.sentence }));
-    line.appendChild(h('button', { class: 'btn sm ghost', type: 'button', id: 'dkWiLab', text: 'Open What-If Lab', title: 'Drag the stock price, days left and IV', onclick: function () { toolsModal(dashT, 'wi', { notes: notesDash, onPlan: addPlanDash, onUse: setDashQty, label: A.presetLabel ? A.presetLabel(dashT.preset) : '' }); var m = modal && modal.querySelector('.dk-wi'); if (m && m._set) m._set({ S: r.S, daysLeft: r.daysLeft, iv: r.iv }); } }));
   }
   function dash(t) {
     dashT = t ? { ticker: t.ticker, S: t.S, iv: t.iv, r: t.r, dte: t.dte, preset: t.preset, legs: (t.legs || []).map(function (L) { return { side: L.side, type: L.type, strike: L.strike, premium: L.premium, qty: L.qty }; }) } : null;
@@ -26525,7 +26751,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQPlanCore
     var up = c.target > c.S, L = [];
     L.push('TRADE PLAN \u00B7 ' + c.ticker + ' @ ' + $m(c.S) + ' \u00B7 made ' + dateTxt(c.today));
     L.push('Idea: ' + (up ? 'up' : 'down') + ' to ' + $m(c.target) + ' (' + ((c.target / c.S - 1) >= 0 ? '+' : '') + pct(c.target / c.S - 1) + ')');
-    L.push('#1 Win chance wanted ' + pct(c.goal, 0) + ' \u00B7 this plan ' + pct(m.pop) + ' (model estimate, at expiration)' + (m.meetsGoal ? ' \u2713' : ' \u2014 below goal'));
+    L.push('#1 Win probability wanted ' + pct(c.goal, 0) + ' \u00B7 this plan ' + pct(m.pop) + ' (model estimate, at expiration)' + (m.meetsGoal ? ' \u2713' : ' \u2014 below goal'));
     L.push('#2 Max I can lose ' + (n(st.budget) > 0 ? $m(n(st.budget)) : 'not set') + (n(st.account) > 0 ? ' of a ' + $m(n(st.account)) + ' account' : '') + ' \u00B7 plan risks ' + $m(isFinite(m.risk) ? m.risk * units : m.risk) + ' (' + units + (m.id === 'stock' ? ' \u00D7 100 shares' : units === 1 ? ' contract' : ' contracts') + ')');
     L.push('#3 Out by ' + dateTxt(st.exit) + ' \u00B7 expires ' + dateTxt(st.expiry) + ' (' + c.dte + ' DTE)');
     L.push('#4 ' + m.name + ': ' + A.legsText(m.legs) + (m.id === 'stock' ? '' : ' (model prices)'));
@@ -31807,7 +32033,86 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     }
     return null;
   }
+  /* NB-128: every tile draws its own sparkline from the real range series in markets-strip.json,
+     so all 11 Time ranges (1H, 1D, 3D, 5D, 1W, 1M, 3M, 6M, 12M, YTD, ALL-TIME) change BOTH the curve and the % badge. */
+  var RANGE_WORD = { '1H': 'last hour', '1D': 'today', '3D': '3 days', '5D': '5 days', '1W': '1 week', '1M': '1 month', '3M': '3 months', '6M': '6 months', '12M': '12 months', 'YTD': 'year to date', 'ALL-TIME': 'all time' };
+  function seriesFor(it, key) {
+    var rec = stripItem(it.sym);
+    if (!rec) { var fb = tickerFallback(it); if (fb) rec = { price: fb.price, pct: fb.pct, kind: fb.kind, spark: [] }; }
+    if (!rec || !isFinite(rec.price)) return null;
+    var base = null, s = null;
+    if (key === '1D') {
+      base = rec.rg && rec.rg['1D'] && isFinite(rec.rg['1D'].b) ? rec.rg['1D'].b : rec.prev;
+      s = rec.rg && rec.rg['1D'] && Array.isArray(rec.rg['1D'].s) && rec.rg['1D'].s.length >= 2 ? rec.rg['1D'].s : rec.spark;
+    } else if (rec.rg && rec.rg[key] && isFinite(rec.rg[key].b) && rec.rg[key].b > 0 && Array.isArray(rec.rg[key].s) && rec.rg[key].s.length >= 2) {
+      base = rec.rg[key].b; s = rec.rg[key].s;
+    }
+    s = Array.isArray(s) ? s.map(Number).filter(function (v) { return isFinite(v) && v > 0; }) : [];
+    var pct = null;
+    if (base != null && isFinite(base) && base > 0) pct = (rec.price / base - 1) * 100;
+    else if (key === '1D' && isFinite(rec.pct)) pct = rec.pct;
+    return { rec: rec, base: base, s: s, pct: pct, price: rec.price };
+  }
+  function pctText(p) { return p == null || !isFinite(p) ? '—' : ((p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(2) + '%'); }
   function quoteOverlay(it, key) {
+    var h = A.h, sr = seriesFor(it, key);
+    var rec = sr ? sr.rec : null;
+    var pxTxt = rec ? fmtPrice({ price: rec.price, kind: it.kind === 'yld' ? 'px' : it.kind }) : '';
+    var pctVal = sr ? sr.pct : null;
+    var tone = pctVal == null ? '' : pctVal > 0 ? ' up' : pctVal < 0 ? ' dn' : '';
+    return h('div', { class: 'ms-qov', 'data-sym': it.sym, 'data-range': key, 'aria-hidden': 'true' },
+      h('span', { class: 'ms-qov-sym', text: shortSym(it) }),
+      pxTxt ? h('span', { class: 'ms-qov-px', text: pxTxt }) : null,
+      h('span', { class: 'ms-qov-pct' + tone, text: pctText(pctVal) }),
+      h('span', { class: 'ms-qov-rg', text: key }));
+  }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svgNode(tag, attrs) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
+  function sparkBox(it, key) {
+    var h = A.h, sr = seriesFor(it, key);
+    var box = h('div', { class: 'tv-slot ms-spark', 'data-sym': it.sym, 'data-range': key });
+    if (!sr || sr.s.length < 2) {
+      box.appendChild(h('span', { class: 'ms-spark-empty', text: state.data ? 'Chart for ' + key + ' is not available yet' : 'Loading chart…' }));
+      return box;
+    }
+    var W = 300, H = 100, vals = sr.s.slice();
+    if (sr.base > 0 && key !== '1D') vals = [sr.base].concat(vals);
+    vals[vals.length - 1] = sr.price;
+    var up = sr.pct == null ? vals[vals.length - 1] >= vals[0] : sr.pct >= 0;
+    var g = sparkGeom(vals, sr.base > 0 ? sr.base : null, W, H);
+    var svg = svgNode('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', role: 'img', 'aria-label': it.name + ' over ' + (RANGE_WORD[key] || key) + ': ' + pctText(sr.pct), focusable: 'false' });
+    var gid = 'msGrad-' + String(it.sym).replace(/[^A-Za-z0-9]/g, '') + '-' + key.replace(/[^A-Za-z0-9]/g, '');
+    var defs = svgNode('defs'), lg = svgNode('linearGradient', { id: gid, x1: '0', y1: '0', x2: '0', y2: '1' });
+    lg.appendChild(svgNode('stop', { offset: '0', 'stop-color': up ? '#22c55e' : '#f43f5e', 'stop-opacity': '0.38' }));
+    lg.appendChild(svgNode('stop', { offset: '1', 'stop-color': up ? '#22c55e' : '#f43f5e', 'stop-opacity': '0.02' }));
+    defs.appendChild(lg); svg.appendChild(defs);
+    if (g.prevY != null) svg.appendChild(svgNode('line', { x1: '0', x2: String(W), y1: String(g.prevY), y2: String(g.prevY), 'class': 'ms-spark-base' }));
+    var area = svgNode('path', { d: g.area, 'class': 'ms-spark-area' }); area.setAttribute('fill', 'url(#' + gid + ')'); svg.appendChild(area);
+    svg.appendChild(svgNode('path', { d: g.line, 'class': 'ms-spark-line ' + (up ? 'up' : 'dn') }));
+    var n = vals.length;
+    var guide = svgNode('line', { 'class': 'ms-spark-guide', y1: '0', y2: String(H) });
+    svg.appendChild(guide);
+    box.appendChild(svg);
+    var tip = h('span', { class: 'ms-spark-tip', 'aria-hidden': 'true' });
+    box.appendChild(tip);
+    function show(ev) {
+      var r = svg.getBoundingClientRect(); if (!r.width) return;
+      var x = (ev.clientX - r.left) / r.width;
+      var i = Math.max(0, Math.min(n - 1, Math.round(x * (n - 1))));
+      var px = i * W / (n - 1);
+      guide.setAttribute('x1', px.toFixed(2)); guide.setAttribute('x2', px.toFixed(2));
+      tip.textContent = fmtPrice({ price: vals[i], kind: it.kind === 'yld' ? 'px' : it.kind });
+      box.classList.add('is-hover');
+      box.classList.toggle('tip-left', i > n / 2);
+    }
+    function hide() { box.classList.remove('is-hover'); }
+    box.addEventListener('pointermove', show);
+    box.addEventListener('pointerdown', show);
+    box.addEventListener('pointerleave', hide);
+    box.addEventListener('pointerup', function () { setTimeout(hide, 1500); });
+    return box;
+  }
+  function quoteOverlayOLD(it, key) {
     var h = A.h, rec = stripItem(it.sym) || tickerFallback(it);
     var symLbl = shortSym(it);
     var pxTxt = rec && isFinite(rec.price) ? fmtPrice(rec) : '';
@@ -31900,7 +32205,28 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       }
       return out;
     }
-    var mb = { '1M': 1, '3M': 3, '12M': 12, '60M': 60, 'ALL': 60 }[range] || 12;
+    var dbk = { '3D': 3, '5D': 7, '1W': 7 }[range];
+    if (dbk) {
+      for (i = 0; i < n; i++) {
+        var qd = ctParts(ms - dbk * 86400000 * (1 - i / (n - 1)));
+        out.push({ s: MON[qd.month - 1] + ' ' + qd.day, l: MON[qd.month - 1] + ' ' + qd.day });
+      }
+      return out;
+    }
+    if (range === 'YTD') {
+      var a0 = dayNo({ year: end.year, month: 1, day: 1 }), b0 = dayNo(end);
+      for (i = 0; i < n; i++) {
+        var py = fromDayNo(Math.round(a0 + (b0 - a0) * i / (n - 1)));
+        out.push({ s: MON[py.month - 1] + ' ' + py.day, l: MON[py.month - 1] + ' ' + py.day });
+      }
+      return out;
+    }
+    if (range === 'ALL-TIME') {
+      var lab = ['Start', '', '', 'Now'];
+      for (i = 0; i < n; i++) out.push({ s: lab[i], l: lab[i] || '' });
+      return out;
+    }
+    var mb = { '1M': 1, '3M': 3, '6M': 6, '12M': 12, '60M': 60, 'ALL': 60 }[range] || 12;
     var a = dayNo(monthsBefore(end, mb)), b = dayNo(end);
     for (i = 0; i < n; i++) {
       var p = fromDayNo(Math.round(a + (b - a) * i / (n - 1))), edge = i === 0 || i === n - 1, mon = MON[p.month - 1];
@@ -31935,15 +32261,12 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       ? h('button', { type: 'button', class: 'ms-name', text: it.name, 'aria-label': it.name + ': set ticker to ' + etf, onclick: function (ev) { ev.stopPropagation(); pickTile(etf, it.name); } })
       : h('span', { class: 'ms-name ms-plain', text: it.name }));
     el.appendChild(h('button', { type: 'button', class: 'ms-q', 'aria-label': 'What is ' + w[0] + '?', 'aria-expanded': state.open === it.sym ? 'true' : 'false', onclick: function (ev) { ev.stopPropagation(); toggleExplain(it.sym); } }, h('span', { class: 'ms-qi', text: '?', 'aria-hidden': 'true' })));
-    var F = window.AQFree;
-    if (F && F.deferTv && F.tv) {
-      F.deferTv(el, TV_H, function () { return F.tv('mini-symbol-overview', tvCfg(it, range), TV_H, it.name); }, 400, { label: it.name, symbol: it.tv, visibleEl: vis });
-      el.appendChild(quoteOverlay(it, appKey));
-    } else el.appendChild(h('p', { class: 'note ms-wait', text: 'TradingView widgets are not available here.' }));
-    el.appendChild(axisStrip(appKey === '1H' ? '1H' : range));
+    el.appendChild(sparkBox(it, appKey));
+    el.appendChild(quoteOverlay(it, appKey));
+    el.appendChild(axisStrip(appKey));
     var foot = h('div', { class: 'ms-foot' },
       h('span', { class: 'ms-foot-txt', text: it.foot }),
-      h('span', { class: 'ms-rbadge' + (range !== '1D' || appKey === '1H' ? ' is-split' : ''), title: range !== '1D' ? 'TradingView\u2019s chart shows ' + range + '; overlay shows latest quote %' : 'Intraday curve', text: badgeText(appKey, range) }));
+      h('span', { class: 'ms-rbadge', title: 'Change over ' + (RANGE_WORD[appKey] || appKey), text: appKey + ' change' }));;
     el.appendChild(foot);
     return el;
   }
@@ -31964,9 +32287,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
   }
 
   function noteText(key, range) {
-    var n = 'Quotes and charts by TradingView; some feeds are delayed. Each sparkline covers ' + TV_RANGE_TEXT[range] + ' (' + range + ')' + (range !== '1D' ? ', while TradingView’s quote % always shows today’s 1D move.' : '.');
-    if (tvRange(key) !== key && key !== '12M') n += ' TradingView\u2019s tiles offer 1D, 1M, 3M and 12M, so the ' + key + ' range shows ' + range + '.';
-    return n;
+    return 'Prices and sparklines from the market summary (about 15 minutes delayed). Each sparkline and % change covers the selected Time range: ' + (RANGE_WORD[key] || key) + ' (' + key + '). Hover or tap a sparkline to read its prices.';
   }
 
   function paint() {
@@ -31980,7 +32301,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     sel.addEventListener('change', function () { state.group = sel.value; state.open = null; try { localStorage.setItem(GROUP_KEY, state.group); } catch (e) { /* ignore */ } paint(); });
     head.appendChild(sel);
     head.appendChild(h('span', { class: 'sp' }));
-    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'TradingView' }), ' \u00B7 ' + (key === '1H' ? '1H intraday \u00B7 1D curves' : (range !== '1D' ? 'quote % is today (1D) \u00B7 curves show ' + TV_RANGE_TEXT[range].replace('the last ', 'last ') : '1D quotes & curves'))));
+    head.appendChild(h('span', { class: 'ms-asof' }, h('b', { class: 'ms-fresh', text: 'Delayed' }), ' \u00B7 ' + key + ' curves & % change'));
     head.appendChild(h('span', { class: 'ms-arrows' },
       h('button', { type: 'button', class: 'ms-arrow', id: 'msPrev', 'aria-label': 'Scroll markets left', text: '\u2039' }),
       h('button', { type: 'button', class: 'ms-arrow', id: 'msNext', 'aria-label': 'Scroll markets right', text: '\u203A' })));
@@ -32016,7 +32337,7 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
       var n = normalize(d);
       if (!n.groups.length && !n.tbill) throw new Error('empty');
       state.data = n;
-      refreshOverlays();
+      paint();
       try { document.dispatchEvent(new CustomEvent('aq:mstrip', { detail: n })); } catch (_) {}
     }).catch(function () { /* the tiles do not depend on this file */ });
   }
@@ -32026,25 +32347,8 @@ window.AQEventsData={"built":"2026-11-27","note":"Bundled snapshot for the Marke
     host.setAttribute('data-mounted', '1');
     state.host = host;
     try { if (window.AQRange && window.AQRange.on) window.AQRange.on(function () {
-      /* only redraw (and reload the widgets) when TradingView's range for the new choice differs from what is on screen */
-      if (!state.host) return;
-      var k = rangeKey(), r = tvRange(k);
-      if (r !== state.tvr) paint();
-      else {
-        var tr = state.host.querySelector('.ms-track');
-        if (tr) tr.setAttribute('data-app-range', k);
-        var asof = state.host.querySelector('.ms-asof');
-        if (asof && asof.childNodes[1]) asof.childNodes[1].nodeValue = ' \u00B7 ' + (k === '1H' ? '1H intraday \u00B7 1D curves' : (r !== '1D' ? 'quote % is today (1D) \u00B7 curves show ' + TV_RANGE_TEXT[r].replace('the last ', 'last ') : '1D quotes & curves'));
-        Array.prototype.forEach.call(state.host.querySelectorAll('.ms-tile'), function (t) {
-          t.setAttribute('data-app-range', k);
-          var rb = t.querySelector('.ms-rbadge');
-          if (rb) { rb.textContent = badgeText(k, r); rb.classList.toggle('is-split', r !== '1D' || k === '1H'); }
-          var xax = t.querySelector('.ms-xax');
-          if (xax && xax.parentNode) xax.parentNode.replaceChild(axisStrip(k === '1H' ? '1H' : r), xax);
-        });
-        refreshOverlays();
-        var s = state.host.querySelector('.ms-src'); if (s) s.childNodes[0].nodeValue = noteText(k, r) + ' ';
-      }
+      /* NB-128: every range change redraws every tile's sparkline and % for that exact range */
+      if (state.host) paint();
     }); } catch (_) { /* range unavailable */ }
     if (window.AQData && window.AQData.on) window.AQData.on('taTickers', refreshOverlays);
     if (window.AQData && window.AQData.load && !(window.AQData.get && window.AQData.get('taTickers'))) {
@@ -34915,12 +35219,20 @@ var AQCommunityCore = (function () {
     return t;
   }
   // Plain-English caption for the Now price: { tone: 'ok'|'stale'|'info', head, short, text }. `short` is always on screen; `text` is the longer explanation.
+  function flowTimeText(iso) {
+    var d = new Date(iso); if (!iso || isNaN(d.getTime())) return '';
+    try {
+      var o = { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+      return d.toLocaleString('en-US', o) + ' ET (' + d.toLocaleString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) + ' CT)';
+    } catch (e) { return String(iso); }
+  }
   function markCaption(t) {
     var m = t && t.mk; if (!m || t.status !== 'open') return null;
     var CBOE = 'Cboe (the main U.S. options exchange)';
     if (m.state === 'journal') return { tone: 'info', head: 'No price tracking', short: 'A Journal save shows how the trade was opened, not a price after that.', text: 'Journal saves share only the basics of the trade, so there is no Now price or P/L to show. Open the same trade in the Simulator to follow its value.' };
     if (m.state === 'override') return { tone: 'info', head: 'Manual price override (what-if)', short: 'This is not the closing market price. The value is estimated from a model at the price you typed.', text: 'A model estimate is a calculated guess at what the options might be worth if the stock is at the price you entered. It is useful for asking "what if," but it will not match the closing prices used on the community feed. Press "Use Closing Prices" to go back to the delayed closing quotes (options prices that update after each market close).' };
     if (m.state === 'model') return { tone: 'info', head: 'Model estimate' + (m.asof ? ' (' + shortDay(m.asof) + ' stock close)' : ''), short: 'Strike not quoted in the closing chain; estimated with Black-Scholes at the closing stock price.', text: 'This option strike had no closing quote in the exchange chain, so its value is estimated using Black-Scholes from the closing stock price, time to expiration, and implied volatility.' };
+    if (m.state === 'delayed') { var ft = flowTimeText(m.asof); return { tone: 'ok', head: '15m delayed' + (ft ? ' \u00B7 as of ' + ft : ''), short: 'Intraday 15-minute delayed option prices from the Options Flow snapshot.', text: 'Each option leg is priced from the 15-minute delayed quotes snapshot' + (ft ? ' as of ' + ft : '') + '. After the market closes and the closing option prices for that day arrive, this switches back to the closing mark.' }; }
     if (m.state === 'unpriced') return { tone: 'stale', head: 'Stale: last saved ' + (shortDay(ymdOf(m.saved)) || 'date unknown'), short: 'Not a current price: no recent closing price was found for this trade.', text: 'The Now number is the last one the member\u2019s practice account saved, so it may be out of date. Closing option prices are only available for the most traded stocks and ETFs, and only for contracts that were quoted at the last close.' };
     var d = shortDay(m.asof), src = 'Source: ' + m.src + ' from ' + CBOE + ', shared through ApolloQLabs Data. Each option is valued at the midpoint, halfway between the bid (what buyers offer) and the ask (what sellers want).' + (m.last ? ' Where an option had no quote, its last trade price is used.' : '');
     if (m.state === 'old') return { tone: 'stale', head: 'Stale: prices from ' + d + ' close', short: 'Delayed closing price, and newer ones are not in yet.', text: 'Options prices update once after each market close, and the latest update has not arrived, so this number is older than the last close. ' + src };
@@ -38179,9 +38491,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   if (!nav || !sub || !window.AQApp) return;
   var GROUPS = [
     { k: 'learn', t: 'Learn', views: [['learn', 'Lessons'], ['investors', 'Who Invests']] },
-    { k: 'trade', t: 'Trade', views: [['dash', 'Trading Dashboard'], ['finder', 'Find a Strategy'], ['planner', 'Plan & Checklist']] },
+    { k: 'trade', t: 'Trade', views: [['dash', 'Trading Dashboard']] },   /* NB-128: Find a Strategy and Plan & Checklist open from the PRO+ buttons in Trade */
     { k: 'practice', t: 'Practice', views: [['sim', 'Simulator']] },
-    { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts'], ['flow', 'Options Flow']] }, // Charts & Options Flow live inside Markets; #charts / #flow still open them
+    { k: 'markets', t: 'Markets', views: [['markets', 'Overview'], ['charts', 'Charts']] },   /* NB-128: Options Flow moved to the Trade tab */ // Charts & Options Flow live inside Markets; #charts / #flow still open them
     { k: 'watch', t: 'Watch', views: [['watch', 'Watch']] },
     { k: 'store', t: 'Store', views: [['store', 'Store']] }
   ];
@@ -38198,7 +38510,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   var CANON = { sim: 'simulator' };
   var groupOf = {}, last = {};
   GROUPS.forEach(function (g) { g.views.forEach(function (v) { groupOf[v[0]] = g.k; }); last[g.k] = g.views[0][0]; });
-  groupOf.chain = 'markets'; groupOf.trends = 'markets'; // Trends is a section of Markets
+  groupOf.chain = 'markets'; groupOf.trends = 'markets'; groupOf.flow = 'trade'; groupOf.finder = 'trade'; groupOf.planner = 'trade';   /* NB-128: Options Flow opens from the Trade tab */ // Trends is a section of Markets
   function canShowPractice() {
     return true; // Practice tab stays in the nav for guests and members alike; the tab itself explains sign-in saving.
     var au = window.AQAuth;
@@ -38267,7 +38579,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   /* ---- render ---- */
   function syncNav(name) {
     var gk = groupOf[name] || null;
-    if (gk) last[gk] = name === 'chain' ? 'markets' : name;
+    if (gk) last[gk] = name === 'chain' ? 'markets' : (name === 'flow' || name === 'finder' || name === 'planner') ? 'dash' : name;
     Array.prototype.forEach.call(nav.querySelectorAll('button[data-group]'), function (b) {
       var on = b.getAttribute('data-group') === gk;
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -38765,6 +39077,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   function syncDashboardFeatures() {
     // 1) Playbook button (#dashPbBtn) -> Pro
     setPillLock(document.getElementById('dashPbBtn'), 'aq-pb-lock', 'pro', 'PRO');
+    // NB-128: Trade PRO+ buttons (Options Flow, Find a Strategy, Plan & Checklist)
+    ['tradeFlowBtn', 'tradeFinderBtn', 'tradePlannerBtn'].forEach(function (id) {
+      setPillLock(document.getElementById(id), 'aq-trade-tool-lock', 'pro', 'PRO');
+    });
 
     // 2) Live Options Flow pill (#tsPcPill) & Markets Options Flow subnav -> Pro
     var pcPill = document.getElementById('tsPcPill');
@@ -39133,6 +39449,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
       new MutationObserver(function () { syncPresets(); }).observe(presetsEl, { childList: true });
     }
   }
+
+  /* NB-128: PRO+ buttons in Trade open Options Flow, Find a Strategy, Plan & Checklist; Free clicks are stopped by the tier-lock interceptor. */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-open-view]') : null;
+    if (t) {
+      if (t.getAttribute('data-tier-lock') && t.getAttribute('data-tier-lock') === 'pro') return;
+      var v = t.getAttribute('data-open-view');
+      if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab(v);
+      return;
+    }
+    var bk = e.target && e.target.closest ? e.target.closest('[data-back-trade]') : null;
+    if (bk && window.AQApp && window.AQApp.showTab) window.AQApp.showTab('dash');
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
@@ -44338,7 +44667,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
         '<div class="aq-arcade-v2-tx">' +
           '<div class="aq-arcade-v2-top"><span class="aq-arcade-v2-title">ApolloQLabs Games</span><span class="aq-arcade-v2-badge">2.0 In-App</span><span class="aq-arcade-v2-fam" aria-label="Apollo Family Commanders"><img src="arcade/assets/joe.webp?v=0.9.0-202612240010" alt="Joe" decoding="async"><img src="arcade/assets/jen.webp?v=0.9.0-202612240010" alt="Jen" decoding="async"><img src="arcade/assets/joey.webp?v=0.9.0-202612240010" alt="Joey" decoding="async"><img src="arcade/assets/jupiter.webp?v=0.9.0-202612240010" alt="Jupiter" decoding="async"></span></div>' +
           '<div class="aq-arcade-v2-games">' +
-            '<span class="aq-arcade-v2-chip">World Corporations</span>' +
+            '<span class="aq-arcade-v2-chip">Risked</span>' +
             '<span class="aq-arcade-v2-chip">Battleships</span>' +
             '<span class="aq-arcade-v2-chip">Apollo Family TCG</span>' +
             '<span class="aq-arcade-v2-chip">Financial Crush</span>' +
@@ -44415,9 +44744,16 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     var store = document.getElementById('view-store');
     if (store) {
       var wrap = store.querySelector('.st-wrap') || store;
-      if (!document.getElementById('aqArcadeStore')) {
-        wrap.insertBefore(makeArcadeCard('aqArcadeStore'), wrap.firstChild);
+      var storeHero = store.querySelector('.st-hero');
+      var storeGames = document.getElementById('aqArcadeStore');
+      if (!storeGames) {
+        storeGames = makeArcadeCard('aqArcadeStore');
+        if (storeHero) storeHero.appendChild(storeGames);
+        else wrap.insertBefore(storeGames, wrap.firstChild);
+      } else if (storeHero && storeGames.parentNode !== storeHero) {
+        storeHero.appendChild(storeGames);
       }
+      if (storeHero) storeHero.classList.add('st-hero-combined');
       if (!document.getElementById('aqStoreNftShowcase')) {
         var merchSec = document.getElementById('stMerch');
         if (merchSec && merchSec.parentNode) merchSec.parentNode.insertBefore(makeNftShowcase(), merchSec);
@@ -44556,7 +44892,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
     }
 
     var list = h('div', { class: 'aqm-more-list' },
-      makeRow('🎮', 'Games', 'Battleships, World Corporations, Family TCG & Financial Crush', '', function () {
+      makeRow('🎮', 'Games', 'Battleships, Risked, Family TCG & Financial Crush', '', function () {
         if (window.AQArcadeApp && typeof window.AQArcadeApp.open === 'function') window.AQArcadeApp.open();
         else location.hash = '#games';
       }),
@@ -44750,7 +45086,7 @@ window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (
 
   function earnHtml(e) {
     var h = '<section class="aqdp-sec" id="aqdpEarn" aria-labelledby="aqdpEarnH"><h3 id="aqdpEarnH">Upcoming Earnings Reports</h3>' +
-      '<p class="aqdp-lead">Companies on Nasdaq\u2019s earnings calendar for the next two weeks (companies worth $2 billion or more). Dates come from the companies and can still move.</p>' +
+      '<p class="aqdp-lead">Companies on ' + esc(e && e.source ? String(e.source).replace(/\s*\([^)]*\)\s*$/, '') : 'the earnings calendar') + ' for the next two weeks (companies worth $2 billion or more). Dates come from the companies and can still move.</p>' +
       '<div class="aqdp-terms">' +
       term('Earnings report', 'A company\u2019s quarterly results: sales, profit and what it expects next. Stocks often jump or drop when these come out.') +
       term('BMO (before market open)', 'The company reports in the morning before regular trading starts at 9:30 AM ET, so the stock reacts at the open that day.') +
@@ -44773,7 +45109,7 @@ window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (
       });
       h += '</ul>';
     });
-    return h + '<p class="aqdp-src">Source: Nasdaq earnings calendar. Updated ' + fetched(e) + '.</p></section>';
+    return h + '<p class="aqdp-src">Source: ' + esc(e && e.source ? e.source : 'not available') + '. Updated ' + fetched(e) + '.</p></section>';
   }
   function shortHtml(s) {
     var h = '<section class="aqdp-sec" id="aqdpShort" aria-labelledby="aqdpShortH"><h3 id="aqdpShortH">Daily Short-Sale Volume</h3>' +
@@ -44792,7 +45128,7 @@ window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (
       h += '<li class="aqdp-row" data-sym="' + esc(k) + '"><span class="aqdp-sym">' + esc(k) + '</span><span class="aqdp-big">' + last.pct.toFixed(1) + '%<span class="aqdp-mut"> on ' + day(last.d, true) + '</span></span>' +
         '<span class="aqdp-mut">5-day avg ' + avg.toFixed(1) + '%</span><span class="aqdp-bars" aria-hidden="true">' + bars + '</span></li>';
     });
-    return h + '</ul><p class="aqdp-src">Source: FINRA Reg SHO daily short sale volume files (Consolidated NMS), FINRA. Latest file ' + day((s.dates || [])[0]) + '. Updated ' + fetched(s) + '.</p></section>';
+    return h + '</ul><p class="aqdp-src">Source: ' + esc(s && s.source ? s.source : 'not available') + '. Latest file ' + day((s.dates || [])[0]) + '. Updated ' + fetched(s) + '.</p></section>';
   }
   function spark(weeks) {
     var w = weeks.slice(0, 26).reverse(), mx = Math.max.apply(null, w.map(function (r) { return Math.abs(r.ncNet); }).concat([1])), bw = 100 / w.length;
@@ -44821,7 +45157,7 @@ window.AQDatasetsPreview={"earnings":{"v":1,"source":"Nasdaq earnings calendar (
       '</div>';
     var m = (c && c.markets) || {};
     if (!m.es && !m.vix) return h + '<p class="aqdp-empty">The weekly report isn\u2019t loaded yet. Check back after the next refresh.</p></section>';
-    return h + '<div class="aqdp-cards">' + cotCard(m.es) + cotCard(m.vix) + '</div><p class="aqdp-src">Source: U.S. Commodity Futures Trading Commission (CFTC), Commitments of Traders, legacy futures-only report. Updated ' + fetched(c) + '.</p></section>';
+    return h + '<div class="aqdp-cards">' + cotCard(m.es) + cotCard(m.vix) + '</div><p class="aqdp-src">Source: ' + esc(c && c.source ? c.source : 'not available') + '. Updated ' + fetched(c) + '.</p></section>';
   }
   function render() {
     if (!root) return;
@@ -45046,3 +45382,2130 @@ var AQStats = (function () {
   return { tab: tab, pathFor: pathFor, url: url, enabled: enabled, sent: sent, code: CODE };
 })();
 
+
+
+/* === 8 Areas of Financial Mathematics (Learn & Apply, Black & Gold 2.0) === */
+(function () {
+  'use strict';
+  if (window.__AQFinMathLoaded) return;
+  window.__AQFinMathLoaded = true;
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null || v === false) return;
+        if (k === 'text') node.textContent = v;
+        else if (k === 'class') node.className = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x != null) node.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      else node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+
+  function iconSvg(kind) {
+    var s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('fill', 'none');
+    s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '1.9');
+    s.setAttribute('stroke-linecap', 'round');
+    s.setAttribute('stroke-linejoin', 'round');
+    s.setAttribute('class', 'aq-fm-icon');
+    s.setAttribute('aria-hidden', 'true');
+    function add(tag, a) {
+      var n = document.createElementNS(SVG_NS, tag);
+      Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); });
+      s.appendChild(n);
+    }
+    if (kind === 'fv') {
+      add('path', { d: 'M3 17l6-6 4 4 7-8' });
+      add('path', { d: 'M15 7h5v5' });
+    } else if (kind === 'pv') {
+      add('path', { d: 'M21 7l-6 6-4-4-7 8' });
+      add('path', { d: 'M9 17H4v-5' });
+    } else if (kind === 'r72') {
+      add('circle', { cx: '12', cy: '12', r: '9' });
+      add('path', { d: 'M12 7v5l3.5 2' });
+    } else if (kind === 'npv') {
+      add('rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' });
+      add('path', { d: 'M8 10h8M8 14h5' });
+    } else if (kind === 'stats') {
+      add('path', { d: 'M4 19V11M9 19V7M14 19V13M19 19V5' });
+    } else if (kind === 'real') {
+      add('path', { d: 'M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5 2.2 3 5 3.5 5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5' });
+    } else if (kind === 'risk') {
+      add('path', { d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z' });
+      add('path', { d: 'M9 12l2 2 4-4' });
+    } else {
+      add('circle', { cx: '9', cy: '12', r: '5' });
+      add('circle', { cx: '15', cy: '12', r: '5' });
+    }
+    return s;
+  }
+
+  function fmtMoney(v) {
+    if (!isFinite(v)) return '—';
+    var sign = v < 0 ? '-' : '';
+    var a = Math.abs(v);
+    return sign + '$' + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtPct(v, d) {
+    if (!isFinite(v)) return '—';
+    return v.toFixed(d == null ? 2 : d) + '%';
+  }
+  function fmtNum(v, d) {
+    if (!isFinite(v)) return '—';
+    return v.toFixed(d == null ? 2 : d);
+  }
+  function numVal(v, fallback) {
+    var n = parseFloat(v);
+    return isFinite(n) ? n : fallback;
+  }
+  function parseSeries(str) {
+    return String(str || '')
+      .split(/[,;s]+/)
+      .map(function (s) { return parseFloat(s.trim()); })
+      .filter(function (n) { return isFinite(n); });
+  }
+
+  function calcIRR(initialCost, flows) {
+    var cf = [-Math.abs(initialCost)].concat(flows);
+    var hasPos = cf.some(function (x) { return x > 0; });
+    var hasNeg = cf.some(function (x) { return x < 0; });
+    if (!hasPos || !hasNeg) return NaN;
+    function npvAt(rate) {
+      var s = 0;
+      for (var t = 0; t < cf.length; t++) s += cf[t] / Math.pow(1 + rate, t);
+      return s;
+    }
+    var lo = -0.95, hi = 10.0;
+    var fLo = npvAt(lo), fHi = npvAt(hi);
+    if (!isFinite(fLo) || !isFinite(fHi) || fLo * fHi > 0) return NaN;
+    for (var i = 0; i < 80; i++) {
+      var mid = (lo + hi) / 2;
+      var fMid = npvAt(mid);
+      if (Math.abs(fMid) < 1e-7) return mid;
+      if (fLo * fMid <= 0) { hi = mid; fHi = fMid; }
+      else { lo = mid; fLo = fMid; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  function mean(arr) {
+    return arr.reduce(function (a, b) { return a + b; }, 0) / arr.length;
+  }
+  function sampleStd(arr) {
+    if (arr.length < 2) return NaN;
+    var m = mean(arr);
+    var v = arr.reduce(function (s, x) { return s + Math.pow(x - m, 2); }, 0) / (arr.length - 1);
+    return Math.sqrt(v);
+  }
+  function sampleCov(a, b) {
+    var n = Math.min(a.length, b.length);
+    if (n < 2) return NaN;
+    var ma = mean(a.slice(0, n)), mb = mean(b.slice(0, n)), s = 0;
+    for (var i = 0; i < n; i++) s += (a[i] - ma) * (b[i] - mb);
+    return s / (n - 1);
+  }
+
+  var AREAS = [
+    {
+      id: 'fv',
+      num: '1',
+      icon: 'fv',
+      title: 'Future Value (FV)',
+      desc: 'What your money could be worth tomorrow.',
+      defaults: { start: '10000', monthly: '250', rate: '8', years: '10' },
+      fields: [
+        { k: 'start', label: 'Starting amount ($)', type: 'number', step: '100', min: '0' },
+        { k: 'monthly', label: 'Monthly contribution ($)', type: 'number', step: '50', min: '0' },
+        { k: 'rate', label: 'Annual return (%)', type: 'number', step: '0.5', min: '-50', max: '100' },
+        { k: 'years', label: 'Time horizon (years)', type: 'number', step: '1', min: '1', max: '60' }
+      ],
+      compute: function (st) {
+        var start = Math.max(0, numVal(st.start, 0));
+        var monthly = Math.max(0, numVal(st.monthly, 0));
+        var rate = numVal(st.rate, 0);
+        var years = Math.max(1, Math.min(60, numVal(st.years, 1)));
+        var r = (rate / 100) / 12;
+        var n = years * 12;
+        var fv = Math.abs(r) < 1e-12
+          ? start + monthly * n
+          : start * Math.pow(1 + r, n) + monthly * ((Math.pow(1 + r, n) - 1) / r);
+        var contrib = start + monthly * n;
+        var growth = fv - contrib;
+        var mult = contrib > 0 ? fv / contrib : 0;
+        return {
+          kpis: [
+            { k: 'Estimated Future Value', v: fmtMoney(fv), cls: 'gold', hi: true, s: 'Compounded monthly over ' + years + ' yr' + (years === 1 ? '' : 's') },
+            { k: 'Total Growth Earned', v: fmtMoney(growth), cls: growth >= 0 ? 'pos' : 'neg', s: contrib > 0 ? fmtPct((growth / contrib) * 100, 1) + ' above total cash put in' : '' },
+            { k: 'Total Contributed', v: fmtMoney(contrib), cls: 'blue', s: fmtMoney(start) + ' start + ' + fmtMoney(monthly) + '/mo' },
+            { k: 'Growth Multiple', v: contrib > 0 ? fmtNum(mult, 2) + 'x' : '—', cls: '', s: 'Ending balance vs. cash contributed' }
+          ],
+          tone: growth >= 0 ? 'pos' : 'neg',
+          takeaway: 'With ' + fmtMoney(start) + ' upfront and ' + fmtMoney(monthly) + '/month at ' + fmtPct(rate, 1) + ' per year, compounding turns ' + fmtMoney(contrib) + ' of cash into ' + fmtMoney(fv) + ' after ' + years + ' years.'
+        };
+      }
+    },
+    {
+      id: 'pv',
+      num: '2',
+      icon: 'pv',
+      title: 'Present Value (PV)',
+      desc: 'What future money is worth today.',
+      defaults: { target: '50000', rate: '7', years: '10' },
+      fields: [
+        { k: 'target', label: 'Future target amount ($)', type: 'number', step: '500', min: '0' },
+        { k: 'rate', label: 'Annual discount rate (%)', type: 'number', step: '0.5', min: '0', max: '100' },
+        { k: 'years', label: 'Years until received', type: 'number', step: '1', min: '1', max: '60', full: true }
+      ],
+      compute: function (st) {
+        var target = Math.max(0, numVal(st.target, 0));
+        var rate = Math.max(0, numVal(st.rate, 0));
+        var years = Math.max(1, Math.min(60, numVal(st.years, 1)));
+        var pv = target / Math.pow(1 + rate / 100, years);
+        var disc = target - pv;
+        var pctToday = target > 0 ? (pv / target) * 100 : 0;
+        return {
+          kpis: [
+            { k: 'Present Value Today', v: fmtMoney(pv), cls: 'gold', hi: true, s: 'What ' + fmtMoney(target) + ' in ' + years + ' yrs is worth now' },
+            { k: 'Time Discount', v: fmtMoney(disc), cls: 'blue', s: 'Growth needed to reach the future target' },
+            { k: 'Share Needed Today', v: fmtPct(pctToday, 1), cls: 'pos', s: 'Portion of the future goal required upfront' },
+            { k: 'Discount Factor', v: fmtNum(1 / Math.pow(1 + rate / 100, years), 4), cls: '', s: 'Value of $1 received in ' + years + ' years' }
+          ],
+          tone: '',
+          takeaway: 'At a ' + fmtPct(rate, 1) + ' annual return, ' + fmtMoney(pv) + ' invested today has the same value as receiving ' + fmtMoney(target) + ' in ' + years + ' years.'
+        };
+      }
+    },
+    {
+      id: 'r72',
+      num: '3',
+      icon: 'r72',
+      title: 'Rule of 72',
+      desc: 'A quick way to estimate how long it takes to double your money.',
+      defaults: { rate: '8' },
+      fields: [
+        { k: 'rate', label: 'Annual return (%)', type: 'number', step: '0.5', min: '0.1', max: '100', full: true, hint: 'Try 6%, 8%, 10%, or 12% to see how fast doubling speeds up.' }
+      ],
+      compute: function (st) {
+        var rate = numVal(st.rate, 0);
+        if (rate <= 0) {
+          return {
+            kpis: [
+              { k: 'Rule of 72 Estimate', v: '—', cls: 'gold', hi: true, s: 'Enter a return above 0%' },
+              { k: 'Exact Doubling Time', v: '—', cls: 'blue', s: 'Requires positive compounding' }
+            ],
+            tone: 'neg',
+            takeaway: 'Enter a positive annual return above 0% to estimate how many years it takes to double your money.'
+          };
+        }
+        var est = 72 / rate;
+        var exact = Math.log(2) / Math.log(1 + rate / 100);
+        var diff = Math.abs(est - exact);
+        return {
+          kpis: [
+            { k: 'Rule of 72 Estimate', v: fmtNum(est, 2) + ' yrs', cls: 'gold', hi: true, s: '72 / ' + fmtNum(rate, 1) + '%' },
+            { k: 'Exact Doubling Time', v: fmtNum(exact, 2) + ' yrs', cls: 'pos', s: 'Exact compound formula' },
+            { k: 'Estimate Difference', v: fmtNum(diff, 2) + ' yrs', cls: 'blue', s: 'Rule of 72 is closest around 6%–10%' },
+            { k: 'Time to 4x (Double Twice)', v: fmtNum(exact * 2, 2) + ' yrs', cls: '', s: 'Two full doubling cycles' }
+          ],
+          tone: 'pos',
+          takeaway: 'At ' + fmtPct(rate, 1) + ' per year, the Rule of 72 estimates ' + fmtNum(est, 1) + ' years to double — right next to the exact ' + fmtNum(exact, 1) + ' years.'
+        };
+      }
+    },
+    {
+      id: 'npv',
+      num: '4',
+      icon: 'npv',
+      title: 'NPV & IRR',
+      desc: 'Whether an investment opportunity is financially worthwhile.',
+      defaults: { cost: '10000', rate: '10', flows: '3000, 3500, 4000, 4500' },
+      fields: [
+        { k: 'cost', label: 'Initial cost ($)', type: 'number', step: '500', min: '0' },
+        { k: 'rate', label: 'Target discount rate (%)', type: 'number', step: '0.5', min: '0', max: '100' },
+        { k: 'flows', label: 'Yearly cash flows ($, comma-separated)', type: 'text', full: true, hint: 'Example: 3000, 3500, 4000, 4500 for Years 1–4' }
+      ],
+      compute: function (st) {
+        var cost = Math.max(0, numVal(st.cost, 0));
+        var rate = Math.max(0, numVal(st.rate, 0)) / 100;
+        var flows = parseSeries(st.flows);
+        if (!flows.length) {
+          return {
+            kpis: [
+              { k: 'Net Present Value (NPV)', v: '—', cls: 'gold', hi: true, s: 'Add at least 1 yearly cash flow' },
+              { k: 'Internal Rate of Return (IRR)', v: '—', cls: 'blue', s: 'Needs yearly cash flows' }
+            ],
+            tone: 'neg',
+            takeaway: 'Enter at least one yearly cash flow separated by commas (for example: 3000, 3500, 4000, 4500).'
+          };
+        }
+        var pvSum = 0, rawSum = 0;
+        for (var t = 0; t < flows.length; t++) {
+          pvSum += flows[t] / Math.pow(1 + rate, t + 1);
+          rawSum += flows[t];
+        }
+        var npv = pvSum - cost;
+        var irr = calcIRR(cost, flows);
+        var worthwhile = npv > 0;
+        var verdict = npv > 0 ? 'Worthwhile' : (Math.abs(npv) < 0.01 ? 'Breaks Even' : 'Below Target');
+        return {
+          kpis: [
+            { k: 'Net Present Value (NPV)', v: fmtMoney(npv), cls: npv >= 0 ? 'pos' : 'neg', hi: true, s: 'Today’s value after paying ' + fmtMoney(cost) },
+            { k: 'Internal Rate of Return (IRR)', v: isFinite(irr) ? fmtPct(irr * 100, 2) : 'N/A', cls: isFinite(irr) && irr >= rate ? 'pos' : 'gold', s: 'Effective annual return of the cash flows' },
+            { k: 'Verdict vs. Target', v: verdict, cls: worthwhile ? 'pos' : 'neg', s: 'Compared against your ' + fmtPct(rate * 100, 1) + ' target' },
+            { k: 'Total Cash Returned', v: fmtMoney(rawSum), cls: 'blue', s: 'Across ' + flows.length + ' year' + (flows.length === 1 ? '' : 's') }
+          ],
+          tone: worthwhile ? 'pos' : 'neg',
+          takeaway: worthwhile
+            ? 'Worthwhile: the cash flows are worth ' + fmtMoney(npv) + ' more today than the ' + fmtMoney(cost) + ' cost at your ' + fmtPct(rate * 100, 1) + ' hurdle rate' + (isFinite(irr) ? ' (IRR ' + fmtPct(irr * 100, 1) + ').' : '.')
+            : 'Below target: at a ' + fmtPct(rate * 100, 1) + ' target return, this comes up ' + fmtMoney(Math.abs(npv)) + ' short of covering the upfront cost.'
+        };
+      }
+    },
+    {
+      id: 'stats',
+      num: '5',
+      icon: 'stats',
+      title: 'Mean, Geometric Mean, Median, Range & Skewness',
+      desc: 'How to interpret investment performance beyond simple averages.',
+      defaults: { series: '12, 8, -4, 15, 22, 6, -10' },
+      fields: [
+        { k: 'series', label: 'Annual returns (%, comma-separated)', type: 'text', full: true, hint: 'Example: 12, 8, -4, 15, 22, 6, -10 (enter at least 3 periods)' }
+      ],
+      compute: function (st) {
+        var xs = parseSeries(st.series);
+        if (xs.length < 2) {
+          return {
+            kpis: [
+              { k: 'Arithmetic Mean', v: '—', cls: 'gold', hi: true, s: 'Enter at least 2 returns' },
+              { k: 'Geometric Mean', v: '—', cls: 'blue', s: 'True compounded rate' }
+            ],
+            tone: 'neg',
+            takeaway: 'Enter at least 2 percentage returns separated by commas to compare the average, compounded rate, middle return, spread, and skew.'
+          };
+        }
+        var avg = mean(xs);
+        var sorted = xs.slice().sort(function (a, b) { return a - b; });
+        var mid = Math.floor(sorted.length / 2);
+        var med = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        var minV = sorted[0], maxV = sorted[sorted.length - 1], rng = maxV - minV;
+        var prod = 1, wiped = false;
+        for (var i = 0; i < xs.length; i++) {
+          var f = 1 + xs[i] / 100;
+          if (f <= 0) { wiped = true; prod = 0; break; }
+          prod *= f;
+        }
+        var geo = wiped ? -100 : (Math.pow(prod, 1 / xs.length) - 1) * 100;
+        var popVar = xs.reduce(function (s, x) { return s + Math.pow(x - avg, 2); }, 0) / xs.length;
+        var popSd = Math.sqrt(popVar);
+        var skew = (xs.length >= 3 && popSd > 1e-12)
+          ? xs.reduce(function (s, x) { return s + Math.pow((x - avg) / popSd, 3); }, 0) / xs.length
+          : 0;
+        var skewNote = skew > 0.45
+          ? 'Right-skewed: a few big winning years pull the simple average up.'
+          : (skew < -0.45 ? 'Left-skewed: steep losing years pull the simple average down.' : 'Fairly balanced: returns are not heavily pulled by one extreme outlier.');
+        return {
+          kpis: [
+            { k: 'Geometric Mean (True Rate)', v: fmtPct(geo, 2), cls: geo >= 0 ? 'pos' : 'neg', hi: true, s: 'Actual compounded annual return' },
+            { k: 'Arithmetic Mean', v: fmtPct(avg, 2), cls: 'gold', s: 'Simple average (' + fmtPct(avg - geo, 2) + ' volatility gap)' },
+            { k: 'Median & Range', v: fmtPct(med, 1) + ' / ' + fmtPct(rng, 1), cls: 'blue', s: 'Middle return; spread ' + fmtPct(minV, 1) + ' to ' + fmtPct(maxV, 1) },
+            { k: 'Skewness', v: fmtNum(skew, 2), cls: skew < -0.45 ? 'neg' : (skew > 0.45 ? 'pos' : ''), s: skew > 0.45 ? 'Right-skewed' : (skew < -0.45 ? 'Left-skewed' : 'Balanced') }
+          ],
+          tone: '',
+          takeaway: 'Your true compounded return is ' + fmtPct(geo, 2) + ' vs. a simple average of ' + fmtPct(avg, 2) + '. ' + skewNote
+        };
+      }
+    },
+    {
+      id: 'real',
+      num: '6',
+      icon: 'real',
+      title: 'Nominal vs. Real Returns',
+      desc: 'How inflation affects your purchasing power.',
+      defaults: { nom: '9', inf: '3', years: '10', start: '10000' },
+      fields: [
+        { k: 'nom', label: 'Nominal annual return (%)', type: 'number', step: '0.5', min: '-50', max: '100' },
+        { k: 'inf', label: 'Annual inflation (%)', type: 'number', step: '0.25', min: '-10', max: '50' },
+        { k: 'years', label: 'Time horizon (years)', type: 'number', step: '1', min: '1', max: '60' },
+        { k: 'start', label: 'Starting amount ($)', type: 'number', step: '500', min: '0' }
+      ],
+      compute: function (st) {
+        var nom = numVal(st.nom, 0) / 100;
+        var inf = numVal(st.inf, 0) / 100;
+        var years = Math.max(1, Math.min(60, numVal(st.years, 1)));
+        var start = Math.max(0, numVal(st.start, 0));
+        var realRate = ((1 + nom) / (1 + inf)) - 1;
+        var nomFV = start * Math.pow(1 + nom, years);
+        var realFV = start * Math.pow(1 + realRate, years);
+        var lost = nomFV - realFV;
+        return {
+          kpis: [
+            { k: 'Real Annual Return', v: fmtPct(realRate * 100, 2), cls: realRate >= 0 ? 'pos' : 'neg', hi: true, s: 'Exact return after inflation' },
+            { k: 'Purchasing Power (Today’s $)', v: fmtMoney(realFV), cls: 'gold', s: 'What your ending balance actually buys' },
+            { k: 'Nominal Ending Balance', v: fmtMoney(nomFV), cls: 'blue', s: 'Headline account value before inflation' },
+            { k: 'Inflation Bite', v: fmtMoney(lost), cls: lost > 0 ? 'neg' : 'pos', s: 'Gap between headline balance and buying power' }
+          ],
+          tone: realRate >= 0 ? 'pos' : 'neg',
+          takeaway: realRate >= 0
+            ? 'A ' + fmtPct(nom * 100, 1) + ' headline return with ' + fmtPct(inf * 100, 1) + ' inflation gives a ' + fmtPct(realRate * 100, 2) + ' real return. In ' + years + ' years, ' + fmtMoney(nomFV) + ' buys what ' + fmtMoney(realFV) + ' buys today.'
+            : 'Inflation (' + fmtPct(inf * 100, 1) + ') is outpacing your return (' + fmtPct(nom * 100, 1) + '), so purchasing power shrinks by ' + fmtPct(Math.abs(realRate * 100), 2) + ' per year.'
+        };
+      }
+    },
+    {
+      id: 'risk',
+      num: '7',
+      icon: 'risk',
+      title: 'Beta, Alpha & Standard Deviation',
+      desc: 'How to evaluate investment risk and performance.',
+      defaults: { port: '14, -6, 18, 9, 12, -2', mkt: '10, -8, 15, 7, 10, -4', rf: '4' },
+      fields: [
+        { k: 'port', label: 'Portfolio returns (%, comma-separated)', type: 'text', full: true },
+        { k: 'mkt', label: 'Market benchmark returns (%, comma-separated)', type: 'text', full: true },
+        { k: 'rf', label: 'Risk-free rate (%)', type: 'number', step: '0.25', min: '0', max: '25', full: true, hint: 'Example: short-term U.S. Treasury yield (~4%).' }
+      ],
+      compute: function (st) {
+        var p = parseSeries(st.port), m = parseSeries(st.mkt);
+        var n = Math.min(p.length, m.length);
+        var rf = numVal(st.rf, 0);
+        if (n < 2) {
+          return {
+            kpis: [
+              { k: 'Standard Deviation', v: '—', cls: 'gold', hi: true, s: 'Enter at least 2 paired returns' },
+              { k: 'Beta vs. Market', v: '—', cls: 'blue', s: 'Needs matching market series' }
+            ],
+            tone: 'neg',
+            takeaway: 'Enter at least 2 matching return periods for both your portfolio and the market benchmark.'
+          };
+        }
+        p = p.slice(0, n); m = m.slice(0, n);
+        var sdP = sampleStd(p), sdM = sampleStd(m);
+        var cov = sampleCov(p, m);
+        var varM = sdM * sdM;
+        var beta = varM > 1e-12 ? cov / varM : NaN;
+        var meanP = mean(p), meanM = mean(m);
+        var expected = isFinite(beta) ? rf + beta * (meanM - rf) : NaN;
+        var alpha = isFinite(expected) ? meanP - expected : NaN;
+        var betaLabel = !isFinite(beta) ? 'Market had zero swing' : (beta > 1.1 ? 'Moves more than the market' : (beta < 0.9 ? 'Calmer than the market' : 'Moves roughly with the market'));
+        return {
+          kpis: [
+            { k: 'Portfolio Std Dev', v: fmtPct(sdP, 2), cls: 'gold', hi: true, s: 'Typical return swing (Market: ' + fmtPct(sdM, 2) + ')' },
+            { k: 'Beta vs. Market', v: isFinite(beta) ? fmtNum(beta, 2) : 'N/A', cls: 'blue', s: betaLabel },
+            { k: 'Alpha (Excess Return)', v: isFinite(alpha) ? (alpha >= 0 ? '+' : '') + fmtPct(alpha, 2) : 'N/A', cls: isFinite(alpha) && alpha >= 0 ? 'pos' : 'neg', s: 'Return above/below risk-adjusted benchmark' },
+            { k: 'Average Return', v: fmtPct(meanP, 2), cls: meanP >= 0 ? 'pos' : 'neg', s: 'Benchmark avg: ' + fmtPct(meanM, 2) + ' (' + n + ' periods)' }
+          ],
+          tone: isFinite(alpha) ? (alpha >= 0 ? 'pos' : 'neg') : '',
+          takeaway: 'Your portfolio swings by ' + fmtPct(sdP, 1) + ' per period with a Beta of ' + (isFinite(beta) ? fmtNum(beta, 2) : 'N/A') + '. ' + (isFinite(alpha) ? (alpha >= 0 ? 'Positive Alpha (+' + fmtPct(alpha, 2) + ') means it beat what its market risk alone would predict.' : 'Negative Alpha (' + fmtPct(alpha, 2) + ') means it trailed what its market risk would predict.') : '')
+        };
+      }
+    },
+    {
+      id: 'corr',
+      num: '8',
+      icon: 'corr',
+      title: 'Correlation & Sharpe Ratio',
+      desc: 'How to evaluate diversification and risk-adjusted returns.',
+      defaults: { a: '12, -4, 15, 8, 10, -2', b: '-3, 9, -2, 6, 4, 8', rf: '4' },
+      fields: [
+        { k: 'a', label: 'Portfolio / Asset A returns (%)', type: 'text', full: true },
+        { k: 'b', label: 'Second asset / Asset B returns (%)', type: 'text', full: true },
+        { k: 'rf', label: 'Risk-free rate (%)', type: 'number', step: '0.25', min: '0', max: '25', full: true, hint: 'Used to measure extra return earned per unit of risk (Sharpe Ratio).' }
+      ],
+      compute: function (st) {
+        var a = parseSeries(st.a), b = parseSeries(st.b);
+        var n = Math.min(a.length, b.length);
+        var rf = numVal(st.rf, 0);
+        if (n < 2) {
+          return {
+            kpis: [
+              { k: 'Correlation (r)', v: '—', cls: 'gold', hi: true, s: 'Enter at least 2 paired returns' },
+              { k: 'Sharpe Ratio (Asset A)', v: '—', cls: 'blue', s: 'Needs at least 2 returns' }
+            ],
+            tone: 'neg',
+            takeaway: 'Enter at least 2 matching return periods for Asset A and Asset B to measure diversification and risk-adjusted return.'
+          };
+        }
+        a = a.slice(0, n); b = b.slice(0, n);
+        var sdA = sampleStd(a), sdB = sampleStd(b);
+        var cov = sampleCov(a, b);
+        var r = (sdA > 1e-12 && sdB > 1e-12) ? Math.max(-1, Math.min(1, cov / (sdA * sdB))) : NaN;
+        var meanA = mean(a);
+        var sharpe = sdA > 1e-12 ? (meanA - rf) / sdA : NaN;
+        var divRating = !isFinite(r) ? 'N/A' : (r <= -0.3 ? 'Strong Hedge' : (r <= 0.3 ? 'Strong Diversification' : (r <= 0.7 ? 'Moderate Diversification' : 'Low Diversification')));
+        var sharpeRating = !isFinite(sharpe) ? 'N/A' : (sharpe >= 2 ? 'Very Strong' : (sharpe >= 1 ? 'Good' : (sharpe >= 0.5 ? 'Fair' : 'Weak for the Risk')));
+        return {
+          kpis: [
+            { k: 'Correlation (r)', v: isFinite(r) ? fmtNum(r, 2) : 'N/A', cls: 'gold', hi: true, s: '-1 moves opposite · 0 independent · +1 moves together' },
+            { k: 'Diversification Rating', v: divRating, cls: isFinite(r) && r <= 0.3 ? 'pos' : 'blue', s: 'Based on ' + n + ' paired return periods' },
+            { k: 'Sharpe Ratio (Asset A)', v: isFinite(sharpe) ? fmtNum(sharpe, 2) : 'N/A', cls: isFinite(sharpe) && sharpe >= 1 ? 'pos' : (isFinite(sharpe) && sharpe < 0.5 ? 'neg' : 'gold'), s: 'Avg ' + fmtPct(meanA, 1) + ' vs. ' + fmtPct(rf, 1) + ' risk-free' },
+            { k: 'Risk-Adjusted Rating', v: sharpeRating, cls: isFinite(sharpe) && sharpe >= 1 ? 'pos' : '', s: 'Higher Sharpe = more reward per unit of volatility' }
+          ],
+          tone: isFinite(sharpe) && sharpe >= 1 ? 'pos' : '',
+          takeaway: 'Correlation of ' + (isFinite(r) ? fmtNum(r, 2) : 'N/A') + ' indicates ' + divRating.toLowerCase() + ' between Asset A and Asset B. Asset A’s Sharpe Ratio is ' + (isFinite(sharpe) ? fmtNum(sharpe, 2) : 'N/A') + ' (' + sharpeRating.toLowerCase() + ').'
+        };
+      }
+    }
+  ];
+
+  var activeId = 'fv';
+  var state = {};
+  AREAS.forEach(function (a) { state[a.id] = Object.assign({}, a.defaults); });
+
+  var secEl = null, gridEl = null, wsEl = null;
+
+  function renderWorkspace() {
+    if (!wsEl) return;
+    while (wsEl.firstChild) wsEl.removeChild(wsEl.firstChild);
+    var area = AREAS.filter(function (a) { return a.id === activeId; })[0] || AREAS[0];
+    var st = state[area.id];
+
+    var resetBtn = el('button', {
+      type: 'button',
+      class: 'aq-fm-reset',
+      id: 'aqFmReset',
+      text: 'Reset defaults',
+      onclick: function () {
+        state[area.id] = Object.assign({}, area.defaults);
+        renderWorkspace();
+      }
+    });
+
+    var head = el('div', { class: 'aq-fm-ws-head' },
+      el('div', { class: 'aq-fm-ws-left' },
+        el('span', { class: 'aq-fm-num', text: area.num }),
+        el('div', null,
+          el('h3', { class: 'aq-fm-ws-title', id: 'aqFmWsTitle', text: area.title }),
+          el('p', { class: 'aq-fm-ws-sub', text: area.desc })
+        )
+      ),
+      resetBtn
+    );
+
+    var inputsWrap = el('div', { class: 'aq-fm-inputs' });
+    var outWrap = el('div', { class: 'aq-fm-out', id: 'aqFmOut', 'aria-live': 'polite' });
+
+    function paintResults() {
+      while (outWrap.firstChild) outWrap.removeChild(outWrap.firstChild);
+      var res = area.compute(st);
+      var kpis = el('div', { class: 'aq-fm-kpis' });
+      res.kpis.forEach(function (k) {
+        kpis.appendChild(
+          el('div', { class: 'aq-fm-kpi' + (k.hi ? ' aq-fm-hi' : '') },
+            el('div', { class: 'aq-fm-kpi-k', text: k.k }),
+            el('div', { class: 'aq-fm-kpi-v' + (k.cls ? ' ' + k.cls : ''), text: k.v }),
+            k.s ? el('div', { class: 'aq-fm-kpi-s', text: k.s }) : null
+          )
+        );
+      });
+      var note = el('div', { class: 'aq-fm-note' + (res.tone ? ' ' + res.tone : '') },
+        el('strong', { text: 'What this means: ' }),
+        res.takeaway
+      );
+      outWrap.appendChild(kpis);
+      outWrap.appendChild(note);
+    }
+
+    area.fields.forEach(function (f) {
+      var inpId = 'aqFmInp_' + area.id + '_' + f.k;
+      var inp = el('input', {
+        id: inpId,
+        class: 'aq-fm-input',
+        type: f.type,
+        value: st[f.k],
+        step: f.step || null,
+        min: f.min || null,
+        max: f.max || null,
+        inputmode: f.type === 'number' ? 'decimal' : 'text',
+        oninput: function (e) {
+          st[f.k] = e.target.value;
+          paintResults();
+        }
+      });
+      inputsWrap.appendChild(
+        el('div', { class: 'aq-fm-field' + (f.full ? ' aq-fm-full' : '') },
+          el('label', { class: 'aq-fm-label', for: inpId, text: f.label }),
+          inp,
+          f.hint ? el('span', { class: 'aq-fm-hint', text: f.hint }) : null
+        )
+      );
+    });
+
+    paintResults();
+    wsEl.appendChild(head);
+    wsEl.appendChild(el('div', { class: 'aq-fm-ws-body' }, inputsWrap, outWrap));
+  }
+
+  function selectArea(id, fromClick) {
+    activeId = id;
+    if (gridEl) {
+      Array.prototype.forEach.call(gridEl.querySelectorAll('.aq-fm-card'), function (btn) {
+        var on = btn.getAttribute('data-fm-id') === id;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var cta = btn.querySelector('.aq-fm-ccta');
+        if (cta) cta.textContent = on ? 'Calculator open below' : 'Open calculator';
+      });
+    }
+    renderWorkspace();
+    if (fromClick && wsEl && window.innerWidth <= 768) {
+      try { wsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    }
+  }
+
+  function mount() {
+    var view = document.getElementById('view-learn');
+    var body = document.getElementById('learnBody');
+    if (!view || !body) return false;
+    if (secEl && secEl.isConnected) return true;
+
+    secEl = el('section', {
+      id: 'aqFinMath',
+      class: 'card aq-fm-sec',
+      'aria-labelledby': 'aqFmTitle'
+    });
+
+    var head = el('div', { class: 'aq-fm-head' },
+      el('div', null,
+        el('span', { class: 'aq-fm-kicker', text: 'Learn & Apply · Interactive Guide' }),
+        el('h2', { id: 'aqFmTitle', class: 'aq-fm-title' },
+          el('span', { text: '8 Areas ' }),
+          'of Financial Mathematics'
+        ),
+        el('p', { class: 'aq-fm-sub', text: 'Pick any card below to explore the core money math behind investing, compounding, inflation, risk, and diversification — with live calculators in simple everyday language.' })
+      )
+    );
+
+    gridEl = el('div', { class: 'aq-fm-grid', role: 'group', 'aria-label': '8 Areas of Financial Mathematics' });
+    AREAS.forEach(function (a) {
+      var on = a.id === activeId;
+      var card = el('button', {
+        type: 'button',
+        class: 'aq-fm-card',
+        'data-fm-id': a.id,
+        'aria-pressed': on ? 'true' : 'false',
+        onclick: function () { selectArea(a.id, true); }
+      },
+        el('div', { class: 'aq-fm-ctop' },
+          el('span', { class: 'aq-fm-num', text: a.num }),
+          iconSvg(a.icon)
+        ),
+        el('div', { class: 'aq-fm-ctitle', text: a.title }),
+        el('p', { class: 'aq-fm-cdesc', text: a.desc }),
+        el('span', { class: 'aq-fm-ccta', text: on ? 'Calculator open below' : 'Open calculator' })
+      );
+      gridEl.appendChild(card);
+    });
+
+    wsEl = el('div', { class: 'aq-fm-ws', id: 'aqFmCalc', role: 'region', 'aria-labelledby': 'aqFmWsTitle' });
+    secEl.appendChild(head);
+    secEl.appendChild(gridEl);
+    secEl.appendChild(wsEl);
+
+    var pathSec = document.getElementById('lnbPath');
+    var courseSec = view.querySelector('.course-root');
+    if (pathSec && pathSec.parentNode === view) view.insertBefore(secEl, pathSec.nextSibling);
+    else if (courseSec && courseSec.parentNode === view) view.insertBefore(secEl, courseSec);
+    else view.insertBefore(secEl, body);
+
+    renderWorkspace();
+    return true;
+  }
+
+  function init() {
+    var tries = 0;
+    (function tick() {
+      if (mount()) return;
+      if (++tries < 30) setTimeout(tick, 250);
+    })();
+    document.addEventListener('aq:tabshow', function (e) {
+      if (e && e.detail === 'learn') setTimeout(mount, 120);
+    });
+  }
+
+  window.AQFinMath = { select: function (id) { selectArea(id, false); }, areas: AREAS.map(function (a) { return a.id; }) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+
+
+/* === Strategy Validation Lab (Learn tab, Black & Gold 2.0) === */
+(function () {
+  'use strict';
+  if (window.__AQStratLabLoaded) return;
+  window.__AQStratLabLoaded = true;
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null || v === false) return;
+        if (k === 'text') node.textContent = v;
+        else if (k === 'class') node.className = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x != null) node.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      else node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return node;
+  }
+  function svg(tag, a) {
+    var n = document.createElementNS(SVG_NS, tag);
+    if (a) Object.keys(a).forEach(function (k) { n.setAttribute(k, a[k]); });
+    return n;
+  }
+  function txt(parent, x, y, s, a) {
+    var t = svg('text', Object.assign({ x: x, y: y, fill: '#96a6bd', 'font-size': '10.5', 'font-family': 'inherit' }, a || {}));
+    t.textContent = s;
+    parent.appendChild(t);
+    return t;
+  }
+
+  function iconSvg(kind) {
+    var s = svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'aq-sl-icon', 'aria-hidden': 'true' });
+    function add(tag, a) { s.appendChild(svg(tag, a)); }
+    if (kind === 'mc') {
+      add('path', { d: 'M3 12c4-1 6-7 9-7s5 6 9 7' });
+      add('path', { d: 'M3 12c4 1 6 7 9 7s5-6 9-7' });
+      add('path', { d: 'M3 12h18' });
+    } else if (kind === 'boot') {
+      add('path', { d: 'M4 19V13M8 19V9M12 19V5M16 19V10M20 19V15' });
+      add('path', { d: 'M3 21h18' });
+    } else if (kind === 'regime') {
+      add('path', { d: 'M4 17a8 8 0 0 1 16 0' });
+      add('path', { d: 'M12 17l4-5' });
+      add('circle', { cx: '12', cy: '17', r: '1.2' });
+    } else if (kind === 'arb') {
+      add('path', { d: 'M3 6h18M3 12h18M3 18h18' });
+      add('path', { d: 'M5 15c3-8 6 4 9-3s4-2 5-4' });
+    } else if (kind === 'hyp') {
+      add('path', { d: 'M3 18c4 0 5-12 9-12s5 12 9 12' });
+      add('path', { d: 'M3 18h18M16 9v9' });
+    } else if (kind === 'oos') {
+      add('rect', { x: '4', y: '6', width: '6', height: '14', rx: '1' });
+      add('rect', { x: '14', y: '10', width: '6', height: '10', rx: '1' });
+      add('path', { d: 'M3 21h18' });
+    } else if (kind === 'vol') {
+      add('path', { d: 'M3 12l2-1 1 4 2-9 2 12 2-8 2 5 2-3 2 2 2-1 3 1' });
+    } else {
+      add('circle', { cx: '11', cy: '11', r: '6' });
+      add('path', { d: 'M20 20l-4.5-4.5M8.5 11h5' });
+    }
+    return s;
+  }
+
+  function fmtMoney(v) {
+    if (!isFinite(v)) return '—';
+    var sign = v < 0 ? '-' : '';
+    return sign + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtPct(v, d) { return isFinite(v) ? v.toFixed(d == null ? 2 : d) + '%' : '—'; }
+  function fmtNum(v, d) { return isFinite(v) ? v.toFixed(d == null ? 2 : d) : '—'; }
+  function fmtP(p) {
+    if (!isFinite(p)) return '—';
+    if (p < 0.0001) return '< 0.0001';
+    return p.toFixed(4);
+  }
+  function numVal(v, fallback) { var n = parseFloat(v); return isFinite(n) ? n : fallback; }
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function parseSeries(str) {
+    return String(str || '').split(/[,;\s]+/).map(function (s) { return parseFloat(s.trim()); }).filter(function (n) { return isFinite(n); });
+  }
+  function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+  function quantile(sorted, q) {
+    if (!sorted.length) return NaN;
+    var pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Student t distribution: two-sided p-value via regularized incomplete beta */
+  function logGamma(x) {
+    var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    var y = x, tmp = x + 5.5;
+    tmp -= (x + 0.5) * Math.log(tmp);
+    var ser = 1.000000000190015;
+    for (var j = 0; j < 6; j++) ser += c[j] / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+  function betacf(a, b, x) {
+    var MAXIT = 300, EPS = 3e-14, FPMIN = 1e-300;
+    var qab = a + b, qap = a + 1, qam = a - 1;
+    var c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    var h = d;
+    for (var m = 1; m <= MAXIT; m++) {
+      var m2 = 2 * m;
+      var aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+  function ibeta(a, b, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function tTwoSidedP(t, df) {
+    if (!isFinite(t) || df <= 0) return NaN;
+    var x = df / (df + t * t);
+    return clamp(ibeta(df / 2, 0.5, x), 0, 1);
+  }
+  function tCritical(df, alpha) {
+    var lo = 0, hi = 1000;
+    for (var i = 0; i < 200; i++) {
+      var mid = (lo + hi) / 2;
+      if (tTwoSidedP(mid, df) > alpha) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  /* ---------- calculators ---------- */
+  var SIM_PATHS = 1000;
+
+  function runMonteCarlo(st) {
+    var start = Math.max(0, numVal(st.start, 10000));
+    var p = clamp(numVal(st.winp, 55), 0, 100) / 100;
+    var w = Math.max(0, numVal(st.win, 2)) / 100;
+    var l = clamp(numVal(st.loss, 1.5), 0, 100) / 100;
+    var n = Math.round(clamp(numVal(st.trades, 100), 1, 1000));
+    var rnd = mulberry32(st.seed >>> 0);
+    var ends = [], dds = [], paths = [];
+    var perStep = [];
+    for (var s = 0; s <= n; s++) perStep.push([]);
+    var positive = 0;
+    for (var i = 0; i < SIM_PATHS; i++) {
+      var bal = start, peak = start, mdd = 0;
+      var path = st.seed && i < 40 ? [bal] : null;
+      perStep[0].push(bal);
+      for (var t = 1; t <= n; t++) {
+        bal = rnd() < p ? bal * (1 + w) : bal * (1 - l);
+        if (bal > peak) peak = bal;
+        var dd = peak > 0 ? (peak - bal) / peak : 0;
+        if (dd > mdd) mdd = dd;
+        perStep[t].push(bal);
+        if (path) path.push(bal);
+      }
+      ends.push(bal); dds.push(mdd);
+      if (bal > start) positive++;
+      if (path) paths.push(path);
+    }
+    ends.sort(function (a, b) { return a - b; });
+    dds.sort(function (a, b) { return a - b; });
+    var bands = { p5: [], p25: [], p50: [], p75: [], p95: [] };
+    for (var k = 0; k <= n; k++) {
+      var col = perStep[k].sort(function (a, b) { return a - b; });
+      bands.p5.push(quantile(col, 0.05)); bands.p25.push(quantile(col, 0.25));
+      bands.p50.push(quantile(col, 0.5)); bands.p75.push(quantile(col, 0.75)); bands.p95.push(quantile(col, 0.95));
+    }
+    return {
+      start: start, n: n, p: p,
+      p5: quantile(ends, 0.05), p50: quantile(ends, 0.5), p95: quantile(ends, 0.95),
+      probPos: positive / SIM_PATHS, medDD: quantile(dds, 0.5),
+      bands: bands, paths: paths, expectancy: p * w - (1 - p) * l
+    };
+  }
+
+  function runBootstrap(st) {
+    var data = parseSeries(st.series);
+    if (data.length < 3) return { error: 'Enter at least 3 trade returns, separated by commas.' };
+    var n = data.length;
+    var obs = mean(data);
+    var rnd = mulberry32(st.seed >>> 0);
+    var means = [], above = 0;
+    for (var b = 0; b < 1000; b++) {
+      var s = 0;
+      for (var i = 0; i < n; i++) s += data[Math.floor(rnd() * n)];
+      var m = s / n;
+      means.push(m);
+      if (m > 0) above++;
+    }
+    means.sort(function (a, b) { return a - b; });
+    return { n: n, obs: obs, lo: quantile(means, 0.025), hi: quantile(means, 0.975), probEdge: above / 1000, means: means };
+  }
+
+  var REGIMES = {
+    calm: { label: 'Calm Uptrend', ret: '3.2', vol: '12', slope: '1.4' },
+    chop: { label: 'Choppy Range', ret: '0.4', vol: '17', slope: '-0.1' },
+    stress: { label: 'High-Vol Stress', ret: '-7.5', vol: '36', slope: '-2.8' }
+  };
+
+  function runRegime(st) {
+    var r20 = numVal(st.ret, 0), vol = Math.max(0, numVal(st.vol, 0)), slope = numVal(st.slope, 0);
+    var trend = clamp(50 + r20 * 4 + slope * 10, 0, 100);
+    var stress = clamp((vol - 8) / 32 * 100, 0, 100);
+    var key;
+    if (vol >= 28) key = 'stress';
+    else if (vol < 20 && r20 > 1 && slope > 0.25 && trend >= 58) key = 'calm';
+    else key = 'chop';
+    var guide = {
+      calm: 'Steady climb with small swings. Trend-following ideas usually fit best here; keep position sizes normal and let winners run.',
+      chop: 'Prices move sideways without a clear direction. Range and income-style ideas tend to fit better; trend ideas often get whipsawed, so keep trades smaller.',
+      stress: 'Big swings and nervous markets. Protect capital first: smaller sizes, tighter risk limits, and fewer open trades until swings calm down.'
+    }[key];
+    return { key: key, label: REGIMES[key].label, trend: trend, stress: stress, guide: guide, r20: r20, vol: vol, slope: slope };
+  }
+
+  function runArb(st) {
+    var cur = numVal(st.cur, 0), m = numVal(st.mean, 0), sd = numVal(st.sd, 0), th = Math.max(0.1, numVal(st.th, 2));
+    if (!(sd > 0)) return { error: 'Rolling std dev must be greater than 0.' };
+    var z = (cur - m) / sd;
+    var sig = z <= -th ? 'Long Spread' : (z >= th ? 'Short Spread' : 'Wait / Neutral');
+    return { z: z, sig: sig, dist: cur - m, th: th, cur: cur, mean: m, sd: sd };
+  }
+
+  function runHypothesis(st) {
+    var avg = numVal(st.avg, 0), sd = numVal(st.sd, 0), N = Math.round(numVal(st.n, 0));
+    var alpha = clamp(numVal(st.alpha, 5), 0.01, 50) / 100;
+    if (!(sd > 0) || N < 2) return { error: 'Enter a std dev above 0 and at least 2 trades.' };
+    var t = avg / (sd / Math.sqrt(N));
+    var p = tTwoSidedP(t, N - 1);
+    var sig = p < alpha;
+    var minN = null;
+    if (avg !== 0) {
+      for (var n = 2; n <= 100000; n++) {
+        var tn = Math.abs(avg) / (sd / Math.sqrt(n));
+        if (tTwoSidedP(tn, n - 1) < 0.05) { minN = n; break; }
+      }
+    }
+    return { t: t, p: p, sig: sig, minN: minN, N: N, avg: avg, sd: sd, alpha: alpha, crit: tCritical(N - 1, alpha) };
+  }
+
+  function runOOS(st) {
+    var isS = numVal(st.isSharpe, 0), oosS = numVal(st.oosSharpe, 0);
+    var isW = numVal(st.isWin, 0), oosW = numVal(st.oosWin, 0);
+    var isR = numVal(st.isRet, 0), oosR = numVal(st.oosRet, 0);
+    var eff = isS !== 0 ? oosS / isS : NaN;
+    var decay = isFinite(eff) ? (1 - eff) * 100 : NaN;
+    var verdict;
+    if (isS <= 0) verdict = oosS > 0 ? 'Robust' : 'Likely Overfit';
+    else if (oosS <= 0 || eff < 0.5) verdict = 'Likely Overfit';
+    else if (eff < 0.8) verdict = 'Mild Decay';
+    else verdict = 'Robust';
+    return { isS: isS, oosS: oosS, isW: isW, oosW: oosW, isR: isR, oosR: oosR, eff: eff, decay: decay, verdict: verdict };
+  }
+
+  function runGarch(st) {
+    var r = numVal(st.move, 0), vy = Math.max(0, numVal(st.vy, 1)), vl = Math.max(0.0001, numVal(st.vl, 1));
+    var a = numVal(st.a, 0.08), b = numVal(st.b, 0.9);
+    if (a < 0 || b < 0) return { error: 'Shock weight and persistence weight cannot be negative.' };
+    if (a + b >= 1) return { error: 'Shock weight + persistence weight must be below 1 (now ' + fmtNum(a + b, 3) + '). Lower one of them.' };
+    var omega = vl * vl * (1 - a - b);
+    var v1 = omega + a * r * r + b * vy * vy;
+    var pers = a + b;
+    function fh(h) { return vl * vl + Math.pow(pers, h - 1) * (v1 - vl * vl); }
+    var hl = pers > 0 ? Math.log(0.5) / Math.log(pers) : 0;
+    var curve = [];
+    for (var h = 1; h <= 20; h++) curve.push(Math.sqrt(Math.max(0, fh(h))));
+    return { next: Math.sqrt(v1), d5: Math.sqrt(Math.max(0, fh(5))), d20: Math.sqrt(Math.max(0, fh(20))), hl: hl, pers: pers, omega: omega, vl: vl, vy: vy, curve: curve };
+  }
+
+  function runMulti(st) {
+    var M = Math.max(1, Math.round(numVal(st.m, 1)));
+    var alpha = clamp(numVal(st.alpha, 5), 0.0001, 100) / 100;
+    var best = clamp(numVal(st.p, 1), 0, 1);
+    var bonf = alpha / M;
+    var fp = 1 - Math.pow(1 - alpha, M);
+    return { M: M, alpha: alpha, best: best, bonf: bonf, fp: fp, survives: best <= bonf };
+  }
+
+  /* ---------- charts ---------- */
+  var W = 520, H = 220, PL = 74, PR = 12, PT = 12, PB = 28;
+  function frame() {
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
+    return s;
+  }
+  function scaleLin(d0, d1, r0, r1) {
+    var span = d1 - d0 || 1;
+    return function (v) { return r0 + (v - d0) / span * (r1 - r0); };
+  }
+  function linePath(xs, ys, sx, sy) {
+    var d = '';
+    for (var i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + sx(xs[i]).toFixed(1) + ' ' + sy(ys[i]).toFixed(1);
+    return d;
+  }
+
+  function chartMonteCarlo(res) {
+    var s = frame();
+    var n = res.n, xs = [];
+    for (var i = 0; i <= n; i++) xs.push(i);
+    var lo = Math.min.apply(null, res.bands.p5), hi = Math.max.apply(null, res.bands.p95);
+    lo = Math.min(lo, res.start); hi = Math.max(hi, res.start);
+    var pad = (hi - lo) * 0.06 || 1;
+    var sx = scaleLin(0, n, PL, W - PR), sy = scaleLin(lo - pad, hi + pad, H - PB, PT);
+    for (var g = 0; g <= 4; g++) {
+      var v = lo - pad + (hi - lo + 2 * pad) * g / 4, y = sy(v);
+      s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: y, y2: y, stroke: 'rgba(255,255,255,0.07)' }));
+      txt(s, PL - 6, y + 3.5, fmtMoney(v).replace('.00', ''), { 'text-anchor': 'end' });
+    }
+    function band(a, b, fill) {
+      var d = linePath(xs, a, sx, sy);
+      for (var j = xs.length - 1; j >= 0; j--) d += 'L' + sx(xs[j]).toFixed(1) + ' ' + sy(b[j]).toFixed(1);
+      s.appendChild(svg('path', { d: d + 'Z', fill: fill, stroke: 'none' }));
+    }
+    band(res.bands.p5, res.bands.p95, 'rgba(56,189,248,0.13)');
+    band(res.bands.p25, res.bands.p75, 'rgba(56,189,248,0.22)');
+    res.paths.forEach(function (p) {
+      s.appendChild(svg('path', { d: linePath(xs, p, sx, sy), fill: 'none', stroke: 'rgba(240,185,58,0.28)', 'stroke-width': '0.9' }));
+    });
+    s.appendChild(svg('path', { d: linePath(xs, res.bands.p50, sx, sy), fill: 'none', stroke: '#f5c65c', 'stroke-width': '2.2' }));
+    s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: sy(res.start), y2: sy(res.start), stroke: '#e2e8f0', 'stroke-dasharray': '4 4', 'stroke-width': '1' }));
+    txt(s, PL, H - 8, 'Trade 0');
+    txt(s, W - PR, H - 8, 'Trade ' + n, { 'text-anchor': 'end' });
+    txt(s, W - PR - 4, sy(res.start) - 4, 'Start', { 'text-anchor': 'end', fill: '#e2e8f0' });
+    s.setAttribute('aria-label', 'Fan chart of simulated account paths');
+    return s;
+  }
+
+  function chartBootstrap(res) {
+    var s = frame();
+    var m = res.means, lo = Math.min(m[0], 0), hi = Math.max(m[m.length - 1], 0);
+    var bins = 28, span = (hi - lo) || 1, counts = [];
+    for (var b = 0; b < bins; b++) counts.push(0);
+    m.forEach(function (v) { var k = Math.min(bins - 1, Math.floor((v - lo) / span * bins)); counts[k]++; });
+    var maxC = Math.max.apply(null, counts) || 1;
+    var sx = scaleLin(lo, hi, PL, W - PR), sy = scaleLin(0, maxC * 1.08, H - PB, PT);
+    var bw = (W - PR - PL) / bins;
+    counts.forEach(function (c, k) {
+      var x0 = lo + span * k / bins, x1 = lo + span * (k + 1) / bins;
+      var mid = (x0 + x1) / 2;
+      var inCI = mid >= res.lo && mid <= res.hi;
+      var y = sy(c);
+      s.appendChild(svg('rect', { x: PL + k * bw + 0.6, y: y, width: Math.max(0.5, bw - 1.2), height: Math.max(0, H - PB - y), fill: inCI ? 'rgba(56,189,248,0.75)' : 'rgba(56,189,248,0.28)', rx: '1' }));
+    });
+    function vline(v, color, label, dash) {
+      var x = sx(v);
+      s.appendChild(svg('line', { x1: x, x2: x, y1: PT, y2: H - PB, stroke: color, 'stroke-width': '1.8', 'stroke-dasharray': dash || '' }));
+      txt(s, x, PT + 9, label, { 'text-anchor': 'middle', fill: color, 'font-weight': '700' });
+    }
+    vline(0, '#e2e8f0', '0%', '4 3');
+    vline(res.obs, '#f5c65c', 'Avg');
+    [0, 0.5, 1].forEach(function (q) {
+      var v = lo + span * q;
+      txt(s, sx(v), H - 8, fmtPct(v, 2), { 'text-anchor': q === 0 ? 'start' : (q === 1 ? 'end' : 'middle') });
+    });
+    s.setAttribute('aria-label', 'Histogram of resampled average returns');
+    return s;
+  }
+
+  function chartRegime(res) {
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' 170', role: 'img', 'aria-label': 'Regime gauge' });
+    var x0 = 40, x1 = W - 40, y = 62, hgt = 22;
+    var zones = [
+      { a: 0, b: 1 / 3, c: 'rgba(251,113,133,0.55)', l: 'High-Vol Stress' },
+      { a: 1 / 3, b: 2 / 3, c: 'rgba(240,185,58,0.55)', l: 'Choppy Range' },
+      { a: 2 / 3, b: 1, c: 'rgba(74,222,128,0.55)', l: 'Calm Uptrend' }
+    ];
+    zones.forEach(function (z) {
+      s.appendChild(svg('rect', { x: x0 + (x1 - x0) * z.a, y: y, width: (x1 - x0) * (z.b - z.a), height: hgt, fill: z.c }));
+      txt(s, x0 + (x1 - x0) * (z.a + z.b) / 2, y - 8, z.l, { 'text-anchor': 'middle', fill: '#cbd5e1', 'font-weight': '600' });
+    });
+    var pos = res.key === 'stress' ? 1 / 6 : (res.key === 'chop' ? 0.5 : 5 / 6);
+    var mx = x0 + (x1 - x0) * pos;
+    s.appendChild(svg('path', { d: 'M' + mx + ' ' + (y + hgt + 3) + ' l-8 12 h16 Z', fill: '#f5c65c' }));
+    function bar(label, val, yy, color) {
+      txt(s, x0, yy + 11, label, { fill: '#cbd5e1', 'font-weight': '600' });
+      var bx = x0 + 96, bwid = x1 - bx;
+      s.appendChild(svg('rect', { x: bx, y: yy, width: bwid, height: 14, rx: 7, fill: 'rgba(255,255,255,0.07)' }));
+      s.appendChild(svg('rect', { x: bx, y: yy, width: Math.max(2, bwid * val / 100), height: 14, rx: 7, fill: color }));
+      txt(s, bx + bwid - 6, yy + 11, Math.round(val) + ' / 100', { 'text-anchor': 'end', fill: '#f8fafc', 'font-weight': '700' });
+    }
+    bar('Trend score', res.trend, 112, '#38bdf8');
+    bar('Stress score', res.stress, 140, '#f5c65c');
+    return s;
+  }
+
+  function chartArb(res) {
+    var s = frame();
+    var lim = Math.max(3.5, Math.abs(res.z) + 0.6, res.th + 1);
+    var sx = scaleLin(0, 60, PL, W - PR), sy = scaleLin(-lim, lim, H - PB, PT);
+    s.appendChild(svg('rect', { x: PL, y: sy(lim), width: W - PR - PL, height: sy(res.th) - sy(lim), fill: 'rgba(251,113,133,0.10)' }));
+    s.appendChild(svg('rect', { x: PL, y: sy(-res.th), width: W - PR - PL, height: sy(-lim) - sy(-res.th), fill: 'rgba(74,222,128,0.10)' }));
+    [lim, res.th, 0, -res.th, -lim].forEach(function (v) {
+      var y = sy(v);
+      s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: y, y2: y, stroke: v === 0 ? '#f5c65c' : 'rgba(255,255,255,0.18)', 'stroke-dasharray': v === 0 ? '' : '4 4' }));
+      txt(s, PL - 6, y + 3.5, (v > 0 ? '+' : '') + fmtNum(v, 1) + 'σ', { 'text-anchor': 'end' });
+    });
+    var rnd = mulberry32(7), pts = [], z = 0;
+    for (var i = 0; i < 60; i++) {
+      z = z * 0.82 + (rnd() - 0.5) * 1.6;
+      pts.push(z);
+    }
+    pts[59] = res.z;
+    var xs = pts.map(function (_, i) { return i; });
+    s.appendChild(svg('path', { d: linePath(xs, pts, sx, sy), fill: 'none', stroke: '#38bdf8', 'stroke-width': '1.8' }));
+    var col = res.sig === 'Wait / Neutral' ? '#f5c65c' : (res.sig === 'Long Spread' ? '#4ade80' : '#fb7185');
+    s.appendChild(svg('circle', { cx: sx(59), cy: sy(clamp(res.z, -lim, lim)), r: '5.5', fill: col, stroke: '#05070d', 'stroke-width': '2' }));
+    txt(s, W - PR - 10, sy(clamp(res.z, -lim, lim)) - 9, 'Now: ' + fmtNum(res.z, 2) + 'σ', { 'text-anchor': 'end', fill: col, 'font-weight': '700' });
+    txt(s, PL, H - 8, 'Earlier');
+    txt(s, W - PR, H - 8, 'Today', { 'text-anchor': 'end' });
+    s.setAttribute('aria-label', 'Z-score band chart');
+    return s;
+  }
+
+  function chartHypothesis(res) {
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' 190', role: 'img', 'aria-label': 'Bell curve with the t-statistic marked' });
+    var lim = Math.max(4, Math.abs(res.t) + 0.5);
+    var sx = scaleLin(-lim, lim, PL, W - PR), base = 150;
+    var sy = scaleLin(0, 0.42, base, PT);
+    var xs = [], ys = [];
+    for (var i = 0; i <= 160; i++) { var x = -lim + 2 * lim * i / 160; xs.push(x); ys.push(Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)); }
+    function tail(cond, fill) {
+      var d = '', started = false;
+      for (var j = 0; j < xs.length; j++) {
+        if (!cond(xs[j])) continue;
+        if (!started) { d += 'M' + sx(xs[j]).toFixed(1) + ' ' + base; started = true; }
+        d += 'L' + sx(xs[j]).toFixed(1) + ' ' + sy(ys[j]).toFixed(1);
+      }
+      return d;
+    }
+    var c = res.crit;
+    [[function (x) { return x <= -c; }], [function (x) { return x >= c; }]].forEach(function (f) {
+      var pts = [];
+      for (var j = 0; j < xs.length; j++) if (f[0](xs[j])) pts.push(j);
+      if (!pts.length) return;
+      var d = 'M' + sx(xs[pts[0]]).toFixed(1) + ' ' + base;
+      pts.forEach(function (j) { d += 'L' + sx(xs[j]).toFixed(1) + ' ' + sy(ys[j]).toFixed(1); });
+      d += 'L' + sx(xs[pts[pts.length - 1]]).toFixed(1) + ' ' + base + 'Z';
+      s.appendChild(svg('path', { d: d, fill: 'rgba(251,113,133,0.35)' }));
+    });
+    s.appendChild(svg('path', { d: linePath(xs, ys, sx, sy), fill: 'none', stroke: '#38bdf8', 'stroke-width': '2' }));
+    s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: base, y2: base, stroke: 'rgba(255,255,255,0.2)' }));
+    [-c, c].forEach(function (v) {
+      s.appendChild(svg('line', { x1: sx(v), x2: sx(v), y1: PT, y2: base, stroke: '#fb7185', 'stroke-dasharray': '4 3' }));
+    });
+    txt(s, sx(c) + 4, PT + 10, 'Cutoff ±' + fmtNum(c, 2), { fill: '#fb7185', 'font-weight': '700' });
+    var tx = sx(clamp(res.t, -lim, lim));
+    var col = res.sig ? '#4ade80' : '#f5c65c';
+    s.appendChild(svg('line', { x1: tx, x2: tx, y1: PT + 16, y2: base, stroke: col, 'stroke-width': '2.4' }));
+    txt(s, tx, 176, 'Your t = ' + fmtNum(res.t, 2), { 'text-anchor': 'middle', fill: col, 'font-weight': '700', 'font-size': '12' });
+    s.setAttribute('aria-label', 'Bell curve showing where the t-statistic falls');
+    return s;
+  }
+
+  function chartOOS(res) {
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' 210', role: 'img', 'aria-label': 'Side-by-side in-sample vs out-of-sample bars' });
+    var groups = [
+      { l: 'Sharpe Ratio', a: res.isS, b: res.oosS, f: function (v) { return fmtNum(v, 2); } },
+      { l: 'Win probability', a: res.isW, b: res.oosW, f: function (v) { return fmtPct(v, 1); } },
+      { l: 'Annual return', a: res.isR, b: res.oosR, f: function (v) { return fmtPct(v, 1); } }
+    ];
+    var gw = (W - 30) / 3, base = 160, top = 30;
+    groups.forEach(function (g, i) {
+      var cx = 15 + gw * i + gw / 2;
+      var mx = Math.max(Math.abs(g.a), Math.abs(g.b), 0.0001);
+      var hA = Math.abs(g.a) / mx * (base - top), hB = Math.abs(g.b) / mx * (base - top);
+      var bwid = 34;
+      s.appendChild(svg('rect', { x: cx - bwid - 4, y: base - hA, width: bwid, height: hA, rx: 4, fill: g.a < 0 ? 'rgba(251,113,133,0.7)' : '#f5c65c' }));
+      s.appendChild(svg('rect', { x: cx + 4, y: base - hB, width: bwid, height: hB, rx: 4, fill: g.b < 0 ? '#fb7185' : '#38bdf8' }));
+      txt(s, cx - bwid / 2 - 4, base - hA - 6, g.f(g.a), { 'text-anchor': 'middle', fill: '#f5c65c', 'font-weight': '700' });
+      txt(s, cx + bwid / 2 + 4, base - hB - 6, g.f(g.b), { 'text-anchor': 'middle', fill: '#7dd3fc', 'font-weight': '700' });
+      txt(s, cx, base + 18, g.l, { 'text-anchor': 'middle', fill: '#cbd5e1', 'font-weight': '600', 'font-size': '11.5' });
+    });
+    s.appendChild(svg('line', { x1: 10, x2: W - 10, y1: base, y2: base, stroke: 'rgba(255,255,255,0.2)' }));
+    s.appendChild(svg('rect', { x: W / 2 - 120, y: 192, width: 12, height: 12, rx: 3, fill: '#f5c65c' }));
+    txt(s, W / 2 - 104, 202, 'In-sample (backtest)', { fill: '#cbd5e1' });
+    s.appendChild(svg('rect', { x: W / 2 + 20, y: 192, width: 12, height: 12, rx: 3, fill: '#38bdf8' }));
+    txt(s, W / 2 + 36, 202, 'Out-of-sample (unseen)', { fill: '#cbd5e1' });
+    return s;
+  }
+
+  function chartGarch(res) {
+    var s = frame();
+    var xs = res.curve.map(function (_, i) { return i + 1; });
+    var lo = Math.min(res.vl, Math.min.apply(null, res.curve)), hi = Math.max(res.vl, Math.max.apply(null, res.curve));
+    var pad = (hi - lo) * 0.15 || hi * 0.1 || 0.1;
+    var sx = scaleLin(1, 20, PL, W - PR), sy = scaleLin(Math.max(0, lo - pad), hi + pad, H - PB, PT);
+    for (var g = 0; g <= 3; g++) {
+      var v = Math.max(0, lo - pad) + (hi + pad - Math.max(0, lo - pad)) * g / 3;
+      s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: sy(v), y2: sy(v), stroke: 'rgba(255,255,255,0.07)' }));
+      txt(s, PL - 6, sy(v) + 3.5, fmtPct(v, 2), { 'text-anchor': 'end' });
+    }
+    s.appendChild(svg('line', { x1: PL, x2: W - PR, y1: sy(res.vl), y2: sy(res.vl), stroke: '#f5c65c', 'stroke-dasharray': '5 4' }));
+    txt(s, W - PR - 4, sy(res.vl) - 5, 'Long-run ' + fmtPct(res.vl, 2), { 'text-anchor': 'end', fill: '#f5c65c', 'font-weight': '700' });
+    s.appendChild(svg('path', { d: linePath(xs, res.curve, sx, sy), fill: 'none', stroke: '#38bdf8', 'stroke-width': '2.2' }));
+    xs.forEach(function (x, i) { s.appendChild(svg('circle', { cx: sx(x), cy: sy(res.curve[i]), r: '2.6', fill: '#7dd3fc' })); });
+    [1, 5, 10, 15, 20].forEach(function (d) { txt(s, sx(d), H - 8, 'Day ' + d, { 'text-anchor': 'middle' }); });
+    s.setAttribute('aria-label', '20-day volatility forecast curve');
+    return s;
+  }
+
+  function chartMulti(res) {
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' 170', role: 'img', 'aria-label': 'Best p-value against the adjusted threshold' });
+    var x0 = 40, x1 = W - 30;
+    var maxP = Math.max(res.alpha, res.best, 0.0001) * 1.15;
+    var sx = scaleLin(0, maxP, x0, x1);
+    function row(label, v, y, color) {
+      txt(s, x0, y - 6, label, { fill: '#cbd5e1', 'font-weight': '600' });
+      s.appendChild(svg('rect', { x: x0, y: y, width: x1 - x0, height: 16, rx: 8, fill: 'rgba(255,255,255,0.07)' }));
+      s.appendChild(svg('rect', { x: x0, y: y, width: Math.max(3, sx(v) - x0), height: 16, rx: 8, fill: color }));
+      txt(s, Math.min(x1 - 4, sx(v) + 8), y + 12, fmtNum(v, 4), { fill: '#f8fafc', 'font-weight': '700', 'text-anchor': sx(v) > x1 - 60 ? 'end' : 'start' });
+    }
+    row('Best observed p-value', res.best, 34, res.survives ? '#4ade80' : '#fb7185');
+    row('Bonferroni-adjusted threshold (α / M)', res.bonf, 84, '#f5c65c');
+    row('Single-test threshold (α)', res.alpha, 134, '#38bdf8');
+    var bx = sx(res.bonf);
+    s.appendChild(svg('line', { x1: bx, x2: bx, y1: 22, y2: 104, stroke: '#f5c65c', 'stroke-dasharray': '3 3' }));
+    return s;
+  }
+
+  /* ---------- definitions ---------- */
+  var TOOLS = [
+    { id: 'mc', num: '1', icon: 'mc', title: 'Monte Carlo Simulation', desc: 'Play out 1,000 possible futures for your strategy.',
+      defaults: { start: '10000', winp: '55', win: '2', loss: '1.5', trades: '100' },
+      fields: [
+        { k: 'start', label: 'Starting balance ($)', step: '100' },
+        { k: 'winp', label: 'Win probability (%)', step: '1' },
+        { k: 'win', label: 'Average win (%)', step: '0.1' },
+        { k: 'loss', label: 'Average loss (%)', step: '0.1' },
+        { k: 'trades', label: 'Number of trades', step: '1', full: true }
+      ], run: true },
+    { id: 'boot', num: '2', icon: 'boot', title: 'Bootstrapping', desc: 'Reshuffle your past trades to see how reliable the average is.',
+      defaults: { series: '1.8, -1.1, 2.4, 0.6, -0.9, 1.5, -1.3, 2.1, 0.3, -0.7, 1.2, 0.9, -1.6, 2.6, -0.4, 1.1' },
+      fields: [{ k: 'series', label: 'Trade returns (%, comma-separated)', type: 'textarea', full: true, hint: 'Each number is one closed trade’s return.' }], run: true },
+    { id: 'regime', num: '3', icon: 'regime', title: 'Regime Detection', desc: 'Tell whether the market is calm, choppy, or stressed.',
+      defaults: { ret: '3.2', vol: '12', slope: '1.4' },
+      fields: [
+        { k: 'ret', label: 'Recent 20-day return (%)', step: '0.1' },
+        { k: 'vol', label: 'Realized annualized volatility (%)', step: '0.5' },
+        { k: 'slope', label: '50-day trend slope (%)', step: '0.1', full: true, hint: 'How steeply the 50-day trend is rising (+) or falling (−).' }
+      ], presets: true },
+    { id: 'arb', num: '4', icon: 'arb', title: 'Statistical Arbitrage', desc: 'See if a pair’s price gap is stretched far enough to trade.',
+      defaults: { cur: '2.6', mean: '1.0', sd: '0.7', th: '2.0' },
+      fields: [
+        { k: 'cur', label: 'Current spread', step: '0.1' },
+        { k: 'mean', label: 'Rolling mean spread', step: '0.1' },
+        { k: 'sd', label: 'Rolling std dev', step: '0.05' },
+        { k: 'th', label: 'Entry threshold (σ)', step: '0.1' }
+      ] },
+    { id: 'hyp', num: '5', icon: 'hyp', title: 'Hypothesis Testing', desc: 'Check whether your average trade result is real or could be luck.',
+      defaults: { avg: '0.45', sd: '2.1', n: '120', alpha: '5' },
+      fields: [
+        { k: 'avg', label: 'Average return per trade (%)', step: '0.05' },
+        { k: 'sd', label: 'Std dev per trade (%)', step: '0.1' },
+        { k: 'n', label: 'Number of trades (N)', step: '1' },
+        { k: 'alpha', label: 'Significance level (%)', step: '0.5', hint: 'Common choice: 5%.' }
+      ] },
+    { id: 'oos', num: '6', icon: 'oos', title: 'Out-of-Sample Validation', desc: 'Compare backtest results with results on unseen data.',
+      defaults: { isSharpe: '1.8', oosSharpe: '1.3', isWin: '58', oosWin: '54', isRet: '22', oosRet: '15' },
+      fields: [
+        { k: 'isSharpe', label: 'In-sample Sharpe Ratio', step: '0.1' },
+        { k: 'oosSharpe', label: 'Out-of-sample Sharpe Ratio', step: '0.1' },
+        { k: 'isWin', label: 'In-sample win probability (%)', step: '1' },
+        { k: 'oosWin', label: 'Out-of-sample win probability (%)', step: '1' },
+        { k: 'isRet', label: 'In-sample annualized return (%)', step: '0.5' },
+        { k: 'oosRet', label: 'Out-of-sample annualized return (%)', step: '0.5' }
+      ] },
+    { id: 'vol', num: '7', icon: 'vol', title: 'Volatility Clustering', desc: 'Big moves tend to follow big moves. Forecast tomorrow’s swings.',
+      defaults: { move: '-2.4', vy: '1.1', vl: '0.9', a: '0.08', b: '0.90' },
+      fields: [
+        { k: 'move', label: 'Yesterday’s price move (%)', step: '0.1' },
+        { k: 'vy', label: 'Yesterday’s daily volatility (%)', step: '0.05' },
+        { k: 'vl', label: 'Long-run daily volatility (%)', step: '0.05' },
+        { k: 'a', label: 'Shock weight α', step: '0.01' },
+        { k: 'b', label: 'Persistence weight β', step: '0.01', full: true, hint: 'α + β must be below 1. Typical values: α ≈ 0.05–0.10, β ≈ 0.85–0.92.' }
+      ] },
+    { id: 'multi', num: '8', icon: 'multi', title: 'Multiple Testing', desc: 'Guard against lucky results when you test many strategy versions.',
+      defaults: { m: '50', alpha: '5', p: '0.004' },
+      fields: [
+        { k: 'm', label: 'Strategy variations tested (M)', step: '1' },
+        { k: 'alpha', label: 'Single-test threshold α (%)', step: '0.5' },
+        { k: 'p', label: 'Best observed p-value', step: '0.001', full: true }
+      ] }
+  ];
+
+  function errResult(msg) {
+    return { kpis: [{ k: 'Check your inputs', v: '—', cls: 'neg', hi: true, s: msg }], tone: 'neg', takeaway: msg, chart: null };
+  }
+
+  function compute(id, st) {
+    if (id === 'mc') {
+      var r = runMonteCarlo(st);
+      var pos = r.p50 > r.start;
+      return {
+        kpis: [
+          { k: 'Median ending balance (50th)', v: fmtMoney(r.p50), cls: 'gold', hi: true, s: 'Half of the 1,000 runs ended above this' },
+          { k: 'Bad case (5th percentile)', v: fmtMoney(r.p5), cls: r.p5 >= r.start ? 'pos' : 'neg', s: 'Only 5% of runs ended lower' },
+          { k: 'Good case (95th percentile)', v: fmtMoney(r.p95), cls: 'blue', s: 'Only 5% of runs ended higher' },
+          { k: 'Probability of finishing positive', v: fmtPct(r.probPos * 100, 1), cls: r.probPos >= 0.5 ? 'pos' : 'neg', s: 'Share of runs ending above ' + fmtMoney(r.start) },
+          { k: 'Median max drawdown', v: fmtPct(r.medDD * 100, 1), cls: r.medDD > 0.25 ? 'neg' : '', s: 'Typical worst drop from a peak along the way' }
+        ],
+        tone: pos && r.probPos >= 0.5 ? 'pos' : 'neg',
+        takeaway: 'Across 1,000 simulated runs of ' + r.n + ' trades, the middle outcome ends at ' + fmtMoney(r.p50) + '. In 9 out of 10 runs the balance lands between ' + fmtMoney(r.p5) + ' and ' + fmtMoney(r.p95) + ', and the typical run saw a drop of about ' + fmtPct(r.medDD * 100, 1) + ' from a high point.',
+        chart: chartMonteCarlo(r), cap: 'Gold lines: 40 sample paths. Blue bands: middle 50% and middle 90% of all 1,000 runs. Thick gold line: median path.',
+        raw: r
+      };
+    }
+    if (id === 'boot') {
+      var b = runBootstrap(st);
+      if (b.error) return errResult(b.error);
+      var good = b.lo > 0;
+      return {
+        kpis: [
+          { k: 'Observed average return', v: fmtPct(b.obs, 2), cls: 'gold', hi: true, s: 'Average of your ' + b.n + ' trades' },
+          { k: '95% confidence interval', v: '[' + fmtPct(b.lo, 2) + ', ' + fmtPct(b.hi, 2) + ']', cls: 'blue', s: 'Range where the true average likely sits' },
+          { k: 'Probability true edge > 0%', v: fmtPct(b.probEdge * 100, 1), cls: b.probEdge >= 0.95 ? 'pos' : (b.probEdge < 0.8 ? 'neg' : ''), s: 'Share of 1,000 reshuffles with an average above zero' }
+        ],
+        tone: good ? 'pos' : (b.hi < 0 ? 'neg' : ''),
+        takeaway: good
+          ? 'Even the low end of the 95% range (' + fmtPct(b.lo, 2) + ') is above zero, so your trades show a real positive edge that is unlikely to be luck.'
+          : (b.hi < 0 ? 'The whole 95% range is below zero, so these trades point to a losing edge.' : 'The 95% range crosses zero, so with ' + b.n + ' trades you cannot yet rule out that the average result is luck. More trades would narrow the range.'),
+        chart: chartBootstrap(b), cap: 'Each bar counts reshuffled samples by their average return. Brighter bars fall inside the 95% range.',
+        raw: b
+      };
+    }
+    if (id === 'regime') {
+      var g = runRegime(st);
+      return {
+        kpis: [
+          { k: 'Current regime', v: g.label, cls: g.key === 'calm' ? 'pos' : (g.key === 'stress' ? 'neg' : 'gold'), hi: true, s: 'Based on return, swings, and trend slope' },
+          { k: 'Trend score', v: Math.round(g.trend) + ' / 100', cls: 'blue', s: '0 = strong downtrend · 50 = flat · 100 = strong uptrend' },
+          { k: 'Stress score', v: Math.round(g.stress) + ' / 100', cls: g.stress >= 62.5 ? 'neg' : '', s: 'Higher = bigger daily swings' }
+        ],
+        tone: g.key === 'calm' ? 'pos' : (g.key === 'stress' ? 'neg' : ''),
+        takeaway: g.guide,
+        chart: chartRegime(g), cap: 'Rule used: volatility of 28% or more = High-Vol Stress; volatility under 20% with a rising 20-day return and rising 50-day trend = Calm Uptrend; anything else = Choppy Range.',
+        raw: g
+      };
+    }
+    if (id === 'arb') {
+      var a = runArb(st);
+      if (a.error) return errResult(a.error);
+      return {
+        kpis: [
+          { k: 'Current Z-score', v: (a.z > 0 ? '+' : '') + fmtNum(a.z, 2) + 'σ', cls: 'gold', hi: true, s: 'How many std devs the spread sits from its average' },
+          { k: 'Signal', v: a.sig, cls: a.sig === 'Wait / Neutral' ? 'blue' : (a.sig === 'Long Spread' ? 'pos' : 'neg'), s: 'Triggers at ±' + fmtNum(a.th, 1) + 'σ' },
+          { k: 'Distance to mean', v: (a.dist > 0 ? '+' : '') + fmtNum(a.dist, 2), cls: '', s: 'Spread points back toward ' + fmtNum(a.mean, 2) }
+        ],
+        tone: a.sig === 'Wait / Neutral' ? '' : 'pos',
+        takeaway: a.sig === 'Long Spread'
+          ? 'The spread is unusually low (' + fmtNum(a.z, 2) + 'σ). A long-spread trade bets it rises back toward its average of ' + fmtNum(a.mean, 2) + '.'
+          : (a.sig === 'Short Spread'
+            ? 'The spread is unusually high (' + fmtNum(a.z, 2) + 'σ). A short-spread trade bets it falls back toward its average of ' + fmtNum(a.mean, 2) + '.'
+            : 'The spread is within ±' + fmtNum(a.th, 1) + 'σ of its average, so there is no stretched gap to trade right now.'),
+        chart: chartArb(a), cap: 'Illustrative recent path ending at today’s Z-score. Shaded zones mark where the spread is stretched past the entry threshold.',
+        raw: a
+      };
+    }
+    if (id === 'hyp') {
+      var h = runHypothesis(st);
+      if (h.error) return errResult(h.error);
+      return {
+        kpis: [
+          { k: 't-statistic', v: fmtNum(h.t, 2), cls: 'gold', hi: true, s: 'Average result compared with its noise (cutoff ±' + fmtNum(h.crit, 2) + ')' },
+          { k: 'Two-sided p-value', v: fmtP(h.p), cls: 'blue', s: 'Probability a result this strong shows up by luck' },
+          { k: 'Verdict', v: h.sig ? 'Statistically Significant' : 'Could Be Random Noise', cls: h.sig ? 'pos' : 'neg', s: 'Significant when p-value < ' + fmtPct(h.alpha * 100, 1) },
+          { k: 'Minimum trades for 95% confidence', v: h.minN == null ? '—' : String(h.minN), cls: '', s: h.minN == null ? 'Average return is zero' : (h.N >= h.minN ? 'You have ' + h.N + ' — enough' : 'You have ' + h.N + ' — ' + (h.minN - h.N) + ' more needed') }
+        ],
+        tone: h.sig ? 'pos' : 'neg',
+        takeaway: h.sig
+          ? 'With ' + h.N + ' trades, a p-value of ' + fmtP(h.p) + ' means a result this strong would rarely happen by luck, so the average return looks real.'
+          : 'With ' + h.N + ' trades, a p-value of ' + fmtP(h.p) + ' means luck alone could explain this result. ' + (h.minN ? 'About ' + h.minN + ' trades at this average and swing size would be needed to reach 95% confidence.' : ''),
+        chart: chartHypothesis(h), cap: 'The curve shows results expected from pure luck. Red tails are beyond the cutoff; your t-statistic is the vertical line.',
+        raw: h
+      };
+    }
+    if (id === 'oos') {
+      var o = runOOS(st);
+      return {
+        kpis: [
+          { k: 'Efficiency Ratio (OOS / IS)', v: isFinite(o.eff) ? fmtNum(o.eff, 2) : '—', cls: 'gold', hi: true, s: '1.00 = unseen data matched the backtest' },
+          { k: 'Performance decay', v: isFinite(o.decay) ? fmtPct(o.decay, 1) : '—', cls: isFinite(o.decay) && o.decay > 50 ? 'neg' : '', s: 'How much of the backtest Sharpe was lost' },
+          { k: 'Overfitting verdict', v: o.verdict, cls: o.verdict === 'Robust' ? 'pos' : (o.verdict === 'Mild Decay' ? 'gold' : 'neg'), s: 'Robust ≥ 0.80 · Mild Decay 0.50–0.80 · Likely Overfit < 0.50' },
+          { k: 'Win probability change', v: (o.oosW - o.isW > 0 ? '+' : '') + fmtNum(o.oosW - o.isW, 1) + ' pts', cls: o.oosW >= o.isW ? 'pos' : 'neg', s: fmtPct(o.isW, 1) + ' → ' + fmtPct(o.oosW, 1) }
+        ],
+        tone: o.verdict === 'Robust' ? 'pos' : (o.verdict === 'Likely Overfit' ? 'neg' : ''),
+        takeaway: o.verdict === 'Robust'
+          ? 'The strategy kept most of its backtest strength on unseen data, which is a good sign it was not just fitted to the past.'
+          : (o.verdict === 'Mild Decay'
+            ? 'Results slipped on unseen data but stayed positive. Treat backtest numbers as optimistic and keep testing forward.'
+            : 'Results fell sharply on unseen data. The backtest was probably tuned too closely to past noise, so do not rely on its numbers.'),
+        chart: chartOOS(o), cap: 'Gold bars: in-sample backtest. Blue bars: out-of-sample unseen data.',
+        raw: o
+      };
+    }
+    if (id === 'vol') {
+      var v = runGarch(st);
+      if (v.error) return errResult(v.error);
+      return {
+        kpis: [
+          { k: 'Next-day forecast volatility', v: fmtPct(v.next, 2), cls: 'gold', hi: true, s: 'Expected size of tomorrow’s daily move' },
+          { k: '5-day projected volatility', v: fmtPct(v.d5, 2), cls: 'blue', s: 'Daily volatility forecast 5 trading days ahead' },
+          { k: '20-day projected volatility', v: fmtPct(v.d20, 2), cls: 'blue', s: 'Daily volatility forecast 20 trading days ahead' },
+          { k: 'Half-life of shock', v: v.pers > 0 ? fmtNum(v.hl, 1) + ' days' : '0.0 days', cls: '', s: 'Trading days for half of a shock to fade (α + β = ' + fmtNum(v.pers, 3) + ')' }
+        ],
+        tone: v.next > v.vl * 1.25 ? 'neg' : '',
+        takeaway: 'After yesterday’s ' + fmtPct(numVal(st.move, 0), 1) + ' move, tomorrow’s expected daily swing is ' + fmtPct(v.next, 2) + ', versus a long-run level of ' + fmtPct(v.vl, 2) + '. Swings drift back toward normal over time; half of the extra swing fades in about ' + fmtNum(v.hl, 1) + ' trading days.',
+        chart: chartGarch(v), cap: 'Forecast daily volatility for each of the next 20 trading days, drifting back toward the long-run level (dashed gold).',
+        raw: v
+      };
+    }
+    var m = runMulti(st);
+    return {
+      kpis: [
+        { k: 'Bonferroni-adjusted threshold', v: fmtNum(m.bonf, 5), cls: 'gold', hi: true, s: fmtPct(m.alpha * 100, 2) + ' ÷ ' + m.M + ' variations' },
+        { k: 'Probability of at least 1 false positive', v: fmtPct(m.fp * 100, 1), cls: m.fp > 0.5 ? 'neg' : '', s: 'If every variation had no real edge' },
+        { k: 'Verdict', v: m.survives ? 'Survives Multiple Testing' : 'Likely Data-Mining Fluke', cls: m.survives ? 'pos' : 'neg', s: 'Best p-value ' + fmtNum(m.best, 4) + (m.survives ? ' ≤ ' : ' > ') + fmtNum(m.bonf, 5) }
+      ],
+      tone: m.survives ? 'pos' : 'neg',
+      takeaway: m.survives
+        ? 'Your best p-value beats the stricter bar of ' + fmtNum(m.bonf, 5) + ', so the result holds up even after testing ' + m.M + ' variations.'
+        : 'After testing ' + m.M + ' variations there is a ' + fmtPct(m.fp * 100, 1) + ' probability that at least one looks good by luck. Your best p-value of ' + fmtNum(m.best, 4) + ' does not beat the stricter bar of ' + fmtNum(m.bonf, 5) + ', so treat it as a possible fluke.',
+      chart: chartMulti(m), cap: 'The best p-value must fall below the adjusted gold threshold, not just the single-test blue threshold.',
+      raw: m
+    };
+  }
+
+  var activeId = 'mc';
+  var state = {};
+  TOOLS.forEach(function (t) { state[t.id] = Object.assign({ seed: 20261226 }, t.defaults); });
+  var secEl = null, gridEl = null, wsEl = null;
+  var lastRaw = {};
+
+  function renderWorkspace() {
+    if (!wsEl) return;
+    while (wsEl.firstChild) wsEl.removeChild(wsEl.firstChild);
+    var tool = TOOLS.filter(function (t) { return t.id === activeId; })[0] || TOOLS[0];
+    var st = state[tool.id];
+
+    var resetBtn = el('button', { type: 'button', class: 'aq-sl-btn aq-sl-reset', id: 'aqSlReset', text: 'Reset defaults',
+      onclick: function () { state[tool.id] = Object.assign({ seed: 20261226 }, tool.defaults); renderWorkspace(); } });
+
+    var head = el('div', { class: 'aq-sl-ws-head' },
+      el('div', { class: 'aq-sl-ws-left' },
+        el('span', { class: 'aq-sl-num', text: tool.num }),
+        el('div', null,
+          el('h3', { class: 'aq-sl-ws-title', id: 'aqSlWsTitle', text: tool.title }),
+          el('p', { class: 'aq-sl-ws-sub', text: tool.desc })
+        )
+      ),
+      resetBtn
+    );
+
+    var inputsWrap = el('div', { class: 'aq-sl-inputs' });
+    var outWrap = el('div', { class: 'aq-sl-out', id: 'aqSlOut', 'aria-live': 'polite' });
+
+    function paintResults() {
+      while (outWrap.firstChild) outWrap.removeChild(outWrap.firstChild);
+      var res;
+      try { res = compute(tool.id, st); } catch (e) { res = errResult('Could not calculate with these inputs.'); }
+      lastRaw[tool.id] = res.raw || null;
+      var kpis = el('div', { class: 'aq-sl-kpis' });
+      res.kpis.forEach(function (k) {
+        kpis.appendChild(el('div', { class: 'aq-sl-kpi' + (k.hi ? ' aq-sl-hi' : ''), 'data-kpi': k.k },
+          el('div', { class: 'aq-sl-kpi-k', text: k.k }),
+          el('div', { class: 'aq-sl-kpi-v' + (k.cls ? ' ' + k.cls : ''), text: k.v }),
+          k.s ? el('div', { class: 'aq-sl-kpi-s', text: k.s }) : null
+        ));
+      });
+      outWrap.appendChild(kpis);
+      if (res.chart) outWrap.appendChild(el('div', { class: 'aq-sl-chart', 'data-chart': tool.id }, res.chart, res.cap ? el('div', { class: 'aq-sl-chart-cap', text: res.cap }) : null));
+      outWrap.appendChild(el('div', { class: 'aq-sl-note' + (res.tone ? ' ' + res.tone : '') }, el('strong', { text: 'What this means: ' }), res.takeaway));
+    }
+
+    if (tool.presets) {
+      var pr = el('div', { class: 'aq-sl-presets', role: 'group', 'aria-label': 'Quick presets' });
+      Object.keys(REGIMES).forEach(function (key) {
+        var R = REGIMES[key];
+        var match = st.ret === R.ret && st.vol === R.vol && st.slope === R.slope;
+        pr.appendChild(el('button', { type: 'button', class: 'aq-sl-btn aq-sl-preset', 'data-preset': key, 'aria-pressed': match ? 'true' : 'false', text: R.label,
+          onclick: function () { st.ret = R.ret; st.vol = R.vol; st.slope = R.slope; renderWorkspace(); } }));
+      });
+      inputsWrap.appendChild(pr);
+    }
+
+    tool.fields.forEach(function (f) {
+      var inpId = 'aqSlInp_' + tool.id + '_' + f.k;
+      var isTa = f.type === 'textarea';
+      var inp = el(isTa ? 'textarea' : 'input', {
+        id: inpId, class: 'aq-sl-input', type: isTa ? null : 'number', value: isTa ? null : st[f.k],
+        step: f.step || null, inputmode: isTa ? null : 'decimal',
+        oninput: function (e) {
+          st[f.k] = e.target.value;
+          paintResults();
+          if (tool.presets) {
+            Array.prototype.forEach.call(inputsWrap.querySelectorAll('.aq-sl-preset'), function (b) {
+              var R = REGIMES[b.getAttribute('data-preset')];
+              b.setAttribute('aria-pressed', st.ret === R.ret && st.vol === R.vol && st.slope === R.slope ? 'true' : 'false');
+            });
+          }
+        }
+      });
+      if (isTa) inp.value = st[f.k];
+      inputsWrap.appendChild(el('div', { class: 'aq-sl-field' + (f.full ? ' aq-sl-full' : '') },
+        el('label', { class: 'aq-sl-label', for: inpId, text: f.label }), inp,
+        f.hint ? el('span', { class: 'aq-sl-hint', text: f.hint }) : null));
+    });
+
+    if (tool.run) {
+      var label = tool.id === 'mc' ? 'Run / Re-simulate' : 'Resample again';
+      inputsWrap.appendChild(el('div', { class: 'aq-sl-actions' },
+        el('button', { type: 'button', class: 'aq-sl-btn aq-sl-primary', id: 'aqSlRun', text: label,
+          onclick: function () { st.seed = (st.seed + 7919) >>> 0; paintResults(); } }),
+        el('span', { class: 'aq-sl-hint', text: tool.id === 'mc' ? 'Each run draws 1,000 fresh random paths.' : 'Draws 1,000 fresh reshuffled samples.' })
+      ));
+    }
+
+    paintResults();
+    wsEl.appendChild(head);
+    wsEl.appendChild(el('div', { class: 'aq-sl-ws-body' }, inputsWrap, outWrap));
+  }
+
+  function selectTool(id, fromClick) {
+    activeId = id;
+    if (gridEl) {
+      Array.prototype.forEach.call(gridEl.querySelectorAll('.aq-sl-card'), function (btn) {
+        var on = btn.getAttribute('data-sl-id') === id;
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var cta = btn.querySelector('.aq-sl-ccta');
+        if (cta) cta.textContent = on ? 'Calculator open below' : 'Open calculator';
+      });
+    }
+    renderWorkspace();
+    if (fromClick && wsEl && window.innerWidth <= 768) {
+      try { wsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    }
+  }
+
+  function mount() {
+    var view = document.getElementById('view-learn');
+    if (!view) return false;
+    if (secEl && secEl.isConnected) return true;
+    var fm = document.getElementById('aqFinMath');
+    if (!fm || fm.parentNode !== view) return false;
+
+    secEl = el('section', { id: 'aqStratLab', class: 'card aq-sl-sec', 'aria-labelledby': 'aqSlTitle' });
+    var head = el('div', { class: 'aq-sl-head' },
+      el('div', null,
+        el('span', { class: 'aq-sl-kicker', text: 'Learn & Apply · Strategy Checks' }),
+        el('h2', { id: 'aqSlTitle', class: 'aq-sl-title' }, el('span', { text: 'Strategy ' }), 'Validation Lab'),
+        el('p', { class: 'aq-sl-sub', text: 'Eight standard checks that help you tell a strategy with a real edge from one that just got lucky. Pick a card to open its calculator — every result updates as you type, with a short explanation in everyday language.' })
+      )
+    );
+    gridEl = el('div', { class: 'aq-sl-grid', role: 'group', 'aria-label': 'Strategy Validation Lab tools' });
+    TOOLS.forEach(function (t) {
+      var on = t.id === activeId;
+      gridEl.appendChild(el('button', { type: 'button', class: 'aq-sl-card', 'data-sl-id': t.id, 'aria-pressed': on ? 'true' : 'false',
+        onclick: function () { selectTool(t.id, true); } },
+        el('div', { class: 'aq-sl-ctop' }, el('span', { class: 'aq-sl-num', text: t.num }), iconSvg(t.icon)),
+        el('div', { class: 'aq-sl-ctitle', text: t.title }),
+        el('p', { class: 'aq-sl-cdesc', text: t.desc }),
+        el('span', { class: 'aq-sl-ccta', text: on ? 'Calculator open below' : 'Open calculator' })
+      ));
+    });
+    wsEl = el('div', { class: 'aq-sl-ws', id: 'aqSlCalc', role: 'region', 'aria-labelledby': 'aqSlWsTitle' });
+    secEl.appendChild(head);
+    secEl.appendChild(gridEl);
+    secEl.appendChild(wsEl);
+    secEl.appendChild(el('p', { class: 'aq-sl-foot', text: 'For learning and practice only. These checks describe past and simulated results; they do not predict future returns.' }));
+    view.insertBefore(secEl, fm.nextSibling);
+    renderWorkspace();
+    return true;
+  }
+
+  function init() {
+    var tries = 0;
+    (function tick() {
+      if (mount()) return;
+      if (++tries < 60) setTimeout(tick, 250);
+    })();
+    document.addEventListener('aq:tabshow', function (e) {
+      if (e && e.detail === 'learn') setTimeout(mount, 200);
+    });
+  }
+
+  window.AQStratLab = {
+    select: function (id) { selectTool(id, false); },
+    tools: TOOLS.map(function (t) { return t.id; }),
+    results: function () { return lastRaw; },
+    math: { tTwoSidedP: tTwoSidedP, tCritical: tCritical }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+/* ---------- NB-127: Live-Data Strategy Validation widgets (ApolloQLabs 2.0 Black & Gold) ----------
+   Four client-side checks that read data ApolloQLabs already loads (no new API calls to outside services):
+   1. Practice & Track Record: Monte Carlo + bootstrapping + hypothesis test on the user's OWN closed practice trades
+      (strictly read-only: reads localStorage 'apolloqlabs.sim.v1' and never writes it).
+   2. Dashboard & Markets: market regime (Calm / Trending / High-Vol) + swing-clustering flag from vix.json and daily closes.
+   3. Edge Scanner: Overfit Risk badge (out-of-sample stability + multiple-testing count).
+   4. Markets & Watch: Pairs Spread Tracker (spread z-score from the Charts daily closes already bundled).
+   Educational only. DOM via createElement/textContent only. */
+(function () {
+  'use strict';
+  if (window.AQLiveValidation) return;
+
+  function h(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else n.setAttribute(k, v === true ? '' : String(v));
+    });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function add(n, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; }
+    n.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fin(x) { return typeof x === 'number' && isFinite(x); }
+  function money(v) {
+    if (!fin(v)) return '\u2014';
+    var a = Math.abs(v), s = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(2);
+    return (v < 0 ? '-$' : '$') + s;
+  }
+  function pctTxt(p, dp) { return fin(p) ? (p * 100).toFixed(dp == null ? 0 : dp) + '%' : '\u2014'; }
+
+  /* seeded RNG so results stay steady between repaints */
+  function rng(seed) {
+    var s = seed >>> 0 || 88675123;
+    return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  }
+  function mean(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : NaN; }
+  function sd(a) {
+    if (a.length < 2) return NaN;
+    var m = mean(a), v = a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1);
+    return Math.sqrt(v);
+  }
+  function quantile(sorted, q) {
+    if (!sorted.length) return NaN;
+    var pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+  function logGamma(z) {
+    var g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+      12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+    z -= 1;
+    var x = c[0];
+    for (var i = 1; i < g + 2; i++) x += c[i] / (z + i);
+    var t = z + g + 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betacf(a, b, x) {
+    var MAXIT = 200, EPS = 3e-12, FPMIN = 1e-300;
+    var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    var hh = d;
+    for (var m = 1; m <= MAXIT; m++) {
+      var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; hh *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var del = d * c; hh *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return hh;
+  }
+  function betai(a, b, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    var bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function tTwoSidedP(t, df) {
+    if (!fin(t) || !(df > 0)) return NaN;
+    return betai(df / 2, 0.5, df / (df + t * t));
+  }
+
+  /* ======================= data loading (same-origin files the app already uses) ======================= */
+  var cache = {};
+  function getJSON(url) {
+    if (!cache[url]) cache[url] = fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return cache[url];
+  }
+  function dailyCloses() {
+    // Charts daily candles (lazy/charts.<hash>.js, AQData 'taTickers'): already part of ApolloQLabs.
+    if (window.AQData && AQData.get('taTickers')) return Promise.resolve(AQData.get('taTickers'));
+    if (window.AQData && AQData.load) {
+      return AQData.load('charts').then(function () { return AQData.get('taTickers'); }).catch(function () { return null; });
+    }
+    return Promise.resolve(null);
+  }
+  function seriesMap(tt) {
+    var out = {};
+    if (!tt || !Array.isArray(tt.series)) return out;
+    tt.series.forEach(function (s) {
+      if (!s || !s.sym || !Array.isArray(s.d)) return;
+      out[s.sym] = { asof: s.asof, rows: s.d.filter(function (r) { return Array.isArray(r) && fin(r[4]); }).map(function (r) { return { d: r[0], c: r[4] }; }) };
+    });
+    return out;
+  }
+
+  /* ======================= 1. Practice stress test ======================= */
+  var SAMPLE = [420, -180, 260, -310, 150, 380, -220, 90, -140, 510, -260, 200, 330, -190, 120, -80, 240, -350, 170, 290];
+
+  function readClosedTrades() {
+    // READ-ONLY: parse the saved Practice account; never write back.
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('apolloqlabs.sim.v1') || 'null'); } catch (_) { raw = null; }
+    if (!raw || !Array.isArray(raw.history)) return [];
+    var by = {}, order = [];
+    raw.history.forEach(function (r) {
+      if (!r || !fin(Number(r.pnl))) return;
+      var k = r.posId || r.id || ('row' + order.length);
+      if (!by[k]) { by[k] = { pnl: 0, at: r.closedAt || r.at || '', done: false }; order.push(k); }
+      by[k].pnl += Number(r.pnl);
+      if (r.full !== false) by[k].done = true;
+      if (r.closedAt) by[k].at = r.closedAt;
+    });
+    return order.map(function (k) { return by[k]; }).filter(function (t) { return t.done; })
+      .sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); })
+      .map(function (t) { return Math.round(t.pnl * 100) / 100; });
+  }
+
+  function maxDrawdown(path, start) {
+    var eq = start, peak = start, dd = 0;
+    for (var i = 0; i < path.length; i++) {
+      eq += path[i];
+      if (eq > peak) peak = eq;
+      var d = peak - eq;
+      if (d > dd) dd = d;
+    }
+    return dd;
+  }
+  function longestLossStreak(path) {
+    var cur = 0, best = 0;
+    for (var i = 0; i < path.length; i++) {
+      if (path[i] < 0) { cur++; if (cur > best) best = cur; } else cur = 0;
+    }
+    return best;
+  }
+
+  function stressTest(pnls) {
+    var n = pnls.length, start = 100000, runs = 2000, rnd = rng(20261226 + n);
+    var horizon = Math.max(n, 20);
+    var avgLoss = Math.abs(mean(pnls.filter(function (x) { return x < 0 }))) || Math.abs(mean(pnls)) || 1;
+    var ddLimit = Math.max(start * 0.02, avgLoss * 3);
+    var ddHits = 0, dds = [], streaks = [], means = [];
+    for (var r = 0; r < runs; r++) {
+      var path = [], boot = [];
+      for (var i = 0; i < horizon; i++) path.push(pnls[Math.floor(rnd() * n)]);
+      for (var j = 0; j < n; j++) boot.push(pnls[Math.floor(rnd() * n)]);
+      var dd = maxDrawdown(path, start);
+      dds.push(dd);
+      if (dd >= ddLimit) ddHits++;
+      streaks.push(longestLossStreak(path));
+      means.push(mean(boot));
+    }
+    dds.sort(function (a, b) { return a - b; });
+    streaks.sort(function (a, b) { return a - b; });
+    means.sort(function (a, b) { return a - b; });
+    var m = mean(pnls), s = sd(pnls);
+    var t = s > 0 ? m / (s / Math.sqrt(n)) : (m > 0 ? 99 : m < 0 ? -99 : 0);
+    var p = tTwoSidedP(t, n - 1);
+    var lo = quantile(means, 0.025), hi = quantile(means, 0.975);
+    var verdict, tone;
+    if (m > 0 && lo > 0 && p < 0.05) { verdict = 'Likely a real edge'; tone = 'good'; }
+    else if (m > 0 && (p < 0.2 || hi > 0)) { verdict = 'Too early to tell'; tone = 'mid'; }
+    else { verdict = 'Looks like luck so far'; tone = 'bad'; }
+    if (m <= 0) { verdict = 'Losing on average so far'; tone = 'bad'; }
+    return {
+      n: n, avg: m, ddProb: ddHits / runs, ddLimit: ddLimit, dd95: quantile(dds, 0.95),
+      streakWorst: quantile(streaks, 0.95), streakSeen: longestLossStreak(pnls),
+      lo: lo, hi: hi, p: p, verdict: verdict, tone: tone, horizon: horizon
+    };
+  }
+
+  function kpi(label, value, note, tone) {
+    return h('div', { class: 'aq-lv-kpi' + (tone ? ' ' + tone : '') },
+      h('span', { class: 'aq-lv-kpi-l', text: label }),
+      h('b', { class: 'aq-lv-kpi-v', text: value }),
+      note ? h('span', { class: 'aq-lv-kpi-n', text: note }) : null);
+  }
+
+  function paintStress(card) {
+    var real = readClosedTrades();
+    var sample = real.length < 5;
+    var pnls = sample ? SAMPLE : real;
+    var res = stressTest(pnls);
+    clear(card);
+    card.appendChild(h('div', { class: 'aq-lv-head' },
+      h('div', null,
+        h('span', { class: 'aq-lv-kicker', text: 'Strategy Validation \u00b7 Live Check' }),
+        h('h2', { class: 'aq-lv-title', id: card.id + 'Title' }, 'Trade Stress Test: ', h('span', { text: 'Real Edge vs. Luck' })),
+        h('p', { class: 'aq-lv-sub', text: 'Replays your closed practice trades thousands of times in shuffled orders to see how rough the ride could get.' })),
+      h('span', { class: 'aq-lv-verdict ' + res.tone, text: res.verdict })));
+    if (sample) {
+      card.appendChild(h('p', { class: 'aq-lv-sample', role: 'note' },
+        h('b', { text: 'Sample preview. ' }),
+        'You have ' + real.length + ' closed practice trade' + (real.length === 1 ? '' : 's') + '. These numbers use example trades until 5 or more closed trades are logged.'));
+    } else {
+      card.appendChild(h('p', { class: 'aq-lv-note', text: 'Based on your ' + res.n + ' closed practice trades (read only; nothing is changed).' }));
+    }
+    var meter = h('div', { class: 'aq-lv-meter', role: 'img', 'aria-label': 'Real Edge vs. Luck: ' + res.verdict },
+      h('span', { class: 'aq-lv-meter-seg bad' + (res.tone === 'bad' ? ' on' : ''), text: 'Luck' }),
+      h('span', { class: 'aq-lv-meter-seg mid' + (res.tone === 'mid' ? ' on' : ''), text: 'Too early' }),
+      h('span', { class: 'aq-lv-meter-seg good' + (res.tone === 'good' ? ' on' : ''), text: 'Real edge' }));
+    card.appendChild(h('div', { class: 'aq-lv-meter-wrap' }, h('span', { class: 'aq-lv-meter-lbl', text: 'Real Edge vs. Luck' }), meter));
+    card.appendChild(h('div', { class: 'aq-lv-kpis' },
+      kpi('Drawdown probability', pctTxt(res.ddProb), 'Probability of falling ' + money(res.ddLimit) + ' or more from a peak over the next ' + res.horizon + ' trades', res.ddProb >= 0.5 ? 'bad' : res.ddProb >= 0.25 ? 'mid' : 'good'),
+      kpi('Worst-case losing streak', Math.round(res.streakWorst) + ' in a row', 'In 95 of 100 replays the longest losing run stays at or below this (longest so far: ' + res.streakSeen + ')', res.streakWorst >= 6 ? 'bad' : res.streakWorst >= 4 ? 'mid' : 'good'),
+      kpi('95% range for average trade', money(res.lo) + ' to ' + money(res.hi), 'Where your average profit per trade likely sits (bootstrap)', res.lo > 0 ? 'good' : res.hi < 0 ? 'bad' : 'mid'),
+      kpi('Average per closed trade', money(res.avg), fin(res.p) ? 'Odds this result is just luck: ' + (res.p < 0.001 ? 'under 0.1%' : pctTxt(res.p, 1)) : '', res.avg > 0 ? 'good' : 'bad')));
+    card.appendChild(h('details', { class: 'aq-lv-more' },
+      h('summary', { text: 'What do these checks mean?' }),
+      h('p', { text: 'Monte Carlo reshuffles your trades to show many ways the same trades could have played out, which gives the drawdown probability and worst-case losing streak.' }),
+      h('p', { text: 'Bootstrapping redraws your trades at random to show a 95% range for your average result per trade.' }),
+      h('p', { text: 'The hypothesis test asks whether your average result is far enough from zero to look like skill rather than luck. Few trades means wide ranges, so keep logging.' })));
+    card.setAttribute('data-source', sample ? 'sample' : 'practice');
+    card.setAttribute('data-closed', String(real.length));
+  }
+
+  function mountStress() {
+    var sim = document.getElementById('view-sim');
+    if (sim && !document.getElementById('aqLiveStress')) {
+      var c = h('section', { class: 'card aq-lv-card', id: 'aqLiveStress', 'aria-labelledby': 'aqLiveStressTitle' });
+      sim.appendChild(c);
+      paintStress(c);
+    }
+    var lt = document.getElementById('liveTrack');
+    if (lt && lt.parentNode && !document.getElementById('aqLiveStressTrack')) {
+      var c2 = h('section', { class: 'card aq-lv-card', id: 'aqLiveStressTrack', 'aria-labelledby': 'aqLiveStressTrackTitle' });
+      lt.parentNode.insertBefore(c2, lt.nextSibling);
+      paintStress(c2);
+    }
+  }
+  function repaintStress() {
+    ['aqLiveStress', 'aqLiveStressTrack'].forEach(function (id) { var c = document.getElementById(id); if (c) paintStress(c); });
+  }
+
+  /* ======================= 2. Market regime + swing clustering ======================= */
+  function returns(closes) {
+    var r = [];
+    for (var i = 1; i < closes.length; i++) if (closes[i - 1] > 0) r.push(Math.log(closes[i] / closes[i - 1]));
+    return r;
+  }
+  function regimeOf(closes, vix) {
+    var r = returns(closes.slice(-64));
+    if (r.length < 15) return null;
+    var last20 = r.slice(-20), prev = r.slice(0, -20);
+    var vol20 = sd(last20) * Math.sqrt(252) * 100;
+    var volPrev = prev.length > 5 ? sd(prev) * Math.sqrt(252) * 100 : vol20;
+    var net = last20.reduce(function (s, x) { return s + x; }, 0);
+    var pathLen = last20.reduce(function (s, x) { return s + Math.abs(x); }, 0);
+    var efficiency = pathLen > 0 ? Math.abs(net) / pathLen : 0;
+    var v = fin(vix) ? vix : null;
+    var regime, tone, why;
+    if ((v != null && v >= 25) || vol20 >= 25 || (volPrev > 0 && vol20 / volPrev >= 1.6 && vol20 >= 18)) {
+      regime = 'High-Vol'; tone = 'bad';
+      why = 'Daily swings are large right now' + (v != null ? ' and the VIX is at ' + v.toFixed(2) : '') + '. Prices can jump sharply, so smaller position sizes and wider ranges make sense.';
+    } else if (efficiency >= 0.3 && Math.abs(net) >= 0.02) {
+      regime = 'Trending'; tone = 'mid';
+      why = 'The market has moved mostly in one direction (' + (net > 0 ? 'up' : 'down') + ' about ' + pctTxt(Math.abs(Math.exp(net) - 1), 1) + ' over the last 20 sessions) without wild swings.';
+    } else {
+      regime = 'Calm'; tone = 'good';
+      why = 'Daily moves are modest' + (v != null ? ' and the VIX is at ' + v.toFixed(2) : '') + '. The market is not making a strong one-way move.';
+    }
+    // Swing clustering: do big days tend to follow big days? Compare lag-1 correlation of |returns|
+    // with the share of big days (|r| above 1.5x typical) in the last 5 sessions.
+    var abs = r.map(Math.abs), typ = quantile(abs.slice().sort(function (a, b) { return a - b; }), 0.5) || 1e-9;
+    var a1 = abs.slice(0, -1), a2 = abs.slice(1), m1 = mean(a1), m2 = mean(a2), num = 0, d1 = 0, d2 = 0;
+    for (var i = 0; i < a1.length; i++) { num += (a1[i] - m1) * (a2[i] - m2); d1 += (a1[i] - m1) * (a1[i] - m1); d2 += (a2[i] - m2) * (a2[i] - m2); }
+    var ac = d1 > 0 && d2 > 0 ? num / Math.sqrt(d1 * d2) : 0;
+    var bigRecent = abs.slice(-5).filter(function (x) { return x >= 1.5 * typ; }).length;
+    var clustering = (ac >= 0.15 && bigRecent >= 2) || bigRecent >= 3;
+    return { regime: regime, tone: tone, why: why, vol20: vol20, vix: v, clustering: clustering, ac: ac, bigRecent: bigRecent, efficiency: efficiency, net: net };
+  }
+
+  function paintRegime(box, res, asof) {
+    clear(box);
+    if (!res) {
+      box.appendChild(h('span', { class: 'aq-lv-pill mid', text: 'Market regime: waiting for daily closes' }));
+      return;
+    }
+    box.appendChild(h('span', { class: 'aq-lv-pill ' + res.tone, 'data-regime': res.regime },
+      h('span', { class: 'aq-lv-dot' }), 'Market: ' + res.regime));
+    box.appendChild(h('span', { class: 'aq-lv-pill ' + (res.clustering ? 'mid' : 'good'), 'data-cluster': res.clustering ? 'yes' : 'no' },
+      h('span', { class: 'aq-lv-dot' }), res.clustering ? 'Big swings clustering' : 'Swings not clustering'));
+    var det = h('details', { class: 'aq-lv-more aq-lv-regime-more' },
+      h('summary', { text: 'Why?' }),
+      h('p', { text: res.why }),
+      h('p', { text: res.clustering
+        ? 'Big daily swings are clustering: large moves have been coming in bunches lately (' + res.bigRecent + ' big days in the last 5 sessions). After one big day, another is more likely than usual.'
+        : 'Big daily swings are not clustering right now: large moves are spread out rather than coming in bunches.' }),
+      h('p', { class: 'aq-lv-src', text: 'Uses the VIX close and daily closes ApolloQLabs already loads' + (asof ? ' (through ' + asof + ')' : '') + '. Educational only.' }));
+    box.appendChild(det);
+  }
+
+  var regimeState = null;
+  function mountRegime() {
+    var spots = [];
+    var dash = document.getElementById('view-dash');
+    if (dash) spots.push({ host: dash, id: 'aqLiveRegimeDash', before: dash.firstChild });
+    var mk = document.getElementById('view-markets');
+    if (mk) {
+      var anchor = document.getElementById('istrip');
+      spots.push({ host: mk, id: 'aqLiveRegimeMk', before: anchor ? anchor.nextSibling : null });
+    }
+    spots.forEach(function (s) {
+      if (document.getElementById(s.id)) return;
+      var box = h('div', { class: 'aq-lv-regime', id: s.id, role: 'status', 'aria-live': 'polite' });
+      s.host.insertBefore(box, s.before && s.before.parentNode === s.host ? s.before : null);
+      if (regimeState) paintRegime(box, regimeState.res, regimeState.asof);
+      else box.appendChild(h('span', { class: 'aq-lv-pill mid', text: 'Market regime: loading\u2026' }));
+    });
+    if (!regimeState && !mountRegime.loading) {
+      mountRegime.loading = true;
+      Promise.all([getJSON('vix.json'), getJSON('markets-strip.json'), dailyCloses()]).then(function (out) {
+        var vj = out[0], ms = out[1], map = seriesMap(out[2]);
+        // Prefer the freshest daily closes: S&P 500 1-month range in markets-strip.json (about one point per session).
+        var closes = [], asof = '';
+        if (ms && Array.isArray(ms.groups)) ms.groups.forEach(function (g) {
+          (g.items || []).forEach(function (it) {
+            if (it && it.sym === '^GSPC' && it.rg && it.rg['1M'] && Array.isArray(it.rg['1M'].s)) {
+              closes = it.rg['1M'].s.filter(fin);
+              asof = String(it.asOf || ms.built || '').slice(0, 10);
+            }
+          });
+        });
+        if (closes.length < 16 && map.SPY) { closes = map.SPY.rows.map(function (r) { return r.c; }); asof = map.SPY.rows.length ? map.SPY.rows[map.SPY.rows.length - 1].d : ''; }
+        var res = regimeOf(closes, vj && fin(vj.value) ? vj.value : null);
+        regimeState = { res: res, asof: asof };
+        ['aqLiveRegimeDash', 'aqLiveRegimeMk'].forEach(function (id) { var b = document.getElementById(id); if (b) paintRegime(b, res, regimeState.asof); });
+      });
+    }
+  }
+
+  /* ======================= 3. Edge Scanner Overfit Risk ======================= */
+  function edgeData() {
+    try { var el = document.getElementById('edgeData'); return el ? JSON.parse(el.textContent || 'null') : null; } catch (_) { return null; }
+  }
+  function overfit(D, sym, key) {
+    var TK = D.live.tickers, t = TK[sym];
+    if (!t) return null;
+    var r = (t.rows || []).filter(function (x) { return x.key === key; })[0];
+    if (!r) return null;
+    var M = 0;
+    Object.keys(TK).forEach(function (s) { M += (TK[s].rows || []).length; });
+    var pts = 0, reasons = [];
+    // Out-of-sample stability: does the walk-forward / past-period range still hold up at its low end?
+    if (fin(r.evLo) && r.evLo <= 0) { pts += 2; reasons.push('its low-end past result is zero or negative'); }
+    if (fin(r.popDataLo) && fin(r.popData) && r.popData > 0 && (r.popData - r.popDataLo) / Math.max(r.popData, 0.01) > 0.3) { pts += 1; reasons.push('its win-rate range is wide'); }
+    if (fin(r.periods) && r.periods < 15) { pts += 1; reasons.push('it rests on only about ' + r.periods + ' past periods'); }
+    var conf = String(t.confidence || '');
+    if (/limited|low|thin/i.test(conf)) { pts += 1; reasons.push('the ticker has limited history'); }
+    // Multiple testing: the more setups scanned, the more likely the top one looks good by luck.
+    if (M >= 30) { pts += 1; reasons.push(M + ' setups were scanned, so a top score can show up by luck'); }
+    var level = pts >= 3 ? 'high' : pts >= 1 ? 'mid' : 'low';
+    var label = level === 'high' ? 'High Overfit Risk' : level === 'mid' ? 'Moderate' : 'Low Risk';
+    return { level: level, label: label, M: M, reasons: reasons, sym: sym, name: r.name };
+  }
+  function overfitTitle(o) {
+    return 'Overfit Risk: ' + o.label + '. ' + (o.reasons.length ? 'Why: ' + o.reasons.join('; ') + '. ' : 'Its past results held up at the low end and the scan count is modest. ') +
+      'Overfit means a setup looked great in past data but may not hold up going forward.';
+  }
+  function badge(o) {
+    return h('span', { class: 'aq-lv-badge ' + o.level, tabindex: '0', role: 'note', title: overfitTitle(o), 'aria-label': overfitTitle(o), 'data-overfit': o.level },
+      'Overfit Risk: ' + o.label);
+  }
+  function paintEdge() {
+    var root = document.getElementById('edgeBody');
+    var D = edgeData();
+    if (!root || !D || !D.live || !D.live.tickers) return;
+    var items = root.querySelectorAll('.edg-item');
+    Array.prototype.forEach.call(items, function (btn) {
+      var b = btn.querySelector('.edg-it b');
+      if (!b) return;
+      var parts = b.textContent.split('\u00b7');
+      if (parts.length < 2) return;
+      var sym = parts[0].trim(), name = parts.slice(1).join('\u00b7').trim();
+      var t = D.live.tickers[sym];
+      if (!t) return;
+      var row = (t.rows || []).filter(function (x) { return x.name === name; })[0];
+      if (!row) return;
+      var o = overfit(D, sym, row.key);
+      if (!o) return;
+      var old = btn.querySelector('.aq-lv-badge');
+      if (old && old.getAttribute('data-key') === sym + '|' + row.key) return;
+      if (old) old.parentNode.removeChild(old);
+      var bd = badge(o);
+      bd.setAttribute('data-key', sym + '|' + row.key);
+      (btn.querySelector('.edg-it') || btn).appendChild(bd);
+    });
+    // Detail card: badge + tap explanation
+    var det = root.querySelector('.edg-detail');
+    if (det) {
+      var hd = det.querySelector('.edg-dhead h2');
+      if (hd) {
+        var p2 = hd.textContent.split('\u00b7');
+        var sym2 = p2[0].trim(), name2 = p2.slice(1).join('\u00b7').trim();
+        var t2 = D.live.tickers[sym2];
+        var row2 = t2 && (t2.rows || []).filter(function (x) { return x.name === name2; })[0];
+        var o2 = row2 && overfit(D, sym2, row2.key);
+        var box = det.querySelector('.aq-lv-overfit');
+        if (o2) {
+          var keyId = sym2 + '|' + row2.key;
+          if (!box || box.getAttribute('data-key') !== keyId) {
+            if (box) box.parentNode.removeChild(box);
+            box = h('div', { class: 'aq-lv-overfit', 'data-key': keyId },
+              badge(o2),
+              h('details', { class: 'aq-lv-more' },
+                h('summary', { text: 'What is Overfit Risk?' }),
+                h('p', { text: overfitTitle(o2) }),
+                h('p', { text: 'It checks two things: whether the setup still held up in the weaker part of its past results (out-of-sample stability), and how many setups were scanned to find it (' + o2.M + ' today). Scanning many setups makes it easier to find one that looks good by luck.' })));
+            var anchor = det.querySelector('.edg-explain');
+            if (anchor && anchor.nextSibling) det.insertBefore(box, anchor.nextSibling); else det.appendChild(box);
+          }
+        }
+      }
+    }
+  }
+
+  /* ======================= 4. Pairs Spread Tracker ======================= */
+  var PAIRS = [['NVDA', 'AMD'], ['SPY', 'QQQ'], ['AAPL', 'MSFT'], ['META', 'GOOGL']];
+  function pairStat(map, a, b, live) {
+    var A = map[a], B = map[b];
+    if (!A || !B) return null;
+    var bm = {};
+    B.rows.forEach(function (r) { bm[r.d] = r.c; });
+    var spread = [], dates = [];
+    A.rows.forEach(function (r) { if (bm[r.d] > 0 && r.c > 0) { spread.push(Math.log(r.c / bm[r.d])); dates.push(r.d); } });
+    // freshen with the latest prices from markets-strip.json when they are newer than the daily candles
+    var la = live && live[a], lb = live && live[b];
+    var asof = dates[dates.length - 1];
+    var gapDays = la && la.day && asof ? (Date.parse(la.day) - Date.parse(asof)) / 86400000 : 99;
+    if (la && lb && la.price > 0 && lb.price > 0 && la.day && la.day > asof && gapDays <= 4) {
+      spread.push(Math.log(la.price / lb.price)); dates.push(la.day); asof = la.day;
+    }
+    var win = spread.slice(-60);
+    if (win.length < 20) return null;
+    var hist = win.slice(0, -1), m = mean(hist), s = sd(hist);
+    var z = s > 0 ? (win[win.length - 1] - m) / s : 0;
+    var az = Math.abs(z);
+    var level = az >= 2.5 ? 'bad' : az >= 1.5 ? 'mid' : 'good';
+    var label = az >= 2.5 ? 'Extreme Stretch' : az >= 1.5 ? 'Stretched' : 'Normal';
+    return { a: a, b: b, z: z, level: level, label: label, asof: asof, n: win.length };
+  }
+  function paintPairs(card, stats) {
+    clear(card);
+    card.appendChild(h('div', { class: 'aq-lv-head' },
+      h('div', null,
+        h('span', { class: 'aq-lv-kicker', text: 'Strategy Validation \u00b7 Pairs' }),
+        h('h2', { class: 'aq-lv-title', id: card.id + 'Title' }, 'Pairs Spread ', h('span', { text: 'Tracker' })),
+        h('p', { class: 'aq-lv-sub', text: 'Compares two related tickers and flags when the gap between them is unusually wide.' }))));
+    if (!stats.length) {
+      card.appendChild(h('p', { class: 'aq-lv-note', text: 'Daily closes for these pairs are not loaded yet. Check back in a moment.' }));
+      return;
+    }
+    var list = h('div', { class: 'aq-lv-pairs', role: 'list' });
+    stats.forEach(function (s) {
+      var dir = s.z > 0 ? s.a + ' is high versus ' + s.b : s.b + ' is high versus ' + s.a;
+      list.appendChild(h('div', { class: 'aq-lv-pair', role: 'listitem', 'data-pair': s.a + '/' + s.b, 'data-level': s.level },
+        h('span', { class: 'aq-lv-pair-name', text: s.a + ' / ' + s.b }),
+        h('span', { class: 'aq-lv-pair-z', text: 'Stretch ' + (s.z > 0 ? '+' : '') + s.z.toFixed(2) }),
+        h('span', { class: 'aq-lv-pill ' + s.level }, h('span', { class: 'aq-lv-dot' }), s.label),
+        h('span', { class: 'aq-lv-pair-note', text: s.level === 'good' ? 'The gap is close to its usual range.' : dir + ', more than usual.' })));
+    });
+    card.appendChild(list);
+    card.appendChild(h('details', { class: 'aq-lv-more' },
+      h('summary', { text: 'How to read the stretch score' }),
+      h('p', { text: 'The stretch score shows how far today\u2019s gap between the two tickers is from its usual gap over the last 60 sessions, measured in typical-size steps. Near 0 is normal. Beyond \u00b11.5 is stretched, and beyond \u00b12.5 is an extreme stretch that has often moved back toward normal, though it can stretch further first.' }),
+      h('p', { class: 'aq-lv-src', text: 'Uses daily closes already loaded by ApolloQLabs' + (stats[0].asof ? ' (through ' + stats[0].asof + ')' : '') + '. Educational only.' })));
+  }
+  var pairsState = null;
+  function mountPairs() {
+    [['view-markets', 'aqLivePairsMk'], ['view-watch', 'aqLivePairsWatch']].forEach(function (p) {
+      var host = document.getElementById(p[0]);
+      if (!host || document.getElementById(p[1])) return;
+      var card = h('section', { class: 'card aq-lv-card aq-lv-pairs-card', id: p[1], 'aria-labelledby': p[1] + 'Title' });
+      host.appendChild(card);
+      if (pairsState) paintPairs(card, pairsState);
+      else card.appendChild(h('p', { class: 'aq-lv-note', text: 'Loading pairs\u2026' }));
+    });
+    if (!pairsState && !mountPairs.loading) {
+      mountPairs.loading = true;
+      Promise.all([dailyCloses(), getJSON('markets-strip.json')]).then(function (out) {
+        var map = seriesMap(out[0]), live = {};
+        var ms = out[1];
+        if (ms && Array.isArray(ms.groups)) ms.groups.forEach(function (g) {
+          (g.items || []).forEach(function (it) {
+            if (it && it.sym && fin(it.price)) live[it.sym] = { price: it.price, day: String(it.asOf || '').slice(0, 10) };
+          });
+        });
+        pairsState = PAIRS.map(function (p) { return pairStat(map, p[0], p[1], live); }).filter(Boolean);
+        ['aqLivePairsMk', 'aqLivePairsWatch'].forEach(function (id) { var c = document.getElementById(id); if (c) paintPairs(c, pairsState); });
+      });
+    }
+  }
+
+  /* ======================= wiring ======================= */
+  var pending = false;
+  function refresh() {
+    pending = false;
+    try { mountStress(); } catch (e) { console.error(e); }
+    try { mountRegime(); } catch (e) { console.error(e); }
+    try { mountPairs(); } catch (e) { console.error(e); }
+    try { paintEdge(); } catch (e) { console.error(e); }
+  }
+  function schedule() { if (pending) return; pending = true; setTimeout(refresh, 120); }
+  function init() {
+    refresh();
+    var mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('aq:tabshow', schedule);
+    window.addEventListener('storage', function (e) { if (!e || e.key === 'apolloqlabs.sim.v1') repaintStress(); });
+    // tap on a list badge shows its explanation (hover uses the title)
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.edg-item .aq-lv-badge') : null;
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var root = document.getElementById('edgeBody');
+      var d = root && root.querySelector('.aq-lv-overfit details');
+      if (d) { d.open = true; }
+    }, true);
+  }
+  window.AQLiveValidation = { refresh: refresh, stressTest: stressTest, readClosedTrades: readClosedTrades, regimeOf: regimeOf, tTwoSidedP: tTwoSidedP };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
