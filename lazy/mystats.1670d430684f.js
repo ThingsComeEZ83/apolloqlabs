@@ -1034,7 +1034,7 @@ AQData.put("myStatsCss","/* === My Stats (#view-mystats): personal dashboard wit
         h('span', { class: 'sp' }),
         (has || ST.sample) ? h('button', { type: 'button', class: 'btn ms-fbtn', id: 'msFiltersBtn', 'aria-controls': 'msRail', 'aria-expanded': ST.sheet ? 'true' : 'false', text: 'Filters' + (cnt ? ' (' + cnt + ')' : ''), onclick: function () { sheet(!ST.sheet); } }) : null,
         h('label', { class: 'ms-samp' }, h('input', { type: 'checkbox', id: 'msSample', checked: ST.sample ? 'checked' : null, onchange: function (e) { ST.sample = !!e.target.checked; ST.f = C.clearAll(); ST.limit = 50; save(); paint(); } }), h('span', { text: 'Sample Data' })),
-        list.length ? h('button', { type: 'button', class: 'ms-top-csv', id: 'msTopCsv', text: '↓ Export CSV', onclick: function () { exportCsv(list); } }) : null
+        list.length ? h('button', { type: 'button', class: 'ms-top-csv', id: 'msCsv', text: '↓ Export CSV', onclick: function () { exportCsv(list); } }) : null
       )
     ));
     if (ST.sample) wrap.appendChild(h('div', { class: 'ms-banner', id: 'msSampleBanner', role: 'status' }, h('b', { text: 'SAMPLE DATA. ' }), 'These 64 trades are made up to show how My Stats works. ' + (has ? 'Turn off “Sample data” to see your own ' + DATA.trades.length + ' trade' + (DATA.trades.length === 1 ? '' : 's') + '.' : 'Turn off “Sample data” any time; your own trades appear after your first finished practice trade.')));
