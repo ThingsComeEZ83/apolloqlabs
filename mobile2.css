@@ -1684,7 +1684,6 @@
 
   /* Compact expandable Option C open position cards (.pc-surface) */
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-ch,
-  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-legs,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-nums,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-boxes,
@@ -2007,5 +2006,207 @@
     flex-direction: column;
     gap: 8px;
     margin-top: 4px;
+  }
+
+  /* ── v3.0 POLISH PASS ────────────────────────────────────────────────── */
+
+  /* 1. Bottom nav: active icon crisp gold */
+  html body #aqNav .aq-nav-btn[aria-current="page"] svg,
+  html body #aqNav .aq-nav-btn.on svg,
+  html body #aqNav .aq-nav-btn.active svg,
+  html body #aqNav #navMoreBtn.m2-more-active svg {
+    color: var(--m2-gold) !important;
+    stroke: var(--m2-gold) !important;
+    opacity: 1 !important;
+  }
+  html body #aqNav .aq-nav-btn[aria-current="page"] svg *,
+  html body #aqNav .aq-nav-btn.on svg *,
+  html body #aqNav .aq-nav-btn.active svg *,
+  html body #aqNav #navMoreBtn.m2-more-active svg * {
+    stroke: var(--m2-gold) !important;
+  }
+
+  /* 2. Charts header: flush-left brand & flush-right icons IDENTICAL to Markets */
+  html body[data-tab="charts"] header.top { padding: 0 !important; }
+  html body[data-tab="charts"] header.top .topin {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+  }
+  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(#alertsBell):not(#acctBtn):not(#m2HdrUpgrade) {
+    display: none !important;
+  }
+  html body[data-tab="charts"] header.top .brand { margin: 0 auto 0 0 !important; padding: 0 !important; }
+  html body[data-tab="charts"] header.top #alertsBell { margin-left: auto !important; }
+  html body[data-tab="charts"] header.top #m2HdrUpgrade { margin-right: 0 !important; }
+
+  /* 3. Practice: show strikes & expiry (.pc-legs) on compact card + tidy single full-width action row */
+  #view-sim .pc-surface.m2-pos-card .pc-legs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px 8px !important;
+    font-size: 11.5px !important;
+    margin: 0 !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .cm-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts {
+    display: grid !important;
+    grid-template-columns: 38px 1fr 1fr 1fr !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .pc-act-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    padding: 0 6px !important;
+    justify-content: center !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 4. Trade: live Ticker · Strategy · Expiry context bar above KPIs */
+  .m2-trade-ctx {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    margin: 0 0 8px;
+    border-radius: 12px;
+    background: rgba(14, 30, 64, 0.78);
+    border: 1px solid var(--m2-bdr);
+    font: 600 12px/1.2 var(--m2-sans);
+    color: var(--m2-mut);
+    overflow: hidden;
+  }
+  .m2-ctx-tk { font: 800 12.5px/1.2 var(--m2-mono); color: #ffffff; white-space: nowrap; }
+  .m2-ctx-strat { color: var(--m2-gold-hi); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m2-ctx-exp { margin-left: auto; font: 600 11.5px/1.2 var(--m2-mono); color: var(--m2-mut); white-space: nowrap; }
+  .m2-ctx-dot { color: rgba(148, 163, 184, 0.45); }
+
+  /* 5. Games: 2-row compact topbar + non-overlapping thumbnail badges */
+  html body #aqArcadeOverlay .aqa-topbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 5px 6px !important;
+    padding: 8px 10px !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-brand { font-size: 13.5px !important; flex: 1 1 auto !important; }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-btn-back,
+  html body #aqArcadeOverlay .aqa-topbar button[class*="back" i] { height: 30px !important; min-height: 30px !important; padding: 0 10px !important; font-size: 11px !important; }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-pills,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-stats {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-pill,
+  html body #aqArcadeOverlay .aqa-topbar button {
+    flex: 0 0 auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-cover { position: relative !important; overflow: hidden !important; }
+  html body #aqArcadeOverlay .aqa-game-genre {
+    position: absolute !important;
+    top: 6px !important; left: 6px !important; right: auto !important; bottom: auto !important;
+    font-size: 9px !important; padding: 2px 6px !important;
+    max-width: calc(100% - 12px) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-stage {
+    position: absolute !important;
+    top: auto !important; bottom: 6px !important; left: 6px !important; right: auto !important;
+    font-size: 9.5px !important; padding: 2px 7px !important;
+    max-width: calc(100% - 12px) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  }
+
+  /* 6. Who Invests: normal slim year slider */
+  html body #view-investors input[type="range"].inv-yr {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 6px !important;
+    min-height: 6px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(90deg, #1d4ed8, var(--m2-gold)) !important;
+    margin: 10px 0 8px !important;
+    padding: 0 !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: var(--m2-gold-hi) !important;
+    border: 2px solid #0b1630 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* 7. Alerts: group sections into matching navy glass cards */
+  html body .alerts-panel {
+    background: var(--m2-bg) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  html body .alerts-panel .alerts-sec,
+  html body .alerts-panel .alerts-form {
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-radius: 16px !important;
+    padding: 12px 14px !important;
+    margin: 0 !important;
+  }
+
+  /* 8. Markets subpages & global footer: tidy aligned glass footer card */
+  html body .yt-sub-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+    margin: 18px 0 0 !important;
+    padding: 14px 14px 10px !important;
+    border-radius: 16px 16px 0 0 !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-bottom: none !important;
+  }
+  html body .yt-sub-foot .yt-sub-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    border-radius: 12px !important;
+    background: rgba(16, 35, 74, 0.85) !important;
+    border: 1px solid var(--m2-bdr) !important;
+  }
+  html body .yt-sub-foot .yt-sub-note { font-size: 11.5px !important; color: var(--m2-mut) !important; margin: 0 !important; }
+  html body .m2-foot-toggle {
+    margin: 0 0 12px !important;
+    border-radius: 0 0 16px 16px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background: var(--m2-card) !important;
   }
 }

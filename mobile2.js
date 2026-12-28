@@ -516,6 +516,22 @@
     if (e1 && mp !== '—') e1.textContent = mp;
     if (e2 && ml !== '—') e2.textContent = ml;
     if (e3 && pop !== '—') e3.textContent = pop;
+
+    // Live ticker · strategy · expiry above KPIs
+    var tkInp = document.getElementById('inTicker');
+    var dteInp = document.getElementById('inDTE');
+    var sInp = document.getElementById('inS');
+    var activePreset = document.querySelector('#presets .btn.on, #presets .btn[aria-pressed="true"]');
+    var tk = (tkInp && tkInp.value ? tkInp.value.trim().toUpperCase() : 'XYZ');
+    var strat = activePreset ? (activePreset.textContent || '').replace(/🔒.*$|PRO|ULTRA|Unlock/gi, '').trim() : 'Long Call';
+    var dte = (dteInp && dteInp.value ? dteInp.value.trim() : '30');
+    var px = (sInp && sInp.value ? '$' + Number(sInp.value).toFixed(2).replace(/\.00$/, '') : '');
+    var cTk = document.getElementById('m2CtxTk');
+    var cStrat = document.getElementById('m2CtxStrat');
+    var cExp = document.getElementById('m2CtxExp');
+    if (cTk) cTk.textContent = tk + (px ? ' ' + px : '');
+    if (cStrat) cStrat.textContent = strat || 'Custom';
+    if (cExp) cExp.textContent = dte + 'd expiry';
   }
 
   function wireTrade() {
@@ -590,10 +606,19 @@
         })
       ]);
 
+      var ctxBar = h('div', { id: 'm2TradeCtx', class: 'm2-trade-ctx', 'aria-label': 'Active trade summary' }, [
+        h('span', { id: 'm2CtxTk', class: 'm2-ctx-tk', text: 'XYZ' }),
+        h('span', { class: 'm2-ctx-dot', 'aria-hidden': 'true', text: '·' }),
+        h('span', { id: 'm2CtxStrat', class: 'm2-ctx-strat', text: 'Long Call' }),
+        h('span', { class: 'm2-ctx-dot', 'aria-hidden': 'true', text: '·' }),
+        h('span', { id: 'm2CtxExp', class: 'm2-ctx-exp', text: '30d expiry' })
+      ]);
+
       var first = view.firstChild;
       view.insertBefore(hdr, first);
       view.insertBefore(seg, first);
       view.insertBefore(tools, first);
+      view.insertBefore(ctxBar, first);
       view.insertBefore(kpis, first);
       view.insertBefore(ctaRow, first);
     }
@@ -613,6 +638,19 @@
     if (!view) return;
     if (!document.getElementById('m2SimHdr')) {
       view.insertBefore(makeHdr('m2SimHdr', 'Practice', 'Paper', 'account'), view.firstChild);
+    }
+
+    // Change "Active N trades" -> "N open" dynamically
+    var pCard = document.getElementById('pcPortfolioCard');
+    if (pCard) {
+      var pNodes = pCard.querySelectorAll('*');
+      for (var pn = 0; pn < pNodes.length; pn++) {
+        var txtP = (pNodes[pn].textContent || '').trim();
+        var mAct = txtP.match(/^Active\s+(\d+)\s+trades?$/i);
+        if (mAct && pNodes[pn].children.length <= 1) {
+          pNodes[pn].textContent = mAct[1] + ' open';
+        }
+      }
     }
 
     // Tag Tools button so CSS removes any purple styling reliably
@@ -745,7 +783,7 @@
 
       var cats = [
         { id: 'plans', label: 'Plans' },
-        { id: 'apps', label: '66 Apps' },
+        { id: 'apps', label: 'Apps' },
         { id: 'addons', label: 'Add-Ons' },
         { id: 'merch', label: 'Merch', pro: true },
         { id: 'nft', label: 'Vault' }
@@ -777,6 +815,21 @@
 
       root.insertBefore(hdr, root.firstChild);
       root.insertBefore(catBar, hdr.nextSibling);
+    }
+
+    // Dynamically read Apps count from the site's own data (never hardcoded)
+    var appsCount = 0;
+    var appsSec = document.getElementById('stApps');
+    if (appsSec) {
+      var h2Txt = (appsSec.querySelector('h2, .st-h2') ? appsSec.querySelector('h2, .st-h2').textContent : '') || '';
+      var togTxt = (document.getElementById('stAppsToggle') ? document.getElementById('stAppsToggle').textContent : '') || '';
+      var cm = (h2Txt + ' ' + togTxt).match(/(\d+)\s+(?:ApolloQLabs\s+)?apps/i);
+      if (cm) appsCount = parseInt(cm[1], 10);
+      else appsCount = appsSec.querySelectorAll('.st-app, .st-card').length;
+    }
+    var appsCatBtn = document.querySelector('#m2StoreCats [data-sec="apps"]');
+    if (appsCatBtn && appsCount > 0) {
+      appsCatBtn.textContent = appsCount + ' Apps';
     }
 
     // Sync Cart count with proper spacing
@@ -893,6 +946,15 @@
   function wireInvestorsFlowFinder() {
     // Who Invests: back pill to Learn + collapse long intro paragraphs
     var inv = document.getElementById('view-investors');
+    if (inv) {
+      var invPills = inv.querySelectorAll('.pill');
+      for (var ip = 0; ip < invPills.length; ip++) {
+        var pt = (invPills[ip].textContent || '').trim();
+        if (/^WHO INVESTS\s*·/i.test(pt) || /^IRS TAX DATA$/i.test(pt)) {
+          invPills[ip].classList.add('m2-collapsed');
+        }
+      }
+    }
     if (inv && !document.getElementById('m2InvHdr')) {
       var backLearn = h('button', {
         type: 'button',
@@ -1042,6 +1104,29 @@
       }
     }
 
+    // Alerts: collapse long IV / Alpha Vantage data-key note at bottom into a disclosure
+    var alertsPanel = document.querySelector('.alerts-panel');
+    if (alertsPanel && !alertsPanel.querySelector('.m2-alerts-iv-tog')) {
+      var notes = alertsPanel.querySelectorAll('p, .note, .alerts-note, small');
+      for (var an = 0; an < notes.length; an++) {
+        if (/IV \(implied volatility\)|Alpha Vantage key/i.test(notes[an].textContent || '')) {
+          var ivNote = notes[an];
+          ivNote.classList.add('m2-collapsed');
+          var ivTog = h('button', {
+            type: 'button',
+            class: 'm2-disc-btn m2-alerts-iv-tog',
+            text: 'Model IV & data key note ▾',
+            onclick: function () {
+              var hidden = ivNote.classList.toggle('m2-collapsed');
+              ivTog.textContent = hidden ? 'Model IV & data key note ▾' : 'Hide note ▴';
+            }
+          });
+          ivNote.parentElement.insertBefore(ivTog, ivNote);
+          break;
+        }
+      }
+    }
+
     // Sign-in: Cancel as text link + collapse explanatory bullets
     var sm = document.getElementById('aqModal');
     if (sm) {
@@ -1106,7 +1191,14 @@
             all[m].textContent = txt.replace(/Firestore[- ]?synced/i, 'Synced').replace(/Firestore/gi, 'Synced');
           }
           if (/Battleships, Risked, Family TCG/i.test(txt)) {
-            all[m].textContent = '7 full-featured options & trading games';
+            var gCount = document.querySelectorAll('#aqArcadeOverlay .aqa-game-card').length;
+            all[m].textContent = (gCount > 0 ? gCount + ' full-featured' : 'Full-featured') + ' options & trading games';
+          }
+          if (/Memberships,.*Apps,.*Merch/i.test(txt)) {
+            var aSec = document.getElementById('stApps');
+            var aH2 = aSec && aSec.querySelector('h2, .st-h2') ? aSec.querySelector('h2, .st-h2').textContent : '';
+            var aM = aH2.match(/(\d+)\s+(?:ApolloQLabs\s+)?apps/i);
+            if (aM) all[m].textContent = 'Memberships, ' + aM[1] + ' Apps, Add-Ons & Merch';
           }
         }
       }
