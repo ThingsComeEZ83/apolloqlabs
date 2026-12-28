@@ -3,6 +3,17 @@
     "videos": [],
     "shorts": [
       {
+        "id": "wL4BLVbh1JM",
+        "title": "META's Double Top Hit Its Textbook Target",
+        "url": "https://www.youtube.com/shorts/wL4BLVbh1JM",
+        "embedUrl": "https://www.youtube.com/embed/wL4BLVbh1JM",
+        "thumbnail": "https://i.ytimg.com/vi/wL4BLVbh1JM/hqdefault.jpg",
+        "publishedAt": "2026-12-28T08:00:21-06:00",
+        "durationSeconds": 52,
+        "duration": "0:52",
+        "type": "short"
+      },
+      {
         "id": "orJNRtyaQlk",
         "title": "Coinbase HACKED: Will COIN Break $100?",
         "url": "https://www.youtube.com/shorts/orJNRtyaQlk",
@@ -387,6 +398,7 @@
     "youtube:u5JePubWyrM",
     "youtube:viL2atE8I5A",
     "youtube:wK-19cpenWA",
+    "youtube:wL4BLVbh1JM",
     "youtube:xWHfEUKgGNE",
     "youtube:yfmVSEggxj8",
     "youtube:yxdXp2UGXdA"
