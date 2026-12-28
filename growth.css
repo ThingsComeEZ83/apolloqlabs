@@ -480,3 +480,115 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
   flex: 1 1 220px;
   text-align: left !important;
 }
+
+/* Compact Practice challenges and review; preserve Practice C layout */
+#aqgSimGrowth .aqg-pc-toggle { display: none; }
+@media (min-width: 961px) {
+  html body #view-sim #aqgSimGrowth {
+    padding: 7px 10px !important;
+    gap: 4px !important;
+  }
+  html body #view-sim #aqgSimGrowth .pc-bh {
+    margin: 0 !important;
+  }
+  html body #view-sim #aqgSimGrowth .aqg-pc-badges {
+    margin-top: 4px;
+    gap: 4px;
+  }
+  html body #view-sim #aqgSimGrowth .aqg-badge-pill {
+    padding: 1px 7px;
+    font-size: 10.5px;
+  }
+  html body #view-sim #aqgSimGrowth .aqg-pc-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 5px;
+  }
+  html body #view-sim #aqgSimGrowth .aqg-pc-actions .aqg-btn {
+    min-height: 28px;
+    padding: 3px 6px;
+    justify-content: center;
+    font-size: 11px;
+  }
+}
+@media (max-width: 960px) {
+  html body #view-sim #aqgSimGrowth {
+    position: relative !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 6px 0 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    z-index: 2;
+  }
+  html body #view-sim:has(#pcEmptyBox) #aqgSimGrowth {
+    display: none !important;
+  }
+  html body #view-sim #aqgSimGrowth .aqg-pc-toggle {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: #f5c542;
+    font: 700 12px/1.2 system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  #aqgSimGrowth .aqg-pc-toggle-state { color: #cbd5e1; font-weight: 500; font-size: 11px; }
+  html body #view-sim #aqgSimGrowth .aqg-pc-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    box-sizing: border-box;
+    padding: 10px;
+    background: #070d1f;
+    border: 1px solid rgba(240,185,58,.5);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.65);
+  }
+  html body #view-sim #aqgSimGrowth.is-open { z-index: 100; }
+  html body #view-sim #aqgSimGrowth.is-open .aqg-pc-menu { display: block; }
+}
+
+@media (max-width: 768px) {
+  html body #view-sim #m2SimHdr {
+    position: relative;
+    align-items: center !important;
+  }
+  html body #view-sim #m2SimHdr > #aqgSimGrowth {
+    position: static !important;
+    flex: 0 0 auto;
+    width: auto !important;
+    margin: 0 !important;
+    background: var(--m2-card, #070d1f);
+    border: 1px solid rgba(240,185,58,.4);
+    border-radius: 10px;
+  }
+  html body #view-sim #m2SimHdr > #aqgSimGrowth .aqg-pc-toggle-state {
+    display: none;
+  }
+  html body #view-sim #m2SimHdr > #aqgSimGrowth .aqg-pc-toggle::after {
+    content: "▾";
+    margin-left: 2px;
+  }
+  html body #view-sim #m2SimHdr > #aqgSimGrowth .aqg-pc-menu {
+    left: auto;
+    right: 0;
+    width: min(320px, 100%);
+  }
+}
+@media (max-width: 768px) {
+  html body #view-sim #m2SimHdr > #aqgSimGrowth {
+    margin-top: -3px !important;
+    margin-bottom: 0 !important;
+  }
+}

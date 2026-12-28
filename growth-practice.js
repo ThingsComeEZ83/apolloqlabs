@@ -796,6 +796,16 @@
     return false;
   }
 
+  var practicePhone = window.matchMedia('(max-width: 768px)');
+  function placePracticeGrowth() {
+    var card = document.getElementById('aqgSimGrowth');
+    if (!card) return;
+    var header = document.getElementById('m2SimHdr');
+    var hub = document.getElementById('pcHub');
+    var target = practicePhone.matches && header ? header : hub;
+    if (target && card.parentNode !== target) target.appendChild(card);
+  }
+
   function mountPracticeGrowth() {
     var g = G(); if (!g) return;
     var hub = g.$('pcHub');
@@ -821,6 +831,34 @@
       grid.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Daily Challenge', openDailyMarketChallenge));
       grid.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Scorecard', openScorecardModal));
       card.appendChild(grid);
+      var menu = g.el('div', 'aqg-pc-menu');
+      menu.id = 'aqgSimGrowthMenu';
+      while (card.firstChild) menu.appendChild(card.firstChild);
+      var toggle = g.btn('aqg-pc-toggle', '', function () {
+        setMenu(!card.classList.contains('is-open'));
+      });
+      toggle.setAttribute('aria-controls', menu.id);
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.appendChild(g.el('span', '', 'Challenges & Review'));
+      toggle.appendChild(g.el('span', 'aqg-pc-toggle-state', (st.earned ? 'Starter badge' : st.done + '/3 steps') + ' ▾'));
+      function setMenu(open) {
+        card.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      menu.addEventListener('click', function (ev) {
+        if (ev.target.closest('button')) setMenu(false);
+      });
+      card.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && card.classList.contains('is-open')) {
+          setMenu(false);
+          toggle.focus();
+        }
+      });
+      document.addEventListener('click', function (ev) {
+        if (card.isConnected && card.classList.contains('is-open') && !card.contains(ev.target)) setMenu(false);
+      });
+      card.appendChild(toggle);
+      card.appendChild(menu);
       hub.appendChild(card);
     }
 
@@ -887,6 +925,7 @@
       bar.appendChild(act);
       prof.parentNode.insertBefore(bar, prof.nextSibling);
     }
+    placePracticeGrowth();
   }
 
   function boot() {
@@ -897,6 +936,7 @@
       var simView = document.getElementById('view-sim');
       if (simView) {
         new MutationObserver(function () {
+          placePracticeGrowth();
           if ((document.getElementById('pcHub') && !document.getElementById('aqgSimGrowth')) || (document.getElementById('pcEmptyBox') && !document.getElementById('aqgEmptyGrid'))) {
             mountPracticeGrowth();
           }
@@ -904,6 +944,8 @@
       }
     }
     document.addEventListener('aq:tabshow', function () { setTimeout(mountPracticeGrowth, 120); });
+    if (practicePhone.addEventListener) practicePhone.addEventListener('change', placePracticeGrowth);
+    else if (practicePhone.addListener) practicePhone.addListener(placePracticeGrowth);
     document.addEventListener('aq:open-daily-challenge', openDailyMarketChallenge);
     document.addEventListener('aq:deeplink', function (ev) {
       var p = (ev && ev.detail) || {};
