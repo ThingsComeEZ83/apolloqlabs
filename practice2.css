@@ -2978,7 +2978,7 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
   #view-mystats {
     padding-bottom: 96px !important;
   }
-  #view-mystats #msRail:not(.open) {
+  #view-mystats #msRoot:not(.ms-sheet-open) #msRail:not(.open) {
     display: none !important;
   }
   #view-mystats .ms-kpis {
@@ -4992,5 +4992,281 @@ html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch-l .pc-commun
 @media (max-width: 960px) {
  html body #view-sim.pc-active #cmSpot-sim .cm-head-tools:has(#cmToolAdmin:not([hidden]):not(.hidden)) {
   grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+ }
+}
+
+/* === Practice Finish v2.7 === */
+/* Keep the My Stats toolbar below the site header; inner tables retain their own scrolling. */
+@media (min-width: 1100px) {
+ html body[data-tab="mystats"] > .wrap {
+  overflow: clip !important;
+ }
+ html body[data-tab="mystats"] > .wrap > .yt-sub-foot {
+  display: none !important;
+ }
+}
+
+
+/* Community opened directly (cm-on) or through Practice navigation (pc-mode-comm).
+   #sim uses display:contents, so hide the personal Practice shell itself. */
+html body #view-sim.pc-active:is(.cm-on, .pc-mode-comm) #pcShell,
+html body #view-sim.pc-active:is(.cm-on, .pc-mode-comm) #sim {
+ display: none !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf {
+ order: -6 !important;
+ display: flex !important;
+ align-items: center !important;
+ gap: 6px 16px !important;
+ margin: 0 !important;
+ padding: 5px 10px !important;
+ box-sizing: border-box !important;
+ flex: 0 0 auto !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd {
+ display: flex !important;
+ flex: 0 0 auto !important;
+ flex-wrap: nowrap !important;
+ align-items: center !important;
+ gap: 6px !important;
+ margin: 0 !important;
+ min-width: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd :is(.sp, .cm-fake) { display: none !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd h3 {
+ margin: 0 !important;
+ font-size: 13px !important;
+ white-space: nowrap !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd .cm-cperf-slice {
+ order: 0 !important;
+ flex: 0 1 auto !important;
+ max-width: 260px !important;
+ text-align: left !important;
+ font-size: 11px !important;
+ white-space: nowrap !important;
+ overflow: hidden !important;
+ text-overflow: ellipsis !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis {
+ display: flex !important;
+ flex: 1 1 auto !important;
+ align-items: center !important;
+ justify-content: space-between !important;
+ gap: 4px 12px !important;
+ margin: 0 !important;
+ min-width: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis > .cm-ck {
+ display: flex !important;
+ align-items: baseline !important;
+ gap: 5px !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ border: 0 !important;
+ background: none !important;
+ min-width: 0 !important;
+ white-space: nowrap !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis .cm-ck-k {
+ font-size: 11px !important;
+ line-height: 1.2 !important;
+ margin: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis .cm-ck-v {
+ font-size: 13px !important;
+ line-height: 1.2 !important;
+ margin: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis .cm-ck-s { display: none !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-cperf .pc-community-perf-link {
+ flex: 0 0 auto !important;
+ min-height: 28px !important;
+ padding: 2px 8px !important;
+ font-size: 11px !important;
+ white-space: nowrap !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .pc-community-perf-detail {
+ order: 10 !important;
+ margin: 0 !important;
+ padding: 10px 14px !important;
+ border-radius: 14px !important;
+ border: 1px solid var(--pc-bdr-soft) !important;
+ background: var(--pc-card) !important;
+ scroll-margin-top: 80px !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-perf-detail > .cm-cperf-in {
+ margin: 0 !important;
+ padding: 0 !important;
+ border: 0 !important;
+}
+@media (min-width: 961px) and (max-width: 1600px) {
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd .cm-cperf-slice { max-width: 130px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf { flex-wrap: wrap !important; }
+}
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 3px !important;
+  padding: 4px 8px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd { width: 100% !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-cperf-hd .cm-cperf-slice {
+  flex: 1 1 0 !important;
+  max-width: none !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf .pc-community-perf-link {
+  min-height: 44px !important;
+  height: 44px !important;
+  margin-left: auto !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis {
+  display: grid !important;
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 3px 6px !important;
+  padding-bottom: 2px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis > .cm-ck {
+  flex-direction: column !important;
+  gap: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis .cm-ck-k { font-size: 10px !important; }
+}
+
+/* Compare Markets has no card filters or density views. */
+html body #view-sim.pc-active[data-simview="compare"] #pcBar .pc-bar-r,
+html body #view-sim.pc-active[data-simview="compare"] #pcMobCtrl .pc-mob-filter,
+html body #view-sim.pc-active[data-simview="compare"] #pcMobCtrl #pcMobViewSwitcher {
+ display: none !important;
+}
+@media (max-width: 960px) {
+ html body #view-sim.pc-active[data-simview="compare"] #pcMobCtrl .pc-mob-tools-row {
+  display: flex !important;
+  justify-content: flex-end !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #pcMobCtrl .pc-mob-tools {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #pcMobCtrl .pc-mob-tools > summary {
+  width: 100% !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+ }
+}
+
+/* Readable phone Community Ultra labels. */
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 3px 6px !important;
+  padding: 3px 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num,
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num:last-child {
+  grid-column: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  min-width: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-k {
+  font-size: 10.5px !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.2px !important;
+  white-space: nowrap !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-strat {
+  font-size: 11px !important;
+ }
+
+ /* Keep the phone Community summary compact. */
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis {
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 1px 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis > .cm-ck {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  align-items: baseline !important;
+  gap: 0 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-cperf > .cm-ckpis .cm-ck-k { font-size: 10.5px !important; }
+}
+
+/* Ultra closed charts: exit label sits beside the payoff curve. */
+html body #view-sim.pc-active .pc-card .cm-payoff.pc-payoff-side-exit {
+ display: flex !important;
+ flex-direction: row !important;
+ flex-wrap: nowrap !important;
+ align-items: center !important;
+ gap: 6px !important;
+}
+html body #view-sim.pc-active .pc-card .cm-payoff.pc-payoff-side-exit > svg {
+ flex: 1 1 0 !important;
+ width: 0 !important;
+ min-width: 0 !important;
+ height: 100% !important;
+}
+html body #view-sim.pc-active .pc-card .cm-payoff.pc-payoff-side-exit > .pc-exit-side {
+ flex: 0 0 auto !important;
+ align-self: center !important;
+ font-size: 11px !important;
+ line-height: 16px !important;
+ font-weight: 700 !important;
+ white-space: nowrap !important;
+ color: #bae6fd !important;
+ border: 1px solid #38bdf8 !important;
+ border-radius: 4px !important;
+ padding: 1px 5px !important;
+ background: rgba(8,20,38,0.95) !important;
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-surface > .cm-nums.pc-open-nums > .cm-num:last-child {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf > .cm-ckpis {
+  display: grid !important;
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 1px 8px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf > .cm-ckpis > .cm-ck {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf > .cm-ckpis .cm-ck-k {
+  font-size: 10.5px !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  line-height: 1.1 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-cperf > .cm-ckpis .cm-ck-v {
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
  }
 }

@@ -440,6 +440,12 @@
     var padL = isUltra ? 6 : 36;
     var padR = isUltra ? 6 : 10;
     var padT = isUltra ? 6 : 10;
+    // Closed trades keep their breakeven and exit labels in a separate row above the curve.
+    if (exitInfo && !isUltra) {
+      var labelBand = 19;
+      h += labelBand - padT;
+      padT = labelBand;
+    }
     var padB = isUltra ? 6 : 18;
     var iw = w - padL - padR;
     var ih = h - padT - padB;
@@ -539,11 +545,16 @@
       svg.appendChild(svgEl('circle', { cx: bx.toFixed(1), cy: zeroY.toFixed(1), r: isUltra ? '3' : '3.8', fill: '#fde68a', stroke: '#070d1f', 'stroke-width': '1.4' }));
       if (!isUltra) {
         var lblTxt = 'BE $' + be0.toFixed(be0 >= 100 ? 2 : 1);
-        var bw = isCompact ? 62 : 68;
+        var bw = Math.max(isCompact ? 62 : 68, lblTxt.length * 5.6 + 10);
         var rx = Math.max(padL + 2, Math.min(w - padR - bw - 2, bx - bw / 2));
         var ry = zeroY + 6 + 15 <= h - padB ? zeroY + 6 : Math.max(padT + 2, zeroY - 21);
-        svg.appendChild(svgEl('rect', { x: rx.toFixed(1), y: ry.toFixed(1), width: bw, height: 15, rx: 4, fill: 'rgba(12,18,36,0.92)', stroke: 'rgba(240,185,58,0.75)', 'stroke-width': '1' }));
-        var bt = svgEl('text', { x: (rx + bw / 2).toFixed(1), y: (ry + 10.8).toFixed(1), fill: '#fde68a', 'font-size': '9.2', 'font-weight': '700', 'text-anchor': 'middle' });
+        if (exitInfo) {
+          rx = padL;
+          ry = 0.5;
+        }
+        var bh = exitInfo ? padT - 3 : 15;
+        svg.appendChild(svgEl('rect', { class: 'pc-be-label', x: rx.toFixed(1), y: ry.toFixed(1), width: bw, height: bh, rx: 4, fill: 'rgba(12,18,36,0.92)', stroke: 'rgba(240,185,58,0.75)', 'stroke-width': '1' }));
+        var bt = svgEl('text', { x: (rx + bw / 2).toFixed(1), y: (ry + bh / 2 + 3.2).toFixed(1), fill: '#fde68a', 'font-size': '9.2', 'font-weight': '700', 'text-anchor': 'middle' });
         bt.textContent = lblTxt;
         svg.appendChild(bt);
       }
@@ -563,7 +574,7 @@
         exitGroup.appendChild(exitTitle);
         exitGroup.appendChild(svgEl('line', { x1: exX.toFixed(1), y1: padT, x2: exX.toFixed(1), y2: h - padB, stroke: '#38bdf8', 'stroke-width': '1.3', 'stroke-dasharray': '3 2' }));
         exitGroup.appendChild(svgEl('circle', { cx: exX.toFixed(1), cy: exY.toFixed(1), r: isUltra ? '3.5' : '4.5', fill: '#38bdf8', stroke: '#070d1f', 'stroke-width': '1.5' }));
-        var ew = exitText.length * 5.3 + 10;
+        var ew = exitText.length * 5.6 + 10;
         var elx = exX + 7 + ew <= w - padR ? exX + 7 : exX - 7 - ew;
         elx = Math.max(padL, Math.min(w - padR - ew, elx));
         var ely = exY - 19 >= padT ? exY - 19 : Math.min(h - padB - 14, exY + 6);
@@ -584,8 +595,11 @@
             }
           }
         }
-        exitGroup.appendChild(svgEl('rect', { x: elx.toFixed(1), y: ely.toFixed(1), width: ew.toFixed(1), height: '14', rx: '4', fill: 'rgba(8,20,38,0.95)', stroke: '#38bdf8', 'stroke-width': '0.8' }));
-        var et = svgEl('text', { x: (elx + ew / 2).toFixed(1), y: (ely + 10).toFixed(1), fill: '#bae6fd', 'font-size': '9', 'font-weight': '700', 'text-anchor': 'middle' });
+        elx = w - padR - ew;
+        ely = 0.5;
+        var eh = padT - 3;
+        exitGroup.appendChild(svgEl('rect', { x: elx.toFixed(1), y: ely.toFixed(1), width: ew.toFixed(1), height: eh, rx: '4', fill: 'rgba(8,20,38,0.95)', stroke: '#38bdf8', 'stroke-width': '0.8' }));
+        var et = svgEl('text', { x: (elx + ew / 2).toFixed(1), y: (ely + eh / 2 + 3.2).toFixed(1), fill: '#bae6fd', 'font-size': '9', 'font-weight': '700', 'text-anchor': 'middle' });
         et.textContent = exitText;
         exitGroup.appendChild(et);
         svg.appendChild(exitGroup);
@@ -1227,21 +1241,29 @@
         el('button', { type: 'button', class: 'p2-btn-pri', text: 'Confirm Close', onclick: function () {
           closeOverlay();
           clickRealCardBtn(cardEl, 'close');
-          // Auto-confirm the underlying AQSim Q().ask dialog so 1-tap Confirm Close completes immediately
-          var tries = 0;
+          // Auto-confirm the underlying AQSim Q().ask dialog so 1-tap Confirm Close completes immediately.
+          // Observe the dialog because slower screens (such as 4K) can render it after the first few frames.
+          var observer = null, timer = null;
+          var stop = function () {
+            if (observer) observer.disconnect();
+            if (timer) clearTimeout(timer);
+            observer = null;
+          };
           var autoOk = function () {
-            tries++;
-            var btns = document.querySelectorAll('button');
+            var btns = document.querySelectorAll('#aqConfirm button');
             for (var i = 0; i < btns.length; i++) {
               var bt = (btns[i].textContent || '').trim();
               if ((bt === 'Close position' || bt === 'Close Part') && btns[i].offsetParent !== null) {
+                stop();
                 btns[i].click();
                 return;
               }
             }
-            if (tries < 8) setTimeout(autoOk, 25);
           };
-          setTimeout(autoOk, 20);
+          observer = new MutationObserver(autoOk);
+          observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+          timer = setTimeout(stop, 3000);
+          autoOk();
         } })));
     openSheet(content, true);
   }
@@ -2059,7 +2081,19 @@
         el('span', { text: 'Max Profit' }),
         el('b', { class: 'pos', text: fin(an.maxProfit) ? money(an.maxProfit) : 'Uncapped' }))) : null;
 
-    var payoffBox = el('div', { class: 'cm-payoff' }, buildMiniPayoffSvg(p, basis, an, curD, p._pcExit || null));
+    var payoffSvg = buildMiniPayoffSvg(p, basis, an, curD, p._pcExit || null);
+    var payoffBox = el('div', { class: 'cm-payoff' }, payoffSvg);
+    // Ultra charts are very short: put the exit label beside the curve instead of over it.
+    if (p._pcExit && (curD === 'ultra' || curD === '16')) {
+      var exitLabel = payoffSvg.querySelector('.pc-exit-marker text');
+      if (exitLabel) {
+        var exitRect = payoffSvg.querySelector('.pc-exit-marker rect');
+        payoffBox.classList.add('pc-payoff-side-exit');
+        payoffBox.appendChild(el('span', { class: 'pc-exit-side', text: exitLabel.textContent }));
+        exitLabel.remove();
+        if (exitRect) exitRect.remove();
+      }
+    }
 
     var g = an.greeks || {};
     var greeksStr = (fin(g.delta) ? ('Δ ' + signedNum(g.delta, 2)) : 'Δ —') + ' ' +
@@ -2289,7 +2323,7 @@
       S: exitS || r.S0 || 0,
       _pcExit: { S: exitS, pl: pl }
     });
-    var card = el('div', { class: 'pc-card cm-card pc-closed-card' + (isFeatured ? ' pc-featured' : ''), onclick: function (e) {
+    var card = el('div', { class: 'pc-card cm-card pc-closed-card closed-card' + (isFeatured ? ' pc-featured' : ''), onclick: function (e) {
       if (e.target.closest && e.target.closest('button, a')) return;
       openClosedPositionDetails(r);
     } });
@@ -2618,7 +2652,30 @@ el('div', { class: 'p2-pc-acts' },
         card._pcCommunitySig = sig;
       });
     });
+    syncCommunityPerformance(spot);
     if (pcCommunityObserver) pcCommunityObserver.takeRecords();
+  }
+
+  function syncCommunityPerformance(spot) {
+    var perf = spot.querySelector('#cmPerf-sim');
+    var body = perf && perf.parentNode;
+    Array.prototype.forEach.call(spot.querySelectorAll('.pc-community-perf-detail'), function (d) {
+      if (!perf || d._pcPerf !== perf || d.parentNode !== body) d.remove();
+    });
+    if (!perf || !body) return;
+    var detail = perf.querySelector(':scope > .cm-cperf-in');
+    if (!detail) return;
+    var box = el('section', { class: 'cm-sec pc-community-perf-detail', id: 'pcCommunityPerfDetail', 'aria-label': 'Full community performance' }, detail);
+    box._pcPerf = perf;
+    body.appendChild(box);
+    var hd = perf.querySelector('.cm-cperf-hd');
+    if (hd) {
+      hd.appendChild(el('button', { type: 'button', class: 'btn sm pc-community-perf-link', text: 'Full performance ↓', onclick: function () {
+        box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } }));
+    }
+    var slice = perf.querySelector('.cm-cperf-slice');
+    if (slice) slice.title = slice.textContent;
   }
 
   function syncSharedPracticeNav(view, alternate) {
