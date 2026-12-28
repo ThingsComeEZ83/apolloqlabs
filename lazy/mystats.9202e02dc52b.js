@@ -932,7 +932,7 @@ AQData.put("myStatsCss","/* === My Stats (#view-mystats): personal dashboard wit
   function table(list) {
     var rows = C.sortRows(list, ST.sort.k, ST.sort.dir), sec = h('section', { class: 'ms-card ms-tbl', id: 'msTable', 'aria-label': 'Trades in View' });
     sec.appendChild(h('div', { class: 'ms-ch-head' }, h('h3', { class: 'ms-h3', text: 'Trades in view (' + list.length + ')' }), h('span', { class: 'sp' }),
-      h('button', { type: 'button', class: 'btn ghost ms-csv', id: 'msCsv', disabled: list.length ? null : 'disabled', text: 'Export CSV', onclick: function () { exportCsv(list); } })));
+      h('button', { type: 'button', class: 'btn ghost ms-csv', id: 'msCsvTbl', disabled: list.length ? null : 'disabled', text: 'Export CSV', onclick: function () { exportCsv(list); } })));
     sec.appendChild(h('small', { class: 'ms-plain', text: 'Follows your filters. Tap any column header to sort, or export as CSV for Excel / Google Sheets.' }));
     var t = h('table', { class: 'ms-t' }), tr = h('tr');
     C.COLS.forEach(function (c) {
