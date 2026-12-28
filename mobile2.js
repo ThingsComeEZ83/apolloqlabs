@@ -1,53 +1,68 @@
 /* ==========================================================================
-   ApolloQLabs Mobile 2.0 — Native App Interactions (<= 768px ONLY)
-   Safe DOM APIs only (createElement / textContent). Zero innerHTML / eval.
-   Zero inline style= attributes. Preserves all PRO locks, #alertsBell
-   Firestore sync, Practice C, Live X, 12 FB Reels, original logo, copy rules.
+   ApolloQLabs Mobile Native Redesign (v2.1) — Scoped Strictly to <= 768px
+   Composes native views reusing real DOM/data & forwarding taps to real controls.
+   No innerHTML, no eval. Preserves PRO locks, #alertsBell, Practice C, Live X,
+   12 Facebook Reels, original logo, and copy rules.
    ========================================================================== */
 (function () {
   'use strict';
-
   var mq = window.matchMedia('(max-width: 768px)');
+  if (!mq.matches) return;
 
   function h(tag, attrs, children) {
     var el = document.createElement(tag);
     if (attrs) {
-      Object.keys(attrs).forEach(function (k) {
-        if (k === 'text') el.textContent = attrs[k];
-        else if (k === 'class') el.className = attrs[k];
-        else if (k.slice(0, 2) === 'on' && typeof attrs[k] === 'function') {
-          el.addEventListener(k.slice(2), attrs[k]);
-        } else {
-          el.setAttribute(k, attrs[k]);
-        }
-      });
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v == null) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k === 'onclick') el.addEventListener('click', v);
+        else el.setAttribute(k, String(v));
+      }
     }
     if (children) {
-      children.forEach(function (c) {
-        if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
-      });
+      for (var i = 0; i < children.length; i++) {
+        var c = children[i];
+        if (c == null) continue;
+        el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
     }
     return el;
   }
 
-  function makeSeg(id, ariaLabel, items, initialId, onPick) {
+  function makeHdr(id, eyebrow, whiteTxt, goldTxt, rightEl) {
+    var left = h('div', null, [
+      h('span', { class: 'm2-eyebrow', text: eyebrow }),
+      h('h1', { class: 'm2-h1' }, [
+        whiteTxt + ' ',
+        h('span', { class: 'm2-gold', text: goldTxt })
+      ])
+    ]);
+    var kids = [left];
+    if (rightEl) kids.push(rightEl);
+    return h('div', { id: id, class: 'm2-hdr' }, kids);
+  }
+
+  function makeSeg(id, ariaLabel, items, activeId, onChange) {
     var wrap = h('div', { id: id, class: 'm2-seg', role: 'tablist', 'aria-label': ariaLabel });
     items.forEach(function (it) {
-      var active = it.id === initialId;
       var btn = h('button', {
         type: 'button',
+        class: 'm2-seg-btn' + (it.id === activeId ? ' is-on' : ''),
         role: 'tab',
-        class: 'm2-seg-btn' + (active ? ' is-on' : ''),
-        'aria-selected': active ? 'true' : 'false',
-        'data-m2-val': it.id,
+        'aria-selected': it.id === activeId ? 'true' : 'false',
+        'data-val': it.id,
         text: it.label,
         onclick: function () {
-          wrap.querySelectorAll('.m2-seg-btn').forEach(function (b) {
-            var on = b === btn;
-            b.classList.toggle('is-on', on);
-            b.setAttribute('aria-selected', on ? 'true' : 'false');
-          });
-          onPick(it.id);
+          var all = wrap.querySelectorAll('.m2-seg-btn');
+          for (var j = 0; j < all.length; j++) {
+            var on = all[j].getAttribute('data-val') === it.id;
+            all[j].classList.toggle('is-on', on);
+            all[j].setAttribute('aria-selected', on ? 'true' : 'false');
+          }
+          onChange(it.id);
         }
       });
       wrap.appendChild(btn);
@@ -55,138 +70,193 @@
     return wrap;
   }
 
-  function closeAlertsIfOpen() {
-    var x = document.querySelector('.alerts-modal .alerts-x');
-    if (x) x.click();
+  function makeRow(icon, title, sub, isPro, onClick) {
+    var kids = [
+      h('span', { class: 'm2-row-ic', 'aria-hidden': 'true', text: icon }),
+      h('span', { class: 'm2-row-txt' }, [
+        h('span', { class: 'm2-row-title', text: title }),
+        h('span', { class: 'm2-row-sub', text: sub })
+      ])
+    ];
+    if (isPro) kids.push(h('span', { class: 'm2-pro-pill', text: 'PRO' }));
+    kids.push(h('span', { class: 'm2-chev', 'aria-hidden': 'true', text: '›' }));
+    return h('button', { type: 'button', class: 'm2-row', onclick: onClick }, kids);
   }
 
-  function closeBoardIfOpen() {
-    var bd = document.getElementById('bdDrawer');
-    if (bd && bd.classList.contains('in')) {
-      var x = bd.querySelector('.bd-x, button[aria-label*="Close" i]');
-      if (x) x.click();
+  /* ── 1. MARKETS: NATIVE HOME (TICKER + SEARCH + SWIPE CARDS + PANELS) ─── */
+  function extractRealIndices() {
+    var out = [];
+    var tiles = document.querySelectorAll('#fMoodStrip .ms-tile');
+    for (var i = 0; i < tiles.length && out.length < 6; i++) {
+      var t = tiles[i];
+      var txt = (t.textContent || '').replace(/\s+/g, ' ').trim();
+      var nameEl = t.querySelector('h3, h4, .ms-name, .ms-title, strong');
+      var name = nameEl ? nameEl.textContent.replace(/\?/g, '').trim() : '';
+      if (!name) {
+        var nm = txt.match(/^(S&P 500|Nasdaq 100|Nasdaq Futures|Dow Jones|Dow 30|Russell 2000|VIX|Gold|Crude Oil|Bitcoin|10Y Treasury)/i);
+        name = nm ? nm[1] : '';
+      }
+      if (!name) continue;
+      // Short honest label (never mislabel index value as ETF symbol)
+      var shortName = name.replace(/^Dow Jones.*/i, 'Dow Jones').replace(/^Nasdaq Futures/i, 'Nasdaq Fut');
+      var pxMatch = txt.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{2,4}\.\d{2})/);
+      var chgMatch = txt.match(/([+-]\d+(?:\.\d+)?%)/);
+      if (!pxMatch) continue;
+      var px = pxMatch[1];
+      var chg = chgMatch ? chgMatch[1] : '';
+      var isUp = chg ? chg.charAt(0) !== '-' : true;
+      var svg = t.querySelector('svg');
+      out.push({ name: shortName, px: px, chg: chg, isUp: isUp, svg: svg, tile: t });
+    }
+    return out;
+  }
+
+  function openMarketsPanel(panelKey) {
+    var view = document.getElementById('view-markets');
+    if (!view) return;
+    if (panelKey === 'charts') {
+      if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('charts');
+      return;
+    }
+    if (panelKey === 'reports') {
+      var cal = document.getElementById('calOpenBtn');
+      if (cal) cal.click();
+      return;
+    }
+    view.setAttribute('data-m2-mk', 'panel');
+    var targetMap = {
+      indices: '#fMoodStrip',
+      events: '#fEventsRow, #fDailyVix',
+      tbills: '.tbill-row, #tbillCard, #fRates',
+      tools: '#fDailyVix, #mkToolsRow, .mk-cards-row',
+      heatmaps: '#mHeatmaps, [id*="heat" i]',
+      pairs: '#mPairs, [id*="pair" i]'
+    };
+    var sel = targetMap[panelKey] || '#fMoodStrip';
+    var target = view.querySelector(sel);
+    if (target) {
+      try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
     }
   }
 
-  /* ── 1. MARKETS: Real-Data Native Ticker Pills + Clean Search + Segments ─ */
-  var tapeLoaded = false;
-  function wireMarketsTape() {
-    if (!mq.matches || tapeLoaded) return;
-    var fTape = document.getElementById('fTape');
-    if (!fTape || document.getElementById('m2NativeTape')) return;
-    tapeLoaded = true;
+  function wireMarkets() {
+    var view = document.getElementById('view-markets');
+    if (!view) return;
+    if (!view.getAttribute('data-m2-mk')) view.setAttribute('data-m2-mk', 'home');
 
-    fetch('./markets-strip.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data || !Array.isArray(data.groups)) return;
-        var picks = [];
-        var seen = {};
-        data.groups.forEach(function (g) {
-          if (g.id !== 'us' && g.id !== 'stocks') return;
-          (g.items || []).forEach(function (it) {
-            var sym = it.ticker || it.sym || '';
-            if (!sym || seen[sym] || typeof it.price !== 'number') return;
-            seen[sym] = true;
-            picks.push({
-              sym: sym.replace(/^^/, ''),
-              price: it.price,
-              pct: typeof it.pct === 'number' ? it.pct : 0
-            });
-          });
-        });
-        if (!picks.length) return;
-        var strip = h('div', { id: 'm2NativeTape', class: 'm2-tape', role: 'list', 'aria-label': 'Live market prices' });
-        picks.slice(0, 12).forEach(function (it) {
-          var isUp = it.pct >= 0;
-          var sign = isUp ? '+' : '−';
-          var pctTxt = sign + Math.abs(it.pct).toFixed(2) + '%';
-          var pxTxt = it.price >= 1000
-            ? it.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-            : it.price.toFixed(2);
-          var pill = h('button', {
+    // Back bar when drilled into a legacy Markets panel
+    if (!document.getElementById('m2MkBackBar')) {
+      var backBar = h('div', { id: 'm2MkBackBar' }, [
+        h('button', {
+          type: 'button',
+          class: 'm2-back-pill',
+          text: '← Back to Markets',
+          onclick: function () { view.setAttribute('data-m2-mk', 'home'); window.scrollTo(0, 0); }
+        })
+      ]);
+      view.insertBefore(backBar, view.firstChild);
+    }
+
+    var home = document.getElementById('m2MarketsHome');
+    if (!home) {
+      home = h('div', { id: 'm2MarketsHome' });
+      var tickerRow = h('div', { id: 'm2TickerRow', class: 'm2-ticker-row', 'aria-label': 'Major indices' });
+      var hdr = makeHdr('m2MkHdr', 'Markets', 'Today at a', 'glance');
+
+      // Native search bar forwarding to real symbol input
+      var searchInp = h('input', {
+        id: 'm2MkSearchInp',
+        type: 'search',
+        class: 'm2-search-inp',
+        placeholder: 'Search a symbol — try NVDA',
+        'aria-label': 'Search a stock or ETF symbol'
+      });
+      var doSearch = function () {
+        var q = (searchInp.value || '').trim().toUpperCase();
+        if (!q) return;
+        var realInp = view.querySelector('input[type="text"], input[type="search"]');
+        if (realInp && realInp !== searchInp) {
+          realInp.value = q;
+          realInp.dispatchEvent(new Event('input', { bubbles: true }));
+          var realBtn = view.querySelector('button[id*="quote" i], button[id*="go" i], .m-q-go');
+          if (realBtn) realBtn.click();
+          else openMarketsPanel('indices');
+        }
+      };
+      searchInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+      var searchBar = h('div', { class: 'm2-search-bar' }, [
+        searchInp,
+        h('button', { type: 'button', class: 'm2-search-go', text: 'Search', onclick: doSearch })
+      ]);
+
+      var swipeWrap = h('div', { id: 'm2IdxSwipe', class: 'm2-swipe-cards', 'aria-label': 'Index overview cards' });
+
+      var panelsLbl = h('div', { class: 'm2-sec-lbl', text: 'Panels' });
+      var panelsGroup = h('div', { class: 'm2-group' }, [
+        makeRow('📈', 'Live Charts', 'Candlesticks, SMAs & volume profile', true, function () { openMarketsPanel('charts'); }),
+        makeRow('📰', 'Market-Moving Reports', 'Economic calendar & Live X news', true, function () { openMarketsPanel('reports'); }),
+        makeRow('🏛️', 'Economic Events & VIX', 'CPI, FOMC, jobs & daily volatility', false, function () { openMarketsPanel('events'); }),
+        makeRow('🏦', 'T-Bills & Rates', 'Treasury yields & risk-free curve', false, function () { openMarketsPanel('tbills'); }),
+        makeRow('🧭', 'Market Tools & Mood', 'Breadth, risk index & seasonality', false, function () { openMarketsPanel('tools'); }),
+        makeRow('🗺️', 'Heatmaps & Pairs', 'Sector performance & correlations', false, function () { openMarketsPanel('heatmaps'); })
+      ]);
+
+      home.appendChild(tickerRow);
+      home.appendChild(hdr);
+      home.appendChild(searchBar);
+      home.appendChild(swipeWrap);
+      home.appendChild(panelsLbl);
+      home.appendChild(panelsGroup);
+      view.insertBefore(home, view.firstChild);
+    }
+
+    // Populate ticker pills & swipe cards from real DOM index data
+    var indices = extractRealIndices();
+    if (indices.length) {
+      var tr = document.getElementById('m2TickerRow');
+      var sw = document.getElementById('m2IdxSwipe');
+      if (tr && !tr.getAttribute('data-m2-filled')) {
+        tr.setAttribute('data-m2-filled', '1');
+        while (tr.firstChild) tr.removeChild(tr.firstChild);
+        indices.slice(0, 4).forEach(function (idx) {
+          tr.appendChild(h('button', {
             type: 'button',
-            class: 'm2-tick',
-            role: 'listitem',
+            class: 'm2-tick-pill',
+            onclick: function () { openMarketsPanel('charts'); }
+          }, [
+            h('span', { class: 'm2-tick-name', text: idx.name }),
+            h('span', { class: 'm2-tick-nums' }, [
+              h('span', { class: 'm2-tick-px', text: idx.px }),
+              h('span', { class: 'm2-tick-chg ' + (idx.isUp ? 'is-up' : 'is-dn'), text: idx.chg })
+            ])
+          ]));
+        });
+      }
+      if (sw && !sw.getAttribute('data-m2-filled')) {
+        sw.setAttribute('data-m2-filled', '1');
+        while (sw.firstChild) sw.removeChild(sw.firstChild);
+        indices.forEach(function (idx) {
+          var sparkBox = h('div', { class: 'm2-idx-spark' });
+          if (idx.svg) sparkBox.appendChild(idx.svg.cloneNode(true));
+          sw.appendChild(h('button', {
+            type: 'button',
+            class: 'm2-idx-card',
             onclick: function () {
-              var inp = document.getElementById('mSearch');
-              if (inp) {
-                inp.value = it.sym;
-                inp.dispatchEvent(new Event('input', { bubbles: true }));
-                var go = inp.parentElement && inp.parentElement.querySelector('button');
-                if (go) go.click();
-              }
+              if (idx.tile) idx.tile.click();
+              openMarketsPanel('charts');
             }
           }, [
-            h('span', { class: 'm2-tick-sym', text: it.sym }),
-            h('span', { class: 'm2-tick-row' }, [
-              h('span', { class: 'm2-tick-px', text: pxTxt }),
-              h('span', { class: 'm2-tick-chg ' + (isUp ? 'is-up' : 'is-dn'), text: pctTxt })
-            ])
-          ]);
-          strip.appendChild(pill);
+            h('span', { class: 'm2-idx-name', text: idx.name }),
+            h('span', { class: 'm2-idx-px', text: idx.px }),
+            h('span', { class: 'm2-idx-chg ' + (idx.isUp ? 'is-up' : 'is-dn'), text: (idx.chg ? idx.chg + ' 12M' : 'Delayed') }),
+            sparkBox
+          ]));
         });
-        fTape.classList.add('m2-has-native-tape');
-        fTape.insertBefore(strip, fTape.firstChild);
-      })
-      .catch(function () { tapeLoaded = false; });
+      }
+    }
   }
 
-  function wireMarketsMobile() {
-    if (!mq.matches) return;
-    var view = document.getElementById('view-markets');
-    var mFree = document.getElementById('mFree');
-    if (!view || !mFree) return;
-
-    // Clean sentence-case search placeholder + move search right below tape
-    var mSearch = document.getElementById('mSearch');
-    if (mSearch) {
-      if (mSearch.placeholder && mSearch.placeholder.toUpperCase() === mSearch.placeholder) {
-        mSearch.placeholder = 'Search a symbol — try NVDA';
-      } else if (mSearch.placeholder && mSearch.placeholder.indexOf('e.g.') !== -1) {
-        mSearch.placeholder = 'Search a symbol — try NVDA';
-      }
-      var searchWrap = mSearch.closest('.msearch');
-      var fTape = document.getElementById('fTape');
-      if (searchWrap && fTape && searchWrap.previousElementSibling !== fTape) {
-        searchWrap.classList.add('m2-top-search');
-        fTape.parentElement.insertBefore(searchWrap, fTape.nextSibling);
-      }
-    }
-
-    // Tag children of #mFree for segmented switching
-    Array.from(mFree.children).forEach(function (child) {
-      if (child.id === 'fTrends') child.classList.add('m2-mk-heatmaps');
-      else if (child.id === 'aqLivePairsMarkets' || (child.className && child.className.indexOf('pairs') !== -1)) child.classList.add('m2-mk-pairs');
-      else if (child.id === 'fTools' || (child.className && child.className.indexOf('tool') !== -1)) child.classList.add('m2-mk-tools');
-      else child.classList.add('m2-mk-indices');
-    });
-
-    if (!document.getElementById('m2MkSeg')) {
-      view.setAttribute('data-m2-mk', 'indices');
-      var seg = makeSeg('m2MkSeg', 'Markets view', [
-        { id: 'indices', label: 'Indices' },
-        { id: 'tools', label: 'Tools' },
-        { id: 'heatmaps', label: 'Heatmaps' },
-        { id: 'pairs', label: 'Pairs' }
-      ], 'indices', function (val) {
-        view.setAttribute('data-m2-mk', val);
-      });
-      var anchor = document.querySelector('#view-markets .msearch') || document.getElementById('fTape');
-      if (anchor && anchor.parentElement) {
-        anchor.parentElement.insertBefore(seg, anchor.nextSibling);
-      }
-    }
-
-    var moodStrip = document.getElementById('fMoodStrip');
-    var mkSeg = document.getElementById('m2MkSeg');
-    if (moodStrip && mkSeg && mkSeg.parentElement && moodStrip.previousElementSibling !== mkSeg) {
-      mkSeg.parentElement.insertBefore(moodStrip, mkSeg.nextSibling);
-    }
-    wireMarketsTape();
-  }
-
-  /* ── 2. TRADE: Above-the-Fold Key Metrics + Non-Overlapping Paper Bar ─── */
+  /* ── 2. TRADE: KPI STRIP + VISIBLE PAPER TRADE CTA + REACHABLE TOOLS ──── */
   function readKpiVal(labelRe) {
     var kpis = document.querySelectorAll('#kpis .kpi, #view-dash .kpi');
     for (var i = 0; i < kpis.length; i++) {
@@ -198,432 +268,476 @@
         if (v) return v;
       }
     }
-    return '\u2014';
+    return '—';
   }
 
-  function syncTradeHeroKpis() {
-    if (!mq.matches) return;
-    var bar = document.getElementById('m2TradeKpis');
-    if (!bar) return;
+  function syncTradeKpis() {
     var mp = readKpiVal(/max\s*profit/i);
     var ml = readKpiVal(/max\s*loss/i);
     var pop = readKpiVal(/prob/i);
-    var elMp = document.getElementById('m2KpiMp');
-    var elMl = document.getElementById('m2KpiMl');
-    var elPop = document.getElementById('m2KpiPop');
-    if (elMp && mp !== '—') elMp.textContent = mp;
-    if (elMl && ml !== '—') elMl.textContent = ml;
-    if (elPop && pop !== '—') elPop.textContent = pop;
-
-    // Sync inline paper bar title
-    var titleEl = document.getElementById('m2PaperTitle');
-    var head = document.querySelector('#payoffCard h2, #view-dash .card h2');
-    var symInp = document.getElementById('sym') || document.querySelector('#view-dash input[id*="sym" i]');
-    if (titleEl) {
-      var sym = symInp && symInp.value ? symInp.value.toUpperCase() : 'Trade';
-      var stratSel = document.getElementById('preset') || document.querySelector('#view-dash select');
-      var strat = stratSel && stratSel.options && stratSel.selectedIndex >= 0
-        ? stratSel.options[stratSel.selectedIndex].textContent.trim()
-        : 'Strategy';
-      titleEl.textContent = sym + ' · ' + strat;
-    }
+    var e1 = document.getElementById('m2KpiMp');
+    var e2 = document.getElementById('m2KpiMl');
+    var e3 = document.getElementById('m2KpiPop');
+    if (e1 && mp !== '—') e1.textContent = mp;
+    if (e2 && ml !== '—') e2.textContent = ml;
+    if (e3 && pop !== '—') e3.textContent = pop;
   }
 
-  function wireTradeSegments() {
-    if (!mq.matches) return;
+  function wireTrade() {
     var view = document.getElementById('view-dash');
     if (!view) return;
+    if (!view.getAttribute('data-m2-dash')) view.setAttribute('data-m2-dash', 'overview');
 
-    if (!document.getElementById('m2DashSeg')) {
-      view.setAttribute('data-m2-dash', 'overview');
+    if (!document.getElementById('m2TradeHdr')) {
+      var hdr = makeHdr('m2TradeHdr', 'Trade', 'Options', 'lab');
       var seg = makeSeg('m2DashSeg', 'Trade view', [
         { id: 'overview', label: 'Overview' },
         { id: 'inputs', label: 'Inputs & Legs' },
-        { id: 'greeks', label: 'Greeks & Risk' }
+        { id: 'summary', label: 'Summary & Risk' }
       ], 'overview', function (val) {
         view.setAttribute('data-m2-dash', val);
-        if (val === 'overview') syncTradeHeroKpis();
+        if (val === 'overview') syncTradeKpis();
       });
-      view.insertBefore(seg, view.firstChild);
-    }
 
-    // Above-the-fold Key Numbers strip (Max Profit | Max Loss | Prob. of Profit)
-    if (!document.getElementById('m2TradeKpis')) {
-      var dashGrid = view.querySelector('.dashgrid');
-      if (dashGrid) {
-        var strip = h('div', { id: 'm2TradeKpis', class: 'm2-trade-kpis', 'aria-label': 'Key trade metrics' }, [
-          h('div', { class: 'm2-tkpi' }, [
-            h('span', { class: 'm2-tkpi-lbl', text: 'Max Profit' }),
-            h('strong', { id: 'm2KpiMp', class: 'm2-tkpi-val is-up', text: '—' })
-          ]),
-          h('div', { class: 'm2-tkpi' }, [
-            h('span', { class: 'm2-tkpi-lbl', text: 'Max Loss' }),
-            h('strong', { id: 'm2KpiMl', class: 'm2-tkpi-val is-dn', text: '—' })
-          ]),
-          h('div', { class: 'm2-tkpi is-gold' }, [
-            h('span', { class: 'm2-tkpi-lbl', text: 'Probability' }),
-            h('strong', { id: 'm2KpiPop', class: 'm2-tkpi-val is-gold', text: '—' })
-          ])
-        ]);
-        dashGrid.parentElement.insertBefore(strip, dashGrid);
-      }
-    }
-
-    // Non-overlapping inline Paper Trade CTA below the What-if slider
-    var chartEl = view.querySelector('#payoffChart, #chart, canvas');
-    var payoffCard = (chartEl && chartEl.closest('.card')) || document.getElementById('payoffCard') || view.querySelector('.col-mid > .card');
-    if (payoffCard && !document.getElementById('m2InlinePaper')) {
-      var bar = h('div', { id: 'm2InlinePaper', class: 'm2-inline-paper' }, [
-        h('div', { class: 'm2-inline-paper-meta' }, [
-          h('strong', { id: 'm2PaperTitle', text: 'Paper Trade' }),
-          h('span', { text: 'Practice with fake money' })
+      var tools = h('div', { id: 'm2TradeTools', class: 'm2-trade-tools' }, [
+        h('button', { type: 'button', class: 'm2-ttool-btn', onclick: function () { window.AQApp && window.AQApp.showTab('flow'); } }, [
+          'Flow', h('span', { class: 'm2-pro-pill', text: 'PRO' })
         ]),
+        h('button', { type: 'button', class: 'm2-ttool-btn', onclick: function () { window.AQApp && window.AQApp.showTab('finder'); } }, [
+          'Finder', h('span', { class: 'm2-pro-pill', text: 'PRO' })
+        ]),
+        h('button', { type: 'button', class: 'm2-ttool-btn', text: 'Planner', onclick: function () { window.AQApp && window.AQApp.showTab('planner'); } })
+      ]);
+
+      var kpis = h('div', { id: 'm2TradeKpis', class: 'm2-trade-kpis' }, [
+        h('div', { class: 'm2-tkpi' }, [
+          h('span', { class: 'm2-tkpi-lbl', text: 'Max Profit' }),
+          h('strong', { id: 'm2KpiMp', class: 'm2-tkpi-val is-up', text: '—' })
+        ]),
+        h('div', { class: 'm2-tkpi' }, [
+          h('span', { class: 'm2-tkpi-lbl', text: 'Max Loss' }),
+          h('strong', { id: 'm2KpiMl', class: 'm2-tkpi-val is-dn', text: '—' })
+        ]),
+        h('div', { class: 'm2-tkpi is-gold' }, [
+          h('span', { class: 'm2-tkpi-lbl', text: 'Probability' }),
+          h('strong', { id: 'm2KpiPop', class: 'm2-tkpi-val is-gold', text: '—' })
+        ])
+      ]);
+
+      var ctaRow = h('div', { id: 'm2TradeCtaRow', class: 'm2-trade-cta-row' }, [
         h('button', {
           type: 'button',
-          class: 'm2-inline-paper-btn',
-          text: 'Paper Trade',
+          class: 'm2-gold-btn',
+          text: '⚡ Paper Trade · Fake Money',
           onclick: function () {
             var realBtn = document.getElementById('saveTrade');
             if (realBtn) realBtn.click();
           }
+        }),
+        h('button', {
+          type: 'button',
+          class: 'm2-trade-sec-btn',
+          text: 'Edit Legs',
+          onclick: function () {
+            var btn = document.querySelector('#m2DashSeg [data-val="inputs"]');
+            if (btn) btn.click();
+          }
         })
       ]);
-      payoffCard.appendChild(bar);
-    }
 
-    syncTradeHeroKpis();
+      var first = view.firstChild;
+      view.insertBefore(hdr, first);
+      view.insertBefore(seg, first);
+      view.insertBefore(tools, first);
+      view.insertBefore(kpis, first);
+      view.insertBefore(ctaRow, first);
+    }
+    syncTradeKpis();
   }
 
-  /* ── 3. PRACTICE: Concise Empty State (Collapse 4 Long Steps) ─────────── */
-  function wirePracticeEmpty() {
-    if (!mq.matches) return;
-    var empty = document.querySelector('#view-sim .sim-empty');
-    if (!empty) return;
-    var steps = empty.querySelector('.sim-steps');
-    var sub = empty.querySelector('.sim-empty-s');
-    if (sub && !sub.getAttribute('data-m2-short')) {
-      sub.setAttribute('data-m2-short', '1');
-      sub.textContent = 'Test strategies with $100,000 fake money and real options math.';
+  /* ── 3. PRACTICE: FOLD DUPLICATE CARD + COMPACT OPEN POSITIONS ────────── */
+  function wirePractice() {
+    var view = document.getElementById('view-sim');
+    if (!view) return;
+    if (!document.getElementById('m2SimHdr')) {
+      view.insertBefore(makeHdr('m2SimHdr', 'Practice', 'Paper', 'account'), view.firstChild);
     }
-    if (steps && !empty.querySelector('.m2-sim-steps-btn')) {
-      steps.classList.add('m2-collapsed');
-      var open = false;
-      var toggle = h('button', {
-        type: 'button',
-        class: 'm2-disc-btn m2-sim-steps-btn',
-        text: 'How practice trades work ▾',
-        onclick: function () {
-          open = !open;
-          steps.classList.toggle('m2-collapsed', !open);
-          toggle.textContent = open ? 'Hide steps ▴' : 'How practice trades work ▾';
+
+    var empty = view.querySelector('.sim-empty');
+    if (empty) {
+      var sub = empty.querySelector('.sim-empty-s');
+      if (sub && !sub.getAttribute('data-m2-short')) {
+        sub.setAttribute('data-m2-short', '1');
+        sub.textContent = 'Test strategies with $100,000 fake money and real options math.';
+      }
+      var steps = empty.querySelector('.sim-steps');
+      if (steps && !empty.querySelector('.m2-sim-steps-btn')) {
+        steps.classList.add('m2-collapsed');
+        // Fold content of duplicate #pcEmptyBox into the guide
+        var dup = document.getElementById('pcEmptyBox');
+        if (dup && !steps.getAttribute('data-m2-folded')) {
+          steps.setAttribute('data-m2-folded', '1');
+          var note = h('li', { text: 'Your $100,000 fake-money practice account tracks live payoff, probability, and Greeks with zero real-money risk.' });
+          steps.appendChild(note);
         }
-      });
-      steps.parentElement.insertBefore(toggle, steps);
-    }
-  }
-
-  /* ── 4. STORE: Topbar with Cart (Zero Category Overlap) + Single Section ─ */
-  function wireStoreSections() {
-    if (!mq.matches) return;
-    var view = document.getElementById('view-store');
-    var bar = document.getElementById('stStickyBar');
-    if (!view || !bar) return;
-
-    // Move Cart button into a dedicated Store topbar so category pills never get covered
-    var cartBtn = document.getElementById('stCartBtn');
-    if (cartBtn && !document.getElementById('m2StoreTopbar')) {
-      var topbar = h('div', { id: 'm2StoreTopbar', class: 'm2-store-topbar' }, [
-        h('div', {}, [
-          h('div', { class: 'm2-eyebrow', text: 'STORE' }),
-          h('h2', { class: 'm2-display' }, [
-            document.createTextNode('Plans '),
-            h('em', { text: '& gear' })
-          ])
-        ])
-      ]);
-      topbar.appendChild(cartBtn);
-      bar.parentElement.insertBefore(topbar, bar);
-    }
-
-    // Tag store sections and wire single-section switcher
-    var jumpsWrap = bar.querySelector('.st-jumps');
-    if (!jumpsWrap || jumpsWrap.getAttribute('data-m2-wired')) return;
-    jumpsWrap.setAttribute('data-m2-wired', '1');
-
-    var secMap = [
-      { key: 'plans', sel: '#stPlans, .st-plans', match: /member|plan/i },
-      { key: 'apps', sel: '#stApps, [id*="apps" i]', match: /app/i },
-      { key: 'addons', sel: '#stAddons, [id*="addon" i]', match: /add-on|addon/i },
-      { key: 'nft', sel: '#stNft, [id*="nft" i]', match: /nft/i },
-      { key: 'merch', sel: '#stMerch, [id*="merch" i]', match: /merch/i }
-    ];
-
-    var secs = Array.from(view.querySelectorAll('.st-sec, section'));
-    secs.forEach(function (sec) {
-      var txt = (sec.id + ' ' + (sec.querySelector('h2,h3') ? sec.querySelector('h2,h3').textContent : '')).toLowerCase();
-      if (/member|plan/.test(txt) || sec.querySelector('#plan-pro')) sec.setAttribute('data-m2-sec', 'plans');
-      else if (/66 app|apps/.test(txt)) sec.setAttribute('data-m2-sec', 'apps');
-      else if (/add-on|addon/.test(txt)) sec.setAttribute('data-m2-sec', 'addons');
-      else if (/nft|genesis/.test(txt)) sec.setAttribute('data-m2-sec', 'nft');
-      else if (/merch|apparel|gear/.test(txt)) sec.setAttribute('data-m2-sec', 'merch');
-    });
-
-    function setActive(key) {
-      view.setAttribute('data-m2-store', key);
-      Array.from(jumpsWrap.querySelectorAll('.st-jump')).forEach(function (b) {
-        var t = (b.textContent || '').trim();
-        var match = secMap.find(function (m) { return m.key === key; });
-        b.classList.toggle('m2-st-on', !!(match && match.match.test(t)));
-      });
-    }
-
-    Array.from(jumpsWrap.querySelectorAll('.st-jump')).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var t = (btn.textContent || '').trim();
-        var found = secMap.find(function (m) { return m.match.test(t); });
-        if (found) {
-          // Do not interfere if tier-locked merch button triggers PRO gate
-          if (btn.classList.contains('aq-tier-locked-btn')) return;
-          setActive(found.key);
-        }
-      });
-    });
-
-    setActive('plans');
-    document.addEventListener('aq:tabshow', function (e) {
-      if (e && e.detail && e.detail.tab === 'store') setActive('plans');
-    });
-  }
-
-  /* ── 5. MORE SHEET: Remove "Firestore" + Add Community Chat Row ───────── */
-  function wireMoreSheet() {
-    if (!mq.matches) return;
-    var sheet = document.querySelector('.aqm-sheet, #aqMoreSheet');
-    if (!sheet) return;
-
-    var rows = Array.from(sheet.querySelectorAll('.aqm-more-row'));
-    rows.forEach(function (row) {
-      var text = row.textContent || '';
-      if (/Games/i.test(text)) {
-        Array.from(row.querySelectorAll('*')).forEach(function (el) {
-          if (el.children.length === 0 && /Battleships|Risked|Theta TD|Debtris|Crush/i.test(el.textContent) && el.textContent.trim() !== 'Games') {
-            el.textContent = '7 60 FPS Games: Theta TD, Jupiter, Debtris, Crush & Risk';
+        var toggle = h('button', {
+          type: 'button',
+          class: 'm2-disc-btn m2-sim-steps-btn',
+          text: 'How practice trades work ▾',
+          onclick: function () {
+            var hidden = steps.classList.toggle('m2-collapsed');
+            toggle.textContent = hidden ? 'How practice trades work ▾' : 'Hide guide ▴';
           }
         });
+        steps.parentElement.insertBefore(toggle, steps);
       }
-      if (/Firestore/i.test(text)) {
-        Array.from(row.querySelectorAll('*')).forEach(function (el) {
-          if (el.children.length === 0 && /Firestore/i.test(el.textContent)) {
-            el.textContent = 'Synced price & market alerts';
-          }
-        });
-      }
-    });
+    }
 
-    // Add Community Chat row inside More sheet (moved out of crowded header!)
-    if (rows.length && !document.getElementById('m2MoreChatRow')) {
-      var chatRow = h('button', {
-        id: 'm2MoreChatRow',
-        type: 'button',
-        class: 'aqm-more-row',
-        onclick: function () {
-          var closeBtn = sheet.querySelector('.aqm-sheet-x, button[aria-label*="Close" i]');
-          if (closeBtn) closeBtn.click();
-          closeAlertsIfOpen();
-          var chTab = document.getElementById('chTab');
-          if (chTab) chTab.click();
+    // Make open position cards compact with tap-to-expand chart/Greeks
+    var cards = view.querySelectorAll('#simPositions .pc-pos-card, #simPositions > .card, #simPositions > div[data-pos]');
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        if (card.getAttribute('data-m2-pos')) return;
+        card.setAttribute('data-m2-pos', '1');
+        card.classList.add('pc-pos-card');
+        if (!card.querySelector('.m2-pos-exp')) {
+          var exp = h('button', {
+            type: 'button',
+            class: 'm2-disc-btn m2-pos-exp',
+            text: 'Payoff & Greeks ▾',
+            onclick: function () {
+              var open = card.classList.toggle('m2-pos-expanded');
+              exp.textContent = open ? 'Hide details ▴' : 'Payoff & Greeks ▾';
+            }
+          });
+          card.appendChild(exp);
         }
-      }, [
-        h('span', { class: 'aqm-more-ic', 'aria-hidden': 'true', text: '💬' }),
-        h('span', { class: 'aqm-more-txt' }, [
-          h('strong', { text: 'Community Chat' }),
-          h('span', { text: 'Live trade ideas & rooms' })
+      })(cards[i]);
+    }
+  }
+
+  /* ── 4. LEARN: 1-LINE PROGRESS + CONTINUE + GROUPED LESSONS ───────────── */
+  function wireLearn() {
+    var view = document.getElementById('view-learn');
+    var hub = document.getElementById('l2Hub');
+    if (!view || !hub) return;
+
+    if (!document.getElementById('m2LearnHdr')) {
+      view.insertBefore(makeHdr('m2LearnHdr', 'Academy', 'Continue', 'learning'), view.firstChild);
+    }
+
+    if (!document.getElementById('m2LearnProg')) {
+      var topTxt = (hub.querySelector('.l2-top')?.textContent || '').replace(/\s+/g, ' ');
+      var pctM = topTxt.match(/(\d+%)/);
+      var modM = topTxt.match(/(\d+\s+of\s+\d+\s+modules)/i);
+      var prog = h('div', { id: 'm2LearnProg', class: 'm2-learn-prog' }, [
+        h('span', null, [
+          h('span', { class: 'm2-lp-pct', text: pctM ? pctM[1] : '0%' }),
+          ' · ' + (modM ? modM[1] : '0 of 27 modules')
         ]),
-        h('span', { class: 'aqm-more-chev', 'aria-hidden': 'true', text: '›' })
+        h('span', { text: 'Who Invests ›', style: 'color:#f5c542;cursor:pointer;', onclick: function () { window.AQApp && window.AQApp.showTab('investors'); } })
       ]);
-      var target = rows[rows.length - 1];
-      if (target && target.parentElement) {
-        target.parentElement.insertBefore(chatRow, target);
-      }
+      hub.insertBefore(prog, hub.firstChild);
+    }
+
+    var grid = document.getElementById('l2Grid');
+    if (grid && !document.getElementById('m2LearnMore')) {
+      grid.classList.add('m2-learn-trimmed');
+      var total = grid.children.length || 27;
+      var btn = h('button', {
+        id: 'm2LearnMore',
+        type: 'button',
+        class: 'm2-disc-btn',
+        text: 'Show all ' + total + ' modules ▾',
+        onclick: function () {
+          var trimmed = grid.classList.toggle('m2-learn-trimmed');
+          btn.textContent = trimmed ? ('Show all ' + total + ' modules ▾') : 'Show fewer modules ▴';
+        }
+      });
+      grid.parentElement.insertBefore(btn, grid.nextSibling);
     }
   }
 
-  /* ── 6. WATCH (UNLOCKED): Segmented Switcher (Reels | YouTube | Social) ─ */
-  function wireWatchUnlocked() {
-    if (!mq.matches) return;
+  /* ── 5. STORE: ONE SECTION AT A TIME + COMPACT PLANS + NFT VAULT ──────── */
+  function wireStore() {
+    var view = document.getElementById('view-store');
+    var root = document.getElementById('stRoot');
+    if (!view || !root) return;
+    if (!view.getAttribute('data-m2-store')) view.setAttribute('data-m2-store', 'plans');
+
+    if (!document.getElementById('m2StoreHdr')) {
+      var cartBtn = h('button', {
+        id: 'm2CartPill',
+        type: 'button',
+        class: 'm2-search-go',
+        text: 'Cart 0',
+        onclick: function () {
+          var real = document.getElementById('stCartBtn');
+          if (real) real.click();
+        }
+      });
+      var hdr = makeHdr('m2StoreHdr', 'Store', 'Plans', '& gear', cartBtn);
+
+      var cats = [
+        { id: 'plans', label: 'Plans' },
+        { id: 'apps', label: '66 Apps' },
+        { id: 'addons', label: 'Add-Ons' },
+        { id: 'merch', label: 'Merch', pro: true },
+        { id: 'nft', label: 'NFT Vault' }
+      ];
+      var catBar = h('div', { id: 'm2StoreCats', class: 'm2-store-cats', role: 'tablist' });
+      cats.forEach(function (c) {
+        var kids = [c.label];
+        if (c.pro) kids.push(h('span', { class: 'm2-pro-pill', text: 'PRO' }));
+        var b = h('button', {
+          type: 'button',
+          class: 'm2-scat-btn' + (c.id === 'plans' ? ' is-on' : ''),
+          'data-cat': c.id,
+          onclick: function () {
+            view.setAttribute('data-m2-store', c.id);
+            var all = catBar.querySelectorAll('.m2-scat-btn');
+            for (var j = 0; j < all.length; j++) all[j].classList.toggle('is-on', all[j] === b);
+          }
+        }, kids);
+        catBar.appendChild(b);
+      });
+
+      root.insertBefore(catBar, root.firstChild);
+      root.insertBefore(hdr, root.firstChild);
+    }
+
+    // Sync Cart count
+    var realCart = document.getElementById('stCartBtn');
+    var m2Cart = document.getElementById('m2CartPill');
+    if (realCart && m2Cart) m2Cart.textContent = (realCart.textContent || 'Cart 0').replace(/\s+/g, ' ').trim();
+
+    // Add "See all features" accordion to each plan card so all 3 tiers fit on screen together
+    var plans = view.querySelectorAll('.st-plan');
+    for (var i = 0; i < plans.length; i++) {
+      (function (p) {
+        if (p.querySelector('.m2-plan-tog')) return;
+        var tog = h('button', {
+          type: 'button',
+          class: 'm2-disc-btn m2-plan-tog',
+          text: 'See all features ▾',
+          onclick: function () {
+            var open = p.classList.toggle('m2-plan-open');
+            tog.textContent = open ? 'Hide features ▴' : 'See all features ▾';
+          }
+        });
+        p.appendChild(tog);
+      })(plans[i]);
+    }
+  }
+
+  /* ── 6. WATCH: NATIVE 2-COL 12-REEL GRID + YOUTUBE + SOCIAL + STORY ───── */
+  function wireWatch() {
     var view = document.getElementById('view-watch');
-    var grid = document.getElementById('wtGrid');
-    if (!view || !grid || document.getElementById('m2WatchSeg')) return;
-    view.setAttribute('data-m2-wt', 'reels');
-    var seg = makeSeg('m2WatchSeg', 'Watch sections', [
-      { id: 'reels', label: '12 Reels' },
-      { id: 'youtube', label: 'YouTube' },
-      { id: 'social', label: 'Social' }
-    ], 'reels', function (val) {
-      view.setAttribute('data-m2-wt', val);
-    });
-    grid.parentElement.insertBefore(seg, grid);
+    if (!view) return;
+    var fbQuad = view.querySelector('.wt-fb');
+    if (!fbQuad) return; // Locked state untouched
+
+    if (!view.getAttribute('data-m2-wt')) view.setAttribute('data-m2-wt', 'reels');
+
+    if (!document.getElementById('m2WatchHdr')) {
+      var hdr = makeHdr('m2WatchHdr', 'Watch', 'Latest', 'reels');
+      var seg = makeSeg('m2WatchSeg', 'Watch channels', [
+        { id: 'reels', label: '12 Reels' },
+        { id: 'yt', label: 'YouTube' },
+        { id: 'social', label: 'Social' }
+      ], 'reels', function (val) {
+        view.setAttribute('data-m2-wt', val);
+      });
+      view.insertBefore(seg, view.firstChild);
+      view.insertBefore(hdr, view.firstChild);
+    }
+
+    var imgs = fbQuad.querySelectorAll('img');
+    if (imgs.length && !document.getElementById('m2ReelGridWrap')) {
+      var grid = h('div', { class: 'm2-reel-grid' });
+      for (var i = 0; i < imgs.length; i++) {
+        (function (img, idx) {
+          var clickTarget = img.closest('button, a, .wt-thumb, .wt-timg-w') || img;
+          var card = h('button', {
+            type: 'button',
+            class: 'm2-reel-card',
+            onclick: function () {
+              // Switch to FB player or trigger real reel thumb click
+              view.setAttribute('data-m2-wt', 'fb-play');
+              if (clickTarget && clickTarget.click) clickTarget.click();
+            }
+          }, [
+            h('img', { src: img.src, alt: img.alt || ('Reel ' + (idx + 1)), loading: 'lazy' }),
+            h('span', { class: 'm2-reel-badge', text: '▶ Reel ' + (idx + 1) }),
+            h('span', { class: 'm2-reel-title', text: img.alt || ('ApolloQLabs Reel ' + (idx + 1)) })
+          ]);
+          grid.appendChild(card);
+        })(imgs[i], i);
+      }
+
+      // Quick links row for Live X & Story PDF
+      var extras = h('div', { class: 'm2-group' }, [
+        makeRow('📰', 'Live X Stock News', 'Real-time market headlines & posts', false, function () {
+          var cal = document.getElementById('calOpenBtn');
+          if (cal) cal.click();
+        }),
+        makeRow('📖', 'Our Story (PDF)', 'Read the ApolloQLabs story', false, function () {
+          var st = view.querySelector('a[href*="story" i], a[href*=".pdf" i], button[class*="story" i]');
+          if (st) st.click();
+        })
+      ]);
+
+      var wrap = h('div', { id: 'm2ReelGridWrap' }, [grid, extras]);
+      var segEl = document.getElementById('m2WatchSeg');
+      if (segEl && segEl.parentElement) segEl.parentElement.insertBefore(wrap, segEl.nextSibling);
+    }
   }
 
-  /* ── 7. ALERTS & REPORTS: Compact Disclosures + Same-Row Check Now ─────── */
-  function wireAlertsMobile() {
-    if (!mq.matches) return;
-    var modal = document.querySelector('.alerts-modal');
-    if (!modal) return;
-    var note = modal.querySelector('.alerts-note, .how-box, .note');
-    if (note && !modal.querySelector('.m2-alerts-how')) {
-      note.classList.add('m2-collapsed');
-      var open = false;
+  /* ── 7. WHO INVESTS & OPTIONS FLOW: NATIVE HEADERS + COLLAPSED REPORTS ── */
+  function wireInvestorsAndFlow() {
+    var inv = document.getElementById('view-investors');
+    if (inv && !document.getElementById('m2InvHdr')) {
+      inv.insertBefore(makeHdr('m2InvHdr', 'IRS Tax Data', 'Who', 'invests'), inv.firstChild);
+    }
+    var invGrid = document.querySelector('#invBody .inv-grid');
+    if (invGrid && !document.getElementById('m2InvMore')) {
+      invGrid.classList.add('m2-collapsed');
       var btn = h('button', {
+        id: 'm2InvMore',
         type: 'button',
-        class: 'm2-disc-btn m2-alerts-how',
-        text: 'How alerts work ▾',
+        class: 'm2-gold-btn',
+        text: 'Show all IRS & Gallup reports ▾',
         onclick: function () {
-          open = !open;
-          note.classList.toggle('m2-collapsed', !open);
-          btn.textContent = open ? 'Hide how alerts work ▴' : 'How alerts work ▾';
+          var hidden = invGrid.classList.toggle('m2-collapsed');
+          btn.textContent = hidden ? 'Show all IRS & Gallup reports ▾' : 'Hide lower reports ▴';
         }
       });
-      note.parentElement.insertBefore(btn, note);
+      invGrid.parentElement.insertBefore(btn, invGrid);
     }
-    var checkBtn = Array.from(modal.querySelectorAll('button')).find(function (b) {
-      return /check now/i.test(b.textContent || '');
-    });
-    var lastEl = Array.from(modal.querySelectorAll('p, div, span')).find(function (el) {
-      return el.children.length === 0 && /^Last checked/i.test((el.textContent || '').trim());
-    });
-    if (checkBtn && lastEl && !modal.querySelector('.m2-alerts-check-row')) {
-      var row = h('div', { class: 'm2-alerts-check-row' });
-      lastEl.parentElement.insertBefore(row, lastEl);
-      row.appendChild(lastEl);
-      row.appendChild(checkBtn);
+
+    var flow = document.getElementById('view-flow');
+    if (flow && !document.getElementById('m2FlowHdr')) {
+      flow.insertBefore(makeHdr('m2FlowHdr', 'Options Flow', 'Unusual', 'activity'), flow.firstChild);
     }
   }
 
-  function wireReportsMobile() {
-    if (!mq.matches) return;
-    var ov = document.getElementById('calOverlay');
-    if (!ov) return;
-    var note = ov.querySelector('.cal-note, .cal-intro');
-    if (note && !ov.querySelector('.m2-rep-disc')) {
-      note.classList.add('m2-collapsed');
-      var open = false;
-      var btn = h('button', {
-        type: 'button',
-        class: 'm2-disc-btn m2-rep-disc',
-        text: 'About Official Schedule ▾',
-        onclick: function () {
-          open = !open;
-          note.classList.toggle('m2-collapsed', !open);
-          btn.textContent = open ? 'Hide schedule info ▴' : 'About Official Schedule ▾';
+  /* ── 8. ALERTS, SIGN-IN, REPORTS, COMMUNITY, MORE SHEET ───────────────── */
+  function wireSheets() {
+    // Alerts: collapse .alerts-honest by default and wire working toggle
+    var am = document.querySelector('.alerts-modal, #alertsModal');
+    if (am) {
+      var honest = am.querySelector('.alerts-honest');
+      if (honest && !am.querySelector('.m2-alerts-how-v2')) {
+        // Remove any legacy broken button
+        var oldBtn = am.querySelector('.m2-alerts-how');
+        if (oldBtn) oldBtn.remove();
+        var btn = h('button', {
+          type: 'button',
+          class: 'm2-disc-btn m2-alerts-how-v2',
+          text: 'How alerts work ▾',
+          onclick: function () {
+            var open = honest.classList.toggle('m2-open');
+            btn.textContent = open ? 'Hide how alerts work ▴' : 'How alerts work ▾';
+          }
+        });
+        honest.parentElement.insertBefore(btn, honest);
+      }
+    }
+
+    // Sign-in: Cancel as text link + collapse explanatory bullets
+    var sm = document.getElementById('aqModal');
+    if (sm) {
+      var btns = sm.querySelectorAll('button');
+      for (var i = 0; i < btns.length; i++) {
+        if (/^cancel$/i.test((btns[i].textContent || '').trim())) btns[i].classList.add('m2-cancel-link');
+      }
+      var ul = sm.querySelector('ul');
+      if (ul && !sm.querySelector('.m2-signin-why')) {
+        ul.classList.add('m2-collapsed');
+        var why = h('button', {
+          type: 'button',
+          class: 'm2-disc-btn m2-signin-why',
+          text: 'Free account benefits ▾',
+          onclick: function () {
+            var hidden = ul.classList.toggle('m2-collapsed');
+            why.textContent = hidden ? 'Free account benefits ▾' : 'Hide benefits ▴';
+          }
+        });
+        ul.parentElement.insertBefore(why, ul);
+      }
+    }
+
+    // Reports (#calModal): remove duplicate inner heading
+    var cm = document.querySelector('.cal-modal, #calModal');
+    if (cm) {
+      var hs = cm.querySelectorAll('h1, h2, h3');
+      var seen = false;
+      for (var j = 0; j < hs.length; j++) {
+        if (/Market-Moving Reports/i.test(hs[j].textContent || '')) {
+          if (seen) hs[j].classList.add('cal-dup-h');
+          seen = true;
         }
-      });
-      note.parentElement.insertBefore(btn, note);
+      }
     }
-  }
 
-  /* ── 8. LEARN & FOOTER & WHO INVESTS ───────────────────────────────────── */
-  function wireLearnShowMore() {
-    if (!mq.matches) return;
-    var grid = document.querySelector('#view-learn #l2Hub .l2-grid');
-    if (!grid) return;
-    var cards = Array.from(grid.children).filter(function (el) { return el.nodeType === 1; });
-    if (cards.length <= 6 || document.getElementById('m2LearnMore')) return;
-    var expanded = false;
-    function apply() {
-      cards.forEach(function (c, i) { c.classList.toggle('m2-collapsed', !expanded && i >= 6); });
+    // Community Drawer: collapse rules box by default
+    var bd = document.getElementById('bdDrawer');
+    if (bd && !bd.querySelector('.m2-rules-tog')) {
+      var nodes = bd.querySelectorAll('div, section');
+      for (var k = 0; k < nodes.length; k++) {
+        var t = nodes[k].textContent || '';
+        if (/Community rules/i.test(t) && /Be kind/i.test(t) && t.length < 1800 && !nodes[k].querySelector('.m2-rules-tog') && !nodes[k].querySelector('.bd-list, .bd-posts')) {
+          nodes[k].classList.add('m2-rules-box', 'm2-collapsed');
+          (function (box) {
+            var rb = h('button', {
+              type: 'button',
+              class: 'm2-disc-btn m2-rules-tog',
+              text: '🛡️ Community rules ▾',
+              onclick: function () {
+                var hidden = box.classList.toggle('m2-collapsed');
+                rb.textContent = hidden ? '🛡️ Community rules ▾' : 'Hide rules ▴';
+              }
+            });
+            box.parentElement.insertBefore(rb, box);
+          })(nodes[k]);
+          break;
+        }
+      }
     }
-    var btn = h('button', {
-      id: 'm2LearnMore',
-      type: 'button',
-      class: 'm2-disc-btn',
-      text: 'Show all ' + cards.length + ' modules ▾',
-      onclick: function () {
-        expanded = !expanded;
-        apply();
-        btn.textContent = expanded ? 'Show fewer ▴' : 'Show all ' + cards.length + ' modules ▾';
-      }
-    });
-    grid.parentElement.insertBefore(btn, grid.nextSibling);
-    apply();
-  }
 
-  function wireWhoInvests() {
-    if (!mq.matches) return;
-    var view = document.getElementById('view-investors');
-    if (!view || view.querySelector('.m2-inv-disc')) return;
-    var targets = Array.from(view.querySelectorAll('.inv-lead, .inv-term')).slice(0, 2);
-    if (!targets.length) return;
-    targets.forEach(function (el) { el.classList.add('m2-collapsed'); });
-    var open = false;
-    var btn = h('button', {
-      type: 'button',
-      class: 'm2-disc-btn m2-inv-disc',
-      text: 'About this IRS data \u25be',
-      onclick: function () {
-        open = !open;
-        targets.forEach(function (el) { el.classList.toggle('m2-collapsed', !open); });
-        btn.textContent = open ? 'Hide IRS data info \u25b4' : 'About this IRS data \u25be';
+    // More Sheet: remove "Firestore" text & ensure Community Chat row exists
+    var more = document.getElementById('aqMoreSheet') || document.querySelector('.aqm-sheet');
+    if (more) {
+      var all = more.querySelectorAll('*');
+      for (var m = 0; m < all.length; m++) {
+        if (all[m].children.length === 0 && /Firestore/i.test(all[m].textContent || '')) {
+          all[m].textContent = all[m].textContent.replace(/Firestore[- ]?synced/i, 'Synced').replace(/Firestore/gi, 'Synced');
+        }
       }
-    });
-    targets[0].parentElement.insertBefore(btn, targets[0]);
-  }
-
-  function wireFooterCollapse() {
-    if (!mq.matches) return;
-    var ft = document.querySelector('footer.disc');
-    if (!ft || ft.getAttribute('data-m2-wired')) return;
-    ft.setAttribute('data-m2-wired', '1');
-    var children = Array.from(ft.children);
-    if (children.length < 2) return;
-    children.slice(1).forEach(function (c) { c.classList.add('m2-collapsed'); });
-    var open = false;
-    var btn = h('button', {
-      type: 'button',
-      class: 'm2-disc-btn',
-      text: 'Disclosures ▾',
-      onclick: function () {
-        open = !open;
-        children.slice(1).forEach(function (c) { c.classList.toggle('m2-collapsed', !open); });
-        btn.textContent = open ? 'Hide disclosures ▴' : 'Disclosures ▾';
-      }
-    });
-    ft.appendChild(btn);
+    }
   }
 
   function runAll() {
     if (!mq.matches) return;
-    wireMarketsMobile();
-    wireTradeSegments();
-    wirePracticeEmpty();
-    wireStoreSections();
-    wireMoreSheet();
-    wireWatchUnlocked();
-    wireAlertsMobile();
-    wireReportsMobile();
-    wireLearnShowMore();
-    wireWhoInvests();
-    wireFooterCollapse();
+    wireMarkets();
+    wireTrade();
+    wirePractice();
+    wireLearn();
+    wireStore();
+    wireWatch();
+    wireInvestorsAndFlow();
+    wireSheets();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', runAll);
-  } else {
-    runAll();
-  }
-  window.addEventListener('load', function () {
-    runAll();
-    setTimeout(runAll, 900);
-  });
-  document.addEventListener('aq:tabshow', function () {
-    setTimeout(runAll, 120);
-  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runAll);
+  else runAll();
 
-  var moTimer = null;
+  var timer = null;
   var mo = new MutationObserver(function () {
-    if (!mq.matches) return;
-    clearTimeout(moTimer);
-    moTimer = setTimeout(runAll, 160);
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; runAll(); }, 180);
   });
-  mo.observe(document.documentElement, { childList: true, subtree: true });
+  mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  setTimeout(runAll, 600);
+  setTimeout(runAll, 1800);
 })();
