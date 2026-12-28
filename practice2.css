@@ -5530,3 +5530,21 @@ body[data-tab="sim"]{background:#050a18!important}
 #view-sim{--pc-bg:#050a18;--pc-card:linear-gradient(180deg,#0a1226,#070d1f);--pc-card-trade:linear-gradient(180deg,#0a1226,#070d1f);--pc-card-feat:linear-gradient(180deg,#0d1730,#070d1f);--pc-bdr:rgba(148,163,184,.22);--pc-bdr-soft:rgba(148,163,184,.14);--pc-bdr-purple:rgba(148,163,184,.22)}
 #view-sim .card,#view-sim .cm-card,#view-sim .sim-pos{box-shadow:none}
 #view-sim .p2-box,#view-sim .p2-d2-card{border-radius:16px}
+
+/* Joe 2026-12-28: Practice graph size/aspect consistent across Standard/Compact/Ultra and Open/Closed/All.
+   Same fixed height + 340x88 viewBox everywhere a graph shows; width follows card. Featured hero excluded. */
+html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .cm-payoff,
+html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .pc-closed-viz{
+  flex:0 0 92px!important;height:92px!important;min-height:92px!important;max-height:92px!important;box-sizing:border-box!important;
+}
+html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .cm-payoff>svg,
+html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .pc-cv-svg{
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;display:block!important;
+}
+@media(max-width:960px){
+  html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .cm-payoff,
+  html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid .pc-card:not(.pc-featured) .pc-closed-viz,
+  html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card .pc-surface.m2-pos-card.m2-pos-expanded .cm-payoff{
+    flex:0 0 64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+  }
+}

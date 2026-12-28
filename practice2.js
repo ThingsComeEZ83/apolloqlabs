@@ -435,18 +435,13 @@
   function buildMiniPayoffSvg(p, basis, an, density, exitInfo) {
     var isUltra = density === 'ultra' || density === '16';
     var isCompact = density === 'compact' || density === '12';
-    var w = isUltra ? 240 : isCompact ? 300 : 340;
-    var h = isUltra ? 44 : isCompact ? 68 : 88;
-    var padL = isUltra ? 6 : 36;
-    var padR = isUltra ? 6 : 10;
-    var padT = isUltra ? 6 : 10;
-    // Closed trades keep their breakeven and exit labels in a separate row above the curve.
-    if (exitInfo && !isUltra) {
-      var labelBand = 19;
-      h += labelBand - padT;
-      padT = labelBand;
-    }
-    var padB = isUltra ? 6 : 18;
+    // Joe 2026-12-28: graph geometry identical across Standard/Compact/Ultra and Open/Closed/All.
+    var w = 340;
+    var h = 88;
+    var padL = 36;
+    var padR = 10;
+    var padT = exitInfo ? 19 : 10;
+    var padB = 18;
     var iw = w - padL - padR;
     var ih = h - padT - padB;
 
@@ -2271,7 +2266,7 @@
   }
 
   function buildClosedOutcomeSvg(pl, plPct, entryStr, exitStr, curD) {
-    var w = 300, h = curD === 'ultra' ? 42 : (curD === 'compact' ? 54 : 74);
+    var w = 340, h = 88; // same graph geometry as open cards, every density
     var padL = 14, padR = 14, padT = 12, padB = 14;
     var iw = w - padL - padR, ih = h - padT - padB;
     var isWin = pl >= 0;
