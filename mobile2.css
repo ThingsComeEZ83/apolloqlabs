@@ -1705,7 +1705,17 @@
   /* ── v2.4 FIXES ──────────────────────────────────────────────────────── */
 
   /* 1. Single back pill: hide duplicate #aqBackBtn on mobile views that have our own back bar */
-  html body #aqBackBtn {
+  html body[data-tab="markets"] #aqBackBtn,
+  html body[data-tab="dash"] #aqBackBtn,
+  html body[data-tab="sim"] #aqBackBtn,
+  html body[data-tab="learn"] #aqBackBtn,
+  html body[data-tab="store"] #aqBackBtn,
+  html body[data-tab="watch"] #aqBackBtn,
+  html body[data-tab="charts"] #aqBackBtn,
+  html body[data-tab="investors"] #aqBackBtn,
+  html body[data-tab="flow"] #aqBackBtn,
+  html body[data-tab="finder"] #aqBackBtn,
+  html body[data-tab="planner"] #aqBackBtn {
     display: none !important;
   }
 
@@ -1797,10 +1807,9 @@
     display: none !important;
   }
 
-  /* Focused Events, VIX & Rates panel — explicitly includes #mRates! */
-  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#mFree),
-  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar > *:not(#mRates),
-  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #mFree > *:not(#fEventsRow):not(#fDailyVix) {
+  /* Focused Events & Rates panel — shows #mRates + #m2EventsPanel (Upcoming Events & New Market Data) */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#m2EventsPanel),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar > *:not(#mRates) {
     display: none !important;
   }
   #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar {
@@ -1828,7 +1837,10 @@
   }
 
   /* 3. Store: full-width compact plan cards + drop redundant Memberships & Plans heading */
-  #view-store #stPlans .st-sec-hd { display: none !important; }
+  #view-store #stPlans .st-sec-hd { padding: 0 !important; margin: 0 0 8px !important; border: none !important; }
+  #view-store #stPlans .st-sec-hd > *:not(.st-bill),
+  #view-store #stPlans .st-sec-hd h2,
+  #view-store #stPlans .st-sec-hd p { display: none !important; }
   #view-store #stPlans .st-plans {
     display: flex !important;
     flex-direction: column !important;
@@ -1956,5 +1968,44 @@
   html body #aqArcadeOverlay .aqa-studio-hero .m2-games-stats-tog {
     margin: 2px 0 0 !important;
     align-self: flex-start !important;
+  }
+
+  /* ── v2.6: 2-column clean macro ticker grid (zero mid-text clipping) ── */
+  #m2MarketsHome .m2-ticker-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+  }
+  #m2MarketsHome .m2-tk-pill {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 7px 10px !important;
+    align-items: flex-start !important;
+  }
+  #m2MarketsHome .m2-tk-sub {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    gap: 4px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+  #m2MarketsHome .m2-tk-px { font-size: 11.5px !important; }
+  #m2MarketsHome .m2-tk-chg { font-size: 10.5px !important; white-space: nowrap !important; }
+
+  /* ── v2.6: Events & Rates focused panel (#mRates + #m2EventsPanel) ──── */
+  #m2EventsPanel { display: none; }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#m2EventsPanel) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #m2EventsPanel {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
   }
 }

@@ -216,7 +216,7 @@
       heatmaps: 'Heatmaps & Trends',
       pairs: 'Pairs Spread Tracker',
       tools: 'Market Tools & Mood',
-      events: 'Events, VIX & Rates'
+      events: 'Events & Rates'
     };
     view.setAttribute('data-m2-mk', 'panel');
     view.setAttribute('data-m2-mk-panel', panelKey || 'overview');
@@ -254,6 +254,29 @@
       var sr = h('div', { id: 'm2SearchResult', class: 'm2-search-res' });
       var bb = document.getElementById('m2MkBackBar');
       view.insertBefore(sr, bb ? bb.nextSibling : view.firstChild);
+    }
+
+    // Focused Events & Rates panel rows (clicks real #evOpenBtn and #aqdpOpenBtn, preserving any lock)
+    if (!document.getElementById('m2EventsPanel')) {
+      var evReal = document.getElementById('evOpenBtn');
+      var dpReal = document.getElementById('aqdpOpenBtn');
+      var evLocked = !!(evReal && evReal.hasAttribute('data-tier-lock'));
+      var dpLocked = !!(dpReal && dpReal.hasAttribute('data-tier-lock'));
+      var evPanel = h('div', { id: 'm2EventsPanel', class: 'm2-events-panel' }, [
+        h('div', { class: 'm2-sec-lbl', text: 'Calendars & Market Data' }),
+        h('div', { class: 'm2-group' }, [
+          makeRow('📅', 'Upcoming Events', 'Earnings & key dates ahead', evLocked, function () {
+            var b = document.getElementById('evOpenBtn');
+            if (b) b.click();
+          }),
+          makeRow('📊', 'New Market Data', 'Earnings dates, short-sale volume & futures positioning', dpLocked, function () {
+            var b = document.getElementById('aqdpOpenBtn');
+            if (b) b.click();
+          })
+        ])
+      ]);
+      var srEl = document.getElementById('m2SearchResult');
+      view.insertBefore(evPanel, srEl ? srEl.nextSibling : view.firstChild);
     }
 
     var home = document.getElementById('m2MarketsHome');
@@ -387,7 +410,7 @@
         makeRow('🔥', 'Heatmaps & Trends', 'S&P 500 sector map, ETFs & gauges', false, function () { openMarketsPanel('heatmaps'); }),
         makeRow('⚖️', 'Pairs Spread Tracker', 'Correlated spread z-scores', false, function () { openMarketsPanel('pairs'); }),
         makeRow('🧭', 'Market Tools & Mood', 'Market Mood, Risk Index & Seasonality', false, function () { openMarketsPanel('tools'); }),
-        makeRow('🏛️', 'Events, VIX & Rates', 'Economic events, daily VIX & T-Bills', false, function () { openMarketsPanel('events'); })
+        makeRow('🏛️', 'Events & Rates', 'Upcoming events, new market data & T-Bills', false, function () { openMarketsPanel('events'); })
       ]);
 
       home = h('div', { id: 'm2MarketsHome' }, [tickerRow, hdr, searchBar, swipeWrap, panelsLbl, panelsGroup]);
@@ -404,7 +427,7 @@
       var sw = document.getElementById('m2IdxSwipe');
 
       var equityNames = ['S&P 500', 'Dow 30', 'Nasdaq 100', 'Russell 2000'];
-      var macroNames = ['Gold', 'Crude Oil', 'Bitcoin', '20+ Yr Bond (TLT)'];
+      var macroNames = ['Gold', 'Crude Oil', 'Bitcoin'];
 
       var equityTiles = [];
       equityNames.forEach(function (nm) {
@@ -423,6 +446,10 @@
       });
       var tbills = extractTBillRates();
       if (tbills.length > 1) macroTiles.push(tbills[1]); // 13W T-Bill
+      else {
+        var tlt = allTiles.find(function (t) { return /20\+ Yr Bond/i.test(t.name); });
+        if (tlt) macroTiles.push({ name: 'TLT 20Y', px: tlt.px, chg: tlt.chg, isUp: tlt.isUp });
+      }
 
       if (tr && !tr.children.length && macroTiles.length) {
         macroTiles.forEach(function (it) {
