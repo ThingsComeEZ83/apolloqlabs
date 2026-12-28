@@ -137,7 +137,7 @@
       victoryMode: 'domination',
       optionsRules: true,
       humanColorIdx: 0,
-      fastAi: false
+      aiSpeed: 'normal'
     };
 
     var state = E.createGame(cfg);
@@ -599,7 +599,7 @@
       phaseBadgeEl.className = 'rk-phase-badge ' + cls;
       phasePromptEl.textContent = prompt;
       cardsCountEl.textContent = String(state.players[0].cards.length);
-      fastAiBtnEl.textContent = cfg.fastAi ? '⚡ AI: Fast' : '⚡ AI: Normal';
+      fastAiBtnEl.textContent = aiSpeedLabel();
 
       if (state.optionsRules && state.currentEvent) {
         eventBtnEl.hidden = false;
@@ -1001,12 +1001,46 @@
     }
 
     // ===== AI TURN PACING & THREAT TELEGRAPH =====
+    function currentAiSpeed() {
+      var s = cfg.aiSpeed;
+      if (s === 'slow' || s === 'fast' || s === 'normal') return s;
+      return cfg.fastAi ? 'fast' : 'normal';
+    }
+
+    function aiSpeedLabel() {
+      var s = currentAiSpeed();
+      if (s === 'slow') return '⚡ AI: Slow';
+      if (s === 'fast') return '⚡ AI: Fast';
+      return '⚡ AI: Normal';
+    }
+
+    function aiStepDelayMs() {
+      var s = currentAiSpeed();
+      if (s === 'fast') return 25;
+      if (s === 'slow') return 1150;
+      return 115;
+    }
+
+    function aiDiceAnimMs() {
+      return currentAiSpeed() === 'slow' ? 2600 : 260;
+    }
+
+    function aiCinematicsOn() {
+      return currentAiSpeed() !== 'fast';
+    }
+
+    function cycleAiSpeed() {
+      var s = currentAiSpeed();
+      cfg.aiSpeed = s === 'normal' ? 'slow' : (s === 'slow' ? 'fast' : 'normal');
+      cfg.fastAi = cfg.aiSpeed === 'fast';
+    }
+
     function scheduleAi() {
       if (aiTimer) clearTimeout(aiTimer);
       if (destroyed || state.phase === 'gameover') return;
       if (state.players[state.currentPlayer].isHuman) return;
 
-      var baseDelay = cfg.fastAi ? 25 : 115;
+      var baseDelay = aiStepDelayMs();
       aiTimer = setTimeout(function () {
         if (destroyed || state.phase === 'gameover') return;
         var step = E.aiStep(state);
@@ -1018,18 +1052,18 @@
           lastDiceView = b;
           var ac = state.players[b.attackerIdx].fill;
           var dc = state.players[b.defenderIdx].fill;
-          if (step.threat && !cfg.fastAi) {
+          if (step.threat && aiCinematicsOn()) {
             renderer.spawnThreat(b.fromId, b.toId);
             renderer.spawnBanner('⚠ THREAT ALERT!', state.players[b.attackerIdx].name + ' targeting ' + (M.BY_ID[b.toId].optLabel || M.BY_ID[b.toId].short) + '!', '#ef4444');
           }
           renderer.spawnMarch(b.fromId, b.toId, ac, 2, 'attack');
           renderer.spawnClash(b.toId, ac, dc, b.atkLosses, b.defLosses, b.conquered, b.hedgeTriggered);
-          if (b.conquered && !cfg.fastAi) playSound('capture');
+          if (b.conquered && aiCinematicsOn()) playSound('capture');
         } else if (step.type === 'fortify' && step.fromId && step.toId) {
           renderer.spawnMarch(step.fromId, step.toId, '#93c5fd', 2, 'fortify');
         }
         renderAll();
-        if (step.type === 'attack' && !cfg.fastAi) animate3DDice(260);
+        if (step.type === 'attack' && aiCinematicsOn()) animate3DDice(aiDiceAnimMs());
         scheduleAi();
       }, baseDelay);
     }
@@ -1490,7 +1524,7 @@
     // Top bar & zoom buttons
     eventBtnEl.addEventListener('click', function () { openModal('event'); });
     mount.querySelector('#rkCardsBtn').addEventListener('click', function () { openModal('cards'); });
-    fastAiBtnEl.addEventListener('click', function () { cfg.fastAi = !cfg.fastAi; renderPhaseBar(); });
+    fastAiBtnEl.addEventListener('click', function () { cycleAiSpeed(); renderPhaseBar(); });
     mount.querySelector('#rkRulesBtn').addEventListener('click', function () { openModal('rules'); });
     mount.querySelector('#rkNewMatchBtn').addEventListener('click', function () { openModal('newmatch'); });
     mount.querySelector('#rkZoomIn').addEventListener('click', function () { renderer.zoomAt(1.22); });
