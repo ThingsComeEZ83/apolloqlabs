@@ -1793,16 +1793,7 @@
         gridWrap.appendChild(emp);
       }
 
-      // Keep #cmSpot-sim inside #pcMain when Community mode is active
-      var cmSpot = $('cmSpot-sim');
-      var pcMain = $('pcMain');
-      if (cmSpot && pcMain && cmSpot.parentNode !== pcMain) {
-        pcMain.appendChild(cmSpot);
-      }
-      var simCmp = $('simCompare');
-      if (simCmp && pcMain && simCmp.parentNode !== pcMain) {
-        pcMain.appendChild(simCmp);
-      }
+      // Keep #cmSpot-sim and #simCompare as direct children of #view-sim so AQSim.render() never wipes them.
     } catch (_) {
       // Never break Practice Tab if an optional global is unavailable
     } finally {
