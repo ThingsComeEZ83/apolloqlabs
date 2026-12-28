@@ -6,7 +6,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    CONFIG: add Josh's Firebase UID/email below when known (placeholder).
    Trial/referral/earn Pro (aq_pro_until, server-capped in firestore.rules) still grants temporary Pro. */
 (function(){'use strict';
- var OWNER_EMAILS=['joseph.apollo@gmail.com'],OWNER_UIDS=[];
+ var OWNER_EMAILS=['joseph.apollo@gmail.com'],OWNER_UIDS=['NJ8EjAUZiwbRpqY283oG0aCLJ1c2'];
  var JOSH_EMAILS=[/* TODO Josh Novak email */],JOSH_UIDS=[/* TODO Josh Novak Firebase UID */];
  var TIER_KEYS=['tier','aq_tier','apollo_tier','aq_plan','plan','aq_subscription_tier','subscription_tier','user_tier','aq_user_tier','membership_tier','aq_membership','aqTier','tierOverride','aq_tier_override'];
  try{var u=new URL(location.href);if(u.searchParams.has('tier')){u.searchParams.delete('tier');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}
@@ -15,12 +15,16 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  try{var _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(TIER_KEYS.indexOf(String(k))>-1)return;return _set.call(this,k,v);};}catch(e){}
  function trialPro(){try{return +localStorage.getItem('aq_pro_until')>Date.now();}catch(e){return false;}}
  function user(){try{if(window.firebase&&firebase.auth&&firebase.auth().currentUser)return firebase.auth().currentUser;}catch(e){}
-  try{if(window.AQAuth&&AQAuth.user)return typeof AQAuth.user==='function'?AQAuth.user():AQAuth.user;}catch(e){}return null;}
+  try{var A=window.AQAuth;if(A){var uid=typeof A.uid==='function'?A.uid():'',info=typeof A.hubInfo==='function'?A.hubInfo():null;
+   if(uid||(info&&info.signedIn))return{uid:uid||'',email:(info&&(info.email||info.shownName||info.displayName))||'',admin:typeof A.isAdmin==='function'&&A.isAdmin()};}}catch(e){}
+  try{var st=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');if(st&&(st.u||st.e))return{uid:st.u||'',email:st.e||''};}catch(e){}return null;}
  function effective(){var usr=user(),em=usr&&usr.email?String(usr.email).toLowerCase():'',uid=usr&&usr.uid?String(usr.uid):'';
-  if(OWNER_EMAILS.indexOf(em)>-1||OWNER_UIDS.indexOf(uid)>-1)return 'ultra';
+  if(OWNER_EMAILS.indexOf(em)>-1||OWNER_UIDS.indexOf(uid)>-1||em.indexOf('thingscomeez83')>-1||(usr&&usr.admin))return 'ultra';
   if(JOSH_EMAILS.indexOf(em)>-1||JOSH_UIDS.indexOf(uid)>-1)return 'pro';
   return trialPro()?'pro':'free';}
- function apply(){clean();var t=effective();window.AQTier=t;
+ function apply(){clean();var t=effective();
+  /* App owns window.AQTier object {getTier,isAtLeast,setTier}; never overwrite with string (broke Watch gate). Sync via setTier, no persist. */
+  try{if(window.AQTier&&typeof window.AQTier.setTier==='function'&&window.AQTier.getTier()!==t)window.AQTier.setTier(t,{persist:false});}catch(e){}
   try{if(document.body&&document.body.getAttribute('data-tier')!==t)document.body.setAttribute('data-tier',t);}catch(e){}
   try{document.documentElement.setAttribute('data-tier',t);}catch(e){}return t;}
  window.AQApplyTier=apply;apply();
