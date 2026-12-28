@@ -2040,10 +2040,10 @@
     gap: 6px !important;
     box-sizing: border-box !important;
   }
-  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(.aq-topr) {
+  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(.hdr-right) {
     display: none !important;
   }
-  html body[data-tab="charts"] header.top .aq-topr {
+  html body[data-tab="charts"] header.top .hdr-right {
     display: flex !important;
     align-items: center !important;
     gap: 6px !important;
