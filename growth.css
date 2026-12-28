@@ -298,45 +298,11 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 10px;
 }
-#aqApexWarlord .aq-risk-vault-badge {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-#aqApexWarlord .aq-risk-vault-badge.is-earned {
-  border-color: rgba(245, 197, 66, 0.55);
-  background: rgba(245, 197, 66, 0.08);
-}
-#aqApexWarlord .aq-risk-vault-badge b {
-  font-size: 13px;
-  color: #eef2f7;
-}
-#aqApexWarlord .aq-risk-vault-status {
-  font-size: 11px;
-  font-weight: 700;
-  color: #f5c542;
-}
-#aqApexWarlord .aq-risk-vault-badge.is-locked .aq-risk-vault-status {
-  color: #9aa3b2;
-}
-#aqApexWarlord .aq-risk-vault-badge small {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #9aa3b2;
-}
 
-body #view-learn.l2-on > #aqgLearnGrowth.aqg-learn-strip { display: flex !important; }
-
-
-/* --- Practice Empty Box Position --- */
-#view-sim.pc-active #simPositions:has(.sim-empty) {
-  display: none !important;
+/* Mobile2 compatibility: 44px touch targets & phone dock clearance */
+@media (max-width: 760px) {
+  .aqg-btn, .aqg-tab, .aqg-chip, .aqg-dlg button { min-height: 44px; }
+  .aqg-dlg-x { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .aqg-modal { padding: 8px 8px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .aqg-dlg { max-height: calc(100dvh - 96px); }
 }
-#view-sim.pc-active #pcEmptyBox { margin-top: 14px !important; align-self: flex-start; }
-#view-sim.pc-active #pcRight, #view-sim.pc-active #pcGridWrap { justify-content: flex-start !important; }
-
-.aqg-dlg .aqg-list a.aqg-btn, .aqg-dlg .aqg-list button.aqg-btn { white-space: normal; height: auto; text-align: left; word-break: break-word; }

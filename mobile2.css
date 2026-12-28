@@ -1,0 +1,2329 @@
+/* ==========================================================================
+   ApolloQLabs Mobile Native Redesign (v2.2) — Scoped Strictly to <= 768px
+   Design Language: Dec 23 ApolloQLabs Mobile Model (deep navy glass, gold-foil
+   accents, small-caps eyebrow + two-tone heading, grouped native rows,
+   compact swipe cards, bottom pull sheets, flat 5-col bottom nav).
+   Desktop (> 768px) is 100% untouched.
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  :root {
+    --m2-bg: #050c1d;
+    --m2-bg-2: #08132b;
+    --m2-card: rgba(12, 26, 56, 0.88);
+    --m2-card-hi: rgba(16, 35, 74, 0.94);
+    --m2-bdr: rgba(255, 255, 255, 0.09);
+    --m2-bdr-gold: rgba(245, 197, 66, 0.36);
+    --m2-gold: #f5c542;
+    --m2-gold-hi: #ffe07d;
+    --m2-foil: linear-gradient(135deg, #ffe07d 0%, #f5c542 48%, #c98b10 100%);
+    --m2-text: #f3f6fc;
+    --m2-mut: #8fa3c4;
+    --m2-up: #2dd4a0;
+    --m2-dn: #f87171;
+    --m2-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Roboto", system-ui, sans-serif;
+    --m2-r: 18px;
+    --m2-r-sm: 12px;
+    --m2-shadow: 0 10px 24px rgba(2, 6, 18, 0.45);
+  }
+
+  /* ── GLOBAL BASE & ZERO OVERFLOW ─────────────────────────────────────── */
+  html, body {
+    background: radial-gradient(120% 55% at 50% 0%, #0d214a 0%, #050c1d 60%, #040917 100%) !important;
+    background-attachment: fixed !important;
+    color: var(--m2-text) !important;
+    font-family: var(--m2-sans) !important;
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  body {
+    padding-bottom: 80px !important;
+    padding-top: 0 !important;
+  }
+  body.aq-has-sub {
+    padding-top: 0 !important;
+  }
+  .wrap, main, section[id^="view-"] {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+  .wrap {
+    padding: 8px 14px 20px !important;
+  }
+
+  /* Kill clipped #aqSubnav bar peeking under header on Markets, Learn, Who Invests, Charts */
+  html body #aqSubnav,
+  html body.aq-has-sub #aqSubnav,
+  html body .aq-subnav,
+  html body .aq-subnav:not([hidden]) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Kill floating bottom-left Community Chat FAB (reachable via More sheet) */
+  html body #chTab,
+  html body .ch-tab,
+  html body .bd-tab {
+    display: none !important;
+  }
+
+  /* Kill legacy floating Trade Paper bar covering the chart */
+  html body .aqm-sticky-trade,
+  html body .aqm-sticky-trade.show,
+  #view-dash .aqm-paper-bar,
+  #view-dash .sticky-paper {
+    display: none !important;
+  }
+
+  /* Eliminate cyan primary buttons app-wide -> gold-foil */
+  html body .btn.pri,
+  html body button.pri,
+  html body .alerts-modal .btn.pri,
+  html body #aqModal .btn.pri,
+  html body #bdDrawer .btn.pri,
+  html body #view-planner .btn.pri {
+    background: var(--m2-foil) !important;
+    color: #1c1300 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 5px 16px rgba(245, 197, 66, 0.24) !important;
+  }
+
+  .m2-collapsed {
+    display: none !important;
+  }
+
+  /* ── 1. CALM CONSISTENT HEADER (BRAND FLUSH LEFT, ICONS + UPGRADE FLUSH RIGHT) ─ */
+  html body header.top,
+  html body header,
+  html body.ct-active header,
+  html body.charts-active header,
+  html body[data-tab="charts"] header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 60 !important;
+    width: 100% !important;
+    min-height: 56px !important;
+    padding: 8px 14px !important;
+    margin: 0 !important;
+    background: rgba(5, 12, 29, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+  html body header.top .topin,
+  html body header .topin {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+  html body header.top .topin .brand,
+  html body header .brand,
+  html body.ct-active header .brand,
+  html body[data-tab="charts"] header .brand {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 auto 0 0 !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    white-space: nowrap !important;
+  }
+  html body header.top .topin .brand img.logo-mark,
+  html body header .brand img {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
+    flex: 0 0 30px !important;
+    display: block !important;
+  }
+  /* Always keep wordmark visible on EVERY tab including Charts */
+  html body header.top .topin .brand .brand-name,
+  html body header.top .topin .brand .brand-name-sm,
+  html body.ct-active header .brand .brand-name,
+  html body.ct-active header .brand .brand-name-sm,
+  html body.aq-has-sub header .brand .brand-name-sm {
+    display: inline-flex !important;
+    align-items: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em !important;
+    color: #f8fafc !important;
+    white-space: nowrap !important;
+  }
+  html body header .brand br,
+  html body header .brand .b-sub,
+  html body header .brand small,
+  html body header .brand svg {
+    display: none !important;
+  }
+
+  /* Hide desktop-only header clutter */
+  html body header nav.tabs,
+  html body header .tabs,
+  html body header #hdrRange,
+  html body header .hdr-range,
+  html body header .practice-chip,
+  html body header #hdrPractice,
+  html body header .tier-pill,
+  html body header #tierBadge,
+  html body header .hdr-tier,
+  html body header .aq-tier,
+  html body header #aqTierPill,
+  html body header #tierPill,
+  html body header [id*="tier" i],
+  html body header .aq-tier-badge,
+  html body header #chTab,
+  html body header .hdr-chat,
+  html body header #calOpenBtn,
+  html body header .hdr-cal,
+  html body header .hdr-search {
+    display: none !important;
+  }
+
+  html body header.top .topin .hdr-right,
+  html body header .hdr-right,
+  html body.ct-active header .hdr-right {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+  html body header #alertsBell,
+  html body header #acctBtn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(16, 34, 72, 0.84) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e2e8f0 !important;
+    flex: 0 0 34px !important;
+  }
+  html body header #acctBtn .acct-lbl,
+  html body header #acctBtn span:not(.acct-av):not(.av) {
+    display: none !important;
+  }
+  .m2-hdr-upgrade {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    border: 0 !important;
+    background: var(--m2-foil) !important;
+    color: #1c1300 !important;
+    font: 800 12.5px/1 var(--m2-sans) !important;
+    box-shadow: 0 4px 14px rgba(245, 197, 66, 0.28) !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* ── 2. FLAT 5-COL BOTTOM NAV (ZERO WRAPPING ON ALL TABS, CENTERED GOLD BAR) ─ */
+  html body header.top #aqNav,
+  html body #aqNav,
+  html body .aq-nav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(5, 12, 29, 0.97) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45) !important;
+    z-index: 95 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: space-around !important;
+    gap: 0 !important;
+  }
+  /* Hide ink & secondary tabs even when active so Store/Watch NEVER push More to row 2 */
+  html body #aqNav .aq-nav-ink,
+  html body #aqNav #navGamesBtn,
+  html body #aqNav .aq-nav-games,
+  html body #aqNav .aq-nav-btn[data-tab="games"],
+  html body #aqNav .aq-nav-btn[data-tab="watch"],
+  html body #aqNav .aq-nav-btn[data-tab="store"],
+  html body #aqNav .aq-nav-btn[data-tab="watch"].on,
+  html body #aqNav .aq-nav-btn[data-tab="store"].on,
+  html body #aqNav .aq-nav-btn[data-tab="watch"][aria-current="page"],
+  html body #aqNav .aq-nav-btn[data-tab="store"][aria-current="page"] {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    position: absolute !important;
+    pointer-events: none !important;
+  }
+  html body #aqNav .aq-nav-btn {
+    position: relative !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 6px 2px 4px !important;
+    color: var(--m2-mut) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    font: 600 10.5px/1 var(--m2-sans) !important;
+    box-shadow: none !important;
+    min-height: 48px !important;
+  }
+  html body #aqNav .aq-nav-btn::before {
+    display: none !important;
+    content: none !important;
+  }
+  html body #aqNav .aq-nav-btn[aria-current="page"],
+  html body #aqNav .aq-nav-btn.on,
+  html body #aqNav .aq-nav-btn.active,
+  html body #aqNav #navMoreBtn.m2-more-active {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--m2-gold) !important;
+  }
+  html body #aqNav .aq-nav-btn[aria-current="page"]::before,
+  html body #aqNav .aq-nav-btn.on::before,
+  html body #aqNav .aq-nav-btn.active::before,
+  html body #aqNav #navMoreBtn.m2-more-active::before {
+    display: block !important;
+    content: "" !important;
+    position: absolute !important;
+    top: -6px !important;
+    left: 50% !important;
+    right: auto !important;
+    width: 32px !important;
+    height: 2.5px !important;
+    transform: translateX(-50%) !important;
+    border-radius: 999px !important;
+    background: var(--m2-gold) !important;
+  }
+
+  /* ── SHARED MODEL DESIGN SYSTEM COMPONENTS ───────────────────────────── */
+  .m2-hdr {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 12px;
+  }
+  .m2-eyebrow {
+    display: block;
+    font: 700 10.5px/1 var(--m2-sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--m2-mut);
+    margin: 0 0 4px;
+  }
+  .m2-h1 {
+    margin: 0;
+    font: 800 26px/1.1 var(--m2-sans);
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .m2-h1 .m2-gold {
+    color: var(--m2-gold);
+  }
+  .m2-sec-lbl {
+    font: 700 10.5px/1 var(--m2-sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--m2-mut);
+    margin: 14px 2px 8px;
+  }
+  .m2-back-row {
+    display: flex;
+    align-items: center;
+    margin: 0 0 8px;
+  }
+  .m2-back-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(16, 35, 74, 0.9);
+    border: 1px solid var(--m2-bdr-gold);
+    color: var(--m2-gold-hi);
+    font: 700 12px/1 var(--m2-sans);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Segmented Control */
+  .m2-seg {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(9, 20, 44, 0.9);
+    border: 1px solid var(--m2-bdr);
+    margin: 0 0 12px;
+  }
+  .m2-seg-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--m2-mut);
+    font: 600 12px/1 var(--m2-sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .m2-seg-btn.is-on {
+    background: rgba(24, 52, 108, 0.92);
+    border-color: rgba(245, 197, 66, 0.42);
+    color: var(--m2-gold-hi);
+    font-weight: 700;
+  }
+
+  /* Grouped Native List Rows */
+  .m2-group {
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    border-radius: var(--m2-r);
+    overflow: hidden;
+    box-shadow: var(--m2-shadow);
+    margin: 0 0 12px;
+  }
+  .m2-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--m2-text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .m2-row:last-child { border-bottom: 0; }
+  .m2-row-ic {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 43, 92, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 16px;
+  }
+  .m2-row-txt {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .m2-row-title {
+    font: 700 14px/1.2 var(--m2-sans);
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .m2-row-sub {
+    font: 400 12px/1.25 var(--m2-sans);
+    color: var(--m2-mut);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .m2-pro-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(245, 197, 66, 0.14);
+    border: 1px solid rgba(245, 197, 66, 0.5);
+    color: var(--m2-gold-hi);
+    font: 800 9.5px/1.1 var(--m2-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    flex: 0 0 auto;
+  }
+  .m2-chev {
+    color: var(--m2-mut);
+    font-size: 18px;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  .m2-gold-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--m2-foil);
+    color: #1c1300;
+    font: 800 14px/1 var(--m2-sans);
+    box-shadow: 0 6px 18px rgba(245, 197, 66, 0.25);
+    cursor: pointer;
+  }
+  .m2-disc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    margin: 6px 0 8px;
+    border-radius: 999px;
+    background: rgba(16, 35, 74, 0.85);
+    border: 1px solid var(--m2-bdr);
+    color: #cbd5e1;
+    font: 600 12px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+
+  /* ── 3. MARKETS: MACRO TICKER + EQUITY SWIPE CARDS + PANELS ──────────── */
+  .m2-ticker-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m2-ticker-row::-webkit-scrollbar { display: none; }
+  .m2-tk-pill {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 7px 11px;
+    border-radius: 12px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    color: var(--m2-text);
+    cursor: pointer;
+  }
+  .m2-tk-sym {
+    font: 700 11px/1.1 var(--m2-sans);
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .m2-tk-sub {
+    font: 600 11px/1.1 var(--m2-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .m2-tk-px { color: #cbd5e1; }
+  .m2-tk-chg.is-up { color: var(--m2-up); }
+  .m2-tk-chg.is-dn { color: var(--m2-dn); }
+
+  .m2-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 5px 5px 14px;
+    border-radius: 999px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    margin: 0 0 12px;
+  }
+  .m2-search-ic { color: var(--m2-mut); font-size: 16px; }
+  .m2-search-bar input {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent !important;
+    border: 0 !important;
+    outline: none !important;
+    color: #ffffff !important;
+    font: 500 14px/1.2 var(--m2-sans) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    padding: 6px 0 !important;
+  }
+  .m2-search-bar input::placeholder { color: var(--m2-mut) !important; }
+  .m2-search-btn {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--m2-foil);
+    color: #1c1300;
+    font: 800 13px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+
+  .m2-swipe-cards {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 0 0 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m2-swipe-cards::-webkit-scrollbar { display: none; }
+  .m2-idx-card {
+    flex: 0 0 156px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    text-align: left;
+    cursor: pointer;
+  }
+  .m2-idx-name {
+    font: 700 11px/1.1 var(--m2-sans);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--m2-mut);
+  }
+  .m2-idx-px {
+    font: 800 20px/1.1 var(--m2-sans);
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+  .m2-idx-chg {
+    font: 700 11.5px/1.1 var(--m2-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .m2-idx-chg.is-up { color: var(--m2-up); }
+  .m2-idx-chg.is-dn { color: var(--m2-dn); }
+  .m2-idx-spark {
+    width: 100%;
+    height: 36px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .m2-idx-spark svg { width: 100% !important; height: 100% !important; display: block !important; }
+
+  #view-markets[data-m2-mk="home"] > *:not(#m2MarketsHome) { display: none !important; }
+  #view-markets[data-m2-mk="panel"] #m2MarketsHome { display: none !important; }
+  #m2MkBackBar { display: none; align-items: center; gap: 10px; margin: 2px 0 10px; }
+  #view-markets[data-m2-mk="panel"] #m2MkBackBar { display: flex !important; }
+
+  /* ── 4. TRADE: KPI STRIP + PAPER TRADE CTA + FULL PAYOFF GRID ────────── */
+  #view-dash #aqLiveRegimeDash,
+  #view-dash #adDashFree,
+  #view-dash .aq-free-sponsor,
+  #view-dash .aq-trade-tools { display: none !important; }
+  .m2-trade-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0 0 10px;
+  }
+  .m2-ttool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    color: #e2e8f0;
+    font: 600 12px/1 var(--m2-sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .m2-trade-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+  .m2-tkpi {
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .m2-tkpi.is-gold { border-color: var(--m2-bdr-gold); }
+  .m2-tkpi-lbl {
+    font: 700 9.5px/1 var(--m2-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--m2-mut);
+  }
+  .m2-tkpi-val {
+    font: 800 15.5px/1.1 var(--m2-sans);
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+  .m2-tkpi-val.is-up { color: var(--m2-up); }
+  .m2-tkpi-val.is-dn { color: var(--m2-dn); }
+  .m2-tkpi-val.is-gold { color: var(--m2-gold-hi); }
+
+  .m2-trade-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+  .m2-trade-cta-row .m2-gold-btn { height: 42px; font-size: 13.5px; flex: 1 1 auto; }
+  .m2-trade-sec-btn {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    color: #e2e8f0;
+    font: 600 12.5px/1 var(--m2-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  #view-dash .dashgrid { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+  #view-dash[data-m2-dash="overview"] .col-in,
+  #view-dash[data-m2-dash="overview"] #dashTopRow,
+  #view-dash[data-m2-dash="overview"] .greeks-card { display: none !important; }
+  #view-dash[data-m2-dash="inputs"] .col-mid,
+  #view-dash[data-m2-dash="inputs"] .col-out { display: none !important; }
+  #view-dash[data-m2-dash="inputs"] .col-in { display: block !important; }
+  #view-dash[data-m2-dash="summary"] .col-in { display: none !important; }
+  #view-dash[data-m2-dash="summary"] #dashTopRow { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+
+  /* ── 5. PRACTICE: PURE NAVY/GOLD HERO + TOOLS + COMPACT EXPANDABLE CARDS ─ */
+  html body #view-sim,
+  html body #view-sim.pc-active,
+  html body #view-sim #pcShell,
+  html body #view-sim #pcHub,
+  html body #view-sim #pcMain {
+    --pc-purple: #f5c542 !important;
+    --pc-bdr-purple: rgba(245, 197, 66, 0.34) !important;
+    --pc-bg-purple: rgba(12, 26, 56, 0.88) !important;
+    --pc-cyan: #f5c542 !important;
+    --pc-accent: #f5c542 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+  html body #view-sim::before,
+  html body #view-sim::after,
+  html body #view-sim #pcHub::before,
+  html body #view-sim #pcHub::after,
+  html body #view-sim #pcShell::before,
+  html body #view-sim #pcShell::after,
+  html body #view-sim #pcPortfolioCard::before,
+  html body #view-sim #pcPortfolioCard::after {
+    display: none !important;
+    background: none !important;
+    content: none !important;
+  }
+  #view-sim #pcChatSlotSim,
+  #view-sim #pcChatSlotStats,
+  #view-sim #pcEmptyBox,
+  #view-sim .pc-empty,
+  #view-sim #msPracticeRowM { display: none !important; }
+
+  html body #view-sim #pcHub,
+  html body #view-sim #pcHub > div,
+  html body #view-sim #pcPortfolioCard,
+  html body #view-sim .pc-bcard,
+  html body #view-sim .pc-card,
+  html body #view-sim .sim-phero,
+  html body #view-sim .sim-empty,
+  html body #view-sim #aqLiveStress,
+  html body #view-sim .pc-ai,
+  html body #view-sim [class*="aki" i] {
+    background: var(--m2-card) !important;
+    background-image: none !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-radius: var(--m2-r) !important;
+    box-shadow: var(--m2-shadow) !important;
+  }
+  html body #view-sim #pcPortfolioCard {
+    padding: 14px !important;
+    border-color: var(--m2-bdr-gold) !important;
+  }
+  html body #view-sim #pcHub {
+    border: 1px solid var(--m2-bdr-gold) !important;
+    padding: 12px !important;
+  }
+  /* Neutralize purple Tools button & purple pills */
+  html body #view-sim .m2-tools-btn,
+  html body #view-sim .pc-tools-btn,
+  html body #view-sim .pc-mob-ctrl button,
+  html body #view-sim .pc-filter-row button {
+    background: rgba(14, 31, 66, 0.92) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+  }
+  html body #view-sim .pc-mystats-btn,
+  html body #view-sim #msLinkPractice {
+    background: var(--m2-foil) !important;
+    color: #1c1300 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+  }
+  html body #view-sim [class*="purple"],
+  html body #view-sim .pc-badge-pomp,
+  html body #view-sim .pc-badge-pop {
+    background: rgba(245, 197, 66, 0.12) !important;
+    border-color: rgba(245, 197, 66, 0.36) !important;
+    color: var(--m2-gold-hi) !important;
+  }
+
+  /* Compact expandable open position cards (.sim-pos / .cm-card) */
+  html body #view-sim .sim-pos.m2-pos-card {
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    gap: 6px !important;
+  }
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .sim-pnums,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .sim-chart,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) canvas,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) svg.sim-payoff,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .cm-chart,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .sim-acts,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .sim-asof,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .sim-expwarn,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .pc-pos-chart,
+  html body #view-sim .sim-pos.m2-pos-card:not(.m2-pos-expanded) .pc-pos-greeks {
+    display: none !important;
+  }
+  .m2-pos-expand {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(16, 35, 74, 0.9);
+    border: 1px solid var(--m2-bdr-gold);
+    color: var(--m2-gold-hi);
+    font: 700 11.5px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+
+  /* ── 6. LEARN: PROGRESS + SEARCH & BADGES + COMPACT SINGLE-LINE ROWS ─── */
+  #view-learn .learnhead,
+  #view-learn #l2Hub .l2-foot { display: none !important; }
+  .m2-learn-prog {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    border-radius: 14px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    margin: 0 0 8px;
+    font: 600 12.5px/1.2 var(--m2-sans);
+    color: #e2e8f0;
+  }
+  .m2-learn-prog b { color: var(--m2-gold-hi); }
+  .m2-learn-who {
+    background: transparent;
+    border: 0;
+    color: var(--m2-gold-hi);
+    font: 700 12.5px/1 var(--m2-sans);
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+
+  /* Restore Learn search & badges compactly inside .l2-top */
+  #view-learn #l2Hub .l2-top {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  #view-learn #l2Hub .l2-top > *:not(.l2-search):not(.l2-badges) {
+    display: none !important;
+  }
+  #view-learn #l2Hub .l2-search {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  #view-learn #l2Hub .l2-search input {
+    width: 100% !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    color: #f8fafc !important;
+    font: 500 13.5px/1 var(--m2-sans) !important;
+  }
+  #view-learn #l2Hub .l2-badges {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+    margin: 0 !important;
+  }
+  #view-learn #l2Hub .l2-badges::-webkit-scrollbar { display: none; }
+  #view-learn #l2Hub .l2-badge,
+  #view-learn #l2Hub .l2-badges > * {
+    flex: 0 0 auto !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    white-space: nowrap !important;
+  }
+
+  /* Continue card compact */
+  #view-learn #l2Hub .l2-cont {
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr-gold) !important;
+    margin: 0 0 10px !important;
+  }
+  #view-learn #l2Hub .l2-tracks {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    margin: 0 0 10px !important;
+  }
+  #view-learn #l2Hub .l2-tracks::-webkit-scrollbar { display: none; }
+
+  /* Compact single-line lesson rows (icon left, title + subtitle, check/chevron right) */
+  #view-learn #l2Grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-radius: var(--m2-r) !important;
+    overflow: hidden !important;
+  }
+  #view-learn #l2Grid .l2-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-height: 54px !important;
+    padding: 10px 14px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left !important;
+  }
+  #view-learn #l2Grid .l2-card:last-child { border-bottom: 0 !important; }
+  #view-learn #l2Grid .l2-card .l2-ic {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    border-radius: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(20, 43, 92, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-size: 16px !important;
+    margin: 0 !important;
+  }
+  #view-learn #l2Grid .l2-card .l2-card-t {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+  }
+  #view-learn #l2Grid .l2-card .l2-card-t b {
+    font: 700 13.5px/1.2 var(--m2-sans) !important;
+    color: #f8fafc !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #view-learn #l2Grid .l2-card .l2-meta {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 11.5px !important;
+    color: var(--m2-mut) !important;
+  }
+  #view-learn #l2Grid .l2-card .l2-lvl {
+    padding: 1px 6px !important;
+    font-size: 10.5px !important;
+    border-radius: 999px !important;
+  }
+  #view-learn #l2Grid .l2-card .l2-check {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+  #view-learn #l2Grid.m2-learn-trimmed > .l2-card:nth-child(n+9) {
+    display: none !important;
+  }
+
+  /* ── 7. STORE: SPACED CART PILL + CLEAN CATS + COMPACT PLAN ROWS ─────── */
+  #view-store .st-hero,
+  #view-store .st-cats,
+  #view-store #stCartBtn { display: none !important; }
+  .m2-cart-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--m2-foil);
+    color: #1c1300;
+    font: 800 12.5px/1 var(--m2-sans);
+    box-shadow: 0 4px 14px rgba(245, 197, 66, 0.28);
+    cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .m2-cart-cnt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(28, 19, 0, 0.16);
+    font: 800 11px/1 var(--m2-sans);
+  }
+  .m2-store-cats {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 2px 10px;
+    margin: 0 0 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m2-store-cats::-webkit-scrollbar { display: none; }
+  .m2-scat-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr);
+    color: #cbd5e1;
+    font: 600 12px/1 var(--m2-sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .m2-scat-btn.is-on {
+    background: rgba(24, 52, 108, 0.94);
+    border-color: var(--m2-bdr-gold);
+    color: var(--m2-gold-hi);
+    font-weight: 700;
+  }
+
+  /* Show one Store section at a time */
+  #view-store[data-m2-store="plans"] #stAppsSec,
+  #view-store[data-m2-store="plans"] #stAddonsSec,
+  #view-store[data-m2-store="plans"] #stMerchSec,
+  #view-store[data-m2-store="plans"] #stVaultSec { display: none !important; }
+  #view-store[data-m2-store="apps"] #stPlansSec,
+  #view-store[data-m2-store="apps"] #stAddonsSec,
+  #view-store[data-m2-store="apps"] #stMerchSec,
+  #view-store[data-m2-store="apps"] #stVaultSec { display: none !important; }
+  #view-store[data-m2-store="addons"] #stPlansSec,
+  #view-store[data-m2-store="addons"] #stAppsSec,
+  #view-store[data-m2-store="addons"] #stMerchSec,
+  #view-store[data-m2-store="addons"] #stVaultSec { display: none !important; }
+  #view-store[data-m2-store="merch"] #stPlansSec,
+  #view-store[data-m2-store="merch"] #stAppsSec,
+  #view-store[data-m2-store="merch"] #stAddonsSec,
+  #view-store[data-m2-store="merch"] #stVaultSec { display: none !important; }
+  #view-store[data-m2-store="vault"] #stPlansSec,
+  #view-store[data-m2-store="vault"] #stAppsSec,
+  #view-store[data-m2-store="vault"] #stAddonsSec,
+  #view-store[data-m2-store="vault"] #stMerchSec { display: none !important; }
+
+  /* Compact Store plan rows so Free, Pro, Ultra are ALL visible together */
+  #view-store #stPlansSec > h2,
+  #view-store #stPlansSec > p { display: none !important; }
+  #view-store .st-bill {
+    margin: 0 0 10px !important;
+    padding: 3px !important;
+  }
+  #view-store .st-bill button.on,
+  #view-store .st-bill .on {
+    background: var(--m2-foil) !important;
+    color: #1c1300 !important;
+    border-color: transparent !important;
+  }
+  #view-store .st-plans {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  #view-store .st-plan {
+    padding: 10px 12px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    gap: 6px !important;
+  }
+  #view-store .st-plan.is-pop,
+  #view-store .st-plan[data-plan="pro"] {
+    border-color: var(--m2-bdr-gold) !important;
+  }
+  #view-store .st-plan img,
+  #view-store .st-plan .st-plan-art,
+  #view-store .st-plan .st-plan-sub {
+    display: none !important;
+  }
+  #view-store .st-plan:not(.m2-plan-open) ul,
+  #view-store .st-plan:not(.m2-plan-open) .st-plan-feats {
+    display: none !important;
+  }
+  #view-store .st-plan .st-price {
+    font-size: 20px !important;
+    margin: 0 !important;
+  }
+  #view-store .st-plan .st-plan-acts {
+    display: flex !important;
+    gap: 6px !important;
+    margin: 4px 0 0 !important;
+  }
+  #view-store .st-plan .st-plan-acts button {
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+  .m2-plan-tog {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 35, 74, 0.9);
+    border: 1px solid var(--m2-bdr);
+    color: var(--m2-mut);
+    font: 600 11px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+
+  /* ── 8. GAMES: COMPACT HEADER, SLIM BANNER, 2-COLUMN GRID ────────────── */
+  html body #aqArcadeOverlay .aqa-topbar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-stats,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-pills {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar button,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-pill {
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    border-radius: 999px !important;
+  }
+  html body #aqArcadeOverlay .aqa-nav {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+  }
+  html body #aqArcadeOverlay .aqa-nav button {
+    height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+  /* Slim Studio Hub banner */
+  html body #aqArcadeOverlay .aqa-studio-hero {
+    padding: 10px 12px !important;
+    margin: 0 0 10px !important;
+    gap: 8px !important;
+    border-radius: 16px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-hero h1,
+  html body #aqArcadeOverlay .aqa-studio-hero h2 {
+    font-size: 16px !important;
+    margin: 0 !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-eyebrow,
+  html body #aqArcadeOverlay .aqa-studio-hero > p,
+  html body #aqArcadeOverlay .aqa-risk-hub,
+  html body #aqArcadeOverlay .aqa-studio-stats,
+  html body #aqArcadeOverlay .aqa-studio-kpis,
+  html body #aqArcadeOverlay .aqa-studio-hero .aqa-sub,
+  html body #aqArcadeOverlay .aqa-studio-hero .aqa-progress {
+    display: none !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-acts,
+  html body #aqArcadeOverlay .aqa-hero-acts {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-acts button,
+  html body #aqArcadeOverlay .aqa-hero-acts button {
+    height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    flex: 1 1 0 !important;
+  }
+  /* 2-column game card grid */
+  html body #aqArcadeOverlay .aqa-studio-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid > * {
+    min-width: 0 !important;
+    padding: 8px !important;
+    border-radius: 14px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid img,
+  html body #aqArcadeOverlay .aqa-studio-grid canvas,
+  html body #aqArcadeOverlay .aqa-studio-grid .aqa-card-art {
+    height: 96px !important;
+    width: 100% !important;
+    object-fit: cover !important;
+    border-radius: 10px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid h3 {
+    font-size: 13px !important;
+    margin: 6px 0 3px !important;
+    line-height: 1.2 !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid p {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    font-size: 11px !important;
+    margin: 0 0 6px !important;
+  }
+
+  /* ── 9. ALERTS, SIGN-IN, COMMUNITY, MORE SHEET ───────────────────────── */
+  .alerts-modal .alerts-honest:not(.m2-open) { display: none !important; }
+  .m2-alerts-chk-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 8px 0 !important;
+  }
+  .m2-alerts-chk-row .alerts-status {
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--m2-mut) !important;
+    flex: 1 1 auto !important;
+  }
+  .m2-alerts-chk-row button {
+    flex: 0 0 auto !important;
+    height: 34px !important;
+    padding: 0 14px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* Sign-in: gold focus ring (no cyan), crisp white Google button, tight spacing */
+  html body #aqModal input:focus,
+  html body #aqModal input:focus-visible {
+    border-color: var(--m2-gold) !important;
+    box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.30) !important;
+    outline: none !important;
+  }
+  html body #aqModal button[id*="google" i],
+  html body #aqModal .aq-gbtn,
+  html body #aqModal button[class*="google" i] {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+  }
+  html body #aqModal .m2-cancel-link {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--m2-mut) !important;
+    box-shadow: none !important;
+    padding: 6px !important;
+  }
+  html body #aqModal .aq-mcard,
+  html body #aqModal .aq-modal-card {
+    padding: 16px !important;
+    gap: 8px !important;
+  }
+
+  /* Community Drawer */
+  html body #bdDrawer #bdRules {
+    margin: 6px 0 10px !important;
+    padding: 8px 12px !important;
+    border-radius: 12px !important;
+    background: rgba(12, 26, 56, 0.8) !important;
+    border: 1px solid var(--m2-bdr-gold) !important;
+  }
+
+  /* ── 10. WATCH (UNLOCKED): 4:5 ARTWORK-PRESERVING 12-REEL GRID ───────── */
+  #view-watch[data-m2-watch="reels"] > *:not(#m2WatchHdr):not(#m2WatchSeg):not(#m2ReelGridWrap) { display: none !important; }
+  #view-watch[data-m2-watch="reels"] #m2WatchBackReels { display: none !important; }
+  #view-watch[data-m2-watch="fb-play"] #m2ReelGridWrap { display: none !important; }
+  #view-watch[data-m2-watch="fb-play"] #m2WatchBackReels { display: inline-flex !important; margin: 0 0 10px !important; }
+  #view-watch[data-m2-watch="youtube"] #m2ReelGridWrap,
+  #view-watch[data-m2-watch="youtube"] .wt-fb,
+  #view-watch[data-m2-watch="youtube"] #m2WatchBackReels { display: none !important; }
+  #view-watch[data-m2-watch="social"] #m2ReelGridWrap,
+  #view-watch[data-m2-watch="social"] .wt-fb,
+  #view-watch[data-m2-watch="social"] #m2WatchBackReels { display: none !important; }
+
+  .m2-reel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  /* 4:5 card framing showing 100% of 16:9 artwork with zero text cropping */
+  .m2-reel-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0b1834 0%, #071024 100%);
+    border: 1px solid var(--m2-bdr);
+    aspect-ratio: 4 / 5;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--m2-shadow);
+  }
+  .m2-reel-media {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #122854 0%, #060e20 100%);
+    overflow: hidden;
+    padding: 6px;
+    box-sizing: border-box;
+  }
+  .m2-reel-media img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 8px !important;
+    display: block !important;
+  }
+  .m2-reel-badge {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(5, 12, 29, 0.86);
+    border: 1px solid var(--m2-bdr-gold);
+    color: var(--m2-gold-hi);
+    font: 700 10px/1 var(--m2-sans);
+  }
+  .m2-reel-title {
+    flex: 0 0 auto;
+    padding: 8px 10px 10px;
+    font: 700 12px/1.25 var(--m2-sans);
+    color: #f8fafc;
+    background: rgba(8, 19, 43, 0.96);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ── 11. REPORTS (.cal-ov / #fCal): ONE TITLE + EXPANDABLE EVENTS ────── */
+  html body .cal-ov #fCal .qhead h2,
+  html body .cal-ov #fCal > h2:first-of-type {
+    font-size: 0 !important;
+    line-height: 0 !important;
+  }
+  html body .cal-ov #fCal .qhead .info {
+    font-size: 13px !important;
+    line-height: 1 !important;
+  }
+  html body .cal-ov #fCal > p.note:first-of-type,
+  html body .cal-ov #fCal .cal-intro {
+    display: none !important;
+  }
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev {
+    padding: 11px 12px !important;
+    border-radius: 14px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+  }
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev .cal-eh h3 {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+  }
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev:not(.m2-cal-open) .cal-cols,
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev:not(.m2-cal-open) .cal-why,
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev:not(.m2-cal-open) .cal-how,
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev:not(.m2-cal-open) .cal-hint,
+  html body .cal-ov #fCal .cal-ev.m2-cal-ev:not(.m2-cal-open) .cal-sub {
+    display: none !important;
+  }
+  .m2-cal-tog {
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 35, 74, 0.9);
+    border: 1px solid var(--m2-bdr-gold);
+    color: var(--m2-gold-hi);
+    font: 700 11px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+
+  /* ── 12. WHO INVESTS, OPTIONS FLOW & FINDER ──────────────────────────── */
+  #view-investors .inv-lead0 { display: none !important; }
+  #view-investors .inv-pills { gap: 6px !important; }
+  #view-investors .inv-pills button { padding: 6px 10px !important; font-size: 12px !important; }
+
+  /* Options Flow: remove duplicate heading & back-row clutter, compact tiles */
+  #view-flow .aq-tool-back,
+  #view-flow h1.mh,
+  #view-flow .aq-of2-title,
+  #view-flow .aq-of2-sub { display: none !important; }
+  #view-flow .aq-of2-kpis,
+  #view-flow .aq-of2-grid {
+    gap: 8px !important;
+  }
+  #view-flow .aq-of2-kpi,
+  #view-flow .card {
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+    background: var(--m2-card) !important;
+    border-color: var(--m2-bdr) !important;
+  }
+
+  /* Finder: compact switcher (Top Setups / Full Scanner / Build Your Own) */
+  #view-finder .aq-tool-back,
+  #view-finder h1.mh,
+  #view-finder #edgeBody > h2:first-of-type { display: none !important; }
+  #view-finder[data-m2-finder="setups"] #liveTrack,
+  #view-finder[data-m2-finder="setups"] #aqLiveStressTrack,
+  #view-finder[data-m2-finder="setups"] #finderBody { display: none !important; }
+  #view-finder[data-m2-finder="scanner"] #finderBody,
+  #view-finder[data-m2-finder="scanner"] #edgeBody > .edg-grid { display: none !important; }
+  #view-finder[data-m2-finder="build"] #edgeBody { display: none !important; }
+
+  /* ── 13. FOOTER DISCLOSURES: COMPACT DISCLOSURE ──────────────────────── */
+  .m2-foot-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(100% - 28px);
+    margin: 12px auto 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(12, 26, 56, 0.72);
+    border: 1px solid var(--m2-bdr);
+    color: var(--m2-mut);
+    font: 600 12px/1 var(--m2-sans);
+    cursor: pointer;
+  }
+  footer.disc.m2-foot-collapsed {
+    display: none !important;
+  }
+
+  /* ── V2.2 POLISH PASS (FROM VISUAL INSPECTION) ───────────────────────── */
+
+  /* 1. Header: single-line ApolloQLabs wordmark & right order (Bell, Account, Upgrade) */
+  html body header.top .topin .brand .brand-name,
+  html body header.top .topin .brand .brand-name-sm {
+    display: inline !important;
+    white-space: nowrap !important;
+    font-size: 15.5px !important;
+  }
+  html body header #alertsBell { order: 1 !important; }
+  html body header #acctBtn { order: 2 !important; }
+  html body header #m2HdrUpgrade { order: 3 !important; }
+
+  /* 2. Practice: neutralize purple Tools <summary> & collapse .p2-pc open position cards */
+  html body #view-sim summary,
+  html body #view-sim details > summary {
+    background: rgba(14, 31, 66, 0.92) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+  }
+  html body #view-sim .p2-pc.m2-pos-card {
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    gap: 6px !important;
+  }
+  html body #view-sim .p2-pc.m2-pos-card:not(.m2-pos-expanded) > *:not(.p2-pc-top):not(.p2-pc-hdr):not(.m2-pos-expand) {
+    display: none !important;
+  }
+
+  /* 3. Learn: zero right-edge clipping + search icon padding */
+  #view-learn #l2Hub,
+  #view-learn #l2Hub > *,
+  #view-learn #l2Hub .l2-cont,
+  #view-learn #l2Hub .l2-top,
+  #view-learn #l2Hub .l2-search,
+  #view-learn #l2Hub .l2-badges {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #view-learn #l2Hub .l2-search input {
+    padding-left: 34px !important;
+  }
+  #view-learn #l2Hub .l2-cont {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  /* 4. Store: show ONE section at a time using actual Store IDs + compact all 3 plan tiers */
+  #view-store #stStickyBar,
+  #view-store #stAiFootnote { display: none !important; }
+  #view-store[data-m2-store="plans"] #stApps,
+  #view-store[data-m2-store="plans"] #stAddons,
+  #view-store[data-m2-store="plans"] #stMerch,
+  #view-store[data-m2-store="plans"] #aqGenesisNftVault,
+  #view-store[data-m2-store="plans"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="plans"] #aqApexWarlord,
+  #view-store[data-m2-store="plans"] > .aqa-warlord-banner,
+  #view-store[data-m2-store="plans"] > div:not(#stRoot) { display: none !important; }
+
+  #view-store[data-m2-store="apps"] #stPlans,
+  #view-store[data-m2-store="apps"] #stAddons,
+  #view-store[data-m2-store="apps"] #stMerch,
+  #view-store[data-m2-store="apps"] #aqGenesisNftVault,
+  #view-store[data-m2-store="apps"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="apps"] #aqApexWarlord,
+  #view-store[data-m2-store="apps"] > div:not(#stRoot) { display: none !important; }
+
+  #view-store[data-m2-store="addons"] #stPlans,
+  #view-store[data-m2-store="addons"] #stApps,
+  #view-store[data-m2-store="addons"] #stMerch,
+  #view-store[data-m2-store="addons"] #aqGenesisNftVault,
+  #view-store[data-m2-store="addons"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="addons"] #aqApexWarlord,
+  #view-store[data-m2-store="addons"] > div:not(#stRoot) { display: none !important; }
+
+  #view-store[data-m2-store="merch"] #stPlans,
+  #view-store[data-m2-store="merch"] #stApps,
+  #view-store[data-m2-store="merch"] #stAddons,
+  #view-store[data-m2-store="merch"] #aqGenesisNftVault,
+  #view-store[data-m2-store="merch"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="merch"] #aqApexWarlord,
+  #view-store[data-m2-store="merch"] > div:not(#stRoot) { display: none !important; }
+
+  #view-store[data-m2-store="nft"] #stPlans,
+  #view-store[data-m2-store="nft"] #stApps,
+  #view-store[data-m2-store="nft"] #stAddons,
+  #view-store[data-m2-store="nft"] #stMerch { display: none !important; }
+
+  #view-store #stPlans > h2,
+  #view-store #stPlans > p,
+  #view-store #stPlans .st-sec-head h2,
+  #view-store #stPlans .st-sec-head p { display: none !important; }
+  #view-store #plan-pro { order: -1 !important; border-color: var(--m2-bdr-gold) !important; }
+  #view-store .st-plan:not(.m2-plan-open) ul,
+  #view-store .st-plan:not(.m2-plan-open) .st-feats,
+  #view-store .st-plan:not(.m2-plan-open) .st-desc { display: none !important; }
+
+  /* 5. Games: truly slim Studio Hub banner + crisp 2-col cards */
+  html body #aqArcadeOverlay .aqa-studio-hero-l p,
+  html body #aqArcadeOverlay .aqa-studio-hero-r { display: none !important; }
+  html body #aqArcadeOverlay .aqa-studio-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid .aqa-card-foot,
+  html body #aqArcadeOverlay .aqa-studio-grid .aqa-game-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-grid .aqa-card-foot button,
+  html body #aqArcadeOverlay .aqa-studio-grid .aqa-game-foot button {
+    width: 100% !important;
+    height: 34px !important;
+    white-space: nowrap !important;
+    border-radius: 999px !important;
+    background: var(--m2-foil) !important;
+    color: #1c1300 !important;
+    font-weight: 800 !important;
+  }
+
+  /* 6. Who Invests: remove duplicate heading & kicker pill */
+  #view-investors h1.mh,
+  #view-investors .inv-kicker,
+  #view-investors .kicker { display: none !important; }
+
+  /* 7. Reports: keep OFFICIAL SCHEDULES badge crisp */
+  html body .cal-ov #fCal .qhead .tag,
+  html body .cal-ov #fCal .qhead .cal-badge,
+  html body .cal-ov #fCal .qhead span {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    padding: 3px 9px !important;
+  }
+
+  /* 8. Options Flow: gold active filter button (no purple) + hide verbose intro */
+  #view-flow .aq-of2-kicker,
+  #view-flow .kicker,
+  #view-flow > .lead,
+  #view-flow > p.note { display: none !important; }
+  #view-flow button.on,
+  #view-flow button[aria-pressed="true"],
+  #view-flow .aq-of2-pill.on {
+    border-color: var(--m2-bdr-gold) !important;
+    background: rgba(24, 52, 108, 0.92) !important;
+    color: var(--m2-gold-hi) !important;
+    box-shadow: none !important;
+  }
+
+  /* 9. Finder: hide duplicate Data Edge Scanner heading & kicker */
+  #view-finder #edgeBody .kicker,
+  #view-finder #edgeBody .edg-kicker,
+  #view-finder #edgeBody .edg-head h2,
+  #view-finder #edgeBody .edg-title { display: none !important; }
+
+
+  /* Compact expandable Option C open position cards (.pc-surface) */
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-ch,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-nums,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left .cm-nums,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left .pc-feat-boxes,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-boxes,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-payoff,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-greeks {
+    display: none !important;
+  }
+  #view-sim .pc-surface.m2-pos-card {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .cm-foot {
+    padding-top: 6px !important;
+    margin-top: 0 !important;
+    border-top: 1px solid rgba(255,255,255,0.06) !important;
+  }
+
+  /* ── v2.4 FIXES ──────────────────────────────────────────────────────── */
+
+  /* 1. Single back pill: hide duplicate #aqBackBtn on mobile views that have our own back bar */
+  html body[data-tab="markets"] #aqBackBtn,
+  html body[data-tab="dash"] #aqBackBtn,
+  html body[data-tab="sim"] #aqBackBtn,
+  html body[data-tab="learn"] #aqBackBtn,
+  html body[data-tab="store"] #aqBackBtn,
+  html body[data-tab="watch"] #aqBackBtn,
+  html body[data-tab="charts"] #aqBackBtn,
+  html body[data-tab="investors"] #aqBackBtn,
+  html body[data-tab="flow"] #aqBackBtn,
+  html body[data-tab="finder"] #aqBackBtn,
+  html body[data-tab="planner"] #aqBackBtn {
+    display: none !important;
+  }
+
+  /* 2. Focused Markets drill-in panels & search quote card */
+  #m2MkBackBar {
+    justify-content: space-between !important;
+    padding: 2px 0 8px !important;
+  }
+  .m2-back-title {
+    font: 700 14px/1.2 var(--m2-sans);
+    color: var(--m2-txt);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #m2SearchResult { display: none; }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="search"] > *:not(#m2MkBackBar):not(#m2SearchResult) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="search"] #m2SearchResult {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .m2-search-bar-sm { margin-bottom: 0 !important; }
+  .m2-quote-card {
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr-gold);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--m2-shadow);
+  }
+  .m2-quote-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .m2-quote-sym-wrap { display: flex; align-items: center; gap: 8px; }
+  .m2-quote-sym { font: 800 22px/1 var(--m2-sans); color: #fff; letter-spacing: -0.02em; }
+  .m2-quote-badge {
+    font: 700 9.5px/1 var(--m2-sans);
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(244, 196, 78, 0.14);
+    border: 1px solid rgba(244, 196, 78, 0.32);
+    color: var(--m2-gold-hi);
+  }
+  .m2-quote-px-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .m2-quote-px { font: 800 18px/1 var(--m2-mono); color: #fff; }
+  .m2-quote-chg { font: 700 11.5px/1 var(--m2-mono); }
+  .m2-quote-chg.is-up { color: #4ade80; }
+  .m2-quote-chg.is-dn { color: #fb7185; }
+  .m2-quote-tv {
+    width: 100%;
+    min-height: 112px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(6, 14, 32, 0.7);
+    border: 1px solid var(--m2-bdr);
+  }
+  .m2-quote-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .m2-quote-acts .m2-gold-btn { grid-column: 1 / -1; height: 42px; }
+  .m2-quote-acts .m2-trade-sec-btn { height: 38px; font-size: 12.5px; }
+
+  /* Focused Heatmaps panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="heatmaps"] > *:not(#m2MkBackBar):not(#mFree),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="heatmaps"] #mFree > *:not(#fTrends) {
+    display: none !important;
+  }
+
+  /* Focused Pairs panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="pairs"] > *:not(#m2MkBackBar):not(#aqLivePairsMk) {
+    display: none !important;
+  }
+
+  /* Focused Tools & Mood panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="tools"] > *:not(#m2MkBackBar):not(#mTools):not(#mFree),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="tools"] #mFree > *:not(#fMoodStrip) {
+    display: none !important;
+  }
+
+  /* Focused Events & Rates panel — shows #mRates + #m2EventsPanel (Upcoming Events & New Market Data) */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#m2EventsPanel),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar > *:not(#mRates) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #mRates {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    font-size: 12.5px !important;
+  }
+
+  /* Overview panel: show #mFree + #aqLiveRegimeMk cleanly without old desktop .mbar / tape */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="overview"] > *:not(#m2MkBackBar):not(#mFree):not(#aqLiveRegimeMk) {
+    display: none !important;
+  }
+
+  /* 3. Store: full-width compact plan cards + drop redundant Memberships & Plans heading */
+  #view-store #stPlans .st-sec-hd { padding: 0 !important; margin: 0 0 8px !important; border: none !important; }
+  #view-store #stPlans .st-sec-hd > *:not(.st-bill),
+  #view-store #stPlans .st-sec-hd h2,
+  #view-store #stPlans .st-sec-hd p { display: none !important; }
+  #view-store #stPlans .st-plans {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  #view-store #stPlans .st-plan {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+  }
+
+  /* 4. Learn: clean single-row badge bar with ZERO clipping of "View badges" */
+  #view-learn #l2Hub .l2-badges {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+    gap: 6px !important;
+    padding: 6px 10px !important;
+    border-radius: 14px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+  }
+  #view-learn #l2Hub .l2-badges > * {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  #view-learn #l2Hub .l2-badges-lbl {
+    flex: 0 0 auto !important;
+    font: 700 11.5px/1 var(--m2-sans) !important;
+    color: var(--m2-mut) !important;
+  }
+  #view-learn #l2Hub .l2-badge-strip {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+    font-size: 13px !important;
+  }
+  #view-learn #l2Hub .l2-badge-strip > * {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+  }
+  #view-learn #l2Hub .l2-badges-btn {
+    flex: 0 0 auto !important;
+    padding: 5px 9px !important;
+    border-radius: 999px !important;
+    background: rgba(16, 35, 74, 0.9) !important;
+    border: 1px solid var(--m2-bdr-gold) !important;
+    color: var(--m2-gold-hi) !important;
+    font: 700 11px/1 var(--m2-sans) !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. Practice: pure deep navy background (eliminate body purple radial-gradient) + tighter hero */
+  html body,
+  html body[data-tab="sim"],
+  html body.aq-back-on {
+    background: var(--m2-bg) !important;
+    background-image: none !important;
+  }
+  html body #view-sim #pcPortfolioCard {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+  }
+  html body #view-sim .pc-challenges,
+  html body #view-sim .pc-ai {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* 6. Watch: blurred-fill reel thumbnails (zero black bars, zero cropped titles) */
+  .m2-reel-media {
+    position: relative !important;
+    aspect-ratio: 4 / 3 !important;
+    background: #081229 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .m2-reel-media .m2-reel-bg {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    filter: blur(14px) brightness(0.45) saturate(1.2) !important;
+    transform: scale(1.18) !important;
+    pointer-events: none !important;
+  }
+  .m2-reel-media .m2-reel-fg {
+    position: relative !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  .m2-reel-badge { z-index: 2 !important; }
+
+  /* 7. Games: studio stats/banner content reachable on expand */
+  html body #aqArcadeOverlay .aqa-studio-hero.m2-studio-expanded .aqa-studio-hero-l p,
+  html body #aqArcadeOverlay .aqa-studio-hero.m2-studio-expanded .aqa-studio-hero-r {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-hero .m2-games-stats-tog {
+    margin: 2px 0 0 !important;
+    align-self: flex-start !important;
+  }
+
+  /* ── v2.6: 2-column clean macro ticker grid (zero mid-text clipping) ── */
+  #m2MarketsHome .m2-ticker-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+  }
+  #m2MarketsHome .m2-tk-pill {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 7px 10px !important;
+    align-items: flex-start !important;
+  }
+  #m2MarketsHome .m2-tk-sub {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    gap: 4px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+  #m2MarketsHome .m2-tk-px { font-size: 11.5px !important; }
+  #m2MarketsHome .m2-tk-chg { font-size: 10.5px !important; white-space: nowrap !important; }
+
+  /* ── v2.6: Events & Rates focused panel (#mRates + #m2EventsPanel) ──── */
+  #m2EventsPanel { display: none; }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#m2EventsPanel) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #m2EventsPanel {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* ── v3.0 POLISH PASS ────────────────────────────────────────────────── */
+
+  /* 1. Bottom nav: active icon crisp gold */
+  html body #aqNav .aq-nav-btn[aria-current="page"] svg,
+  html body #aqNav .aq-nav-btn.on svg,
+  html body #aqNav .aq-nav-btn.active svg,
+  html body #aqNav #navMoreBtn.m2-more-active svg {
+    color: var(--m2-gold) !important;
+    stroke: var(--m2-gold) !important;
+    opacity: 1 !important;
+  }
+  html body #aqNav .aq-nav-btn[aria-current="page"] svg *,
+  html body #aqNav .aq-nav-btn.on svg *,
+  html body #aqNav .aq-nav-btn.active svg *,
+  html body #aqNav #navMoreBtn.m2-more-active svg * {
+    stroke: var(--m2-gold) !important;
+  }
+
+  /* 2. Charts header: flush-left brand & flush-right icons IDENTICAL to Markets */
+  html body[data-tab="charts"] header.top { padding: 0 !important; }
+  html body[data-tab="charts"] header.top .topin {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+  }
+  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(.hdr-right) {
+    display: none !important;
+  }
+  html body[data-tab="charts"] header.top .hdr-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  html body[data-tab="charts"] header.top .brand { margin: 0 auto 0 0 !important; padding: 0 !important; }
+  html body[data-tab="charts"] header.top #alertsBell { margin-left: auto !important; }
+  html body[data-tab="charts"] header.top #m2HdrUpgrade { margin-right: 0 !important; }
+
+  /* 3. Practice: show strikes & expiry (.pc-legs) on compact card + tidy single full-width action row */
+  #view-sim .pc-surface.m2-pos-card .pc-legs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px 8px !important;
+    font-size: 11.5px !important;
+    margin: 0 !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .cm-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts {
+    display: grid !important;
+    grid-template-columns: 34px repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    width: 100% !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .pc-act-btn,
+  #view-sim .pc-surface.m2-pos-card .p2-pc-acts .m2-pos-expand {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    border-radius: 10px !important;
+  }
+
+  /* 4. Trade: live Ticker · Strategy · Expiry context bar above KPIs */
+  .m2-trade-ctx {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    margin: 0 0 8px;
+    border-radius: 12px;
+    background: rgba(14, 30, 64, 0.78);
+    border: 1px solid var(--m2-bdr);
+    font: 600 12px/1.2 var(--m2-sans);
+    color: var(--m2-mut);
+    overflow: hidden;
+  }
+  .m2-ctx-tk { font: 800 12.5px/1.2 var(--m2-mono); color: #ffffff; white-space: nowrap; }
+  .m2-ctx-strat { color: var(--m2-gold-hi); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m2-ctx-exp { margin-left: auto; font: 600 11.5px/1.2 var(--m2-mono); color: var(--m2-mut); white-space: nowrap; }
+  .m2-ctx-dot { color: rgba(148, 163, 184, 0.45); }
+
+  /* 5. Games: 2-row compact topbar (row 1: brand + Dashboard back; row 2: stats + SFX + Music all visible) + meta in card body */
+  html body #aqArcadeOverlay .aqa-topbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-brand {
+    font-size: 13.5px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    order: 1 !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar #aqaCloseBtn,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-btn-back {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud {
+    order: 3 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: visible !important;
+    gap: 2px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud .aqa-pill,
+  html body #aqArcadeOverlay .aqa-topbar .aqa-hud button {
+    flex: 0 1 auto !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 8.6px !important;
+    line-height: 1 !important;
+    letter-spacing: -0.01em !important;
+    white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-cover { position: relative !important; overflow: hidden !important; }
+  html body #aqArcadeOverlay .m2-aqa-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin: 0 0 5px !important;
+  }
+  html body #aqArcadeOverlay .m2-aqa-meta .aqa-game-genre,
+  html body #aqArcadeOverlay .m2-aqa-meta .aqa-game-stage {
+    position: static !important;
+    top: auto !important; left: auto !important; right: auto !important; bottom: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* 6. Who Invests: normal slim year slider */
+  html body #view-investors input[type="range"].inv-yr {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 6px !important;
+    min-height: 6px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(90deg, #1d4ed8, var(--m2-gold)) !important;
+    margin: 10px 0 8px !important;
+    padding: 0 !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: var(--m2-gold-hi) !important;
+    border: 2px solid #0b1630 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* 7. Alerts: group sections into matching navy glass cards */
+  html body .alerts-panel {
+    background: var(--m2-bg) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  html body .alerts-panel .m2-alerts-topcard,
+  html body .alerts-panel .alerts-sec,
+  html body .alerts-panel .alerts-form {
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-radius: 16px !important;
+    padding: 12px 14px !important;
+    margin: 0 !important;
+  }
+  html body .alerts-panel .m2-alerts-topcard {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  html body .alerts-panel .m2-alerts-topcard > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* 8. Markets subpages & global footer: tidy aligned glass footer card */
+  html body .yt-sub-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+    margin: 18px 0 0 !important;
+    padding: 14px 14px 10px !important;
+    border-radius: 16px 16px 0 0 !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-bottom: none !important;
+  }
+  html body .yt-sub-foot .yt-sub-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    border-radius: 12px !important;
+    background: rgba(16, 35, 74, 0.85) !important;
+    border: 1px solid var(--m2-bdr) !important;
+  }
+  html body .yt-sub-foot .yt-sub-note { font-size: 11.5px !important; color: var(--m2-mut) !important; margin: 0 !important; }
+  html body .m2-foot-toggle {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 0 12px !important;
+    border-radius: 0 0 16px 16px !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: var(--m2-card) !important;
+  }
+}
+
+/* Preserve the minimum 44px touch targets on mobile. */
+@media (max-width: 768px) {
+  html body .m2-seg-btn,
+  html body .m2-ttool-btn,
+  html body .m2-gold-btn,
+  html body .m2-trade-sec-btn,
+  html body .m2-back-pill,
+  html body #m2InvAboutBtn,
+  html body #m2InvMore {
+    box-sizing: border-box !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    height: auto !important;
+  }
+  html body .m2-seg {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+  }
+  html body #view-dash .m2-trade-tools,
+  html body #view-dash .m2-trade-kpis,
+  html body #view-dash .m2-trade-cta-row {
+    margin-bottom: 6px;
+  }
+}
+
+/* Restore access to controls hidden or reduced by the mobile redesign. */
+@media (max-width: 768px) {
+  html body header #acctBtn,
+  html body header #alertsBell {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    flex: 0 0 44px !important;
+  }
+  html body[data-tab="dash"] {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html body #view-investors input[type="range"].inv-yr {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    background: linear-gradient(90deg, #1d4ed8, var(--m2-gold)) center / 100% 6px no-repeat !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-runnable-track {
+    height: 6px !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-thumb {
+    margin-top: -7px !important;
+  }
+  html body #view-charts #ctRoot .ct-bar .ct-mkt-pill:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center !important;
+    max-width: 100% !important;
+  }
+}
