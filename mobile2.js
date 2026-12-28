@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ApolloQLabs Mobile 2.0 — Native Mobile Interactions (<= 768px ONLY)
+   ApolloQLabs Mobile 2.0 — Native App Interactions (<= 768px ONLY)
    Safe DOM APIs only (createElement / textContent). Zero innerHTML / eval.
    Zero inline style= attributes. Preserves all PRO locks, #alertsBell
    Firestore sync, Practice C, Live X, 12 FB Reels, original logo, copy rules.
@@ -68,598 +68,542 @@
     }
   }
 
-  /* 1. Header Chat Button (uniform 34px icon button, mutually exclusive with Alerts) */
-  function wireHeaderChatBtn() {
-    if (!mq.matches) return;
-    var bell = document.getElementById('alertsBell');
-    if (!bell || !bell.parentElement) return;
-    if (!bell.getAttribute('data-m2-wired')) {
-      bell.setAttribute('data-m2-wired', '1');
-      bell.addEventListener('click', function () {
-        closeBoardIfOpen();
-      }, true);
-    }
-    if (document.getElementById('m2HdrChatBtn')) return;
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    var path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z');
-    svg.appendChild(path);
+  /* ── 1. MARKETS: Real-Data Native Ticker Pills + Clean Search + Segments ─ */
+  var tapeLoaded = false;
+  function wireMarketsTape() {
+    if (!mq.matches || tapeLoaded) return;
+    var fTape = document.getElementById('fTape');
+    if (!fTape || document.getElementById('m2NativeTape')) return;
+    tapeLoaded = true;
 
-    var btn = h('button', {
-      id: 'm2HdrChatBtn',
-      type: 'button',
-      class: 'm2-hdr-chat',
-      'aria-label': 'Open Community Board',
-      title: 'Community Board',
-      onclick: function () {
-        closeAlertsIfOpen();
-        var chTab = document.getElementById('chTab');
-        if (chTab) chTab.click();
-      }
-    }, [svg]);
-    bell.parentElement.insertBefore(btn, bell);
+    fetch('./markets-strip.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.groups)) return;
+        var picks = [];
+        var seen = {};
+        data.groups.forEach(function (g) {
+          if (g.id !== 'us' && g.id !== 'stocks') return;
+          (g.items || []).forEach(function (it) {
+            var sym = it.ticker || it.sym || '';
+            if (!sym || seen[sym] || typeof it.price !== 'number') return;
+            seen[sym] = true;
+            picks.push({
+              sym: sym.replace(/^^/, ''),
+              price: it.price,
+              pct: typeof it.pct === 'number' ? it.pct : 0
+            });
+          });
+        });
+        if (!picks.length) return;
+        var strip = h('div', { id: 'm2NativeTape', class: 'm2-tape', role: 'list', 'aria-label': 'Live market prices' });
+        picks.slice(0, 12).forEach(function (it) {
+          var isUp = it.pct >= 0;
+          var sign = isUp ? '+' : '−';
+          var pctTxt = sign + Math.abs(it.pct).toFixed(2) + '%';
+          var pxTxt = it.price >= 1000
+            ? it.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : it.price.toFixed(2);
+          var pill = h('button', {
+            type: 'button',
+            class: 'm2-tick',
+            role: 'listitem',
+            onclick: function () {
+              var inp = document.getElementById('mSearch');
+              if (inp) {
+                inp.value = it.sym;
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                var go = inp.parentElement && inp.parentElement.querySelector('button');
+                if (go) go.click();
+              }
+            }
+          }, [
+            h('span', { class: 'm2-tick-sym', text: it.sym }),
+            h('span', { class: 'm2-tick-row' }, [
+              h('span', { class: 'm2-tick-px', text: pxTxt }),
+              h('span', { class: 'm2-tick-chg ' + (isUp ? 'is-up' : 'is-dn'), text: pctTxt })
+            ])
+          ]);
+          strip.appendChild(pill);
+        });
+        fTape.classList.add('m2-has-native-tape');
+        fTape.insertBefore(strip, fTape.firstChild);
+      })
+      .catch(function () { tapeLoaded = false; });
   }
 
-  /* 2. Markets: Segmented Switcher (Indices above fold) + Compact Rates/Data Disclosure */
   function wireMarketsMobile() {
     if (!mq.matches) return;
-    var vm = document.getElementById('view-markets');
-    if (!vm) return;
-
-    // Collapsible T-Bill Rates + New Market Data inside .mbar so Reports & Events never clip
-    var mbar = vm.querySelector('.mbar');
-    var rates = document.getElementById('mRates');
-    var calWrap = document.getElementById('calOpenWrap');
-    if (mbar && rates && calWrap && !document.getElementById('m2RatesToggle')) {
-      rates.classList.add('m2-collapsed');
-      var aqdp = document.getElementById('aqdpOpenBtn');
-      if (aqdp) aqdp.classList.add('m2-collapsed');
-
-      var toggle = h('button', {
-        id: 'm2RatesToggle',
-        type: 'button',
-        class: 'm2-rates-pill',
-        'aria-expanded': 'false',
-        text: 'T-Bills & Data ▾',
-        onclick: function () {
-          var collapsed = rates.classList.toggle('m2-collapsed');
-          if (aqdp) aqdp.classList.toggle('m2-collapsed', collapsed);
-          toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          toggle.textContent = collapsed ? 'T-Bills & Data ▾' : 'Hide Rates ▴';
-        }
-      });
-      calWrap.appendChild(toggle);
-    }
-
-    // Tag #mFree children for Indices vs Heatmaps segments
+    var view = document.getElementById('view-markets');
     var mFree = document.getElementById('mFree');
-    if (mFree) {
-      Array.from(mFree.children).forEach(function (child) {
-        if (child.classList.contains('m2-mk-indices') || child.classList.contains('m2-mk-heatmaps')) return;
-        var txt = (child.textContent || '').slice(0, 120);
-        if (child.id === 'fSec' || child.classList.contains('fsec') || /Sector Heatmap|Heatmaps|Sectors/i.test(txt)) {
-          child.classList.add('m2-mk-heatmaps');
-        } else {
-          child.classList.add('m2-mk-indices');
-        }
-      });
+    if (!view || !mFree) return;
+
+    // Clean sentence-case search placeholder + move search right below tape
+    var mSearch = document.getElementById('mSearch');
+    if (mSearch) {
+      if (mSearch.placeholder && mSearch.placeholder.toUpperCase() === mSearch.placeholder) {
+        mSearch.placeholder = 'Search a symbol — try NVDA';
+      } else if (mSearch.placeholder && mSearch.placeholder.indexOf('e.g.') !== -1) {
+        mSearch.placeholder = 'Search a symbol — try NVDA';
+      }
+      var searchWrap = mSearch.closest('.msearch');
+      var fTape = document.getElementById('fTape');
+      if (searchWrap && fTape && searchWrap.previousElementSibling !== fTape) {
+        searchWrap.classList.add('m2-top-search');
+        fTape.parentElement.insertBefore(searchWrap, fTape.nextSibling);
+      }
     }
+
+    // Tag children of #mFree for segmented switching
+    Array.from(mFree.children).forEach(function (child) {
+      if (child.id === 'fTrends') child.classList.add('m2-mk-heatmaps');
+      else if (child.id === 'aqLivePairsMarkets' || (child.className && child.className.indexOf('pairs') !== -1)) child.classList.add('m2-mk-pairs');
+      else if (child.id === 'fTools' || (child.className && child.className.indexOf('tool') !== -1)) child.classList.add('m2-mk-tools');
+      else child.classList.add('m2-mk-indices');
+    });
 
     if (!document.getElementById('m2MkSeg')) {
-      vm.setAttribute('data-m2-mk', 'indices');
-      var seg = makeSeg('m2MkSeg', 'Markets sections', [
+      view.setAttribute('data-m2-mk', 'indices');
+      var seg = makeSeg('m2MkSeg', 'Markets view', [
         { id: 'indices', label: 'Indices' },
         { id: 'tools', label: 'Tools' },
         { id: 'heatmaps', label: 'Heatmaps' },
         { id: 'pairs', label: 'Pairs' }
       ], 'indices', function (val) {
-        vm.setAttribute('data-m2-mk', val);
+        view.setAttribute('data-m2-mk', val);
       });
-      var fTape = document.getElementById('fTape');
-      if (fTape && fTape.parentElement === vm) {
-        fTape.insertAdjacentElement('afterend', seg);
-      } else {
-        vm.insertBefore(seg, vm.firstChild);
+      var anchor = document.querySelector('#view-markets .msearch') || document.getElementById('fTape');
+      if (anchor && anchor.parentElement) {
+        anchor.parentElement.insertBefore(seg, anchor.nextSibling);
       }
     }
 
-    // Move ticker search form right above Markets segmented switcher so search is near top
-    var searchForm = document.getElementById('mSearchForm');
+    var moodStrip = document.getElementById('fMoodStrip');
     var mkSeg = document.getElementById('m2MkSeg');
-    if (searchForm && mkSeg && searchForm.parentElement !== vm) {
-      searchForm.classList.add('m2-top-search');
-      vm.insertBefore(searchForm, mkSeg);
+    if (moodStrip && mkSeg && mkSeg.parentElement && moodStrip.previousElementSibling !== mkSeg) {
+      mkSeg.parentElement.insertBefore(moodStrip, mkSeg.nextSibling);
+    }
+    wireMarketsTape();
+  }
+
+  /* ── 2. TRADE: Above-the-Fold Key Metrics + Non-Overlapping Paper Bar ─── */
+  function readKpiVal(labelRe) {
+    var kpis = document.querySelectorAll('#kpis .kpi, #view-dash .kpi');
+    for (var i = 0; i < kpis.length; i++) {
+      var kEl = kpis[i].querySelector('.k');
+      var lbl = (kEl ? kEl.textContent : kpis[i].textContent || '').trim();
+      if (labelRe.test(lbl)) {
+        var vEl = kpis[i].querySelector('.v');
+        var v = vEl ? vEl.textContent.trim() : '';
+        if (v) return v;
+      }
+    }
+    return '\u2014';
+  }
+
+  function syncTradeHeroKpis() {
+    if (!mq.matches) return;
+    var bar = document.getElementById('m2TradeKpis');
+    if (!bar) return;
+    var mp = readKpiVal(/max\s*profit/i);
+    var ml = readKpiVal(/max\s*loss/i);
+    var pop = readKpiVal(/prob/i);
+    var elMp = document.getElementById('m2KpiMp');
+    var elMl = document.getElementById('m2KpiMl');
+    var elPop = document.getElementById('m2KpiPop');
+    if (elMp && mp !== '—') elMp.textContent = mp;
+    if (elMl && ml !== '—') elMl.textContent = ml;
+    if (elPop && pop !== '—') elPop.textContent = pop;
+
+    // Sync inline paper bar title
+    var titleEl = document.getElementById('m2PaperTitle');
+    var head = document.querySelector('#payoffCard h2, #view-dash .card h2');
+    var symInp = document.getElementById('sym') || document.querySelector('#view-dash input[id*="sym" i]');
+    if (titleEl) {
+      var sym = symInp && symInp.value ? symInp.value.toUpperCase() : 'Trade';
+      var stratSel = document.getElementById('preset') || document.querySelector('#view-dash select');
+      var strat = stratSel && stratSel.options && stratSel.selectedIndex >= 0
+        ? stratSel.options[stratSel.selectedIndex].textContent.trim()
+        : 'Strategy';
+      titleEl.textContent = sym + ' · ' + strat;
     }
   }
 
-  /* 3. Trade: 3-Way Segmented Switcher at VERY TOP (Payoff Graph above the fold) */
   function wireTradeSegments() {
     if (!mq.matches) return;
-    var vd = document.getElementById('view-dash');
-    if (!vd) return;
-    var existing = document.getElementById('m2DashSeg');
-    if (!existing) {
-      vd.setAttribute('data-m2-dash', 'overview');
-      var seg = makeSeg('m2DashSeg', 'Trade sections', [
+    var view = document.getElementById('view-dash');
+    if (!view) return;
+
+    if (!document.getElementById('m2DashSeg')) {
+      view.setAttribute('data-m2-dash', 'overview');
+      var seg = makeSeg('m2DashSeg', 'Trade view', [
         { id: 'overview', label: 'Overview' },
-        { id: 'builder', label: 'Inputs & Legs' },
+        { id: 'inputs', label: 'Inputs & Legs' },
         { id: 'greeks', label: 'Greeks & Risk' }
       ], 'overview', function (val) {
-        vd.setAttribute('data-m2-dash', val);
+        view.setAttribute('data-m2-dash', val);
+        if (val === 'overview') syncTradeHeroKpis();
       });
-      vd.insertBefore(seg, vd.firstChild);
+      view.insertBefore(seg, view.firstChild);
     }
+
+    // Above-the-fold Key Numbers strip (Max Profit | Max Loss | Prob. of Profit)
+    if (!document.getElementById('m2TradeKpis')) {
+      var dashGrid = view.querySelector('.dashgrid');
+      if (dashGrid) {
+        var strip = h('div', { id: 'm2TradeKpis', class: 'm2-trade-kpis', 'aria-label': 'Key trade metrics' }, [
+          h('div', { class: 'm2-tkpi' }, [
+            h('span', { class: 'm2-tkpi-lbl', text: 'Max Profit' }),
+            h('strong', { id: 'm2KpiMp', class: 'm2-tkpi-val is-up', text: '—' })
+          ]),
+          h('div', { class: 'm2-tkpi' }, [
+            h('span', { class: 'm2-tkpi-lbl', text: 'Max Loss' }),
+            h('strong', { id: 'm2KpiMl', class: 'm2-tkpi-val is-dn', text: '—' })
+          ]),
+          h('div', { class: 'm2-tkpi is-gold' }, [
+            h('span', { class: 'm2-tkpi-lbl', text: 'Probability' }),
+            h('strong', { id: 'm2KpiPop', class: 'm2-tkpi-val is-gold', text: '—' })
+          ])
+        ]);
+        dashGrid.parentElement.insertBefore(strip, dashGrid);
+      }
+    }
+
+    // Non-overlapping inline Paper Trade CTA below the What-if slider
+    var chartEl = view.querySelector('#payoffChart, #chart, canvas');
+    var payoffCard = (chartEl && chartEl.closest('.card')) || document.getElementById('payoffCard') || view.querySelector('.col-mid > .card');
+    if (payoffCard && !document.getElementById('m2InlinePaper')) {
+      var bar = h('div', { id: 'm2InlinePaper', class: 'm2-inline-paper' }, [
+        h('div', { class: 'm2-inline-paper-meta' }, [
+          h('strong', { id: 'm2PaperTitle', text: 'Paper Trade' }),
+          h('span', { text: 'Practice with fake money' })
+        ]),
+        h('button', {
+          type: 'button',
+          class: 'm2-inline-paper-btn',
+          text: 'Paper Trade',
+          onclick: function () {
+            var realBtn = document.getElementById('saveTrade');
+            if (realBtn) realBtn.click();
+          }
+        })
+      ]);
+      payoffCard.appendChild(bar);
+    }
+
+    syncTradeHeroKpis();
   }
 
-  /* 4. Learn: Progressive Disclosure ("Show all N modules") that truly collapses & toggles */
-  var learnExpanded = false;
-  function wireLearnShowMore() {
+  /* ── 3. PRACTICE: Concise Empty State (Collapse 4 Long Steps) ─────────── */
+  function wirePracticeEmpty() {
     if (!mq.matches) return;
-    var vl = document.getElementById('view-learn');
-    if (!vl) return;
-    var grid = vl.querySelector('.l2-grid');
-    if (!grid) return;
-
-    var cards = Array.from(grid.children).filter(function (el) {
-      return el.nodeType === 1 && !el.hidden && el.style.display !== 'none';
-    });
-    var btn = document.getElementById('m2LearnMoreBtn');
-
-    if (cards.length <= 6) {
-      cards.forEach(function (c) { c.classList.remove('m2-collapsed'); });
-      if (btn) btn.classList.add('m2-collapsed');
-      return;
+    var empty = document.querySelector('#view-sim .sim-empty');
+    if (!empty) return;
+    var steps = empty.querySelector('.sim-steps');
+    var sub = empty.querySelector('.sim-empty-s');
+    if (sub && !sub.getAttribute('data-m2-short')) {
+      sub.setAttribute('data-m2-short', '1');
+      sub.textContent = 'Test strategies with $100,000 fake money and real options math.';
     }
-
-    if (!btn) {
-      btn = h('button', {
-        id: 'm2LearnMoreBtn',
+    if (steps && !empty.querySelector('.m2-sim-steps-btn')) {
+      steps.classList.add('m2-collapsed');
+      var open = false;
+      var toggle = h('button', {
         type: 'button',
-        class: 'm2-showmore-btn',
-        'aria-expanded': 'false',
+        class: 'm2-disc-btn m2-sim-steps-btn',
+        text: 'How practice trades work ▾',
         onclick: function () {
-          learnExpanded = !learnExpanded;
-          applyLearnCollapse();
+          open = !open;
+          steps.classList.toggle('m2-collapsed', !open);
+          toggle.textContent = open ? 'Hide steps ▴' : 'How practice trades work ▾';
         }
       });
-      grid.insertAdjacentElement('afterend', btn);
-    }
-    btn.classList.remove('m2-collapsed');
-
-    function applyLearnCollapse() {
-      var list = Array.from(grid.children).filter(function (el) {
-        return el.nodeType === 1 && !el.hidden;
-      });
-      list.forEach(function (c, i) {
-        c.classList.toggle('m2-collapsed', !learnExpanded && i >= 6);
-      });
-      btn.setAttribute('aria-expanded', learnExpanded ? 'true' : 'false');
-      btn.textContent = learnExpanded
-        ? 'Show fewer modules ▴'
-        : 'Show all ' + list.length + ' modules ▾';
-    }
-    applyLearnCollapse();
-
-    // Reset expansion when user switches track pills
-    var tracks = vl.querySelector('.l2-tracks');
-    if (tracks && !tracks.getAttribute('data-m2-wired')) {
-      tracks.setAttribute('data-m2-wired', '1');
-      tracks.addEventListener('click', function () {
-        learnExpanded = false;
-        setTimeout(wireLearnShowMore, 80);
-      });
+      steps.parentElement.insertBefore(toggle, steps);
     }
   }
 
-  /* 5. Who Invests: Collapse long intro paragraphs above map + lower 3 reports */
-  var invIntroOpen = false;
-  function wireWhoInvests() {
-    if (!mq.matches) return;
-    var vi = document.getElementById('view-investors');
-    if (!vi) return;
-
-    function getInvIntros() {
-      var list = [];
-      var lead0 = vi.querySelector('.inv-lead0');
-      if (lead0) list.push(lead0);
-      var topRow = vi.querySelector('.inv-top-row');
-      if (topRow) {
-        Array.from(topRow.querySelectorAll('p')).slice(0, 3).forEach(function (p) {
-          if ((p.textContent || '').trim().length > 40) list.push(p);
-        });
-      }
-      return list;
-    }
-
-    var introNodes = getInvIntros();
-    if (introNodes.length) {
-      introNodes.forEach(function (n) { n.classList.toggle('m2-collapsed', !invIntroOpen); });
-      if (!document.getElementById('m2InvIntroBtn')) {
-        var introBtn = h('button', {
-          id: 'm2InvIntroBtn',
-          type: 'button',
-          class: 'm2-disclosure-btn',
-          'aria-expanded': 'false',
-          text: 'About this IRS data ▾',
-          onclick: function () {
-            invIntroOpen = !invIntroOpen;
-            getInvIntros().forEach(function (n) { n.classList.toggle('m2-collapsed', !invIntroOpen); });
-            introBtn.setAttribute('aria-expanded', invIntroOpen ? 'true' : 'false');
-            introBtn.textContent = invIntroOpen ? 'Hide IRS data info ▴' : 'About this IRS data ▾';
-          }
-        });
-        var mbar = vi.querySelector('.mbar');
-        if (mbar) mbar.insertAdjacentElement('afterend', introBtn);
-      }
-    }
-
-    // Collapse lower 3 investor reports behind Show More
-    var body = document.getElementById('invBody');
-    if (!body || document.getElementById('m2InvMoreBtn')) return;
-    var grid = body.querySelector('.inv-grid');
-    var foot = body.querySelector('.inv-foot');
-    if (!grid) return;
-    var expanded = false;
-    function applyInv() {
-      grid.classList.toggle('m2-collapsed', !expanded);
-      if (foot) foot.classList.toggle('m2-collapsed', !expanded);
-      moreBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      moreBtn.textContent = expanded ? 'Hide investor reports ▴' : 'Show all 3 investor reports ▾';
-    }
-    var moreBtn = h('button', {
-      id: 'm2InvMoreBtn',
-      type: 'button',
-      class: 'm2-showmore-btn',
-      onclick: function () {
-        expanded = !expanded;
-        applyInv();
-      }
-    });
-    body.appendChild(moreBtn);
-    applyInv();
-  }
-
-  /* 6. Find a Strategy: 3-Way Switcher (Top Setups | Full Scanner | Build Your Own) + Intro Collapse */
-  function wireFinderMobile() {
-    if (!mq.matches) return;
-    var vf = document.getElementById('view-finder');
-    if (!vf) return;
-    var edgeBody = document.getElementById('edgeBody');
-    if (!edgeBody) return;
-
-    // 3-way switcher
-    if (!document.getElementById('m2EdgeSeg')) {
-      vf.setAttribute('data-m2-finder', 'top');
-      var seg = makeSeg('m2EdgeSeg', 'Strategy Finder views', [
-        { id: 'top', label: 'Top Setups' },
-        { id: 'full', label: 'Full Scanner' },
-        { id: 'builder', label: 'Build Your Own' }
-      ], 'top', function (val) {
-        vf.setAttribute('data-m2-finder', val);
-        applyFinderMode();
-      });
-      var anchor = vf.querySelector('.aq-tool-back') || vf.querySelector('.mbar');
-      if (anchor) anchor.insertAdjacentElement('afterend', seg);
-      else vf.insertBefore(seg, vf.firstChild);
-    }
-
-    // Collapse long Data Edge Scanner intro + Quotes note into compact disclosure
-    if (!document.getElementById('m2FinderIntroBtn')) {
-      var introTargets = [];
-      Array.from(edgeBody.children).forEach(function (ch) {
-        var txt = (ch.textContent || '').trim();
-        if (/^Data Edge Scanner|^Quotes:/i.test(txt) || ch.classList.contains('ed-head') || ch.classList.contains('ed-note')) {
-          introTargets.push(ch);
-        }
-      });
-      // Also check nested intro inside first wrapper card if edgeBody has a single wrapper
-      if (!introTargets.length && edgeBody.firstElementChild) {
-        Array.from(edgeBody.firstElementChild.children).forEach(function (ch) {
-          var txt = (ch.textContent || '').trim();
-          if (/Every trading day ApolloQLabs|^Quotes:/i.test(txt)) {
-            introTargets.push(ch);
-          }
-        });
-      }
-      if (introTargets.length) {
-        introTargets.forEach(function (el) { el.classList.add('m2-collapsed'); });
-        var introBtn = h('button', {
-          id: 'm2FinderIntroBtn',
-          type: 'button',
-          class: 'm2-disclosure-btn',
-          'aria-expanded': 'false',
-          text: 'About Scanner & Quotes ▾',
-          onclick: function () {
-            var show = introTargets[0].classList.contains('m2-collapsed');
-            introTargets.forEach(function (el) { el.classList.toggle('m2-collapsed', !show); });
-            introBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
-            introBtn.textContent = show ? 'Hide Scanner Info ▴' : 'About Scanner & Quotes ▾';
-          }
-        });
-        edgeBody.insertAdjacentElement('beforebegin', introBtn);
-      }
-    }
-
-    function applyFinderMode() {
-      var mode = vf.getAttribute('data-m2-finder') || 'top';
-      var introBtn = document.getElementById('m2FinderIntroBtn');
-      if (introBtn) introBtn.classList.toggle('m2-collapsed', mode === 'builder');
-
-      // Show only the "Today's Best-Scoring Setups" section in 'top' mode
-      var kids = Array.from(edgeBody.children);
-      var container = (kids.length === 1 && kids[0].children.length > 2) ? kids[0] : edgeBody;
-      Array.from(container.children).forEach(function (ch) {
-        var txt = (ch.textContent || '').trim();
-        var isIntro = /Every trading day ApolloQLabs|^Quotes:/i.test(txt) && txt.length < 480;
-        if (isIntro) return; // managed by intro disclosure
-        var isBest = /Best-Scoring Setups|Top 6|Today’s Best|Today's Best/i.test(txt.slice(0, 140));
-        if (mode === 'top') {
-          ch.classList.toggle('m2-finder-hidden', !isBest);
-        } else {
-          ch.classList.remove('m2-finder-hidden');
-        }
-      });
-    }
-    applyFinderMode();
-  }
-
-  /* 7. Options Flow: Collapse redundant intro paragraph */
-  function wireFlowMobile() {
-    if (!mq.matches) return;
-    var vf = document.getElementById('view-flow');
-    if (!vf || document.getElementById('m2FlowIntroBtn')) return;
-    var lead = vf.querySelector('p.note.lead');
-    if (!lead) return;
-    lead.classList.add('m2-collapsed');
-    var btn = h('button', {
-      id: 'm2FlowIntroBtn',
-      type: 'button',
-      class: 'm2-disclosure-btn',
-      'aria-expanded': 'false',
-      text: 'About Options Flow ▾',
-      onclick: function () {
-        var hid = lead.classList.toggle('m2-collapsed');
-        btn.setAttribute('aria-expanded', hid ? 'false' : 'true');
-        btn.textContent = hid ? 'About Options Flow ▾' : 'Hide Info ▴';
-      }
-    });
-    lead.parentElement.insertBefore(btn, lead);
-  }
-
-  /* 8. Market-Moving Reports (#calOverlay): Collapse verbose schedule note & keep row neat with OFFICIAL SCHEDULES + .info */
-  function wireReportsMobile() {
-    if (!mq.matches) return;
-    var fCal = document.getElementById('fCal');
-    if (!fCal || document.getElementById('m2ReportsNoteBtn')) return;
-    var note = fCal.querySelector(':scope > p.note');
-    if (!note) return;
-    note.classList.add('m2-collapsed');
-    var btn = h('button', {
-      id: 'm2ReportsNoteBtn',
-      type: 'button',
-      class: 'm2-disclosure-btn m2-cal-disc',
-      'aria-expanded': 'false',
-      text: 'About Official Schedule ▾',
-      onclick: function () {
-        var hid = note.classList.toggle('m2-collapsed');
-        btn.setAttribute('aria-expanded', hid ? 'false' : 'true');
-        btn.textContent = hid ? 'About Official Schedule ▾' : 'Hide Schedule Info ▴';
-      }
-    });
-    var h2 = fCal.querySelector(':scope > h2');
-    if (h2) h2.appendChild(btn);
-    else note.parentElement.insertBefore(btn, note);
-  }
-
-  /* 9. Alerts Modal: Collapse large "How these work" banner */
-  function wireAlertsMobile() {
-    if (!mq.matches) return;
-    var honest = document.querySelector('.alerts-modal .alerts-honest');
-    if (!honest || document.getElementById('m2AlertsNoteBtn')) return;
-    honest.classList.add('m2-collapsed');
-    var btn = h('button', {
-      id: 'm2AlertsNoteBtn',
-      type: 'button',
-      class: 'm2-disclosure-btn',
-      'aria-expanded': 'false',
-      text: 'How alerts work ▾',
-      onclick: function () {
-        var hid = honest.classList.toggle('m2-collapsed');
-        btn.setAttribute('aria-expanded', hid ? 'false' : 'true');
-        btn.textContent = hid ? 'How alerts work ▾' : 'Hide alert info ▴';
-      }
-    });
-    honest.parentElement.insertBefore(btn, honest);
-  }
-
-  /* 10. Community Board (#bdDrawer): Keep rules collapsed by default */
-  function wireChatRules() {
-    if (!mq.matches) return;
-    var rules = document.querySelector('#bdDrawer details.bd-rules');
-    if (rules && !rules.getAttribute('data-m2-wired')) {
-      rules.setAttribute('data-m2-wired', '1');
-      rules.removeAttribute('open');
-    }
-  }
-
-  /* 11. Site Footer (footer.disc): Compact 1-line disclosure on mobile */
-  function wireFooterCollapse() {
-    if (!mq.matches) return;
-    var foot = document.querySelector('footer.disc');
-    if (!foot || document.getElementById('m2FootToggle')) return;
-    var body = h('div', { class: 'm2-foot-body m2-collapsed' });
-    while (foot.firstChild) {
-      body.appendChild(foot.firstChild);
-    }
-    var btn = h('button', {
-      id: 'm2FootToggle',
-      type: 'button',
-      class: 'm2-foot-toggle',
-      'aria-expanded': 'false',
-      text: 'Important Disclosures & Legal ▾',
-      onclick: function () {
-        var hid = body.classList.toggle('m2-collapsed');
-        btn.setAttribute('aria-expanded', hid ? 'false' : 'true');
-        btn.textContent = hid ? 'Important Disclosures & Legal ▾' : 'Hide Disclosures & Legal ▴';
-      }
-    });
-    foot.appendChild(btn);
-    foot.appendChild(body);
-  }
-
-
-  /* 12. Store: Single Category Row Section Switcher (Memberships | 66 Apps | Add-Ons | NFT Vault | Merch) */
+  /* ── 4. STORE: Topbar with Cart (Zero Category Overlap) + Single Section ─ */
   function wireStoreSections() {
     if (!mq.matches) return;
-    var vs = document.getElementById('view-store');
+    var view = document.getElementById('view-store');
     var bar = document.getElementById('stStickyBar');
-    if (!vs || !bar) return;
+    if (!view || !bar) return;
+
+    // Move Cart button into a dedicated Store topbar so category pills never get covered
+    var cartBtn = document.getElementById('stCartBtn');
+    if (cartBtn && !document.getElementById('m2StoreTopbar')) {
+      var topbar = h('div', { id: 'm2StoreTopbar', class: 'm2-store-topbar' }, [
+        h('div', {}, [
+          h('div', { class: 'm2-eyebrow', text: 'STORE' }),
+          h('h2', { class: 'm2-display' }, [
+            document.createTextNode('Plans '),
+            h('em', { text: '& gear' })
+          ])
+        ])
+      ]);
+      topbar.appendChild(cartBtn);
+      bar.parentElement.insertBefore(topbar, bar);
+    }
+
+    // Tag store sections and wire single-section switcher
     var jumpsWrap = bar.querySelector('.st-jumps');
-    if (!jumpsWrap) return;
+    if (!jumpsWrap || jumpsWrap.getAttribute('data-m2-wired')) return;
+    jumpsWrap.setAttribute('data-m2-wired', '1');
 
-    if (!vs.getAttribute('data-m2-store')) {
-      vs.setAttribute('data-m2-store', 'plans');
-    }
+    var secMap = [
+      { key: 'plans', sel: '#stPlans, .st-plans', match: /member|plan/i },
+      { key: 'apps', sel: '#stApps, [id*="apps" i]', match: /app/i },
+      { key: 'addons', sel: '#stAddons, [id*="addon" i]', match: /add-on|addon/i },
+      { key: 'nft', sel: '#stNft, [id*="nft" i]', match: /nft/i },
+      { key: 'merch', sel: '#stMerch, [id*="merch" i]', match: /merch/i }
+    ];
 
-    // Add NFT Vault pill once before Merch so every Store section is 1 tap away
-    if (!document.getElementById('m2NftJump')) {
-      var merchBtn = Array.from(jumpsWrap.querySelectorAll('.st-jump')).find(function (b) {
-        return /^Merch/i.test((b.textContent || '').trim());
-      });
-      var nftBtn = h('button', {
-        id: 'm2NftJump',
-        type: 'button',
-        class: 'st-jump gt-star',
-        text: 'NFT Vault'
-      });
-      if (merchBtn) jumpsWrap.insertBefore(nftBtn, merchBtn);
-      else jumpsWrap.appendChild(nftBtn);
-    }
-
-    function setActiveJump(activeBtn) {
-      jumpsWrap.querySelectorAll('.st-jump').forEach(function (b) {
-        b.classList.toggle('m2-st-on', b === activeBtn);
-      });
-    }
-
-    var buttons = Array.from(jumpsWrap.querySelectorAll('.st-jump'));
-    buttons.forEach(function (btn) {
-      if (btn.getAttribute('data-m2-st-wired')) return;
-      btn.setAttribute('data-m2-st-wired', '1');
-      var txt = (btn.textContent || '').trim();
-      var sec = 'merch';
-      if (/^Memberships/i.test(txt)) sec = 'plans';
-      else if (/^66 Apps/i.test(txt)) sec = 'apps';
-      else if (/^Add-Ons/i.test(txt)) sec = 'addons';
-      else if (/^NFT Vault/i.test(txt)) sec = 'nft';
-      btn.setAttribute('data-m2-st-sec', sec);
-
-      var isLocked = btn.hasAttribute('data-tier-lock') || btn.classList.contains('aq-tier-locked-btn');
-      if (isLocked) return;
-
-      // gt-star makes in-app back module ignore Store section switches (no bogus "Back to Store" pill / history push)
-      btn.classList.add('gt-star');
-
-      if (sec === 'merch') {
-        // Unlocked Merch button: its onclick calls render() synchronously and schedules jumpTo('stMerch').
-        // Set data-m2-store='merch' in capture phase BEFORE onclick rebuilds #stStickyBar, then cancel smooth scroll.
-        btn.addEventListener('click', function () {
-          if (btn.hasAttribute('data-tier-lock') || btn.classList.contains('aq-tier-locked-btn')) return;
-          vs.setAttribute('data-m2-store', 'merch');
-          setTimeout(function () {
-            wireStoreSections();
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          }, 20);
-        }, true);
-      } else {
-        // Non-merch buttons only had jumpTo(...) in onclick; clear it so smooth scroll never fights our instant switch
-        btn.onclick = null;
-        btn.addEventListener('click', function () {
-          vs.setAttribute('data-m2-store', sec);
-          setActiveJump(btn);
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        });
-      }
+    var secs = Array.from(view.querySelectorAll('.st-sec, section'));
+    secs.forEach(function (sec) {
+      var txt = (sec.id + ' ' + (sec.querySelector('h2,h3') ? sec.querySelector('h2,h3').textContent : '')).toLowerCase();
+      if (/member|plan/.test(txt) || sec.querySelector('#plan-pro')) sec.setAttribute('data-m2-sec', 'plans');
+      else if (/66 app|apps/.test(txt)) sec.setAttribute('data-m2-sec', 'apps');
+      else if (/add-on|addon/.test(txt)) sec.setAttribute('data-m2-sec', 'addons');
+      else if (/nft|genesis/.test(txt)) sec.setAttribute('data-m2-sec', 'nft');
+      else if (/merch|apparel|gear/.test(txt)) sec.setAttribute('data-m2-sec', 'merch');
     });
 
-    // Always sync highlight to the current data-m2-store (survives Store render() rebuilds)
-    var cur = vs.getAttribute('data-m2-store') || 'plans';
-    var targetBtn = cur === 'merch'
-      ? (jumpsWrap.querySelector('.st-jump-cat.on') || jumpsWrap.querySelector('[data-m2-st-sec="merch"]'))
-      : jumpsWrap.querySelector('[data-m2-st-sec="' + cur + '"]');
-    if (targetBtn) setActiveJump(targetBtn);
+    function setActive(key) {
+      view.setAttribute('data-m2-store', key);
+      Array.from(jumpsWrap.querySelectorAll('.st-jump')).forEach(function (b) {
+        var t = (b.textContent || '').trim();
+        var match = secMap.find(function (m) { return m.key === key; });
+        b.classList.toggle('m2-st-on', !!(match && match.match.test(t)));
+      });
+    }
+
+    Array.from(jumpsWrap.querySelectorAll('.st-jump')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var t = (btn.textContent || '').trim();
+        var found = secMap.find(function (m) { return m.match.test(t); });
+        if (found) {
+          // Do not interfere if tier-locked merch button triggers PRO gate
+          if (btn.classList.contains('aq-tier-locked-btn')) return;
+          setActive(found.key);
+        }
+      });
+    });
+
+    setActive('plans');
+    document.addEventListener('aq:tabshow', function (e) {
+      if (e && e.detail && e.detail.tab === 'store') setActive('plans');
+    });
   }
 
-  // Reset Store to plans whenever entered from another tab (so jumpToStore() always lands on visible plans)
-  document.addEventListener('aq:tabshow', function (e) {
-    if (!mq.matches) return;
-    var name = e && (e.detail && typeof e.detail === 'object' ? e.detail.name : e.detail);
-    if (name === 'store') {
-      var vs = document.getElementById('view-store');
-      if (vs) vs.setAttribute('data-m2-store', 'plans');
-      setTimeout(wireStoreSections, 0);
-    }
-  });
-
-  /* 13. More Sheet: Update stale Games subtitle to reflect all 7 games */
+  /* ── 5. MORE SHEET: Remove "Firestore" + Add Community Chat Row ───────── */
   function wireMoreSheet() {
     if (!mq.matches) return;
-    var rows = document.querySelectorAll('.aqm-sheet .aqm-more-row');
+    var sheet = document.querySelector('.aqm-sheet, #aqMoreSheet');
+    if (!sheet) return;
+
+    var rows = Array.from(sheet.querySelectorAll('.aqm-more-row'));
     rows.forEach(function (row) {
-      if (row.getAttribute('data-m2-sub-ok')) return;
-      if (/Battleships, Risked/i.test(row.textContent || '')) {
-        var sub = row.querySelector('.aqm-more-sub, small, span:last-of-type');
-        // Find the exact text node/element holding the stale subtitle
+      var text = row.textContent || '';
+      if (/Games/i.test(text)) {
         Array.from(row.querySelectorAll('*')).forEach(function (el) {
-          if (el.children.length === 0 && /Battleships, Risked/i.test(el.textContent || '')) {
+          if (el.children.length === 0 && /Battleships|Risked|Theta TD|Debtris|Crush/i.test(el.textContent) && el.textContent.trim() !== 'Games') {
             el.textContent = '7 60 FPS Games: Theta TD, Jupiter, Debtris, Crush & Risk';
-            row.setAttribute('data-m2-sub-ok', '1');
+          }
+        });
+      }
+      if (/Firestore/i.test(text)) {
+        Array.from(row.querySelectorAll('*')).forEach(function (el) {
+          if (el.children.length === 0 && /Firestore/i.test(el.textContent)) {
+            el.textContent = 'Synced price & market alerts';
           }
         });
       }
     });
+
+    // Add Community Chat row inside More sheet (moved out of crowded header!)
+    if (rows.length && !document.getElementById('m2MoreChatRow')) {
+      var chatRow = h('button', {
+        id: 'm2MoreChatRow',
+        type: 'button',
+        class: 'aqm-more-row',
+        onclick: function () {
+          var closeBtn = sheet.querySelector('.aqm-sheet-x, button[aria-label*="Close" i]');
+          if (closeBtn) closeBtn.click();
+          closeAlertsIfOpen();
+          var chTab = document.getElementById('chTab');
+          if (chTab) chTab.click();
+        }
+      }, [
+        h('span', { class: 'aqm-more-ic', 'aria-hidden': 'true', text: '💬' }),
+        h('span', { class: 'aqm-more-txt' }, [
+          h('strong', { text: 'Community Chat' }),
+          h('span', { text: 'Live trade ideas & rooms' })
+        ]),
+        h('span', { class: 'aqm-more-chev', 'aria-hidden': 'true', text: '›' })
+      ]);
+      var target = rows[rows.length - 1];
+      if (target && target.parentElement) {
+        target.parentElement.insertBefore(chatRow, target);
+      }
+    }
   }
 
-  /* 14. Alerts: Put Check Now on the same compact row as Last checked */
-  function wireAlertsRow() {
+  /* ── 6. WATCH (UNLOCKED): Segmented Switcher (Reels | YouTube | Social) ─ */
+  function wireWatchUnlocked() {
+    if (!mq.matches) return;
+    var view = document.getElementById('view-watch');
+    var grid = document.getElementById('wtGrid');
+    if (!view || !grid || document.getElementById('m2WatchSeg')) return;
+    view.setAttribute('data-m2-wt', 'reels');
+    var seg = makeSeg('m2WatchSeg', 'Watch sections', [
+      { id: 'reels', label: '12 Reels' },
+      { id: 'youtube', label: 'YouTube' },
+      { id: 'social', label: 'Social' }
+    ], 'reels', function (val) {
+      view.setAttribute('data-m2-wt', val);
+    });
+    grid.parentElement.insertBefore(seg, grid);
+  }
+
+  /* ── 7. ALERTS & REPORTS: Compact Disclosures + Same-Row Check Now ─────── */
+  function wireAlertsMobile() {
     if (!mq.matches) return;
     var modal = document.querySelector('.alerts-modal');
-    if (!modal || modal.querySelector('.m2-al-status-row')) return;
-    var status = modal.querySelector('.alerts-status');
+    if (!modal) return;
+    var note = modal.querySelector('.alerts-note, .how-box, .note');
+    if (note && !modal.querySelector('.m2-alerts-how')) {
+      note.classList.add('m2-collapsed');
+      var open = false;
+      var btn = h('button', {
+        type: 'button',
+        class: 'm2-disc-btn m2-alerts-how',
+        text: 'How alerts work ▾',
+        onclick: function () {
+          open = !open;
+          note.classList.toggle('m2-collapsed', !open);
+          btn.textContent = open ? 'Hide how alerts work ▴' : 'How alerts work ▾';
+        }
+      });
+      note.parentElement.insertBefore(btn, note);
+    }
     var checkBtn = Array.from(modal.querySelectorAll('button')).find(function (b) {
-      return /^Check Now$/i.test((b.textContent || '').trim());
+      return /check now/i.test(b.textContent || '');
     });
-    if (!status || !checkBtn) return;
-    var row = h('div', { class: 'm2-al-status-row' });
-    status.parentElement.insertBefore(row, status);
-    row.appendChild(status);
-    row.appendChild(checkBtn);
+    var lastEl = Array.from(modal.querySelectorAll('p, div, span')).find(function (el) {
+      return el.children.length === 0 && /^Last checked/i.test((el.textContent || '').trim());
+    });
+    if (checkBtn && lastEl && !modal.querySelector('.m2-alerts-check-row')) {
+      var row = h('div', { class: 'm2-alerts-check-row' });
+      lastEl.parentElement.insertBefore(row, lastEl);
+      row.appendChild(lastEl);
+      row.appendChild(checkBtn);
+    }
+  }
+
+  function wireReportsMobile() {
+    if (!mq.matches) return;
+    var ov = document.getElementById('calOverlay');
+    if (!ov) return;
+    var note = ov.querySelector('.cal-note, .cal-intro');
+    if (note && !ov.querySelector('.m2-rep-disc')) {
+      note.classList.add('m2-collapsed');
+      var open = false;
+      var btn = h('button', {
+        type: 'button',
+        class: 'm2-disc-btn m2-rep-disc',
+        text: 'About Official Schedule ▾',
+        onclick: function () {
+          open = !open;
+          note.classList.toggle('m2-collapsed', !open);
+          btn.textContent = open ? 'Hide schedule info ▴' : 'About Official Schedule ▾';
+        }
+      });
+      note.parentElement.insertBefore(btn, note);
+    }
+  }
+
+  /* ── 8. LEARN & FOOTER & WHO INVESTS ───────────────────────────────────── */
+  function wireLearnShowMore() {
+    if (!mq.matches) return;
+    var grid = document.querySelector('#view-learn #l2Hub .l2-grid');
+    if (!grid) return;
+    var cards = Array.from(grid.children).filter(function (el) { return el.nodeType === 1; });
+    if (cards.length <= 6 || document.getElementById('m2LearnMore')) return;
+    var expanded = false;
+    function apply() {
+      cards.forEach(function (c, i) { c.classList.toggle('m2-collapsed', !expanded && i >= 6); });
+    }
+    var btn = h('button', {
+      id: 'm2LearnMore',
+      type: 'button',
+      class: 'm2-disc-btn',
+      text: 'Show all ' + cards.length + ' modules ▾',
+      onclick: function () {
+        expanded = !expanded;
+        apply();
+        btn.textContent = expanded ? 'Show fewer ▴' : 'Show all ' + cards.length + ' modules ▾';
+      }
+    });
+    grid.parentElement.insertBefore(btn, grid.nextSibling);
+    apply();
+  }
+
+  function wireWhoInvests() {
+    if (!mq.matches) return;
+    var view = document.getElementById('view-investors');
+    if (!view || view.querySelector('.m2-inv-disc')) return;
+    var targets = Array.from(view.querySelectorAll('.inv-lead, .inv-term')).slice(0, 2);
+    if (!targets.length) return;
+    targets.forEach(function (el) { el.classList.add('m2-collapsed'); });
+    var open = false;
+    var btn = h('button', {
+      type: 'button',
+      class: 'm2-disc-btn m2-inv-disc',
+      text: 'About this IRS data \u25be',
+      onclick: function () {
+        open = !open;
+        targets.forEach(function (el) { el.classList.toggle('m2-collapsed', !open); });
+        btn.textContent = open ? 'Hide IRS data info \u25b4' : 'About this IRS data \u25be';
+      }
+    });
+    targets[0].parentElement.insertBefore(btn, targets[0]);
+  }
+
+  function wireFooterCollapse() {
+    if (!mq.matches) return;
+    var ft = document.querySelector('footer.disc');
+    if (!ft || ft.getAttribute('data-m2-wired')) return;
+    ft.setAttribute('data-m2-wired', '1');
+    var children = Array.from(ft.children);
+    if (children.length < 2) return;
+    children.slice(1).forEach(function (c) { c.classList.add('m2-collapsed'); });
+    var open = false;
+    var btn = h('button', {
+      type: 'button',
+      class: 'm2-disc-btn',
+      text: 'Disclosures ▾',
+      onclick: function () {
+        open = !open;
+        children.slice(1).forEach(function (c) { c.classList.toggle('m2-collapsed', !open); });
+        btn.textContent = open ? 'Hide disclosures ▴' : 'Disclosures ▾';
+      }
+    });
+    ft.appendChild(btn);
   }
 
   function runAll() {
     if (!mq.matches) return;
-    wireHeaderChatBtn();
     wireMarketsMobile();
     wireTradeSegments();
-    wireLearnShowMore();
-    wireWhoInvests();
-    wireFinderMobile();
-    wireFlowMobile();
-    wireReportsMobile();
-    wireAlertsMobile();
-    wireChatRules();
-    wireFooterCollapse();
+    wirePracticeEmpty();
     wireStoreSections();
     wireMoreSheet();
-    wireAlertsRow();
+    wireWatchUnlocked();
+    wireAlertsMobile();
+    wireReportsMobile();
+    wireLearnShowMore();
+    wireWhoInvests();
+    wireFooterCollapse();
   }
 
   if (document.readyState === 'loading') {
@@ -667,14 +611,19 @@
   } else {
     runAll();
   }
+  window.addEventListener('load', function () {
+    runAll();
+    setTimeout(runAll, 900);
+  });
+  document.addEventListener('aq:tabshow', function () {
+    setTimeout(runAll, 120);
+  });
 
-  var t = null;
+  var moTimer = null;
   var mo = new MutationObserver(function () {
-    if (t) return;
-    t = setTimeout(function () {
-      t = null;
-      runAll();
-    }, 150);
+    if (!mq.matches) return;
+    clearTimeout(moTimer);
+    moTimer = setTimeout(runAll, 160);
   });
   mo.observe(document.documentElement, { childList: true, subtree: true });
 })();
