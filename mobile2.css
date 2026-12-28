@@ -1,18 +1,19 @@
 /* ==========================================================================
-   ApolloQLabs Mobile 2.0 — Complete Native Mobile Redesign (<= 768px ONLY)
-   Zero impact on desktop (> 768px). Preserves all PRO locks, #alertsBell,
-   Practice C content, original logo, Live X, 12 FB Reels, copy rules.
+   ApolloQLabs Mobile 2.0 — Native Mobile Redesign (<= 768px ONLY)
+   Zero impact on desktop (> 768px). Preserves all PRO locks, #alertsBell
+   Firestore sync, Practice C, Live X, 12 FB Reels, original logo, copy rules.
    ========================================================================== */
 
 @media (max-width: 768px) {
   :root {
     --m2-bg: #050a18;
-    --m2-surface: rgba(12, 22, 46, 0.88);
-    --m2-surface-2: rgba(16, 29, 58, 0.94);
+    --m2-surface: rgba(11, 20, 42, 0.90);
+    --m2-surface-2: rgba(16, 28, 56, 0.95);
     --m2-border: rgba(148, 178, 225, 0.16);
     --m2-gold: #f0b93a;
     --m2-gold-hi: #fde68a;
     --m2-gold-bdr: rgba(240, 185, 58, 0.36);
+    --m2-gold-grad: linear-gradient(135deg, #f5c84c 0%, #e09f1f 100%);
     --m2-text: #eef4ff;
     --m2-muted: #93a7c8;
     --m2-r-lg: 16px;
@@ -20,11 +21,11 @@
     --m2-r-sm: 10px;
   }
 
-  /* ── Global Canvas & Overflow Safety ───────────────────────────────────── */
+  /* ── 0. Global Canvas, Overflow Safety & Universal Gold-Foil Primary CTAs ─ */
   html, body {
     background:
       radial-gradient(120% 55% at 50% -10%, rgba(240, 185, 58, 0.08), transparent 58%),
-      radial-gradient(90% 40% at 100% 10%, rgba(56, 189, 248, 0.06), transparent 55%),
+      radial-gradient(90% 40% at 100% 10%, rgba(56, 189, 248, 0.05), transparent 55%),
       var(--m2-bg) !important;
     overflow-x: clip !important;
     -webkit-tap-highlight-color: transparent;
@@ -34,100 +35,213 @@
     padding-left: 12px !important;
     padding-right: 12px !important;
     padding-top: 6px !important;
-    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
     max-width: 100vw !important;
   }
 
-  /* Hide overlapping floating bottom-left Chat bubble; moved cleanly to header */
+  /* Hide floating bottom-left Chat bubble; moved to uniform header icon button */
   #chTab.ch-tab {
     display: none !important;
   }
 
-  /* ── Native App Header (54px frosted navy glass) ───────────────────────── */
-  header.top {
+  /* Global Gold-Foil 2.0 for primary CTAs (Sign-in, Planner, Alerts, Trade, Markets) */
+  html body .btn.pri,
+  html body button.btn.pri,
+  html body a.btn.pri,
+  html body .alerts-modal .btn.pri,
+  html body #view-planner .btn.pri,
+  html body #view-dash .btn.pri,
+  html body #view-markets .btn.pri {
+    background: var(--m2-gold-grad) !important;
+    color: #050a18 !important;
+    border: 1px solid rgba(253, 224, 71, 0.58) !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(240, 185, 58, 0.24) !important;
+    border-radius: var(--m2-r-md) !important;
+  }
+
+  /* Shared helper classes */
+  .m2-collapsed,
+  .m2-finder-hidden {
+    display: none !important;
+  }
+
+  .card {
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+    border-radius: var(--m2-r-lg) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
+    padding: 12px !important;
+  }
+
+  /* Unified Segmented Control */
+  .m2-seg {
+    display: flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    padding: 3px !important;
+    border-radius: 13px !important;
+    background: rgba(8, 16, 36, 0.94) !important;
+    border: 1px solid rgba(240, 185, 58, 0.24) !important;
+    margin: 4px 0 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .m2-seg-btn {
+    flex: 1 1 0 !important;
+    min-height: 34px !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: var(--m2-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    padding: 0 6px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
+  }
+  .m2-seg-btn.is-on {
+    background: rgba(240, 185, 58, 0.16) !important;
+    border-color: rgba(240, 185, 58, 0.48) !important;
+    color: var(--m2-gold-hi) !important;
+  }
+
+  /* Unified Disclosure & Show More Buttons */
+  .m2-disclosure-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-height: 32px !important;
+    padding: 4px 11px !important;
+    margin: 2px 0 8px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(240, 185, 58, 0.28) !important;
+    background: rgba(14, 26, 52, 0.88) !important;
+    color: var(--m2-gold-hi) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+  }
+
+  .m2-showmore-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    margin: 10px 0 4px !important;
+    padding: 8px 14px !important;
+    border-radius: var(--m2-r-md) !important;
+    border: 1px solid rgba(240, 185, 58, 0.34) !important;
+    background: rgba(14, 26, 54, 0.90) !important;
+    color: var(--m2-gold-hi) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+  }
+
+  /* ── 1. Native Single-Row Header (Uniform 34x34 Icon Buttons) ──────────── */
+  html body header.top {
     position: sticky !important;
     top: 0 !important;
     z-index: 95 !important;
     min-height: 54px !important;
-    padding: calc(env(safe-area-inset-top, 0px) + 5px) 10px 5px !important;
-    background: rgba(6, 12, 27, 0.90) !important;
+    height: 54px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 4px !important;
+    background: rgba(6, 12, 27, 0.92) !important;
     backdrop-filter: blur(20px) saturate(1.4) !important;
     -webkit-backdrop-filter: blur(20px) saturate(1.4) !important;
     border-bottom: 1px solid rgba(240, 185, 58, 0.22) !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
-    gap: 6px !important;
+    display: flex !important;
     align-items: center !important;
+    justify-content: space-between !important;
     flex-wrap: nowrap !important;
+    gap: 6px !important;
   }
 
-  header.top .brand {
-    gap: 7px !important;
+  html body header.top .brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
     min-width: 0 !important;
     flex: 1 1 auto !important;
   }
-  header.top .brand-logo {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 9px !important;
+  html body header.top img.logo-mark,
+  html body header.top .brand-logo {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
     flex-shrink: 0 !important;
   }
-  header.top .brand-title {
-    font-size: 16.5px !important;
-    letter-spacing: -0.015em !important;
-    white-space: nowrap !important;
-  }
-  header.top .brand-sub {
-    font-size: 8px !important;
-    letter-spacing: 0.09em !important;
-    opacity: 0.8 !important;
-  }
 
-  header.top .hdr-tools,
-  header.top .top-right {
+  html body header.top .hdr-tools,
+  html body header.top .top-right,
+  html body header.top .acct-wrap {
     display: flex !important;
     align-items: center !important;
     gap: 5px !important;
     flex-shrink: 0 !important;
+    flex-wrap: nowrap !important;
   }
 
-  header.top #alertsBell,
-  header.top .alerts-bell,
-  header.top #acctBtn,
-  header.top .aq-acctbtn,
-  header.top .m2-hdr-chat {
-    min-width: 36px !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
+  /* Upgrade pill & tier pill compact */
+  html body header.top .aq-upg-btn,
+  html body header.top #upgradeBtn,
+  html body header.top .upg-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 11px !important;
+    border-radius: 999px !important;
+    background: var(--m2-gold-grad) !important;
+    color: #050a18 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Uniform 34x34 rounded-square icon buttons: Chat, Bell, Account */
+  html body header.top #m2HdrChatBtn,
+  html body header.top #alertsBell,
+  html body header.top .alerts-bell,
+  html body header.top #acctBtn,
+  html body header.top .aq-acctbtn {
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
     padding: 0 !important;
-    border-radius: 11px !important;
-    background: rgba(18, 32, 64, 0.90) !important;
-    border: 1px solid rgba(240, 185, 58, 0.24) !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    background: rgba(18, 32, 64, 0.92) !important;
+    border: 1px solid rgba(240, 185, 58, 0.28) !important;
     color: var(--m2-text) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     position: relative !important;
-    cursor: pointer !important;
     flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
     transition: transform 0.14s ease, border-color 0.14s ease !important;
   }
-  header.top #acctBtn,
-  header.top .aq-acctbtn {
-    width: auto !important;
-    min-width: 36px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    gap: 4px !important;
+  html body header.top #m2HdrChatBtn svg,
+  html body header.top #alertsBell svg,
+  html body header.top #acctBtn svg {
+    width: 17px !important;
+    height: 17px !important;
   }
-  header.top .m2-hdr-chat svg { width: 17px; height: 17px; }
-  header.top .m2-hdr-chat:active,
-  header.top #alertsBell:active,
-  header.top #acctBtn:active { transform: scale(0.93) !important; }
+  html body header.top #acctBtn span:not(.aq-av):not(.aq-acct-dot),
+  html body header.top .aq-acctbtn .aq-acct-lbl {
+    display: none !important;
+  }
 
-  /* ── Full-Bleed Native Bottom Tab Bar ──────────────────────────────────── */
+  /* ── Native Bottom Tab Bar ─────────────────────────────────────────────── */
   #aqNav {
     position: fixed !important;
     left: 0 !important;
@@ -139,7 +253,7 @@
     border-radius: 18px 18px 0 0 !important;
     border: none !important;
     border-top: 1px solid rgba(240, 185, 58, 0.26) !important;
-    background: rgba(6, 12, 28, 0.95) !important;
+    background: rgba(6, 12, 28, 0.96) !important;
     backdrop-filter: blur(22px) saturate(1.5) !important;
     -webkit-backdrop-filter: blur(22px) saturate(1.5) !important;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55) !important;
@@ -153,12 +267,9 @@
     position: relative !important;
     font-size: 10.5px !important;
     font-weight: 700 !important;
-    letter-spacing: 0.01em !important;
     gap: 2px !important;
     color: var(--m2-muted) !important;
-    transition: transform 0.14s ease, color 0.14s ease, background 0.14s ease !important;
   }
-  #aqNav .aq-nav-btn:active { transform: scale(0.93) !important; }
   #aqNav .aq-nav-btn[aria-current="page"],
   #aqNav .aq-nav-btn[aria-selected="true"],
   #aqNav .aq-nav-btn.on,
@@ -174,7 +285,6 @@
     position: absolute !important;
     top: -1px !important;
     left: 50% !important;
-    right: auto !important;
     width: 30px !important;
     height: 3px !important;
     border-radius: 0 0 4px 4px !important;
@@ -182,850 +292,501 @@
     transform: translateX(-50%) !important;
   }
 
-  /* ── Shared Native Components (Segmented Control, Disclosures, Show More) ─ */
-  .card {
-    background: var(--m2-surface) !important;
-    border: 1px solid var(--m2-border) !important;
-    border-radius: var(--m2-r-lg) !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
-    padding: 12px !important;
-  }
-
-  .m2-seg {
-    display: flex !important;
-    align-items: center !important;
-    gap: 3px !important;
+  /* Sub-navigation pill bar (Markets Overview/Charts, Learn Lessons/Who Invests) */
+  .aq-subnav {
+    margin: 4px 0 8px !important;
     padding: 3px !important;
     border-radius: 13px !important;
-    background: rgba(8, 16, 36, 0.92) !important;
-    border: 1px solid rgba(240, 185, 58, 0.24) !important;
-    margin: 4px 0 8px !important;
-  }
-  .m2-seg-btn {
-    flex: 1 1 0 !important;
-    min-height: 34px !important;
-    border: none !important;
-    border-radius: 10px !important;
-    background: transparent !important;
-    color: var(--m2-muted) !important;
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
-    padding: 0 6px !important;
-    cursor: pointer !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    transition: background 0.16s ease, color 0.16s ease !important;
-  }
-  .m2-seg-btn.is-on {
-    background: linear-gradient(135deg, rgba(240, 185, 58, 0.24), rgba(240, 185, 58, 0.10)) !important;
-    color: var(--m2-gold-hi) !important;
-    box-shadow: inset 0 0 0 1px rgba(240, 185, 58, 0.45) !important;
+    background: rgba(8, 16, 36, 0.94) !important;
+    border: 1px solid rgba(240, 185, 58, 0.22) !important;
   }
 
-  .m2-disclosure-btn,
-  .m2-showmore-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    min-height: 34px !important;
-    padding: 0 12px !important;
-    border-radius: 11px !important;
-    background: rgba(16, 30, 62, 0.88) !important;
-    border: 1px solid rgba(240, 185, 58, 0.28) !important;
-    color: var(--m2-gold-hi) !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
-    margin: 4px 0 8px !important;
-  }
-  .m2-showmore-btn {
-    width: 100% !important;
-    min-height: 40px !important;
-    margin-top: 8px !important;
-  }
-  .m2-collapsed {
-    display: none !important;
-  }
-
-  /* ── Slim Single-Row Ad Strip (kept present, never oversized) ─────────── */
-  .adslot:not(.hidden),
-  #adTop:not(.hidden),
-  #adDashFree:not(.hidden),
-  #adChain:not(.hidden) {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
-    padding: 6px 10px !important;
-    margin: 4px 0 6px !important;
-    border-radius: 11px !important;
-    background: linear-gradient(90deg, rgba(16, 28, 56, 0.94), rgba(240, 185, 58, 0.08)) !important;
-    border: 1px solid rgba(240, 185, 58, 0.24) !important;
-    min-height: 0 !important;
-    max-height: 44px !important;
-    overflow: hidden !important;
-  }
-  .adslot .ad-card,
-  .adslot .ad-in,
-  .adslot > div {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
-  .adslot .ad-sub,
-  .adslot .ad-desc,
-  .adslot .ad-kicker,
-  .adslot .ad-tag,
-  .adslot p {
-    display: none !important;
-  }
-  .adslot .ad-title,
-  .adslot b,
-  .adslot strong,
-  .adslot h3,
-  .adslot h4 {
-    font-size: 11.5px !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    flex: 1 1 auto !important;
-    margin: 0 !important;
-  }
-  .adslot a,
-  .adslot button,
-  .adslot .btn {
-    flex: 0 0 auto !important;
-    min-height: 26px !important;
-    padding: 3px 9px !important;
-    font-size: 11px !important;
-    border-radius: 8px !important;
-    white-space: nowrap !important;
-  }
-
-  /* ========================================================================
-     1. MARKETS TAB — Live US Market Indices RIGHT ABOVE THE FOLD
-     ======================================================================== */
+  /* ── 2. MARKETS: Market Data FIRST Above the Fold ──────────────────────── */
   #view-markets:not(.hidden) {
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
+    gap: 8px !important;
+  }
+  /* Order: Ticker Tape -> Segmented Switcher -> Live Indices -> Compact Search/Tools -> Ad Strip */
+  #view-markets > #fTape { order: 1 !important; margin: 0 !important; }
+  #view-markets > #m2MkSeg { order: 2 !important; margin: 0 !important; }
+  #view-markets > #mFree { order: 3 !important; margin: 0 !important; }
+  #view-markets > #mTools { order: 4 !important; margin: 0 !important; }
+  #view-markets > #aqLivePairsMk { order: 5 !important; margin: 0 !important; }
+  #view-markets > .mbar { order: 6 !important; margin: 0 !important; }
+  #view-markets > #adTop { order: 7 !important; margin: 0 !important; }
+  #view-markets > #aqLiveRegimeMk { order: 8 !important; }
+
+  /* Hide stray empty carousel dots */
+  #view-markets .aqm-swipe-dots {
+    display: none !important;
   }
 
-  /* Compact 2-row utility header */
+  /* Compact Ticker Tape */
+  #view-markets > #fTape.card.tape {
+    padding: 4px 6px !important;
+    min-height: 58px !important;
+    max-height: 62px !important;
+    overflow: hidden !important;
+  }
+  #view-markets > #fTape.card.tape .tvf {
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+  }
+
+  /* Compact .mbar: no clipped Upcoming Events, no cut-off T-Bill line */
   #view-markets .mbar {
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
-    padding: 8px 10px !important;
-    margin-bottom: 0 !important;
-    border-radius: var(--m2-r-md) !important;
+    gap: 8px !important;
+    padding: 10px 11px !important;
     background: var(--m2-surface) !important;
     border: 1px solid var(--m2-border) !important;
+    border-radius: var(--m2-r-lg) !important;
   }
-  #view-markets .mbar .row {
+  #view-markets .mbar > .row {
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 8px !important;
     margin: 0 !important;
   }
   #view-markets .mbar h1.mh {
-    font-size: 17px !important;
+    font-size: 15px !important;
     margin: 0 !important;
   }
-  #view-markets .mbar .msearch {
-    display: flex !important;
-    gap: 6px !important;
-    width: 100% !important;
-    margin: 0 !important;
-  }
-  #view-markets .mbar .msearch .inp {
-    flex: 1 1 auto !important;
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 11px !important;
-    border-radius: 10px !important;
-    font-size: 13px !important;
-  }
-  #view-markets .mbar .msearch .btn {
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 14px !important;
-    border-radius: 10px !important;
-    font-size: 12.5px !important;
-  }
-
-  /* Horizontal single-row pill strip for Reports / Events / New Data / T-Bills */
-  #view-markets .cal-open-wrap,
   #view-markets #calOpenWrap {
     display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    gap: 5px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  #view-markets .cal-open-wrap::-webkit-scrollbar,
-  #view-markets #mRates::-webkit-scrollbar { display: none !important; }
-  #view-markets .cal-open-wrap button,
-  #view-markets .cal-open-wrap a {
-    flex: 0 0 auto !important;
-    min-height: 28px !important;
-    padding: 3px 9px !important;
-    border-radius: 999px !important;
-    font-size: 11px !important;
-    white-space: nowrap !important;
-  }
-  #view-markets #mRates:not([hidden]) {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
+    flex-wrap: wrap !important;
     gap: 6px !important;
-    padding: 2px 0 0 !important;
-    font-size: 10.5px !important;
-    white-space: nowrap !important;
-  }
-
-  /* Fix left-clipped ticker prices in #fTape */
-  #view-markets #fTape {
-    margin: 0 !important;
-    padding: 4px 10px !important;
-    border-radius: 12px !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-  #view-markets #fTape .tradingview-widget-container,
-  #view-markets #fTape iframe {
-    max-width: 100% !important;
     width: 100% !important;
-    margin-left: 0 !important;
-    left: 0 !important;
+    overflow: visible !important;
   }
-
-  /* 3-up compact bento for Market Mood / Risk Index / Seasonality */
-  #view-markets #mTools {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    margin: 0 !important;
-  }
-  #view-markets #mTools .mtool {
-    flex-direction: column !important;
-    align-items: flex-start !important;
+  #view-markets #calOpenWrap .pill-btn,
+  #view-markets #calOpenWrap .m2-rates-pill {
+    flex: 1 1 auto !important;
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+    border-radius: 10px !important;
+    background: rgba(16, 28, 56, 0.92) !important;
+    border: 1px solid rgba(240, 185, 58, 0.24) !important;
+    color: var(--m2-text) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    padding: 9px 8px !important;
-    border-radius: 12px !important;
-    gap: 4px !important;
-    min-height: 64px !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    max-width: 100% !important;
+    cursor: pointer !important;
   }
-  #view-markets #mTools .mtool-hint,
-  #view-markets #mTools .mtool-go {
+  #view-markets #calOpenWrap .m2-rates-pill {
+    color: var(--m2-gold-hi) !important;
+  }
+  #view-markets #calOpenWrap .pill-btn-hint {
     display: none !important;
   }
-  #view-markets #mTools .mtool-lab {
-    font-size: 11px !important;
-    line-height: 1.2 !important;
+
+  /* T-Bill Rates wraps cleanly when expanded, never clipped */
+  #view-markets #mRates {
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    background: rgba(8, 16, 36, 0.85) !important;
+    border: 1px solid var(--m2-border) !important;
   }
 
-  /* Markets Segmented Switcher visibility */
+  /* Search input padding so magnifying glass never overlaps placeholder */
+  #view-markets #mSearchForm {
+    display: flex !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  #view-markets #mSearchForm input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    padding-left: 34px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
+  }
+  #view-markets #mSearchForm button[type="submit"] {
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Fix Sponsored Ad Strip (#adTop) so logo & text are NEVER clipped */
+  #view-markets #adTop.adslot {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  #view-markets #adTop .ad-banner,
+  #view-markets #adTop .adlink {
+    height: auto !important;
+    min-height: 52px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    border-radius: var(--m2-r-md) !important;
+  }
+  #view-markets #adTop .adimg {
+    width: 36px !important;
+    height: 36px !important;
+    object-fit: contain !important;
+    border-radius: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Markets 4-way Segment Visibility */
   #view-markets[data-m2-mk="indices"] #mTools,
-  #view-markets[data-m2-mk="indices"] #aqLiveRegimeMk,
   #view-markets[data-m2-mk="indices"] #aqLivePairsMk,
-  #view-markets[data-m2-mk="indices"] .m2-mk-heatmaps {
-    display: none !important;
-  }
-  #view-markets[data-m2-mk="tools"] #mFree,
-  #view-markets[data-m2-mk="tools"] #mServer,
-  #view-markets[data-m2-mk="tools"] #aqLivePairsMk {
-    display: none !important;
-  }
-  #view-markets[data-m2-mk="heatmaps"] #mTools,
-  #view-markets[data-m2-mk="heatmaps"] #aqLiveRegimeMk,
-  #view-markets[data-m2-mk="heatmaps"] #aqLivePairsMk,
-  #view-markets[data-m2-mk="heatmaps"] .m2-mk-indices {
-    display: none !important;
-  }
-  #view-markets[data-m2-mk="pairs"] #mTools,
-  #view-markets[data-m2-mk="pairs"] #aqLiveRegimeMk,
-  #view-markets[data-m2-mk="pairs"] #mFree,
-  #view-markets[data-m2-mk="pairs"] #mServer {
-    display: none !important;
-  }
+  #view-markets[data-m2-mk="indices"] #mFree > .m2-mk-heatmaps { display: none !important; }
+  #view-markets[data-m2-mk="indices"] #mFree { display: flex !important; flex-direction: column !important; gap: 10px !important; }
 
-  /* ========================================================================
-     2. TRADE TAB — P/L Payoff Graph ABOVE THE FOLD + Gold Paper Trade CTA
-     ======================================================================== */
+  #view-markets[data-m2-mk="tools"] #mFree,
+  #view-markets[data-m2-mk="tools"] #aqLivePairsMk { display: none !important; }
+  #view-markets[data-m2-mk="tools"] #mTools { display: block !important; }
+
+  #view-markets[data-m2-mk="heatmaps"] #mTools,
+  #view-markets[data-m2-mk="heatmaps"] #aqLivePairsMk,
+  #view-markets[data-m2-mk="heatmaps"] #mFree > .m2-mk-indices { display: none !important; }
+  #view-markets[data-m2-mk="heatmaps"] #mFree { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+
+  #view-markets[data-m2-mk="pairs"] #mFree,
+  #view-markets[data-m2-mk="pairs"] #mTools { display: none !important; }
+  #view-markets[data-m2-mk="pairs"] #aqLivePairsMk { display: block !important; }
+
+  /* ── 3. TRADE: Segment Switcher AT TOP + Payoff Graph Above Fold ───────── */
   #view-dash:not(.hidden) {
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
-    padding-bottom: 58px !important;
-  }
-
-  #view-dash #adDashFree { order: 1 !important; }
-  #view-dash #aqLiveRegimeDash {
-    order: 2 !important;
-    padding: 5px 10px !important;
-    margin: 0 !important;
-    border-radius: 10px !important;
-    font-size: 11px !important;
-  }
-  #view-dash #aqTradeTools {
-    order: 3 !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
-    gap: 5px !important;
-    padding: 5px 8px !important;
-    margin: 0 !important;
-    border-radius: 11px !important;
-  }
-  #view-dash #aqTradeTools::-webkit-scrollbar { display: none !important; }
-  #view-dash #aqTradeTools > * { flex: 0 0 auto !important; }
-  #view-dash #m2DashSeg { order: 4 !important; margin: 2px 0 4px !important; }
-
-  /* Reorder Overview so P/L Payoff Graph (#payCard) is FIRST above the fold! */
-  #view-dash #payCard {
-    order: 5 !important;
-    margin: 0 !important;
-    padding: 10px !important;
-  }
-  #view-dash #dashTopRow {
-    order: 6 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-    margin: 0 !important;
-  }
-  #view-dash #greeksCard { order: 7 !important; margin: 0 !important; }
-  #view-dash #riskCard { order: 8 !important; margin: 0 !important; }
-
-  /* Compact 1-row action bar inside #summaryCard (Notes / Playbook / Financials / Share) */
-  #view-dash #summaryCard .ts-acts,
-  #view-dash #summaryCard .row.gap8,
-  #view-dash #summaryCard .head-acts {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-    margin: 4px 0 !important;
-  }
-  #view-dash #summaryCard .ts-acts button,
-  #view-dash #summaryCard .head-acts button {
-    min-height: 28px !important;
-    padding: 2px 4px !important;
-    font-size: 10.5px !important;
-    border-radius: 8px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
-  /* Fix Cyan Paper Trade CTA -> Gold-Foil 2.0 */
-  #view-dash #saveTrade,
-  #view-dash .ts-paper-cta {
-    background: linear-gradient(135deg, #f0b93a, #d99b1e) !important;
-    color: #060c1b !important;
-    border: 1px solid rgba(253, 230, 138, 0.7) !important;
-    box-shadow: 0 4px 14px rgba(240, 185, 58, 0.28) !important;
-    min-height: 36px !important;
-    padding: 6px 12px !important;
-    border-radius: 10px !important;
-    font-size: 12.5px !important;
-    font-weight: 800 !important;
-  }
-
-  /* 3-way Segmented Trade Sections */
-  #view-dash[data-m2-dash="overview"] #inputsCard,
-  #view-dash[data-m2-dash="overview"] #greeksCard,
-  #view-dash[data-m2-dash="overview"] #riskCard {
-    display: none !important;
-  }
-  #view-dash[data-m2-dash="builder"] #summaryCard,
-  #view-dash[data-m2-dash="builder"] #payCard,
-  #view-dash[data-m2-dash="builder"] #greeksCard,
-  #view-dash[data-m2-dash="builder"] #riskCard {
-    display: none !important;
-  }
-  #view-dash[data-m2-dash="greeks"] #dashTopRow,
-  #view-dash[data-m2-dash="greeks"] #payCard {
-    display: none !important;
-  }
-
-  /* ========================================================================
-     3. PRACTICE TAB — Deep Navy Glass + Gold-Foil 2.0 (ZERO Purple!)
-     ======================================================================== */
-  #view-sim {
-    --pc-card: linear-gradient(155deg, rgba(14, 26, 54, 0.96), rgba(7, 14, 30, 0.98)) !important;
-    --pc-card-feat: linear-gradient(155deg, rgba(18, 33, 68, 0.96), rgba(8, 16, 34, 0.98)) !important;
-    --pc-card-trade: linear-gradient(155deg, rgba(13, 24, 50, 0.96), rgba(7, 13, 28, 0.98)) !important;
-    --pc-bdr-purple: rgba(240, 185, 58, 0.36) !important;
-    --pc-purple: #f0b93a !important;
-    --pc-accent: #f0b93a !important;
-  }
-  #view-sim .pc-hero,
-  #view-sim .pc-card,
-  #view-sim .pc-feat,
-  #view-sim .pc-banner,
-  #view-sim [class*="pc-"] {
-    border-color: rgba(240, 185, 58, 0.22);
-  }
-  #view-sim .pc-hero,
-  #view-sim .pc-top,
-  #view-sim .pc-card-hero,
-  #view-sim .p2-hero,
-  #view-sim .sim-hero {
-    background:
-      radial-gradient(110% 130% at 0% 0%, rgba(240, 185, 58, 0.14), transparent 58%),
-      linear-gradient(155deg, rgba(14, 27, 56, 0.96), rgba(6, 13, 29, 0.98)) !important;
-    border: 1px solid rgba(240, 185, 58, 0.34) !important;
-    border-radius: var(--m2-r-lg) !important;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42) !important;
-    padding: 13px !important;
-  }
-  /* Compact 2x2 step grid on empty state */
-  #view-sim .pc-steps,
-  #view-sim .p2-steps {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
+  #view-dash > #m2DashSeg { order: -30 !important; margin: 0 !important; }
+  #view-dash > .dashgrid { order: -20 !important; display: flex !important; flex-direction: column !important; gap: 8px !important; }
+  #view-dash > #aqTradeTools { order: 10 !important; }
+  #view-dash > #aqLiveRegimeDash { order: 20 !important; }
+  #view-dash > #adDashFree { order: 30 !important; }
 
-  /* ========================================================================
-     4. LEARN TAB — Properly Inset Filter Pills + Compact Progress
-     ======================================================================== */
-  #view-learn .l2-tracks {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    gap: 6px !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 2px 2px 6px !important;
-  }
-  #view-learn .l2-tracks::-webkit-scrollbar { display: none !important; }
-  #view-learn .l2-tracks button {
-    flex: 0 0 auto !important;
-    min-height: 32px !important;
-    padding: 0 11px !important;
-    border-radius: 999px !important;
-    font-size: 11.5px !important;
-  }
-  #view-learn .l2-hero,
-  #view-learn .l2-head {
-    padding: 11px 12px !important;
-    margin-bottom: 8px !important;
-  }
-  #view-learn .l2-grid {
-    gap: 8px !important;
-  }
-
-  /* ========================================================================
-     5. STORE TAB — Horizontal Pill Row, Plans at Top, Trophy Below
-     ======================================================================== */
-  #view-store:not(.hidden) {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-  }
-  #view-store #stRoot { order: 1 !important; }
-  #view-store #aqApexWarlord {
-    order: 2 !important;
-    margin: 4px 0 !important;
-  }
-
-  #view-store .st-hero {
-    padding: 12px 13px !important;
-    margin-bottom: 6px !important;
-    border-radius: var(--m2-r-lg) !important;
-  }
-  #view-store .st-hero h1 { font-size: 20px !important; margin: 0 0 4px !important; }
-  #view-store .st-hero p { font-size: 12px !important; line-height: 1.38 !important; margin: 0 !important; }
-
-  /* TRUE single-row horizontal scrollable category pills + compact inline Cart */
-  #view-store #stStickyBar {
-    position: sticky !important;
-    top: 54px !important;
-    z-index: 40 !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 6px !important;
-    padding: 6px 8px !important;
-    margin: 0 0 6px !important;
-    border-radius: 13px !important;
-    background: rgba(8, 16, 36, 0.95) !important;
-    backdrop-filter: blur(14px) !important;
-    border: 1px solid rgba(240, 185, 58, 0.26) !important;
-  }
-  #view-store #stStickyBar .st-jumps {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    gap: 5px !important;
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    width: auto !important;
-    grid-template-columns: none !important;
-  }
-  #view-store #stStickyBar .st-jumps::-webkit-scrollbar { display: none !important; }
-  #view-store #stStickyBar .st-jumps a,
-  #view-store #stStickyBar .st-jumps button {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-height: 30px !important;
-    padding: 0 10px !important;
-    border-radius: 999px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    white-space: nowrap !important;
-    display: inline-flex !important;
-    align-items: center !important;
-  }
-  #view-store #stStickyBar #stCartBtn,
-  #view-store #stStickyBar .st-cart-btn {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-width: 68px !important;
-    min-height: 32px !important;
-    padding: 0 10px !important;
-    border-radius: 10px !important;
-    font-size: 11.5px !important;
-    white-space: nowrap !important;
-  }
-
-  /* Store Segmented Section Visibility */
-  #view-store[data-m2-store="plans"] .st-top-right,
-  #view-store[data-m2-store="plans"] #aqGenesisNftVault,
-  #view-store[data-m2-store="plans"] #stMerch,
-  #view-store[data-m2-store="plans"] .st-merch,
-  #view-store[data-m2-store="plans"] #stApps,
-  #view-store[data-m2-store="plans"] .st-apps-sec {
-    display: none !important;
-  }
-  #view-store[data-m2-store="addons"] #stPlans,
-  #view-store[data-m2-store="addons"] .st-plans-sec,
-  #view-store[data-m2-store="addons"] #aqGenesisNftVault,
-  #view-store[data-m2-store="addons"] #stMerch,
-  #view-store[data-m2-store="addons"] .st-merch {
-    display: none !important;
-  }
-  #view-store[data-m2-store="nft"] #stPlans,
-  #view-store[data-m2-store="nft"] .st-plans-sec,
-  #view-store[data-m2-store="nft"] .st-top-right,
-  #view-store[data-m2-store="nft"] #stMerch,
-  #view-store[data-m2-store="nft"] .st-merch,
-  #view-store[data-m2-store="nft"] #stApps {
-    display: none !important;
-  }
-  #view-store[data-m2-store="merch"] #stPlans,
-  #view-store[data-m2-store="merch"] .st-plans-sec,
-  #view-store[data-m2-store="merch"] .st-top-right,
-  #view-store[data-m2-store="merch"] #aqGenesisNftVault,
-  #view-store[data-m2-store="merch"] #stApps {
-    display: none !important;
-  }
-
-  /* ========================================================================
-     6. CHARTS TAB — Preserves e8de049 fixes + tighter toolbar above chart
-     ======================================================================== */
-  #view-charts .aq-ch-bar,
-  #view-charts .ch-toolbar,
-  #view-charts [class*="toolbar"] {
-    padding: 7px 8px !important;
-    gap: 5px !important;
-  }
-  #view-charts .aq-ch-styles,
-  #view-charts [class*="style-row"] {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-  }
-  #view-charts .aq-ch-styles button {
-    font-size: 10.5px !important;
-    padding: 5px 4px !important;
-    min-height: 30px !important;
-  }
-
-  /* ========================================================================
-     7. OPTIONS FLOW TAB — Compact Header + Gold Active Pill (No Purple Clash)
-     ======================================================================== */
-  #view-flow .aq-of2-kpi {
-    padding: 9px 10px !important;
-    border-radius: 12px !important;
-  }
-  #view-flow .aq-of2-kpi.k-purple {
-    border-color: rgba(240, 185, 58, 0.42) !important;
-    box-shadow: 0 0 14px rgba(240, 185, 58, 0.12) !important;
-  }
-  #view-flow button[class*="unusual"].active,
-  #view-flow button[class*="unusual"].on,
-  #view-flow .aq-of2-pill.on {
-    background: linear-gradient(135deg, rgba(240, 185, 58, 0.25), rgba(240, 185, 58, 0.10)) !important;
-    border-color: rgba(240, 185, 58, 0.55) !important;
-    color: var(--m2-gold-hi) !important;
-    box-shadow: 0 0 12px rgba(240, 185, 58, 0.18) !important;
-  }
-
-  /* ========================================================================
-     8. GAMES OVERLAY (#aqArcadeOverlay) — Compact Hero + 2-Column Game Grid
-     ======================================================================== */
-  #aqArcadeOverlay .aqa-stage {
-    padding: 8px 10px 24px !important;
-  
-  
-  }
-
-/* ── v3.1 Precision Fixes ──────────────────────────────────────────────── */
-
-  /* 1. Single-row 54px Header — prevent #acctBtn wrapping to Row 2 */
-  header.top {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 5px !important;
-    min-height: 52px !important;
-    height: auto !important;
-    padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px !important;
-  }
-  header.top .brand {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    gap: 6px !important;
-  }
-  header.top .brand-logo { width: 28px !important; height: 28px !important; }
-  header.top .brand-title { font-size: 14.5px !important; line-height: 1.05 !important; }
-  header.top .brand-sub { display: none !important; }
-  header.top .tier-pill,
-  header.top .aq-tier-badge,
-  header.top #tierBadge {
-    padding: 3px 7px !important;
-    font-size: 10px !important;
-    min-height: 28px !important;
-    height: 28px !important;
-    flex-shrink: 0 !important;
-  }
-  header.top .upgrade-btn,
-  header.top #upgradeBtn,
-  header.top .aq-upbtn {
-    padding: 0 10px !important;
-    font-size: 11px !important;
-    min-height: 30px !important;
-    height: 30px !important;
-    flex-shrink: 0 !important;
-  }
-  header.top #alertsBell,
-  header.top .alerts-bell,
-  header.top #acctBtn,
-  header.top .aq-acctbtn,
-  header.top .m2-hdr-chat {
-    width: 32px !important;
-    min-width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    padding: 0 !important;
-    border-radius: 9px !important;
-    flex-shrink: 0 !important;
-  }
-
-  /* 2. Markets Search input left padding (fixes magnifying glass overlapping 'S') */
-  #view-markets .mbar .msearch .inp,
-  #view-markets #mSearch {
-    padding-left: 32px !important;
-  }
-
-  /* 3. Trade Tab — Exact .dashgrid / .col-in / .col-mid Segmented Reordering */
-  #view-dash .dashgrid {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-  }
+  /* Inside .col-mid, put compact Earnings Banner then Payoff Graph FIRST */
   #view-dash .col-mid {
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
   }
-  /* Payoff Graph FIRST above the fold in Overview! */
-  #view-dash .col-mid #payCard { order: 1 !important; margin: 0 !important; }
-  #view-dash .col-mid #dashTopRow { order: 2 !important; margin: 0 !important; }
-  #view-dash .col-mid #earnDash { order: 3 !important; }
-  #view-dash .col-mid #greeksCard { order: 4 !important; }
+  #view-dash #emDash { order: 1 !important; }
+  #view-dash #payCard { order: 2 !important; }
+  #view-dash #dashTopRow { order: 3 !important; }
+  #view-dash #greeksCard { order: 4 !important; }
 
-  #view-dash[data-m2-dash="overview"] .col-in,
-  #view-dash[data-m2-dash="overview"] #greeksCard,
-  #view-dash[data-m2-dash="overview"] #earnDash,
-  #view-dash[data-m2-dash="overview"] .dash-iv-col {
-    display: none !important;
-  }
-  #view-dash[data-m2-dash="builder"] .col-mid {
-    display: none !important;
-  }
-  #view-dash[data-m2-dash="greeks"] .col-in,
-  #view-dash[data-m2-dash="greeks"] #dashTopRow,
-  #view-dash[data-m2-dash="greeks"] #payCard {
-    display: none !important;
-  }
-
-  /* Compact 1-row action buttons in Trade Summary (Notes | Playbook | Financials | Share) */
-  #view-dash #summaryCard .ts-sec-acts {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-    width: 100% !important;
-  }
-  #view-dash #summaryCard .ts-sec-acts button,
-  #view-dash #summaryCard .ts-sec-acts .share-row,
-  #view-dash #summaryCard .ts-sec-acts .share-row button {
-    width: 100% !important;
-    min-height: 28px !important;
-    padding: 2px 4px !important;
-    font-size: 10px !important;
-    border-radius: 8px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  #view-dash #summaryCard .share-more { display: none !important; }
-
-  /* 4. Practice Tab — ZERO Purple (Deep Navy Glass + Gold-Foil 2.0) */
-  body[data-tab="sim"],
-  body[data-tab="mystats"] {
-    background:
-      radial-gradient(120% 55% at 50% -10%, rgba(240, 185, 58, 0.10), transparent 58%),
-      radial-gradient(90% 45% at 100% 100%, rgba(56, 189, 248, 0.06), transparent 60%),
-      #050a18 !important;
-  }
-  #view-sim,
-  #view-mystats {
-    --pc-bg: #050a18 !important;
-    --pc-card: linear-gradient(155deg, rgba(14, 27, 56, 0.96), rgba(7, 14, 30, 0.98)) !important;
-    --pc-card-gold: linear-gradient(155deg, rgba(44, 35, 18, 0.90), rgba(10, 18, 38, 0.98)) !important;
-    --pc-card-trade: linear-gradient(155deg, rgba(13, 25, 52, 0.96), rgba(7, 13, 28, 0.98)) !important;
-    --pc-card-feat: linear-gradient(155deg, rgba(18, 34, 68, 0.96), rgba(8, 16, 34, 0.98)) !important;
-    --pc-bdr: rgba(240, 185, 58, 0.28) !important;
-    --pc-bdr-soft: rgba(148, 178, 225, 0.16) !important;
-    --pc-bdr-purple: rgba(240, 185, 58, 0.36) !important;
-    --pc-purple: #f0b93a !important;
-  }
-  #view-sim .pc-bcard,
-  #view-sim .pc-bcard.purple-b,
-  #view-sim .pc-hero,
-  #view-sim .pc-aki,
-  #view-sim [class*="pc-"] button[class*="tool"] {
-    background: linear-gradient(155deg, rgba(14, 27, 56, 0.94), rgba(7, 14, 30, 0.98)) !important;
-    border-color: rgba(240, 185, 58, 0.30) !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34) !important;
-  }
-
-  /* 5. Learn Show-More High Specificity */
-  #view-learn .l2-grid > .m2-collapsed,
-  #view-learn .l2-grid > .l2-card.m2-collapsed {
-    display: none !important;
-  }
-
-
-  /* ── v3.2 Final Polish (Single-Row Header, Zero-Purple Practice, Store Trophy Order) ── */
-  header.top .topin {
+  /* Compact Earnings Expected Move banner so Payoff Graph stays above the fold */
+  #view-dash #emDash.em-slot {
+    padding: 8px 10px !important;
+    border-radius: var(--m2-r-md) !important;
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 5px !important;
-    width: 100% !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
   }
-  header.top .hdr-right {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 4px !important;
-    flex-shrink: 0 !important;
+  #view-dash #emDash .em-head,
+  #view-dash #emDash .em-row,
+  #view-dash #emDash > div {
+    margin: 0 !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
   }
-  header.top .brand .logo-mark {
-    width: 28px !important;
-    height: 28px !important;
-    flex-shrink: 0 !important;
-  }
-  header.top .brand .bn,
-  header.top .brand-title {
-    font-size: 13.5px !important;
+  #view-dash #emDash button,
+  #view-dash #emDash .btn {
+    width: auto !important;
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    margin: 0 !important;
     white-space: nowrap !important;
   }
-  header.top .aq-tier-pill,
-  header.top #aqTierPill,
-  header.top .tier-chip {
-    display: none !important;
-  }
-  header.top #aqUpgradeBtn,
-  header.top .aq-upgrade-btn {
-    padding: 0 9px !important;
-    min-height: 30px !important;
-    height: 30px !important;
-    font-size: 11px !important;
-    flex-shrink: 0 !important;
-  }
 
-  /* Store Trophy button cleanly BELOW Store hero & plans */
-  #view-store #m2TrophyBtn {
-    order: 2 !important;
-  }
-  #view-store #aqApexWarlord {
-    order: 3 !important;
-  }
+  /* 3-way Trade Segment Visibility */
+  #view-dash[data-m2-dash="overview"] .col-in,
+  #view-dash[data-m2-dash="overview"] #greeksCard { display: none !important; }
+  #view-dash[data-m2-dash="overview"] .col-mid { display: flex !important; }
 
-  /* Practice ZERO Purple (beats html body #view-sim.pc-active specificity in practice2.css) */
+  #view-dash[data-m2-dash="builder"] .col-mid { display: none !important; }
+  #view-dash[data-m2-dash="builder"] .col-in { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+
+  #view-dash[data-m2-dash="greeks"] .col-in,
+  #view-dash[data-m2-dash="greeks"] #payCard,
+  #view-dash[data-m2-dash="greeks"] #dashTopRow,
+  #view-dash[data-m2-dash="greeks"] #emDash { display: none !important; }
+  #view-dash[data-m2-dash="greeks"] .col-mid { display: flex !important; }
+  #view-dash[data-m2-dash="greeks"] #greeksCard { display: block !important; }
+
+  /* ── 4. PRACTICE: ZERO Purple — Deep Navy Glass + Gold-Foil 2.0 ────────── */
   html body[data-tab="sim"],
   html body[data-tab="mystats"] {
     background:
-      radial-gradient(120% 55% at 50% -10%, rgba(240, 185, 58, 0.10), transparent 58%),
+      radial-gradient(120% 55% at 50% -10%, rgba(240, 185, 58, 0.08), transparent 58%),
       #050a18 !important;
   }
-  html body #view-sim.pc-active #pcPortfolioCard,
-  html body #view-sim.pc-active #pcTrophyCard,
-  html body #view-sim.pc-active .pc-bcard,
-  html body #view-sim.pc-active .pc-bcard.purple-b {
-    background:
-      radial-gradient(110% 120% at 0% 0%, rgba(240, 185, 58, 0.10), transparent 55%),
-      linear-gradient(155deg, rgba(13, 25, 52, 0.96), rgba(6, 13, 29, 0.98)) !important;
-    border-color: rgba(240, 185, 58, 0.34) !important;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.40) !important;
+  html body #view-sim,
+  html body #view-mystats {
+    --pc-bg: #050a18 !important;
+    --pc-card: linear-gradient(155deg, rgba(13, 24, 50, 0.96), rgba(6, 12, 28, 0.98)) !important;
+    --pc-card-gold: linear-gradient(155deg, rgba(36, 28, 16, 0.92), rgba(8, 15, 32, 0.98)) !important;
+    --pc-card-trade: linear-gradient(155deg, #0d1832, #060c1c) !important;
+    --pc-card-feat: linear-gradient(135deg, #101e3e, #070e20) !important;
+    --pc-bdr: rgba(240, 185, 58, 0.28) !important;
+    --pc-bdr-soft: rgba(148, 178, 225, 0.16) !important;
+    --pc-bdr-purple: rgba(240, 185, 58, 0.34) !important;
+    --pc-purple: #f0b93a !important;
   }
-  html body #view-sim.pc-active #pcTrophyCard > .pc-aki-line,
+  html body #view-sim.pc-active .pc-bcard,
+  html body #view-sim.pc-active .pc-bcard.purple-b,
+  html body #view-sim.pc-active .pc-card {
+    background:
+      radial-gradient(110% 100% at 0% 0%, rgba(240, 185, 58, 0.09), transparent 55%),
+      linear-gradient(155deg, rgba(12, 23, 48, 0.96), rgba(6, 12, 28, 0.98)) !important;
+    border: 1px solid rgba(240, 185, 58, 0.30) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42) !important;
+  }
   html body #view-sim.pc-active .pc-aki-line {
     background: rgba(240, 185, 58, 0.08) !important;
     border: 1px solid rgba(240, 185, 58, 0.30) !important;
   }
-  html body #view-sim.pc-active .pc-tools-btn,
-  html body #view-sim.pc-active button.pc-tools-btn,
-  html body #view-sim.pc-active [id*="Tools"] {
-    background: rgba(16, 30, 62, 0.92) !important;
-    border-color: rgba(240, 185, 58, 0.32) !important;
+  html body #view-sim.pc-active .pc-mob-tools > summary {
+    background: rgba(16, 28, 56, 0.94) !important;
+    border: 1px solid rgba(240, 185, 58, 0.32) !important;
+    color: var(--m2-gold-hi) !important;
+    min-height: 40px !important;
+  }
+  html body #view-sim.pc-active .pc-mob-menu {
+    background: #0b142c !important;
+    border: 1px solid rgba(240, 185, 58, 0.32) !important;
+  }
+  html body #view-sim.pc-active .pc-tag.pomp {
+    background: rgba(240, 185, 58, 0.14) !important;
+    border-color: rgba(240, 185, 58, 0.38) !important;
+    color: var(--m2-gold-hi) !important;
   }
 
+  /* ── 5. LEARN: All 6 Badges Fit Cleanly + Show-More Actually Collapses ─── */
+  #view-learn .l2-badges {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    overflow: hidden !important;
+  }
+  #view-learn .l2-badges-lbl {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  #view-learn .l2-badge-strip {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+    overflow: visible !important;
+  }
+  #view-learn .l2-badge-dot {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    font-size: 12px !important;
+    flex-shrink: 0 !important;
+  }
+  #view-learn .l2-badges-btn {
+    padding: 5px 10px !important;
+    min-height: 30px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  html body #view-learn .l2-grid > .m2-collapsed {
+    display: none !important;
+  }
 
-  /* ── v3.3 Games Overlay High Specificity (beats lazy-loaded arcade-app.css) ── */
+  /* ── 6. STORE: Single Unified Navigation Row + Inline Cart + Gold Annual ─ */
+  #view-store #stStickyBar.st-sticky-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    border-radius: 13px !important;
+    background: rgba(8, 16, 36, 0.94) !important;
+    border: 1px solid rgba(240, 185, 58, 0.24) !important;
+    margin-bottom: 10px !important;
+  }
+  #view-store #stStickyBar .st-jumps {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  #view-store #stStickyBar .st-jumps::-webkit-scrollbar { display: none !important; }
+  #view-store #stStickyBar .st-jump {
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    border-radius: 9px !important;
+  }
+  #view-store #stStickyBar .st-cart-btn,
+  #view-store #stStickyBar #stCartBtn {
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 9px !important;
+    margin: 0 !important;
+    background: var(--m2-gold-grad) !important;
+    color: #050a18 !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+  /* Gold-Foil Annual/Monthly Toggle (replaces cyan) */
+  #view-store .st-bill-b.on {
+    background: var(--m2-gold-grad) !important;
+    color: #050a18 !important;
+    font-weight: 800 !important;
+  }
+  #view-store .st-bill-b.on .st-save {
+    background: rgba(5, 10, 24, 0.16) !important;
+    color: #050a18 !important;
+  }
+
+  /* ── 7. MORE SHEET: Clean Navy Glass Drawer Above Bottom Nav ───────────── */
+  #aqmSheetBackdrop.aqm-sheet-backdrop {
+    z-index: 9992 !important;
+    background: rgba(2, 6, 16, 0.72) !important;
+    backdrop-filter: blur(6px) !important;
+  }
+  #aqmSheet,
+  .aqm-sheet {
+    z-index: 9995 !important;
+    background: linear-gradient(180deg, #0d1832 0%, #060c1c 100%) !important;
+    border-top: 1px solid rgba(240, 185, 58, 0.34) !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* ── 8. WHO INVESTS: Non-Clipped Pill & Compact Header ─────────────────── */
+  #view-investors .mbar .row {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  #view-investors .mbar .pill {
+    white-space: normal !important;
+    line-height: 1.3 !important;
+    font-size: 10px !important;
+    padding: 3px 8px !important;
+    max-width: 100% !important;
+  }
+
+  /* ── 9. FIND A STRATEGY: No Duplicate Titles, 3-Way Compact View ───────── */
+  #view-finder .mbar {
+    display: none !important;
+  }
+  #view-finder[data-m2-finder="top"] .fdr-subhead,
+  #view-finder[data-m2-finder="top"] .fdr-lead,
+  #view-finder[data-m2-finder="top"] #finderBody,
+  #view-finder[data-m2-finder="full"] .fdr-subhead,
+  #view-finder[data-m2-finder="full"] .fdr-lead,
+  #view-finder[data-m2-finder="full"] #finderBody {
+    display: none !important;
+  }
+  #view-finder[data-m2-finder="builder"] #edgeBody {
+    display: none !important;
+  }
+  #view-finder[data-m2-finder="builder"] .fdr-subhead,
+  #view-finder[data-m2-finder="builder"] .fdr-lead,
+  #view-finder[data-m2-finder="builder"] #finderBody {
+    display: block !important;
+  }
+
+  /* ── 10. WATCH: Gold Story CTA + Clean Aligned Robot Emblem ────────────── */
+  #view-watch .wt-head {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  #view-watch .wt-story {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    border-radius: var(--m2-r-md) !important;
+    border: 1px solid rgba(240, 185, 58, 0.30) !important;
+    background: var(--m2-surface) !important;
+  }
+  #view-watch .wt-story-btn {
+    background: var(--m2-gold-grad) !important;
+    color: #050a18 !important;
+    border: none !important;
+    border-radius: 9px !important;
+    font-weight: 800 !important;
+    font-size: 11px !important;
+    padding: 6px 10px !important;
+    min-height: 32px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  #view-watch #wtUltraRobot.wt-ultra-robot {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(240, 185, 58, 0.30) !important;
+    object-fit: cover !important;
+  }
+
+  /* ── 11. ALERTS MODAL: Above Bottom Nav + Compact Disclosure ───────────── */
+  .alerts-modal {
+    z-index: 120 !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .alerts-modal .alerts-box,
+  .alerts-modal .alerts-panel {
+    background: #081024 !important;
+    border-left: 1px solid rgba(240, 185, 58, 0.28) !important;
+  }
+
+  /* ── 12. GAMES: Zero Badge Overlap + Clean Card Footer ─────────────────── */
+  html body #aqArcadeOverlay {
+    z-index: 200 !important;
+  }
   html body #aqArcadeOverlay .aqa-studio-hero {
     display: flex !important;
     flex-direction: column !important;
@@ -1041,13 +802,309 @@
     gap: 8px !important;
   }
   html body #aqArcadeOverlay .aqa-game-cover {
-    height: 104px !important;
-    max-height: 104px !important;
+    height: 106px !important;
+    max-height: 106px !important;
     aspect-ratio: 16 / 10 !important;
+    position: relative !important;
   }
-  html body #aqArcadeOverlay .aqa-game-body { padding: 8px !important; }
-  html body #aqArcadeOverlay .aqa-game-body h3 { font-size: 13px !important; margin: 0 !important; }
+  /* Separate badges vertically so they NEVER collide on 2-col phone cards */
+  html body #aqArcadeOverlay .aqa-game-stage {
+    top: 6px !important;
+    right: 6px !important;
+    left: auto !important;
+    bottom: auto !important;
+    font-size: 9px !important;
+    padding: 2px 6px !important;
+    max-width: calc(100% - 12px) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-genre {
+    top: auto !important;
+    bottom: 6px !important;
+    left: 6px !important;
+    right: auto !important;
+    font-size: 9px !important;
+    padding: 2px 6px !important;
+    max-width: calc(100% - 12px) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-body { padding: 8px 8px 4px !important; gap: 2px !important; }
+  html body #aqArcadeOverlay .aqa-game-body h3 {
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
   html body #aqArcadeOverlay .aqa-game-body p { display: none !important; }
-  html body #aqArcadeOverlay .aqa-game-foot { padding: 0 8px 8px !important; }
+  html body #aqArcadeOverlay .aqa-game-foot {
+    padding: 4px 8px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-foot > div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  html body #aqArcadeOverlay .aqa-game-foot button {
+    width: 100% !important;
+    min-height: 32px !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    border-radius: 9px !important;
+  }
 
+  /* ── 13. COMMUNITY BOARD (#bdDrawer): Clean Navy Glass Above Bottom Nav ── */
+  #bdDrawer.bd-drawer {
+    z-index: 130 !important;
+    background: linear-gradient(180deg, #09132a 0%, #050a18 100%) !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #bdDrawer .bd-rules {
+    padding: 0 10px !important;
+    border-radius: 10px !important;
+  }
+  #bdDrawer .bd-rules-s {
+    min-height: 36px !important;
+    font-size: 12px !important;
+  }
+
+  /* ── 15. CHARTS: Single-Row Style Presets + Non-Clipped Pane Toolbar ───── */
+  #view-charts #ctStyles.ct-styles {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 6px 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #view-charts #ctStyles.ct-styles::-webkit-scrollbar { display: none !important; }
+  #view-charts #ctStyles .ct-style {
+    flex: 0 0 auto !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    border-radius: 9px !important;
+  }
+  #view-charts #ctStyles .ct-style-bot {
+    width: 24px !important;
+    height: 24px !important;
+    flex-shrink: 0 !important;
+  }
+  /* Wrap chart pane toolbar cleanly so zero buttons clip off the right edge */
+  #view-charts .ct-ph-right {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* ── 16. OPTIONS FLOW & MARKET-MOVING REPORTS: No Duplicate Headings ───── */
+  #view-flow .mbar {
+    display: none !important;
+  }
+  #calOverlay.cal-ov {
+    z-index: 125 !important;
+  }
+  #calOverlay .cal-ov-head p.note {
+    display: none !important;
+  }
+  #calOverlay #fCal > h2 {
+    font-size: 14px !important;
+    margin-bottom: 6px !important;
+  }
+
+  /* ── 17. SITE FOOTER: Compact 1-Line Disclosure on Mobile ──────────────── */
+  footer.disc {
+    padding: 8px 10px !important;
+    margin: 10px 0 6px !important;
+    border-radius: var(--m2-r-md) !important;
+    background: rgba(8, 16, 36, 0.72) !important;
+    border: 1px solid var(--m2-border) !important;
+    text-align: left !important;
+  }
+  .m2-foot-toggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    min-height: 32px !important;
+    padding: 0 2px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--m2-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+  }
+  .m2-foot-body {
+    margin-top: 8px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid var(--m2-border) !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* ── Final Polish Pass: Header single-row .topin, Practice #pcHub, Store trophy, Tape, Charts, Reports ── */
+  html body header.top {
+    height: auto !important;
+    min-height: 52px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 5px) 8px 5px !important;
+    overflow: hidden !important;
+  }
+  html body header.top .topin {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html body header.top .brand {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    gap: 5px !important;
+  }
+  html body header.top .hdr-right,
+  html body header.top .topin > .acct,
+  html body header.top .hdr-tools {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+  html body header.top .aq-tier-pill,
+  html body header.top .tier-pill,
+  html body header.top [class*="tier-pill"] {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 7px !important;
+    font-size: 10.5px !important;
+    flex-shrink: 0 !important;
+  }
+  html body header.top .aq-upg-btn,
+  html body header.top #upgradeBtn,
+  html body header.top .upg-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Markets Ticker Tape unclipped height */
+  #view-markets > #fTape.card.tape {
+    min-height: 68px !important;
+    max-height: 74px !important;
+  }
+  #view-markets > #fTape.card.tape .tvf {
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+  }
+
+  /* Practice #pcHub ZERO purple */
+  html body #view-sim.pc-active #pcHub.pc-hub {
+    background:
+      radial-gradient(110% 100% at 0% 0%, rgba(240, 185, 58, 0.08), transparent 55%),
+      linear-gradient(155deg, rgba(12, 23, 48, 0.96), rgba(6, 12, 28, 0.98)) !important;
+    border-color: rgba(240, 185, 58, 0.30) !important;
+  }
+
+  /* Store #aqApexWarlord cleanly below Store hero & plans */
+  #view-store:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  #view-store > #stRoot { order: 1 !important; }
+  #view-store > #aqApexWarlord {
+    order: 10 !important;
+    padding: 12px !important;
+    border-radius: var(--m2-r-lg) !important;
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Learn badges breathing room */
+  #view-learn .l2-badges-lbl { margin-right: 4px !important; }
+
+  /* Charts: robot icon non-overlapping + pane toolbar wrapped cleanly */
+  html body #view-charts #ctStyles .ct-style-bot {
+    position: static !important;
+    width: 24px !important;
+    height: 24px !important;
+    flex-shrink: 0 !important;
+    margin-left: 2px !important;
+  }
+  html body #view-charts .ct-ph-right {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  html body #view-charts .ct-ph {
+    height: auto !important;
+    min-height: 36px !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* Market-Moving Reports: hide duplicate card title inside #fCal */
+  html body #calOverlay #fCal > h2 {
+    font-size: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 0 6px !important;
+  }
+  html body #calOverlay #fCal > h2 .pill,
+  html body #calOverlay #fCal > h2 .info {
+    font-size: 11px !important;
+  }
+
+  /* Match exact specificity of index.html line 3980 so Chat, Bell, Account are identical 34x34 */
+  html body header.top .topin .alerts-bell#alertsBell,
+  html body header.top .alerts-bell#alertsBell,
+  html body header.top .topin #m2HdrChatBtn,
+  html body header.top .topin #acctBtn {
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    flex: 0 0 34px !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
 }
