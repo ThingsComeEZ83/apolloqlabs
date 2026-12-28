@@ -2092,7 +2092,7 @@ body[data-tab="mystats"] {
   }
   #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary { padding: 2px 9px; }
 
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid > .pc-card {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid > .pc-card {
     display: flex !important;
     flex-direction: column;
     gap: 4px !important;
@@ -2101,32 +2101,32 @@ body[data-tab="mystats"] {
     min-height: 0;
     box-sizing: border-box;
   }
-  #view-sim.pc-active #pcGridWrap .pc-feat-left {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-feat-left {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  #view-sim.pc-active #pcGridWrap .pc-feat-boxes { display: none; }
-  #view-sim.pc-active #pcGridWrap .pc-ch { font-size: 9.5px; line-height: 1.2; }
-  #view-sim.pc-active #pcGridWrap .pc-ch .pc-avatar { width: 20px; height: 20px; font-size: 8.5px; }
-  #view-sim.pc-active #pcGridWrap .pc-ch-l { gap: 4px; }
-  #view-sim.pc-active #pcGridWrap .pc-ch-l b { font-size: 10.5px; }
-  #view-sim.pc-active #pcGridWrap .pc-ticker { font-size: 19px; }
-  #view-sim.pc-active #pcGridWrap .pc-pills-row { flex-wrap: nowrap; gap: 4px; }
-  #view-sim.pc-active #pcGridWrap .pc-legs { gap: 2px 5px; font-size: 10px; line-height: 1.3; }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-nums { padding: 3px 5px !important; gap: 3px; }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k { font-size: 7.5px; letter-spacing: 0; }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-v { font-size: 10.5px; }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-feat-boxes { display: none; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-ch { font-size: 9.5px; line-height: 1.2; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-ch .pc-avatar { width: 20px; height: 20px; font-size: 8.5px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-ch-l { gap: 4px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-ch-l b { font-size: 10.5px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-ticker { font-size: 19px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-pills-row { flex-wrap: nowrap; gap: 4px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-legs { gap: 2px 5px; font-size: 10px; line-height: 1.3; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-nums { padding: 3px 5px !important; gap: 3px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-k { font-size: 7.5px; letter-spacing: 0; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-v { font-size: 10.5px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-payoff {
     flex: 0 0 auto;
     height: 112px;
     min-height: 112px;
     max-height: 112px;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-foot { padding-top: 0; }
-  #view-sim.pc-active #pcGridWrap .pc-greeks { font-size: 8.5px; }
-  #view-sim.pc-active #pcGridWrap .p2-pc-acts { gap: 3px; }
-  #view-sim.pc-active #pcGridWrap .pc-act-btn {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-foot { padding-top: 0; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-greeks { font-size: 8.5px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .p2-pc-acts { gap: 3px; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-act-btn {
     min-height: 30px;
     height: 30px;
     padding: 0 6px;
@@ -2177,7 +2177,7 @@ body[data-tab="mystats"] {
     min-height: 44px;
     height: 44px;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-payoff {
     height: 104px;
     min-height: 104px;
     max-height: 104px;
@@ -2212,15 +2212,15 @@ body[data-tab="mystats"] {
   body #chTab.pc-chat-docked .ch-tab-ico { font-size: 15px !important; line-height: 1 !important; }
   body #chTab.pc-chat-docked .ch-tab-badge { top: -4px !important; right: -4px !important; }
 
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-nums {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-nums {
     grid-template-columns: .9fr 1.1fr 1.15fr 1fr .85fr;
     gap: 2px;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-v {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-v {
     font-size: 10px;
     letter-spacing: -.35px;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-k {
     white-space: normal;
     overflow: visible;
     line-height: 1.1;
@@ -2358,7 +2358,7 @@ body[data-tab="mystats"] {
   #view-mystats #msRoot #msCsv.ms-top-csv {
     white-space: nowrap;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-k {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-k {
     white-space: nowrap;
     font-size: 7px;
     letter-spacing: -.1px;
@@ -2437,13 +2437,13 @@ body[data-tab="mystats"] {
   html body #view-sim.pc-active #pcMobCtrl {
     grid-template-columns: minmax(0, 1fr) 44px;
   }
-  html body #view-sim.pc-active #pcGridWrap .pc-card .pc-act-btn {
+  html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .pc-act-btn {
     min-height: 44px;
     height: 44px;
     min-width: 44px;
     box-sizing: border-box;
   }
-  html body #view-sim.pc-active #pcGridWrap .pc-card .cm-payoff {
+  html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-payoff {
     height: 76px;
     min-height: 76px;
     max-height: 76px;
@@ -2655,11 +2655,11 @@ body[data-tab="mystats"] {
 #view-sim .pc-card .pc-surface .pc-legs .pc-leg-side {
   flex: none;
 }
-#view-sim.pc-active #pcGridWrap .pc-card .pc-surface .cm-nums.pc-open-nums,
+#view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .pc-surface .cm-nums.pc-open-nums,
 #view-sim .pc-card .pc-surface .cm-nums.pc-open-nums {
   grid-template-columns: minmax(0, 1.10fr) minmax(0, 1.10fr) minmax(0, .86fr) minmax(0, .84fr) minmax(0, 1.34fr) !important;
 }
-#view-sim.pc-active #pcGridWrap .pc-card .pc-surface .cm-num-k.pc-max-profit-k,
+#view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .pc-surface .cm-num-k.pc-max-profit-k,
 #view-sim .pc-card .pc-surface .cm-num-k.pc-max-profit-k {
   letter-spacing: 0;
   white-space: normal;
@@ -3053,14 +3053,14 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     height: auto !important;
     min-height: 0 !important;
   }
-  #view-sim.pc-active #pcGridWrap #simPositions,
-  #view-sim.pc-active #pcGridWrap #pcClosedGrid {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) #simPositions,
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) #pcClosedGrid {
     height: auto !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-template-rows: none !important;
@@ -3068,7 +3068,7 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     gap: 9px !important;
     height: auto !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-template-rows: none !important;
@@ -3076,7 +3076,7 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     gap: 8px !important;
     height: auto !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-template-rows: none !important;
@@ -3084,43 +3084,43 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     gap: 6px !important;
     height: auto !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-card .pc-surface .cm-nums.pc-open-nums {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] .pc-card .pc-surface .cm-nums.pc-open-nums {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 4px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] .pc-card .pc-surface .cm-nums.pc-open-nums,
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-card .pc-surface .cm-nums.pc-open-nums {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-card .pc-surface .cm-nums.pc-open-nums,
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .pc-surface .cm-nums.pc-open-nums {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 4px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] .pc-num-plpct,
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-num-plpct {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-num-plpct,
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-num-plpct {
     display: none !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-card .cm-num-v {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-v {
     white-space: nowrap !important;
     overflow: visible !important;
     text-overflow: clip !important;
     font-variant-numeric: tabular-nums !important;
     font-size: 11px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] .pc-card .cm-payoff {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-card .cm-payoff {
     min-height: 58px !important;
     max-height: 68px !important;
     height: 62px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-payoff {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-payoff {
     min-height: 40px !important;
     max-height: 48px !important;
     height: 44px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-foot {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-foot {
     display: flex !important;
     align-items: center !important;
     justify-content: flex-end !important;
     margin-top: auto !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid.pc-closed-gap {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid.pc-closed-gap {
     margin-top: 2px !important;
   }
 }
@@ -3395,8 +3395,8 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     height: 100% !important;
     min-height: 0 !important;
   }
-  #view-sim.pc-active #pcGridWrap #simPositions,
-  #view-sim.pc-active #pcGridWrap #pcClosedGrid {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) #simPositions,
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) #pcClosedGrid {
     flex: 0 0 auto !important;
     height: auto !important;
     min-height: 0 !important;
@@ -3406,33 +3406,33 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     margin: 0 !important;
     padding: 0 !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
     align-content: start !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] {
     grid-auto-rows: minmax(276px, auto) !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] {
     grid-auto-rows: minmax(242px, auto) !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] {
     grid-auto-rows: minmax(182px, auto) !important;
     gap: 7px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid.pc-closed-gap {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid.pc-closed-gap {
     margin-top: 4px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
     min-height: 256px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] .pc-closed-card {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-closed-card {
     min-height: 220px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-closed-card {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-closed-card {
     min-height: 168px !important;
   }
 }
@@ -3742,10 +3742,10 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
 
 /* === Practice Finish v2.4 (Phone density distinction + #m2SimHdr + Closed 1080p fit + exact table rows) === */
 @media (min-width: 1100px) {
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
     min-height: 244px !important;
   }
-  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-cv-svg {
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="standard"] .pc-cv-svg {
     max-height: 58px !important;
   }
   #view-mystats #msTable {
@@ -3788,9 +3788,9 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
 }
 
 @media (max-width: 960px) {
-  html body #view-sim.pc-active #pcGridWrap .pc-card .p2-pc-acts .pc-act-btn,
-  html body #view-sim.pc-active #pcGridWrap .pc-card .p2-pc-acts .m2-pos-expand,
-  html body #view-sim.pc-active #pcGridWrap .pc-card .pc-act-btn {
+  html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .p2-pc-acts .pc-act-btn,
+  html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .p2-pc-acts .m2-pos-expand,
+  html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .pc-act-btn {
     height: 44px !important;
     min-height: 44px !important; /* phone tap target */
   }
@@ -3848,4 +3848,1149 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     height: 145px !important;
     max-height: 145px !important;
   }
+}
+
+
+/* === Practice Finish v2.6 === */
+.pc-menu-btn { display: none; }
+#view-sim.pc-active #pcSubNav,
+#view-sim.pc-active.pc-mode-comm #pcSubNav,
+#view-sim.pc-active.cm-on #pcSubNav,
+#view-sim.pc-active[data-simview="compare"] #pcSubNav { display: none !important; }
+
+html body #view-sim.pc-active.pc-shared-nav {
+ display: flex !important;
+ flex-wrap: nowrap !important;
+ flex-direction: column !important;
+ align-items: stretch !important;
+ justify-content: flex-start !important;
+ align-content: flex-start !important;
+ gap: 8px !important;
+ box-sizing: border-box !important;
+}
+html body #view-sim.pc-active.pc-shared-nav > #pcBar {
+ order: -3 !important;
+ flex: 0 0 auto !important;
+ width: 100% !important;
+ margin: 0 !important;
+ box-sizing: border-box !important;
+}
+html body #view-sim.pc-active.pc-shared-nav > #pcMobCtrl {
+ order: -2 !important;
+ flex: 0 0 auto !important;
+ width: 100% !important;
+ margin: 0 !important;
+ box-sizing: border-box !important;
+}
+@media (min-width: 961px) {
+ html body #view-sim.pc-active.pc-shared-nav > #pcBar { display: flex !important; }
+ html body #view-sim.pc-active.pc-shared-nav > #pcMobCtrl { display: none !important; }
+}
+@media (max-width: 960px) {
+ html body #view-sim.pc-active.pc-shared-nav > #pcBar { display: none !important; }
+ html body #view-sim.pc-active.pc-shared-nav > #pcMobCtrl { display: flex !important; }
+}
+#view-sim.pc-active #pcBar .pc-tool-btn.pc-compare-active {
+ background: rgba(245,196,81,.16) !important;
+ border-color: var(--pc-gold) !important;
+ color: var(--pc-gold2) !important;
+}
+
+html body #view-sim.pc-active #cmSpot-sim:not(.hidden) {
+ order: 1;
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ width: 100% !important;
+ margin: 0 !important;
+ padding: 8px 10px !important;
+ box-sizing: border-box !important;
+ overflow-y: auto !important;
+ align-self: stretch !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-head {
+ display: flex !important;
+ align-items: center !important;
+ justify-content: space-between !important;
+ gap: 8px !important;
+ margin: 0 0 8px !important;
+ padding: 0 !important;
+ min-height: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-sub { display: none !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-h { margin: 0 !important; font-size: 16px !important; line-height: 1.3 !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-body {
+ display: flex !important;
+ flex-direction: column !important;
+ gap: 8px !important;
+ min-height: 0 !important;
+ margin: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .pc-community-grid { order: -1 !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-count { order: -2 !important; margin: 0 !important; font-size: 11px !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-fsec { order: -3 !important; margin: 0 !important; padding: 4px 8px !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-drawer { order: -4 !important; }
+html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-mini { order: -4 !important; }
+
+
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card > :not(.pc-surface) { display: none !important; }
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card.pc-comm-filtered { display: none !important; }
+html body #view-sim.pc-active #cmSpot-sim .pc-community-name {
+ display: inline-block !important;
+ background: none !important;
+ border: 0 !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ min-height: 0 !important;
+ min-width: 0 !important;
+ height: auto !important;
+ color: var(--pc-txt) !important;
+ font-size: 11px !important;
+ font-weight: 700 !important;
+ line-height: 1.3 !important;
+ white-space: normal !important;
+ overflow: visible !important;
+ text-overflow: clip !important;
+ overflow-wrap: anywhere !important;
+ text-align: left !important;
+ flex: 0 0 auto !important;
+ cursor: pointer !important;
+}
+/* Closed cards use exactly the same grid as open cards. */
+@media (min-width: 1100px) {
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid#pcClosedGrid > .pc-closed-card {
+  min-height: 0 !important;
+ }
+}
+
+/* Phone density */
+@media (max-width: 960px) {
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-card .cm-num-k.pc-max-profit-k {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  letter-spacing: 0 !important;
+  font-size: 8.5px !important;
+  line-height: 1.1 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid .pc-card {
+  height: auto !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"],
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] {
+  align-items: stretch !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 5px !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 76px !important;
+  grid-template-rows: auto auto !important;
+  gap: 4px 6px !important;
+  padding: 5px 8px !important;
+  align-items: center !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card > .pc-surface > .pc-tk-row {
+  grid-column: 1 !important; grid-row: 1 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .cm-foot {
+  grid-column: 2 !important; grid-row: 1 !important;
+  margin: 0 !important; padding: 0 !important;
+  justify-content: flex-end !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-pills-row {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  flex-wrap: nowrap !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .cm-nums.pc-open-nums {
+  display: grid !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 3 !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 3px !important;
+  padding: 2px 5px !important;
+  margin: 0 !important;
+ }
+
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 5px !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 44px !important;
+  grid-template-rows: auto auto auto !important;
+  gap: 3px 4px !important;
+  padding: 5px 6px !important;
+  border-radius: 11px !important;
+  align-items: center !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-tk-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  gap: 1px 4px !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-tk-l {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 2px 4px !important;
+  min-width: 0 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-ticker { font-size: 14px !important; line-height: 1.1 !important; }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-strat {
+  font-size: 9px !important;
+  padding: 0 3px !important;
+  white-space: normal !important;
+  line-height: 1.15 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-pl-pill {
+  font-size: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  white-space: normal !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .cm-foot {
+  display: flex !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  justify-content: flex-end !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-pills-row {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  flex-wrap: nowrap !important;
+  gap: 3px !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .cm-nums.pc-open-nums {
+  display: contents !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .cm-nums.pc-open-nums > .cm-num {
+  display: none !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] > .pc-card .cm-nums.pc-open-nums > .cm-num:last-child {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 3 !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card .pc-pills-row .pc-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card .pc-pills-row :is(.pc-tag.pomp,.pc-tag.sig) {
+  display: none !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .pc-pills-row .pc-tag {
+  font-size: 10px !important;
+  padding: 1px 4px !important;
+  line-height: 1.3 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-card .cm-num-k,
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-num-k {
+  font-size: 8.5px !important;
+  line-height: 1.1 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] .pc-card .cm-num-v,
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-num-v {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card :is(.pc-ch,.pc-legs,.cm-payoff,.pc-greeks,.pc-closed-viz) {
+  display: none !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card .p2-pc-acts > :not(.pc-menu-btn) {
+  display: none !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-card .p2-pc-acts > .pc-menu-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 76px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 4px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--pc-bdr) !important;
+  background: rgba(39,27,68,.85) !important;
+  color: var(--pc-txt) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .p2-pc-acts > .pc-menu-btn {
+  width: 44px !important;
+  font-size: 0 !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid[data-pc-view="ultra"] .pc-card .p2-pc-acts > .pc-menu-btn::after {
+  content: "⋯";
+  font-size: 22px;
+  line-height: 1;
+ }
+
+}
+
+
+.pc-action-menu {
+ position: fixed;
+ z-index: 10000;
+ min-width: 160px;
+ padding: 6px;
+ display: flex;
+ flex-direction: column;
+ gap: 3px;
+ background: #17112e;
+ border: 1px solid rgba(167,139,250,.55);
+ border-radius: 12px;
+ box-shadow: 0 12px 32px rgba(0,0,0,.65);
+}
+.pc-action-menu button {
+ min-height: 44px;
+ padding: 8px 12px;
+ border: 0;
+ border-radius: 8px;
+ background: transparent;
+ color: #f3f4f8;
+ text-align: left;
+ font-size: 13px;
+ font-weight: 600;
+ cursor: pointer;
+}
+.pc-action-menu button:hover,.pc-action-menu button:focus-visible { background: rgba(167,139,250,.2); }
+.pc-action-menu button.close-btn { color: #fb7185; }
+
+/* Challenges: six core badges and two separate bonus badges. */
+.pc-chal-bonus-row {
+ display: grid;
+ grid-template-columns: minmax(150px,1fr) minmax(0,2fr);
+ gap: 8px;
+ align-items: center;
+}
+.pc-chal-bonus-label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #e2e8f0; }
+.pc-chal-bonus-label span { font-size: 11px; color: #94a3b8; }
+.pc-chal-bonus-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.pc-chal-bonus-grid .pc-chal-badge { padding: 7px 10px; gap: 3px; }
+.pc-chal-bonus-grid .pc-cb-hint { display: none; }
+@media (min-width: 961px) {
+ .pc-chal-core { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+ .pc-chal-core .pc-chal-badge { padding: 7px 10px; gap: 3px; }
+ .pc-chal-core .pc-cb-desc { margin: 0; }
+}
+@media (max-width: 960px) {
+ .pc-chal-bonus-row { grid-template-columns: minmax(0,1fr); }
+ .pc-chal-bonus-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* My Stats */
+#view-mystats #msTable.pc-no-pop .c-pop { display: none !important; }
+@media (max-width: 960px) {
+ body[data-tab="mystats"] #pcChatSlotStats #chTab.pc-chat-docked {
+  width: auto !important;
+  min-width: 44px !important;
+  max-width: none !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+ }
+ body[data-tab="mystats"] #pcChatSlotStats #chTab.pc-chat-docked .ch-tab-lbl {
+  display: inline !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  writing-mode: horizontal-tb !important;
+ }
+}
+
+@media (max-width: 1099px) {
+ html body.pc-toast-space:is([data-tab="sim"],[data-tab="mystats"]) header.top {
+  padding-bottom: calc(8px + var(--pc-toast-h, 32px)) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+ }
+ html body.pc-toast-space:is([data-tab="sim"],[data-tab="mystats"]) #toast {
+  top: var(--pc-toast-top, 63px) !important;
+  bottom: auto !important;
+  left: 14px !important;
+  right: 14px !important;
+  width: auto !important;
+  max-width: none !important;
+  transform: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+ }
+}
+
+/* Compare Markets: one navigation bar, complete chart, separate stress-test panel. */
+body[data-tab="sim"]:has(#view-sim.pc-active[data-simview="compare"]) #aqBackBtn,
+body[data-tab="sim"]:has(#view-sim.pc-active.pc-shared-nav) #aqBackBtn { display: none !important; }
+#view-sim #simCompare .scp-trade .scp-tl > .pill.sim-expill { display: none !important; }
+
+@media (min-width: 1100px) {
+ html body #view-sim.pc-active.pc-shared-nav {
+  height: calc(100vh - 71px) !important;
+  max-height: calc(100vh - 71px) !important;
+  min-height: 0 !important;
+  padding: 6px 14px 8px !important;
+  overflow: hidden !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] > #simCompare {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  order: 1 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #fSym {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] .cmp-cols {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 390px !important;
+  gap: 12px !important;
+  flex: 0 0 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] .cmp-main {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  gap: 4px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpHead {
+  flex: 0 0 auto !important;
+  min-height: 36px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 8px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpHead :is(button,input,.chip,.seg,.info) {
+  min-height: 32px !important;
+  height: 32px !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpChips { height: 34px !important; min-height: 0 !important; align-items: center !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #simCmpSay {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #fChart,
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTa {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 3px !important;
+  overflow: hidden !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTa > * { flex-shrink: 0 !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .cmpta-head {
+  min-height: 24px !important;
+  height: auto !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] .cmpta-head .info {
+  width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaTog {
+  min-height: 26px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 4px 12px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaTog .tchk {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaToggleGuide {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaToggleGuide > summary {
+  min-height: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 22px !important;
+  font-size: 11px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaToggleGuide[open] > .aq-help-body {
+  max-height: 100px !important;
+  overflow-y: auto !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaChart {
+  flex: 1 1 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaChart > svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaLegend {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 2px 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaMaNote {
+  width: auto !important;
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTaSource,
+ html body #view-sim.pc-active[data-simview="compare"] #cmpTa > p.note:last-child {
+  margin: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #cmpSide {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #simCmpPanel { gap: 6px !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-block { padding: 4px 8px !important; margin: 0 !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-block h3 { margin: 0 0 4px !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-chips { gap: 4px !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-chip {
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 2px 8px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-trades { gap: 4px !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-trade {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  gap: 2px 8px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 5px 8px !important;
+  align-items: center !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-trade .scp-tl { grid-column: 1 !important; grid-row: 1 !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-trade .scp-tp { grid-column: 2 !important; grid-row: 1 !important; text-align: right !important; }
+ html body #view-sim.pc-active[data-simview="compare"] .scp-trade .scp-tw { grid-column: 1 / -1 !important; grid-row: 2 !important; font-size: 11px !important; }
+
+ html body #view-sim.pc-active[data-simview="compare"] > #aqLiveStress:not(.hidden) {
+  display: grid !important;
+  grid-template-columns: 300px minmax(0,1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  gap: 4px 12px !important;
+  flex: 0 0 auto !important;
+  order: 2 !important;
+  position: relative !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-head {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-head > div { width: 100% !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress :is(.aq-lv-kicker,.aq-lv-sub) { display: none !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-title {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  font-size: 15px !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-note {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-meter-wrap {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  min-height: 24px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-kpis {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 6px !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-kpi {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  gap: 1px 6px !important;
+  padding: 5px 8px !important;
+  align-items: center !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-kpi-l { font-size: 10px !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-kpi-v { font-size: 16px !important; line-height: 1.2 !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-kpi-n { display: none !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-more {
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-more > summary {
+  min-height: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  line-height: 18px !important;
+  font-size: 11px !important;
+ }
+}
+
+/* Preserve hidden state of the community feed in other Practice views. */
+html body #view-sim.pc-active #cmSpot-sim.hidden { display: none !important; }
+
+/* Community: same cards, with the author's full name and compact feed controls. */
+html body #view-sim.pc-active #cmSpot-sim .pc-community-grid {
+ width: 100% !important;
+ height: auto !important;
+ min-height: 0 !important;
+ margin: 0 !important;
+ padding: 0 !important;
+ grid-template-rows: none !important;
+ align-content: start !important;
+ flex: none !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card {
+ box-sizing: border-box !important;
+ margin: 0 !important;
+ min-width: 0 !important;
+ height: auto !important;
+ align-self: stretch !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch {
+ display: flex !important;
+ align-items: center !important;
+ justify-content: space-between !important;
+ gap: 6px !important;
+ min-width: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch-l {
+ display: flex !important;
+ flex: 1 1 auto !important;
+ flex-wrap: nowrap !important;
+ align-items: center !important;
+ gap: 6px !important;
+ min-width: 0 !important;
+ overflow: visible !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch-dates {
+ flex: 1 1 auto !important;
+ min-width: 0 !important;
+}
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .cm-pinned-badges { margin: 0 !important; }
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch-r { flex: none !important; }
+
+@media (min-width: 961px) {
+ html body #view-sim.pc-active #cmSpot-sim:not(.hidden) {
+  flex: 1 1 0 !important;
+  padding: 6px 10px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head { margin-bottom: 6px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools { gap: 6px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools .cm-tbtn {
+  height: 32px !important; min-height: 32px !important; padding: 0 10px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body { gap: 6px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-fsec {
+  display: grid !important;
+  grid-template-columns: auto minmax(0,1fr) auto auto !important;
+  align-items: center !important;
+  gap: 4px 10px !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 3px 8px !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec > .cm-sechd { display: contents !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-sechd h3 { grid-column: 1 !important; grid-row: 1 !important; margin: 0 !important; font-size: 11px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec :is(.cm-sechint,.sp) { display: none !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec > .cm-fbody { display: contents !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-filters {
+  grid-column: 2 !important; grid-row: 1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(6,minmax(0,1fr)) auto !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-f {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  gap: 4px !important; margin: 0 !important; min-width: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-fl { font-size: 10px !important; margin: 0 !important; white-space: nowrap !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-f :is(input,select) {
+  flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important;
+  height: 32px !important; min-height: 32px !important; padding: 2px 6px !important; font-size: 11px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-freset button {
+  height: 32px !important; min-height: 32px !important; padding: 0 6px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-gloss {
+  grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; padding: 0 !important; position: relative !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-gloss > summary {
+  height: 32px !important; min-height: 32px !important; padding: 0 6px !important; font-size: 11px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .cm-gloss > .cm-dl {
+  position: absolute !important; right: 0 !important; top: 36px !important;
+  width: min(1000px,80vw) !important; max-height: 400px !important; overflow: auto !important;
+  padding: 12px !important; background: #17112e !important; border: 1px solid rgba(167,139,250,.55) !important;
+  border-radius: 10px !important; z-index: 30 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .card-tog {
+  grid-column: 4 !important; grid-row: 1 !important;
+  width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; padding: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] { grid-auto-rows: minmax(290px,auto) !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] { grid-auto-rows: minmax(242px,auto) !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] { grid-auto-rows: minmax(205px,auto) !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] .pc-community-card .pc-ch-dates { display: none !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-card .cm-foot { justify-content: space-between !important; margin-top: auto !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-card.pc-featured .cm-foot { margin-top: 0 !important; }
+
+ html body #view-sim.pc-active[data-simview="compare"] > #aqLiveStress:not(.hidden) {
+  grid-template-columns: 340px minmax(0,1fr) !important;
+  grid-template-rows: auto auto !important;
+  gap: 3px 12px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-head {
+  display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  align-items: center !important; gap: 8px !important; min-height: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-head > div { width: auto !important; }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-verdict {
+  height: auto !important; min-height: 0 !important; padding: 2px 7px !important; margin: 0 !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-note {
+  display: block !important; overflow: visible !important; height: auto !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim:not(.hidden) { padding: 6px 8px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head {
+  display: flex !important; flex-wrap: wrap !important; gap: 4px !important; margin: 0 0 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-l { flex: 1 1 auto !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-h { font-size: 14px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools {
+  display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 4px !important; width: 100% !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools .cm-tbtn {
+  min-height: 44px !important; height: 44px !important; padding: 0 4px !important;
+  font-size: 11px !important; gap: 3px !important; justify-content: center !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body { gap: 4px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-body > .cm-fsec { padding: 0 !important; margin: 0 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec > .cm-sechd {
+  min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .card-tog {
+  width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important;
+ }
+
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid .pc-community-card .pc-ch {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid .pc-community-card .pc-community-name {
+  font-size: 12px !important;
+  white-space: normal !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] > .pc-community-card {
+  display: flex !important; flex-direction: column !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] .pc-community-card .cm-foot {
+  display: flex !important; width: 100% !important; margin: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] .pc-community-card .p2-pc-acts {
+  display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  width: 100% !important; gap: 5px !important; position: static !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] .pc-community-card .p2-pc-acts > :is(.pc-act-btn,.m2-pos-expand) {
+  position: static !important; width: 100% !important; min-width: 0 !important;
+  height: 44px !important; min-height: 44px !important; margin: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] .pc-community-card .pc-greeks { display: none !important; }
+
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid:is([data-pc-view="compact"],[data-pc-view="ultra"]) .pc-community-card .pc-ch-dates {
+  display: none !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card > .pc-surface > .pc-tk-row { grid-row: 2 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card .cm-foot { grid-row: 2 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card .pc-pills-row { grid-row: 3 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card .cm-nums.pc-open-nums { grid-row: 4 !important; }
+
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-tk-row { grid-row: 2 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-foot { grid-row: 2 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-pills-row { grid-row: 3 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  display: grid !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 4 !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 2px !important;
+  padding: 2px 3px !important;
+  margin: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num {
+  display: flex !important; flex-direction: column !important;
+  align-items: flex-start !important; justify-content: flex-start !important;
+  grid-column: auto !important; grid-row: auto !important;
+  margin: 0 !important; padding: 0 !important; gap: 0 !important; min-width: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num.pc-num-plpct { display: none !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v { font-size: 9.5px !important; letter-spacing: -.3px !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-k { font-size: 7.5px !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+
+ /* Compact phone: keep the full strategy name beside the probability and IV. */
+ html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card > .pc-surface > .pc-tk-row,
+ html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-tk-row > .pc-tk-l {
+  display: contents !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-tk-row .pc-ticker {
+  grid-column: 1 !important; grid-row: 1 !important; align-self: center !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-tk-row .pc-pl-pill {
+  grid-column: 1 !important; grid-row: 1 !important; justify-self: end !important; align-self: center !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap,#cmSpot-sim) .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-tk-row .pc-strat {
+  grid-column: 1 / -1 !important; grid-row: 2 !important; justify-self: end !important; align-self: center !important;
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  max-width: 60% !important; font-size: 11px !important; z-index: 1 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card .pc-tk-row :is(.pc-ticker,.pc-pl-pill) { grid-row: 2 !important; }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="compact"] > .pc-community-card .pc-tk-row .pc-strat { grid-row: 3 !important; }
+
+ html body[data-tab="mystats"] #pcChatSlotStats #chTab.pc-chat-docked .ch-tab-lbl {
+  transform: none !important;
+  writing-mode: horizontal-tb !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-size: 12px !important;
+ }
+}
+
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card.pc-comm-filtered { display: none !important; }
+
+html body #view-sim.pc-active #cmSpot-sim .pc-community-card .pc-ch-l .pc-community-name {
+ width: auto !important;
+ max-width: 100% !important;
+ flex: 0 0 auto !important;
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-cards-grid.pc-community-grid > .pc-card.pc-community-card > .pc-surface.m2-pos-card > .pc-ch,
+ html body #view-sim.pc-active #cmSpot-sim .pc-cards-grid.pc-community-grid > .pc-card.pc-community-card > .pc-surface > .pc-ch {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 2px 6px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num {
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v {
+  font-size: 10px !important;
+  letter-spacing: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-k {
+  font-size: 8px !important;
+ }
+}
+
+/* Phone details: keep every option-leg value inside the modal. */
+@media (max-width: 960px) {
+ html body .p2-d2-modal .p2-d2-wrap { min-width: 0 !important; max-width: 100% !important; }
+ html body .p2-d2-modal .p2-d2-wrap > * { min-width: 0 !important; max-width: 100% !important; }
+ html body .p2-d2-modal .p2-d2-row1 { grid-template-columns: minmax(0,1fr) !important; }
+ html body .p2-d2-modal .p2-d2-row1 > * { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+ html body .p2-d2-modal .p2-d2-kpis { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-tbl-wrap { overflow: visible !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl { display: block !important; width: 100% !important; min-width: 0 !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl thead { display: none !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl tbody { display: block !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl tbody tr {
+  display: grid !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 4px !important;
+  padding: 7px 0 !important;
+  border-bottom: 1px solid rgba(148,163,184,.15) !important;
+ }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl tbody tr:last-child { border-bottom: 0 !important; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td {
+  display: flex !important; flex-direction: column !important; justify-content: center !important;
+  align-items: flex-start !important; gap: 2px !important;
+  padding: 0 !important; border: 0 !important; white-space: normal !important;
+  min-width: 0 !important; font-size: 11px !important;
+ }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td::before {
+  font-size: 8.5px !important; font-weight: 700 !important; color: #94a3b8 !important;
+  text-transform: uppercase !important; line-height: 1.1 !important;
+ }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(1)::before { content: "Action"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(2)::before { content: "Qty"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(3)::before { content: "Type"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(4)::before { content: "Strike"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(5)::before { content: "Expiration"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(6)::before { content: "Entry"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(7)::before { content: "Now"; }
+ html body .p2-d2-modal .p2-d2-legs .p2-d2-tbl td:nth-child(8)::before { content: "P/L"; }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-ch {
+  flex-wrap: wrap !important;
+  gap: 2px 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-ch-l {
+  flex: 1 1 100px !important;
+  gap: 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-ch-l .pc-community-name {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  font-size: 11px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .pc-ch-r {
+  margin-left: auto !important;
+  gap: 3px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 3px 4px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num:last-child {
+  grid-column: 1 / -1 !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 2px 5px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num,
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num:last-child {
+  grid-column: auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  justify-content: flex-start !important;
+  gap: 0 3px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v {
+  font-size: 9.5px !important;
+  letter-spacing: -.2px !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-k {
+  font-size: 7px !important;
+  letter-spacing: 0 !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums {
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 2px 3px !important;
+  padding: 3px 2px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num {
+  grid-column: auto !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-start !important;
+  gap: 0 !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-nums.pc-open-nums > .cm-num:last-child {
+  grid-column: 1 / -1 !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="ultra"] > .pc-community-card .cm-num-v {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: 10.5px !important;
+  letter-spacing: -.3px !important;
+  white-space: nowrap !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] > .pc-community-card:has(.pc-community-name) .pc-ch-dates {
+  display: none !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-surface .pc-act-btn.bell {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+  padding: 0 !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-surface .p2-pc-acts:has(.pc-act-btn.bell) {
+  display: grid !important;
+  grid-template-columns: 44px repeat(4,minmax(0,1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-surface .p2-pc-acts:has(.pc-act-btn.bell) > .pc-act-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  box-sizing: border-box !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools button,
+ html body #view-sim.pc-active #cmSpot-sim .cm-fsec .card-tog {
+  min-height: 44px !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] > .pc-community-card > .pc-surface {
+  gap: 2px !important;
+ }
+ html body #view-sim.pc-active #cmSpot-sim .pc-community-grid[data-pc-view="standard"] > .pc-community-card {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+ }
+}
+
+@media (min-width: 1100px) {
+ html body #view-sim.pc-active[data-simview="compare"] #simCompare :is(#cmpHead button, #cmpHead input, #cmpHead .chip, #cmpHead .seg, #cmpHead .info, .cmpta-head .info, #cmpTaTog .tchk, #cmpTaToggleGuide > summary, .scp-chip),
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-more > summary {
+  min-height: 44px !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #simCompare #cmpChips {
+  height: 44px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #simCompare .cmpta-head .info {
+  width: 44px !important;
+ }
+ html body #view-sim.pc-active[data-simview="compare"] #simCompare #cmpTaToggleGuide > summary,
+ html body #view-sim.pc-active[data-simview="compare"] #aqLiveStress .aq-lv-more > summary {
+  line-height: 44px !important;
+ }
+}
+
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .cm-head-tools:has(#cmToolAdmin:not([hidden]):not(.hidden)) {
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+ }
 }
