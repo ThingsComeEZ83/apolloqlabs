@@ -886,12 +886,21 @@
     if (!view) return;
     var fbQuad = view.querySelector('.wt-fb');
     if (!fbQuad) return;
+    var fbReels = (window.AQSocialVideos && window.AQSocialVideos.facebook && window.AQSocialVideos.facebook.reels) || [];
+    var fbSignature = fbReels.map(function (r) { return String(r.id); }).join(',');
+    var existingWrap = document.getElementById('m2ReelGridWrap');
+    if (existingWrap && existingWrap.getAttribute('data-fb-signature') !== fbSignature) {
+      ['m2ReelGridWrap', 'm2WatchHdr', 'm2WatchSeg', 'm2WatchBackReels'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.remove();
+      });
+    }
     if (!view.getAttribute('data-m2-watch')) view.setAttribute('data-m2-watch', 'reels');
 
     if (!document.getElementById('m2WatchHdr')) {
       var hdr = makeHdr('m2WatchHdr', 'Watch', 'Latest', 'reels');
       var seg = makeSeg('m2WatchSeg', 'Watch channels', [
-        { id: 'reels', label: '12 Reels' },
+        { id: 'reels', label: fbReels.length + ' Reels' },
         { id: 'youtube', label: 'YouTube' },
         { id: 'social', label: 'Social' }
       ], 'reels', function (val) {
@@ -899,9 +908,16 @@
       });
       view.insertBefore(hdr, view.firstChild);
       view.insertBefore(seg, hdr.nextSibling);
+      var selectedMode = view.getAttribute('data-m2-watch') || 'reels';
+      var selectedTab = selectedMode === 'fb-play' ? 'reels' : selectedMode;
+      Array.prototype.forEach.call(seg.querySelectorAll('.m2-seg-btn'), function (btn) {
+        var on = btn.getAttribute('data-val') === selectedTab;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
     }
 
-    var imgs = fbQuad.querySelectorAll('img');
+    var imgs = fbQuad.querySelectorAll('.wt-thumb img');
     if (imgs.length && !document.getElementById('m2ReelGridWrap')) {
       var grid = h('div', { class: 'm2-reel-grid' });
       for (var i = 0; i < imgs.length; i++) {
@@ -914,7 +930,9 @@
             onclick: function () {
               // Reveal real player & trigger playback of the tapped reel
               view.setAttribute('data-m2-watch', 'fb-play');
-              clickTarget.click();
+              var currentButtons = view.querySelectorAll('.wt-fb .wt-thumb');
+              var currentTarget = currentButtons[idx] || clickTarget;
+              currentTarget.click();
               var backBtn = document.getElementById('m2WatchBackReels');
               if (backBtn) backBtn.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
@@ -934,7 +952,7 @@
         id: 'm2WatchBackReels',
         type: 'button',
         class: 'm2-back-pill',
-        text: '← Back to 12 Reels',
+        text: '← Back to ' + fbReels.length + ' Reels',
         onclick: function () { view.setAttribute('data-m2-watch', 'reels'); }
       });
 
@@ -950,7 +968,7 @@
         })
       ]);
 
-      var wrap = h('div', { id: 'm2ReelGridWrap' }, [grid, extras]);
+      var wrap = h('div', { id: 'm2ReelGridWrap', 'data-fb-signature': fbSignature }, [grid, extras]);
       var segEl = document.getElementById('m2WatchSeg');
       if (segEl && segEl.nextSibling) {
         view.insertBefore(backToReels, segEl.nextSibling);
