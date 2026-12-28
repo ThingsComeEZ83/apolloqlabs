@@ -1,0 +1,972 @@
+/* ============================================================================
+   ApolloQLabs Mobile 2.0 Redesign (<=768px ONLY)
+   Deep Navy Glass + Gold-Foil 2.0 · Native App Density · Zero Desktop Impact
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  :root {
+    --m2-bg: #050a18;
+    --m2-bg-grad: radial-gradient(120% 70% at 50% 0%, #0d1d3a 0%, #060d1c 54%, #040812 100%);
+    --m2-surface: rgba(13, 24, 46, 0.80);
+    --m2-surface-2: rgba(18, 32, 60, 0.88);
+    --m2-border: rgba(255, 255, 255, 0.09);
+    --m2-border-strong: rgba(255, 255, 255, 0.16);
+    --m2-gold: #f0b93a;
+    --m2-gold-hi: #fcd34d;
+    --m2-gold-grad: linear-gradient(180deg, #fde047 0%, #f0b93a 55%, #d99b18 100%);
+    --m2-gold-border: rgba(240, 185, 58, 0.34);
+    --m2-gold-glow: 0 6px 18px rgba(240, 185, 58, 0.24);
+    --m2-teal: #2dd4bf;
+    --m2-ink: #f4f7fc;
+    --m2-mut: #94a9c6;
+    --m2-r-md: 14px;
+    --m2-r-lg: 18px;
+    --m2-tabbar-h: 62px;
+  }
+
+  html, body {
+    background: var(--m2-bg-grad) !important;
+    background-color: var(--m2-bg) !important;
+    color: var(--m2-ink) !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    padding-bottom: calc(var(--m2-tabbar-h) + 22px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .wrap {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-top: 6px !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     1. SLEEK NATIVE TOP APP BAR (52px, uniform 36px squircle actions)
+     ------------------------------------------------------------------------- */
+  header.top {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 60 !important;
+    background: rgba(5, 10, 24, 0.88) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.34) !important;
+  }
+
+  header.top .topin {
+    min-height: 52px !important;
+    padding: 6px 12px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  header.top .brand {
+    gap: 7px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+  }
+
+  header.top .brand img.logo-mark {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    border-radius: 8px !important;
+  }
+
+  header.top .hdr-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
+  }
+
+  header.top #aqTierBadgeBtn {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 10px !important;
+    letter-spacing: 0.06em !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid var(--m2-border) !important;
+    color: var(--m2-mut) !important;
+    border-radius: 999px !important;
+  }
+
+  header.top .aq-tier-up {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    border-radius: 999px !important;
+    background: var(--m2-gold-grad) !important;
+    color: #161002 !important;
+    box-shadow: var(--m2-gold-glow) !important;
+    white-space: nowrap !important;
+  }
+
+  html body header.top .topin .alerts-bell#alertsBell,
+  header.top #alertsBell,
+  header.top .alerts-bell,
+  header.top #acctBtn,
+  header.top .aq-acctbtn,
+  header.top .m2-hdr-chat {
+    min-width: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid var(--m2-border) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--m2-ink) !important;
+    flex: 0 0 36px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Hide the overlapping floating bottom-left chat bubble (replaced by header button) */
+  #chTab.ch-tab {
+    display: none !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     2. FULL-BLEED NATIVE FROSTED GLASS BOTTOM TAB BAR
+     ------------------------------------------------------------------------- */
+  #aqNav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(6, 12, 26, 0.94) !important;
+    backdrop-filter: blur(26px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(170%) !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(240, 185, 58, 0.24) !important;
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.54) !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    z-index: 70 !important;
+  }
+
+  #aqNav .aq-nav-btn {
+    position: relative !important;
+    min-height: 48px !important;
+    padding: 4px 2px !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--m2-mut) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    box-shadow: none !important;
+  }
+
+  #aqNav .aq-nav-btn svg {
+    width: 19px !important;
+    height: 19px !important;
+    color: currentColor !important;
+    stroke: currentColor !important;
+  }
+
+  #aqNav .aq-nav-btn[aria-current="page"],
+  #aqNav .aq-nav-btn[aria-selected="true"],
+  #aqNav .aq-nav-btn.on,
+  #aqNav .aq-nav-btn.active {
+    background: rgba(240, 185, 58, 0.14) !important;
+    border-color: rgba(240, 185, 58, 0.34) !important;
+    color: var(--m2-gold-hi) !important;
+    font-weight: 800 !important;
+    box-shadow: inset 0 1px 0 rgba(252, 211, 77, 0.25) !important;
+  }
+
+  #aqNav .aq-nav-btn[aria-current="page"] svg,
+  #aqNav .aq-nav-btn[aria-selected="true"] svg,
+  #aqNav .aq-nav-btn.on svg,
+  #aqNav .aq-nav-btn.active svg {
+    color: var(--m2-gold-hi) !important;
+    stroke: var(--m2-gold-hi) !important;
+  }
+
+  #aqNav .aq-nav-btn[aria-current="page"]::before,
+  #aqNav .aq-nav-btn[aria-selected="true"]::before,
+  #aqNav .aq-nav-btn.on::before,
+  #aqNav .aq-nav-btn.active::before {
+    content: "";
+    position: absolute;
+    top: -7px !important;
+    left: 50% !important;
+    right: auto !important;
+    width: 32px !important;
+    transform: translateX(-50%) !important;
+    height: 2.5px !important;
+    border-radius: 999px;
+    background: var(--m2-gold-grad);
+    box-shadow: 0 0 10px rgba(240, 185, 58, 0.8);
+  }
+
+  /* Global Glass Cards & Subnav */
+  .card {
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+    border-radius: var(--m2-r-md) !important;
+    padding: 11px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24) !important;
+  }
+
+  .aq-subnav {
+    margin: 2px 0 8px !important;
+    padding: 3px !important;
+    border-radius: 12px !important;
+    background: rgba(13, 24, 46, 0.88) !important;
+    border: 1px solid var(--m2-border) !important;
+    min-height: 36px !important;
+  }
+
+  .aq-subnav button,
+  .aq-subnav .aq-sub-btn {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 12.5px !important;
+    border-radius: 9px !important;
+  }
+
+  /* Compact Sponsored Ad Bars (preserved, sleek single-row footprint) */
+  #adTop {
+    padding: 8px 10px !important;
+    margin: 6px 0 !important;
+    border-radius: 12px !important;
+    background: rgba(15, 28, 52, 0.72) !important;
+    border: 1px dashed rgba(240, 185, 58, 0.26) !important;
+  }
+
+  #adTop .adbox,
+  #adTop .ad-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    gap: 8px !important;
+  }
+
+  #adTop img,
+  #adTop svg,
+  #adTop .ad-logo {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+  }
+
+  #adTop a.btn,
+  #adTop button {
+    min-height: 28px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    margin-top: 4px !important;
+  }
+
+  #adDashFree {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 7px 10px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: rgba(15, 28, 52, 0.76) !important;
+    border: 1px dashed rgba(240, 185, 58, 0.26) !important;
+  }
+
+  #adDashFree p {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  #adDashFree button,
+  #adDashFree a {
+    flex: 0 0 auto !important;
+    min-height: 28px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     3. MARKETS TAB (#view-markets) — Dense Native Finance Screen
+     ------------------------------------------------------------------------- */
+  #view-markets #fTape {
+    padding: 4px 8px !important;
+    margin: 0 0 8px !important;
+    min-height: 46px !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+  }
+
+  #view-markets .mbar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    margin: 0 0 7px !important;
+    padding: 10px !important;
+    border-radius: var(--m2-r-md) !important;
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+  }
+
+  /* Keep search input icon clear of placeholder text */
+  #view-markets .mbar input,
+  #view-markets .msearch input,
+  #view-markets input[type="search"],
+  #view-markets input[type="text"] {
+    min-height: 36px !important;
+    padding: 6px 10px 6px 34px !important;
+    font-size: 12.5px !important;
+    border-radius: 10px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  #view-markets .mbar button,
+  #view-markets .mbar .btn {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    border-radius: 10px !important;
+  }
+
+  /* 3-up Bento Grid for Market Tools (Zero clipping on Risk Index & Seasonality!) */
+  #view-markets #mTools.mtools {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    margin: 6px 0 8px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+  }
+
+  #view-markets #mTools .mtool {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 5px !important;
+    padding: 9px 8px !important;
+    min-height: 82px !important;
+    border-radius: 13px !important;
+    background: var(--m2-surface-2) !important;
+    border: 1px solid var(--m2-border) !important;
+    text-align: left !important;
+    overflow: hidden !important;
+  }
+
+  #view-markets #mTools .mtool-ic {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 8px !important;
+    flex: 0 0 auto !important;
+  }
+
+  #view-markets #mTools .mtool-tx {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+  }
+
+  #view-markets #mTools .mtool-lab {
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #view-markets #mTools .mtool-hint {
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    color: var(--m2-mut) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #view-markets #mTools .mtool-go,
+  #view-markets #mTools + .aqm-swipe-dots {
+    display: none !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     4. TRADE TAB (#view-dash:not(.hidden)) — Payoff-First Native Trading Screen
+     ------------------------------------------------------------------------- */
+  #view-dash:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    padding-bottom: 58px !important;
+  }
+
+  body:not([data-tab="dash"]) #aqmStickyTrade {
+    display: none !important;
+  }
+
+  #view-dash #aqLiveRegimeDash {
+    padding: 6px 10px !important;
+    margin: 0 !important;
+    border-radius: 11px !important;
+    font-size: 11.5px !important;
+  }
+
+  #view-dash #aqTradeTools {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+    scrollbar-width: none !important;
+  }
+  #view-dash #aqTradeTools::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #view-dash #aqTradeTools > span:first-child,
+  #view-dash #aqTradeTools .aq-tt-lbl {
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
+
+  #view-dash #aqTradeTools button {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    border-radius: 999px !important;
+  }
+
+  /* Native Mobile Segmented Control for Trade */
+  .m2-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(11, 22, 44, 0.94);
+    border: 1px solid var(--m2-border);
+    position: sticky;
+    top: 56px;
+    z-index: 40;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .m2-seg-btn {
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--m2-mut);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .m2-seg-btn.is-on {
+    background: rgba(240, 185, 58, 0.18);
+    border-color: var(--m2-gold-border);
+    color: var(--m2-gold-hi);
+    box-shadow: 0 2px 10px rgba(240, 185, 58, 0.16);
+  }
+
+  /* Segment visibility rules on mobile Trade */
+  #view-dash[data-m2-dash="overview"] .dash-build,
+  #view-dash[data-m2-dash="overview"] #exitPlan,
+  #view-dash[data-m2-dash="overview"] #emDash,
+  #view-dash[data-m2-dash="overview"] #greeksCard,
+  #view-dash[data-m2-dash="overview"] #heatCard,
+  #view-dash[data-m2-dash="overview"] #saveCard,
+  #view-dash[data-m2-dash="overview"] .col-side {
+    display: none !important;
+  }
+
+  #view-dash[data-m2-dash="builder"] #summaryCard,
+  #view-dash[data-m2-dash="builder"] #payCard,
+  #view-dash[data-m2-dash="builder"] #emDash,
+  #view-dash[data-m2-dash="builder"] #greeksCard,
+  #view-dash[data-m2-dash="builder"] #heatCard,
+  #view-dash[data-m2-dash="builder"] .col-side {
+    display: none !important;
+  }
+
+  #view-dash[data-m2-dash="greeks"] .dash-build,
+  #view-dash[data-m2-dash="greeks"] #dashTopRow,
+  #view-dash[data-m2-dash="greeks"] #payCard,
+  #view-dash[data-m2-dash="greeks"] #saveCard {
+    display: none !important;
+  }
+
+  #view-dash[data-m2-dash="greeks"] .col-side,
+  #view-dash[data-m2-dash="greeks"] #greeksCard,
+  #view-dash[data-m2-dash="greeks"] #heatCard {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  #view-dash #dashTopRow {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* Compact Summary Actions so KPIs & Payoff Chart sit higher */
+  #view-dash #summaryCard {
+    padding: 10px 11px !important;
+  }
+
+  #view-dash #summaryCard .sum-acts,
+  #view-dash #summaryCard .row {
+    gap: 5px !important;
+  }
+
+  #view-dash #summaryCard .btn:not(.paper-cta):not(.sim-go) {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  #view-dash #summaryCard .summary {
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  #view-dash .kpis {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  #view-dash .kpi {
+    padding: 8px 10px !important;
+    border-radius: 11px !important;
+  }
+
+  #view-dash .kpi .k { font-size: 9.5px !important; }
+  #view-dash .kpi .v { font-size: 15px !important; margin-top: 2px !important; }
+  #view-dash .kpi .s { font-size: 10px !important; line-height: 1.2 !important; }
+
+  #view-dash #payCard {
+    padding: 10px 11px !important;
+  }
+
+  #view-dash #payCard .chartwrap,
+  #view-dash #payCard canvas.chart {
+    min-height: 210px !important;
+    max-height: 260px !important;
+  }
+
+  /* Sleek Sticky Paper Trade Bar docked flush above bottom tab bar (Trade tab only) */
+  body[data-tab="dash"] #aqmStickyTrade.aqm-sticky-trade {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: calc(var(--m2-tabbar-h) + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-top: 1px solid rgba(240, 185, 58, 0.28) !important;
+    padding: 7px 12px !important;
+    background: rgba(8, 16, 34, 0.96) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.42) !important;
+    z-index: 65 !important;
+  }
+
+  body[data-tab="dash"] #aqmStickyTrade .aqm-sticky-btn {
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 12.5px !important;
+    border-radius: 10px !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     5. PRACTICE TAB (#view-sim) — Cohesive Navy Glass + Gold Polish
+     ------------------------------------------------------------------------- */
+  #view-sim .p2-hero,
+  #view-sim .sim-hero {
+    padding: 12px !important;
+    border-radius: var(--m2-r-lg) !important;
+    background: linear-gradient(155deg, rgba(22, 34, 68, 0.92) 0%, rgba(10, 18, 38, 0.96) 100%) !important;
+    border: 1px solid var(--m2-gold-border) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36) !important;
+  }
+
+  #view-sim .p2-aki-bar,
+  #view-sim .p2-ai-tip {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    border-radius: 11px !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     6. LEARN TAB (#view-learn / #l2Hub) — Instant Lesson Discovery
+     ------------------------------------------------------------------------- */
+  #view-learn .learnhead {
+    margin: 2px 0 6px !important;
+  }
+
+  #view-learn .learnhead h1,
+  #view-learn .learnhead h2 {
+    font-size: 18px !important;
+    margin: 0 !important;
+  }
+
+  #l2Hub.l2 { gap: 8px !important; }
+  #l2Hub .l2-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+
+  #l2Hub .l2-prog,
+  #l2Hub .l2-badges,
+  #l2Hub .l2-cont {
+    padding: 9px 11px !important;
+    border-radius: 13px !important;
+  }
+
+  #l2Hub .l2-badges {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+  }
+
+  #l2Hub .l2-badge-row,
+  #l2Hub .l2-badges-icons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  #l2Hub .l2-badge-row::-webkit-scrollbar,
+  #l2Hub .l2-badges-icons::-webkit-scrollbar { display: none !important; }
+
+  #l2Hub .l2-badges button {
+    flex: 0 0 auto !important;
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+
+  #l2Hub .l2-tracks {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+    scrollbar-width: none !important;
+  }
+  #l2Hub .l2-tracks::-webkit-scrollbar { display: none !important; }
+  #l2Hub .l2-pill {
+    min-height: 32px !important;
+    padding: 4px 11px !important;
+    font-size: 12px !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     7. WATCH TAB (#view-watch) — Crisp Media Header & Zero Clipped Badges
+     ------------------------------------------------------------------------- */
+  #view-watch .wt-head {
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+  }
+
+  #view-watch #wtStoryStrip.wt-story {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 10px !important;
+    border-radius: 13px !important;
+    background: var(--m2-surface-2) !important;
+    border: 1px solid var(--m2-gold-border) !important;
+    gap: 8px !important;
+    align-items: center !important;
+    overflow: hidden !important;
+  }
+
+  #view-watch #wtStoryStrip a,
+  #view-watch #wtStoryStrip button {
+    background: var(--m2-gold-grad) !important;
+    color: #161002 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 7px 10px !important;
+    white-space: nowrap !important;
+  }
+
+  #view-watch #wtUltraRobot {
+    display: none !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     8. STORE TAB (#view-store) — Styled Trophy Card & Horizontal Category Pills
+     ------------------------------------------------------------------------- */
+  #view-store #aqApexWarlord {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    padding: 10px 12px !important;
+    margin: 0 0 10px !important;
+    border-radius: var(--m2-r-md) !important;
+    background: linear-gradient(150deg, rgba(240, 185, 58, 0.12) 0%, rgba(13, 24, 46, 0.90) 100%) !important;
+    border: 1px solid var(--m2-gold-border) !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  #view-store #aqApexWarlord .aq-pm-medal {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 9px !important;
+    background: rgba(240, 185, 58, 0.16) !important;
+    border: 1px solid var(--m2-gold-border) !important;
+    font-size: 15px !important;
+    float: left !important;
+    margin-right: 9px !important;
+  }
+
+  #view-store #aqApexWarlord .aq-pm-tx {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+  }
+
+  #view-store #aqApexWarlord .aq-pm-tx b {
+    font-size: 13px !important;
+    color: var(--m2-gold-hi) !important;
+  }
+
+  #view-store #aqApexWarlord .aq-pm-tx span {
+    font-size: 11.5px !important;
+    color: var(--m2-mut) !important;
+  }
+
+  #view-store #aqApexWarlord .aq-risk-vault-badges {
+    list-style: none !important;
+    margin: 4px 0 0 !important;
+    padding: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  #view-store #aqApexWarlord[data-m2-collapsed="1"] .aq-risk-vault-badges {
+    display: none !important;
+  }
+
+  #view-store #aqApexWarlord .aq-risk-vault-badge {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 7px 8px !important;
+    border-radius: 10px !important;
+    background: rgba(6, 13, 28, 0.72) !important;
+    border: 1px solid var(--m2-border) !important;
+    font-size: 11px !important;
+  }
+
+  #view-store #aqApexWarlord .aq-risk-vault-badge b { font-size: 11.5px !important; color: var(--m2-ink) !important; }
+  #view-store #aqApexWarlord .aq-risk-vault-status { font-size: 10px !important; color: var(--m2-gold) !important; font-weight: 700 !important; }
+  #view-store #aqApexWarlord .aq-risk-vault-badge small { font-size: 10px !important; color: var(--m2-mut) !important; line-height: 1.25 !important; }
+
+  #view-store .st-hero {
+    padding: 12px !important;
+    margin-bottom: 8px !important;
+    border-radius: var(--m2-r-md) !important;
+    gap: 8px !important;
+  }
+
+  #view-store .st-hero h1,
+  #view-store .st-hero h2 {
+    font-size: 18px !important;
+    margin: 2px 0 0 !important;
+  }
+
+  #view-store .st-bar,
+  #view-store .st-nav,
+  #view-store .st-sticky-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    margin-bottom: 10px !important;
+    border-radius: 13px !important;
+    background: var(--m2-surface) !important;
+    border: 1px solid var(--m2-border) !important;
+    scrollbar-width: none !important;
+  }
+  #view-store .st-bar::-webkit-scrollbar,
+  #view-store .st-nav::-webkit-scrollbar,
+  #view-store .st-sticky-bar::-webkit-scrollbar { display: none !important; }
+
+  #view-store .st-bar button,
+  #view-store .st-nav button,
+  #view-store .st-sticky-bar button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    min-height: 34px !important;
+    padding: 5px 11px !important;
+    font-size: 12px !important;
+    border-radius: 999px !important;
+  }
+
+  #view-store .st-cart-btn {
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    width: auto !important;
+  }
+
+  /* -------------------------------------------------------------------------
+     9. ALERTS DRAWER, MORE SHEET, WHO INVESTS, FINDER, GAMES
+     ------------------------------------------------------------------------- */
+  .alerts-panel {
+    background: linear-gradient(180deg, #0b1630 0%, #050a18 100%) !important;
+    padding: 14px !important;
+    padding-bottom: calc(var(--m2-tabbar-h) + 24px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 80 !important;
+  }
+
+  .alerts-panel .alerts-head { padding-bottom: 8px !important; margin-bottom: 8px !important; }
+  .alerts-panel p.alerts-honest[data-m2-collapsed="1"] { display: none !important; }
+
+  .m2-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    margin: 0 0 8px;
+    border-radius: 10px;
+    background: rgba(240, 185, 58, 0.10);
+    border: 1px solid var(--m2-gold-border);
+    color: var(--m2-gold-hi);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  .alerts-panel .alerts-src {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .alerts-panel .alerts-devrow {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .aqm-sheet-backdrop { z-index: 95 !important; }
+  .aqm-sheet {
+    background: linear-gradient(180deg, #0e1c38 0%, #060d1c 100%) !important;
+    border-top: 1px solid var(--m2-gold-border) !important;
+    padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 22px 22px 0 0 !important;
+  }
+  .aqm-more-list { gap: 7px !important; }
+  .aqm-more-row {
+    padding: 10px 12px !important;
+    min-height: 54px !important;
+    border-radius: 13px !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid var(--m2-border) !important;
+  }
+  .aqm-more-ic { width: 34px !important; height: 34px !important; border-radius: 10px !important; font-size: 16px !important; }
+
+  #view-investors .m2-collapsed-block,
+  #view-finder .m2-collapsed-block {
+    display: none !important;
+  }
+
+  #view-investors .inv-slcgrp {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  #view-investors .inv-slcgrp::-webkit-scrollbar { display: none !important; }
+
+  footer.disc {
+    margin-top: 12px !important;
+    padding: 10px 4px 18px !important;
+    font-size: 10.5px !important;
+    line-height: 1.4 !important;
+    opacity: 0.78 !important;
+  }
+}
