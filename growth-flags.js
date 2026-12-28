@@ -73,3 +73,45 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
     store('emailLeads',{email:v,consentMarketing:true,consentSaleShare:true,source:q.get('utm_source')||'web',ref:q.get('ref')||'',ts:new Date().toISOString()});});},4000);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Strategy Validation consolidation (2026-12-28, Joe): all scattered
+   STRATEGY VALIDATION cards move into one pill tab on Trade. */
+(function(){'use strict';
+ var panel=null,pill=null,host=null;
+ function tradeHost(){
+  var sels=['#tab-trade','[data-tab="trade"]','#trade','#tradeTab','[id*="trade" i]'];
+  for(var i=0;i<sels.length;i++){var e=document.querySelector(sels[i]);if(e&&e!==document.body&&!/^(BUTTON|A|NAV|HEADER)$/.test(e.tagName)&&e.querySelector('h1,h2,h3,div'))return e;}
+  var heads=document.querySelectorAll('h1,h2');
+  for(var j=0;j<heads.length;j++)if(/^Trade\b/.test(heads[j].textContent.trim()))return heads[j].closest('section,div')||heads[j].parentElement;
+  return document.querySelector('main')||document.body;}
+ function ensure(){
+  if(panel&&document.contains(panel))return true;
+  host=tradeHost();if(!host)return false;
+  var bar=document.createElement('div');bar.id='aq-sv-bar';
+  bar.style.cssText='display:flex;gap:8px;margin:14px 0;flex-wrap:wrap';
+  pill=document.createElement('button');pill.type='button';pill.textContent='Strategy Validation';
+  pill.style.cssText='padding:8px 18px;border-radius:999px;border:1px solid #f0b93a;background:#f0b93a;color:#000;font-weight:700;cursor:pointer';
+  panel=document.createElement('div');panel.id='aq-sv-panel';
+  panel.style.cssText='display:grid;gap:16px;margin:0 0 18px';
+  pill.onclick=function(){var open=panel.style.display!=='none';
+   panel.style.display=open?'none':'grid';
+   pill.style.background=open?'transparent':'#f0b93a';pill.style.color=open?'#f0b93a':'#000';};
+  bar.appendChild(pill);host.insertBefore(panel,host.firstChild);host.insertBefore(bar,panel);
+  return true;}
+ function cardFor(badge){
+  var e=badge;
+  for(var i=0;i<7&&e&&e!==document.body;i++){e=e.parentElement;
+   if(e&&(e.tagName==='SECTION'||e.tagName==='ARTICLE')&&e.querySelector('h1,h2,h3'))return e;}
+  e=badge;for(var j=0;j<4&&e.parentElement;j++)e=e.parentElement;return e;}
+ function scan(){
+  var badges=[].slice.call(document.querySelectorAll('span,div,p')).filter(function(e){
+   return e.children.length===0&&/^STRATEGY VALIDATION/.test(e.textContent.trim())&&!e.closest('#aq-sv-panel');});
+  if(!badges.length)return;
+  if(!ensure())return;
+  var seen=[];
+  badges.forEach(function(b){var c=cardFor(b);
+   if(c&&seen.indexOf(c)<0&&c!==panel&&!panel.contains(c)){seen.push(c);panel.appendChild(c);}});}
+ function init(){scan();setInterval(scan,1500);
+  try{new MutationObserver(function(){scan();}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
