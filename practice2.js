@@ -1799,7 +1799,7 @@
             el('span', { class: 'pc-lb-rk', text: '#' + (idx + 1) }),
             el('b', { class: 'pc-lb-nm', text: row.name }),
             el('span', { class: 'pc-lb-bdg', text: row.badges.join(' ') }),
-            el('span', { class: 'pc-lb-wr', text: row.trades + ' trades · ' + wr }),
+            el('span', { class: 'pc-lb-wr', text: row.trades + (row.trades === 1 ? ' trade' : ' trades') + ' · ' + wr }),
             el('span', { class: 'pc-lb-pl ' + toneClass(row.pnl), text: smoney(row.pnl) }));
         }),
         (!isSignedIn && lbRows.length <= 1) ? el('div', { class: 'pc-lb-signedout' },
@@ -1886,7 +1886,7 @@
     var td = todayYmd();
     var basis = posBasis(p);
     var nowVal = m && fin(m.value) ? m.value : basis;
-    var pl = nowVal - basis;
+    var pl = nowVal - basis - (p.commissionPaid || 0) + (p.realized || 0);
     var denom = Math.abs(basis) > 0.01 ? Math.abs(basis) : 1;
     var plPct = (pl / denom) * 100;
     var dl = p.expiry && C ? C.daysLeft(p, td) : null;
@@ -1924,9 +1924,10 @@
       sig ? el('span', { class: 'pc-tag sig' + (sig.warn ? ' warn' : ''), text: sig.label }) : null);
 
     var isDense = curD === 'compact' || curD === 'ultra';
-    var entryStr = isDense ? (moneyCompact(Math.abs(basis)) + (basis < 0 ? ' cr' : '')) : (basis < 0 ? (money(Math.abs(basis)) + ' cr') : money(basis));
-    var nowStr = isDense ? (moneyCompact(Math.abs(nowVal)) + (nowVal < 0 ? ' cr' : '')) : (nowVal < 0 ? (money(Math.abs(nowVal)) + ' cr') : money(nowVal));
-    var plNumStr = isDense ? smoneyCompact(pl) : smoney(pl);
+    var isCompactNums = isDense || (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 600);
+    var entryStr = isCompactNums ? (moneyCompact(Math.abs(basis)) + (basis < 0 ? ' cr' : '')) : (basis < 0 ? (money(Math.abs(basis)) + ' cr') : money(basis));
+    var nowStr = isCompactNums ? (moneyCompact(Math.abs(nowVal)) + (nowVal < 0 ? ' cr' : '')) : (nowVal < 0 ? (money(Math.abs(nowVal)) + ' cr') : money(nowVal));
+    var plNumStr = isCompactNums ? smoneyCompact(pl) : smoney(pl);
     var pctMaxStr = an.pctOfMax != null ? (Math.round(an.pctOfMax) + '%') : (!fin(an.maxProfit) ? 'No cap' : '—');
 
     var numsRow = el('div', { class: 'cm-nums pc-open-nums' },

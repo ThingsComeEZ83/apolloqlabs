@@ -3795,3 +3795,57 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     min-height: 44px !important; /* phone tap target */
   }
 }
+
+
+/* === Practice Finish v2.5 (Round 2 Steering Polish) === */
+/* Phone toast: strictly below the 56px ApolloQLabs header, left of My Stats CTA, above all trade cards */
+@media (max-width: 1099px) {
+  body[data-tab="sim"] #toast,
+  body[data-tab="mystats"] #toast {
+    top: 63px !important;
+    bottom: auto !important;
+    left: 10px !important;
+    right: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: calc(100vw - 150px) !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: left !important;
+    pointer-events: none !important;
+    z-index: 1300 !important;
+  }
+}
+
+/* Desktop My Stats: strict 1080p single-screen fit (docH <= 1080) and exact 4-row table boundary (41px thead + 4*26px rows = 145px) */
+@media (min-width: 1100px) {
+  body[data-tab="mystats"] footer,
+  body[data-tab="mystats"] .foot {
+    display: none !important;
+  }
+  body[data-tab="mystats"] > .wrap {
+    padding-bottom: 0 !important;
+    max-height: calc(100vh - 71px) !important;
+    overflow: hidden !important;
+  }
+  #view-mystats {
+    padding-top: 6px !important;
+    padding-bottom: 0 !important;
+  }
+  #view-mystats #msRoot.ms-has-data {
+    height: calc(100vh - 82px) !important;
+    min-height: 0 !important;
+    max-height: calc(100vh - 82px) !important;
+  }
+  #view-mystats #msTable {
+    max-height: 196px !important;
+  }
+  #view-mystats #msTable .ms-twrap {
+    height: 145px !important;
+    max-height: 145px !important;
+  }
+}
