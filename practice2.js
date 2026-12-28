@@ -1806,10 +1806,12 @@
     } catch (_) {
       // Never break Practice Tab if an optional global is unavailable
     } finally {
+      if (simObs) simObs.takeRecords();
       enhancing = false;
     }
   }
 
+  var simObs = null;
   function boot() {
     if (window.AQSim && typeof window.AQSim.render === 'function' && !window.AQSim._p2Wrapped) {
       var origRender = window.AQSim.render;
@@ -1823,11 +1825,14 @@
     var simRoot = $('sim');
     if (simRoot && window.MutationObserver) {
       var timer = null;
-      new MutationObserver(function () {
+      simObs = new MutationObserver(function () {
         if (enhancing) return;
+        var need = !$('pcShell') || !!simRoot.querySelector('#simPositions .sim-pos:not(.pc-card)');
+        if (!need) return;
         clearTimeout(timer);
         timer = setTimeout(enhancePractice, 30);
-      }).observe(simRoot, { childList: true, subtree: true });
+      });
+      simObs.observe(simRoot, { childList: true, subtree: true });
     }
     if (window.MutationObserver) {
       new MutationObserver(function () {
