@@ -5524,3 +5524,9 @@ html body #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] > .pc-card .p
    z-index: 2 !important;
  }
 }
+
+/* Practice Dashboard clean pass (Joe 2026-12-28): site navy/gold, elegant, scoped */
+body[data-tab="sim"]{background:#050a18!important}
+#view-sim{--pc-bg:#050a18;--pc-card:linear-gradient(180deg,#0a1226,#070d1f);--pc-card-trade:linear-gradient(180deg,#0a1226,#070d1f);--pc-card-feat:linear-gradient(180deg,#0d1730,#070d1f);--pc-bdr:rgba(148,163,184,.22);--pc-bdr-soft:rgba(148,163,184,.14);--pc-bdr-purple:rgba(148,163,184,.22)}
+#view-sim .card,#view-sim .cm-card,#view-sim .sim-pos{box-shadow:none}
+#view-sim .p2-box,#view-sim .p2-d2-card{border-radius:16px}
