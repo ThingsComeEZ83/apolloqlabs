@@ -13,17 +13,6 @@
 
   function G() { return window.AQGrowth; }
 
-  function sha256Hex(str) {
-    try {
-      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
-          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-        });
-      }
-    } catch (_) {}
-    return Promise.resolve(str.replace(/[^a-z0-9]/g, '_').slice(0, 64));
-  }
-
   function fin(v) { return typeof v === 'number' && isFinite(v); }
   function readLS(k, fb) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
   function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -597,7 +586,9 @@
 
     var sim = readSimTrades();
     var closedPl = sim.closed.reduce(function (acc, t) { return acc + (fin(t.pnl) ? Number(t.pnl) : 0); }, 0);
-    var plStr = (closedPl >= 0 ? '+$' : '-$') + Math.abs(closedPl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var isPos = closedPl > 0.004;
+    var isNeg = closedPl < -0.004;
+    var plStr = (isPos ? '+$' : isNeg ? '-$' : '$') + Math.abs(closedPl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     var wins = sim.closed.filter(function (t) { return fin(t.pnl) && t.pnl > 0; }).length;
     var wr = sim.closed.length ? Math.round((wins / sim.closed.length) * 100) + '%' : '—';
     var daily = readLS(DAILY_KEY, { streak: 0 });
@@ -607,13 +598,13 @@
     var by = 136, bh = isIg ? 164 : 122;
     ctx.fillStyle = 'rgba(15,23,42,0.92)';
     ctx.fillRect(58, by, W - 116, bh);
-    ctx.strokeStyle = closedPl >= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)';
+    ctx.strokeStyle = isPos ? 'rgba(52,211,153,0.45)' : isNeg ? 'rgba(248,113,113,0.45)' : 'rgba(148,163,184,0.35)';
     ctx.lineWidth = 2;
     ctx.strokeRect(58, by, W - 116, bh);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 17px system-ui, sans-serif';
     ctx.fillText('CLOSED PRACTICE P/L', 84, by + 36);
-    ctx.fillStyle = closedPl >= 0 ? '#34d399' : '#f87171';
+    ctx.fillStyle = isPos ? '#34d399' : isNeg ? '#f87171' : '#e2e8f0';
     ctx.font = '800 ' + (isIg ? '62px' : '50px') + ' system-ui, sans-serif';
     ctx.fillText(plStr, 84, by + (isIg ? 116 : 96));
     ctx.fillStyle = '#e2e8f0';
@@ -674,14 +665,62 @@
       wrap.appendChild(canvas);
       body.appendChild(wrap);
 
-      var act = g.el('div', 'aqg-bar-actions');
-      act.appendChild(g.btn('aqg-btn', 'Share on X', function () { format = 'x'; renderScorecardCanvas(canvas, format); }));
-      act.appendChild(g.btn('aqg-btn', 'Share on Instagram', function () { format = 'ig'; renderScorecardCanvas(canvas, format); }));
-      act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Download PNG', function () {
+      var shareNote = g.el('div', 'aqg-note', '');
+      function downloadPng(fmt) {
         var a = document.createElement('a');
-        a.download = 'apolloqlabs-scorecard-' + format + '.png';
+        a.download = 'apolloqlabs-scorecard-' + fmt + '.png';
         a.href = canvas.toDataURL('image/png');
         a.click();
+      }
+      function getFullRefUrl() {
+        var rc = getReferralCode();
+        return rc ? ('https://thingscomeez83.github.io/apolloqlabs/?ref=' + encodeURIComponent(rc)) : 'https://thingscomeez83.github.io/apolloqlabs/';
+      }
+      var act = g.el('div', 'aqg-bar-actions');
+      act.appendChild(g.btn('aqg-btn', 'Share on X', function () {
+        format = 'x';
+        renderScorecardCanvas(canvas, format);
+        var url = getFullRefUrl();
+        var text = 'Tracking my options paper trades on ApolloQLabs (paper money only, educational). Practice free:';
+        var intent = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
+        window.open(intent, '_blank', 'noopener,noreferrer');
+        shareNote.textContent = 'Opened X post composer with your referral link. Download the PNG to attach your scorecard image.';
+      }));
+      act.appendChild(g.btn('aqg-btn', 'Share on Instagram', function () {
+        format = 'ig';
+        renderScorecardCanvas(canvas, format);
+        var url = getFullRefUrl();
+        var doneDownload = function () {
+          downloadPng('ig');
+          shareNote.textContent = 'Saved Instagram square PNG (1080×1080). Upload it to Instagram from your device.';
+        };
+        if (navigator.share && canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            if (!blob) { doneDownload(); return; }
+            try {
+              var file = new File([blob], 'apolloqlabs-scorecard-ig.png', { type: 'image/png' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                navigator.share({
+                  files: [file],
+                  title: 'ApolloQLabs Practice Scorecard',
+                  text: 'Practice options free on ApolloQLabs: ' + url
+                }).then(function () {
+                  shareNote.textContent = 'Shared your Instagram scorecard PNG.';
+                }).catch(function (err) {
+                  if (err && err.name === 'AbortError') return;
+                  doneDownload();
+                });
+                return;
+              }
+            } catch (_) {}
+            doneDownload();
+          }, 'image/png');
+        } else {
+          doneDownload();
+        }
+      }));
+      act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Download PNG', function () {
+        downloadPng(format);
       }));
       if (refLink) {
         act.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Copy Referral Link', function () {
@@ -694,6 +733,7 @@
         }));
       }
       body.appendChild(act);
+      body.appendChild(shareNote);
 
       var refNote = g.el('div', 'aqg-note', refLink ? ('Referral link: ' + refLink + ' · Checking invited friends...') : 'Sign in to get your personal referral link and earn the Ambassador badge + 2 bonus Trade Reviews per new member.');
       body.appendChild(refNote);

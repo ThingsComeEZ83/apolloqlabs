@@ -1942,6 +1942,9 @@
             el('li', { text: 'Click "Save paper trade" to track it live right here.' })) : null,
           el('div', { class: 'pc-empty-acts' },
             el('button', { type: 'button', class: 'p2-btn-pri', text: 'Go to Trade Tab →', onclick: function () { if (window.AQApp) window.AQApp.showTab('dash'); } }),
+            (activeFilter !== 'closed' && window.AQGuide && !(function () { try { var L = window.AQLearnStore && window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })())
+              ? el('button', { type: 'button', class: 'p2-btn-sec', id: 'pcGuideBtn', text: 'Walk Me Through My First Trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } })
+              : null,
             el('button', { type: 'button', class: 'p2-btn-sec', text: 'Open My Stats', onclick: openMyStats })));
         gridWrap.appendChild(emp);
       }

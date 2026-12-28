@@ -30,6 +30,17 @@
   .pill-pick{background:rgba(45,212,191,.14);border:1px solid rgba(45,212,191,.4);color:var(--teal)}
   .pill-ctrl{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.3);color:#cbd5e1}
   .note{font-size:12px;color:var(--mut);margin-top:8px}
+  @media (max-width: 680px){
+    .wrap{padding:14px 12px 36px}
+    .card{padding:14px 12px;overflow-x:visible}
+    h1{font-size:19px}
+    table,thead,tbody,tr,th,td{display:block;width:100%}
+    thead{display:none}
+    tbody tr{background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.18);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+    tbody td{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.1);white-space:normal;text-align:right;font-size:12.5px}
+    tbody td:last-child{border-bottom:none}
+    tbody td::before{content:attr(data-label);color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;text-align:left;flex:0 1 54%}
+  }
 </style>
 </head>
 <body>
@@ -102,9 +113,10 @@
       hour: 'numeric', minute: '2-digit'
     }).format(d) + ' CT';
   }
-  function td(tr, txt, cls){
+  function td(tr, txt, cls, label){
     var c = document.createElement('td');
     if (cls) c.className = cls;
+    if (label) c.setAttribute('data-label', label);
     c.textContent = txt;
     tr.appendChild(c);
     return c;
@@ -143,14 +155,14 @@
       var settled = Number(row.d.settled || 0);
       var wins = Number(row.d.wins || 0);
       var losses = Math.max(0, settled - wins);
-      td(tr, row.name);
-      td(tr, String(row.d.entered || 0));
-      td(tr, String(row.d.open || 0));
-      td(tr, String(settled));
-      td(tr, String(wins), 'teal');
-      td(tr, String(losses), losses > 0 ? 'red' : '');
-      td(tr, fmtPct(row.d.winRate));
-      td(tr, fmtPct(row.d.avgReturnOnRisk));
+      td(tr, row.name, '', 'Group');
+      td(tr, String(row.d.entered || 0), '', 'Entered');
+      td(tr, String(row.d.open || 0), '', 'Open');
+      td(tr, String(settled), '', 'Settled');
+      td(tr, String(wins), 'teal', 'Wins');
+      td(tr, String(losses), losses > 0 ? 'red' : '', 'Losses');
+      td(tr, fmtPct(row.d.winRate), '', 'Win Rate');
+      td(tr, fmtPct(row.d.avgReturnOnRisk), '', 'Avg Return on Risk');
       tb.appendChild(tr);
     });
 
@@ -165,19 +177,20 @@
       strats.forEach(function(s){
         var tr = document.createElement('tr');
         var entered = s.trades != null ? s.trades : (s.entered != null ? s.entered : 0);
-        td(tr, s.name || s.strategy || '—');
+        td(tr, s.name || s.strategy || '—', '', 'Strategy');
         var gCell = document.createElement('td');
+        gCell.setAttribute('data-label', 'Group');
         var sp = document.createElement('span');
         sp.className = 'pill ' + (s.group === 'pick' ? 'pill-pick' : 'pill-ctrl');
         sp.textContent = s.group === 'pick' ? 'Selected' : 'Control';
         gCell.appendChild(sp);
         tr.appendChild(gCell);
-        td(tr, String(entered));
-        td(tr, String(s.settled != null ? s.settled : 0));
-        td(tr, String(s.wins != null ? s.wins : 0), Number(s.wins || 0) > 0 ? 'teal' : '');
-        td(tr, fmtPct(s.winRate));
+        td(tr, String(entered), '', 'Entered');
+        td(tr, String(s.settled != null ? s.settled : 0), '', 'Settled');
+        td(tr, String(s.wins != null ? s.wins : 0), Number(s.wins || 0) > 0 ? 'teal' : '', 'Wins');
+        td(tr, fmtPct(s.winRate), '', 'Win Rate');
         var tot = s.totalPer1000;
-        td(tr, fmtMoney(tot), tot != null && Number(tot) >= 0 ? 'teal' : 'red');
+        td(tr, fmtMoney(tot), tot != null && Number(tot) >= 0 ? 'teal' : 'red', 'P/L per $1,000 risked');
         sb.appendChild(tr);
       });
     } else {

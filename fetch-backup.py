@@ -22,14 +22,17 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
+# Symbols where CNBC maps to a different instrument or contract than the primary Yahoo feed — skip to avoid skew
+SKIP_SYMBOLS = {"^IRX", "BZ=F", "NG=F"}
+
 # Map Yahoo symbols in markets-strip.json -> CNBC symbols
 CNBC_MAP = {
     "^GSPC": ".SPX", "^DJI": ".DJI", "^NDX": ".NDX", "^IXIC": ".IXIC", "^RUT": ".RUT",
     "ES=F": "@SP.1", "YM=F": "@DJ.1", "NQ=F": "@ND.1",
-    "CL=F": "@CL.1", "GC=F": "@GC.1", "SI=F": "@SI.1", "BZ=F": "@BZ.1", "NG=F": "@NG.1", "HG=F": "@HG.1",
+    "CL=F": "@CL.1", "GC=F": "@GC.1", "SI=F": "@SI.1", "HG=F": "@HG.1",
     "^FTSE": ".FTSE", "^GDAXI": ".GDAXI", "^FCHI": ".FCHI", "^STOXX50E": ".STOXX50E", "^IBEX": ".IBEX",
     "^N225": ".N225", "^HSI": ".HSI", "000001.SS": ".SSEC", "^KS11": ".KS11", "^AXJO": ".AXJO",
-    "^IRX": "US3M", "^FVX": "US5Y", "^TNX": "US10Y", "^TYX": "US30Y",
+    "^FVX": "US5Y", "^TNX": "US10Y", "^TYX": "US30Y",
     "DX-Y.NYB": ".DXY", "EURUSD=X": "EUR=",
 }
 
@@ -182,7 +185,7 @@ def update_markets_strip(out_path):
     for grp in data.get("groups", []):
         for item in grp.get("items", []):
             sym = item.get("sym")
-            if not sym:
+            if not sym or sym in SKIP_SYMBOLS:
                 continue
             if item.get("kind") == "cry" or sym.endswith("-USD"):
                 crypto_targets.append((item, sym))
@@ -197,6 +200,13 @@ def update_markets_strip(out_path):
         dig = _digits_for(item)
         px = round(q["price"], dig)
         prev = round(q["prev"], dig)
+        # On closed/holiday sessions (e.g. ^GDAXI, ^FCHI, ^STOXX50E), CNBC sets prev == last (UNCH / 0.0%).
+        # Preserve the existing prior close when the session price hasn't moved and existing prev is distinct.
+        if abs(prev - px) < 1e-6:
+            ex_px = _parse_num(item.get("price"))
+            ex_prev = _parse_num(item.get("prev"))
+            if ex_px is not None and ex_prev is not None and abs(ex_px - px) < 1e-4 and ex_prev > 0 and abs(ex_prev - px) > 1e-6:
+                prev = round(ex_prev, dig)
         chg = round(px - prev, dig)
         pct = round((chg / prev) * 100.0, 2) if prev else 0.0
         item["price"] = px

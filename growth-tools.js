@@ -1,29 +1,32 @@
-/* ApolloQLabs Growth Tools — Shared Options BS Checker (modal + standalone page),
-   Watchlist Event Planner, Learn Hub Tool Links, and Practice Trade Review. */
+/* ApolloQLabs Watchlist Event Planner & Shared Financial Video Fake News Checker */
 (function () {
   'use strict';
-
   function G() { return window.AQGrowth; }
 
-  var BS_BACKEND_DEFAULT = '';
-
-  function bsBackendUrl() {
-    try {
-      var u = localStorage.getItem('apolloqlabs.bsBackend.v1') || BS_BACKEND_DEFAULT;
-      return String(u || '').replace(/\/+$/, '');
-    } catch (_) { return BS_BACKEND_DEFAULT; }
+  function mkEl(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
   }
 
-  function fmtReadableDate(raw, includeYear) {
-    if (!raw) return '—';
+  function mkBtn(cls, txt, onClick) {
+    var b = mkEl('button', cls, txt);
+    b.type = 'button';
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function fmtReadableDate(raw) {
+    var g = G();
+    if (g && typeof g.fmtShortDate === 'function') return g.fmtShortDate(raw);
+    if (!raw) return '';
     var s = String(raw).slice(0, 10);
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return String(raw);
     try {
       var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
-      var opts = { timeZone: 'UTC', month: 'short', day: 'numeric' };
-      if (includeYear) opts.year = 'numeric';
-      return new Intl.DateTimeFormat('en-US', opts).format(d);
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(d);
     } catch (_) { return s; }
   }
 
@@ -31,370 +34,390 @@
     if (val == null) return false;
     var s = String(val).trim();
     if (!s) return false;
-    var low = s.toLowerCase();
-    return low !== 'n/a' && low !== 'na' && low !== 'none' && low !== 'null' && low !== '—' && low !== '-';
+    return !/^(n\/?a|none|null|undefined|-|—)$/i.test(s);
   }
 
-  function renderBsResult(target, data) {
-    var g = G();
-    target.innerHTML = '';
-    if (!data) return;
+  /* ---------- Watchlist Event Planner (reads real site JSON schemas) ---------- */
+  function openWatchlistEventPlanner() {
+    var g = G(); if (!g) return;
+    g.openModal('Watchlist Event Planner', function (body) {
+      var pro = g.isPro();
+      var pills = g.el('div', 'aqg-chips');
+      pills.appendChild(g.el('span', 'aqg-pill ' + (pro ? 'aqg-pill-teal' : 'aqg-pill-muted'),
+        pro ? 'FULL WATCHLIST + ICS EXPORT' : 'FREE: NEXT 7 DAYS · UP TO 2 TICKERS'));
+      body.appendChild(pills);
+      body.appendChild(g.el('p', 'aqg-card-sub', 'See which recorded earnings reports, ex-dividend dates, and major economic releases fall before your Practice option expires. Dates can change; missing data does not prove no event will occur.'));
 
-    var head = g.el('div', 'aqg-bs-res-head');
-    if (data.overallScore != null) { head.appendChild(g.el('div', 'aqg-bs-score', String(data.overallScore) + '/100')); }
-    var meta = g.el('div', 'aqg-bs-res-meta');
-    meta.appendChild(g.el('h4', '', data.verdict || 'Fact-Check Result'));
-    if (isMeaningful(data.summary)) meta.appendChild(g.el('p', '', data.summary));
-    if (data.mediaTitle || data.platform) {
-      meta.appendChild(g.el('p', 'aqg-muted', [data.platform, data.mediaTitle, data.transcriptMethod].filter(Boolean).join(' · ')));
-    }
-    head.appendChild(meta);
-    target.appendChild(head);
+      var ctrl = g.el('div', 'aqg-bar');
+      var tInp = g.el('input', 'aqg-input');
+      tInp.style.flex = '1 1 180px';
+      tInp.value = pro ? 'AAPL, MSFT, NVDA, RPM' : 'AAPL, RPM';
+      tInp.placeholder = 'Tickers (e.g. AAPL, MSFT, RPM)';
+      var expInp = g.el('input', 'aqg-input');
+      expInp.type = 'date';
+      expInp.style.flex = '0 1 160px';
+      var defExp = new Date(Date.now() + (pro ? 30 : 7) * 86400000).toISOString().slice(0, 10);
+      expInp.value = defExp;
+      ctrl.appendChild(tInp);
+      ctrl.appendChild(expInp);
+      var out = g.el('div', 'aqg-subcard');
+      out.style.marginTop = '10px';
+      var lastRows = [];
 
-    var claims = Array.isArray(data.claims) ? data.claims : [];
-    if (!claims.length && data.claim) {
-      claims = [{
-        claim: data.claim,
-        rating: data.verdict || 'Reviewed',
-        whatIsRight: Array.isArray(data.whatIsRight) ? data.whatIsRight.join(' ') : data.whatIsRight,
-        whatIsMissingOrWrong: Array.isArray(data.whatIsMissingOrWrong) ? data.whatIsMissingOrWrong.join(' ') : data.whatIsMissingOrWrong,
-        sources: Array.isArray(data.sources) ? data.sources.map(function (s) { return { label: s.title || s.label || s.url, url: s.url }; }) : []
-      }];
-    }
-    claims.forEach(function (c) {
-      var card = g.el('div', 'aqg-bs-claim');
-      var top = g.el('div', 'aqg-bs-claim-top');
-      top.appendChild(g.el('strong', '', c.claim || 'Claim'));
-      var rCls = /true|accurate/i.test(c.rating || '') ? 'is-good' : /mislead|partial|missing/i.test(c.rating || '') ? 'is-warn' : 'is-bad';
-      top.appendChild(g.el('span', 'aqg-bs-badge ' + rCls, c.rating || 'Reviewed'));
-      card.appendChild(top);
-      if (isMeaningful(c.whatIsRight)) card.appendChild(g.el('p', '', 'What’s right: ' + c.whatIsRight));
-      if (isMeaningful(c.whatIsMissingOrWrong)) card.appendChild(g.el('p', '', 'What’s missing or wrong: ' + c.whatIsMissingOrWrong));
-      if (isMeaningful(c.mathCheck)) card.appendChild(g.el('p', 'aqg-muted', c.mathCheck));
-      if (isMeaningful(c.saferAlternative)) card.appendChild(g.el('p', 'aqg-teal', 'Safer alternative: ' + c.saferAlternative));
-      var srcs = Array.isArray(c.sources) ? c.sources : [];
-      if (srcs.length) {
-        var sWrap = g.el('div', 'aqg-bs-sources');
-        sWrap.appendChild(g.el('span', 'aqg-muted', 'Sources: '));
-        srcs.forEach(function (s, idx) {
-          if (idx > 0) sWrap.appendChild(document.createTextNode(' · '));
-          if (s && s.url && /^https?:\/\//i.test(s.url)) {
-            var a = g.el('a', 'aqg-link', s.label || s.url);
-            a.href = s.url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            sWrap.appendChild(a);
-          } else if (s && s.label) {
-            sWrap.appendChild(g.el('span', '', s.label));
+      function buildTimeline() {
+        out.textContent = 'Loading upcoming events...';
+        var rawSyms = String(tInp.value || '').toUpperCase().split(/[\s,]+/).filter(Boolean);
+        var syms = pro ? rawSyms.slice(0, 12) : rawSyms.slice(0, 2);
+        var today = g.ctToday();
+        var maxDate = expInp.value || defExp;
+        if (!pro) {
+          var lim = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+          if (maxDate > lim) maxDate = lim;
+        }
+        Promise.all([
+          g.fetchJson('earnings-calendar.json').catch(function () { return {}; }),
+          g.fetchJson('dividends.json').catch(function () { return {}; }),
+          g.fetchJson('calendar.json').catch(function () { return {}; })
+        ]).then(function (arr) {
+          var earn = arr[0] || {}, divs = arr[1] || {}, cal = arr[2] || {};
+          var events = [];
+
+          // Real earnings-calendar.json schema: { fetchedAt, rows: [{ d, s, n, t }] }
+          (Array.isArray(earn.rows) ? earn.rows : []).forEach(function (e) {
+            var s = String(e.s || '').toUpperCase();
+            var d = String(e.d || '').slice(0, 10);
+            if (s && syms.indexOf(s) >= 0 && d >= today && d <= maxDate) {
+              events.push({ date: d, type: 'Earnings', ticker: s, label: s + ' (' + (e.n || s) + ') Earnings [' + String(e.t || 'TBA').toUpperCase() + ']', lesson: 'learn-risk' });
+            }
+          });
+
+          // Real dividends.json schema: { built, s: { AAPL: { h: [[date, amt]], n?: [date, amt] } } }
+          var divMap = divs.s || {};
+          syms.forEach(function (s) {
+            var rec = divMap[s];
+            if (!rec) return;
+            if (Array.isArray(rec.n) && rec.n[0]) {
+              var nd = String(rec.n[0]).slice(0, 10);
+              if (nd >= today && nd <= maxDate) {
+                events.push({ date: nd, type: 'Ex-Dividend', ticker: s, label: s + ' Announced Ex-Dividend ($' + rec.n[1] + ')', lesson: 'learn-risk' });
+              }
+            }
+          });
+
+          // Real calendar.json schema: { built, events: [{ id, date, officialName, plainName }] }
+          (Array.isArray(cal.events) ? cal.events : []).forEach(function (c) {
+            var d = String(c.date || (c.id && c.id.slice(-10)) || '').slice(0, 10);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today && d <= maxDate) {
+              events.push({ date: d, type: 'Economic', ticker: 'MACRO', label: c.officialName || c.plainName || c.key || 'Economic Release', lesson: 'learn-risk' });
+            }
+          });
+
+          events.sort(function (a, b) { return a.date.localeCompare(b.date); });
+          lastRows = events;
+          out.innerHTML = '';
+          out.appendChild(g.el('h4', '', 'Recorded Events Before ' + fmtReadableDate(maxDate) + ' (' + events.length + ')'));
+
+          var stampParts = [];
+          if (earn.fetchedAt) stampParts.push('Earnings: ' + g.fmtCtStamp(earn.fetchedAt));
+          if (divs.built) stampParts.push('Dividends: ' + fmtReadableDate(divs.built));
+          if (cal.built) stampParts.push('Economic Calendar: ' + g.fmtCtStamp(cal.built));
+          if (stampParts.length) {
+            out.appendChild(g.el('div', 'aqg-note', 'Updated — ' + stampParts.join(' · ')));
+          }
+
+          if (!events.length) {
+            out.appendChild(g.el('p', '', 'No recorded events found for ' + syms.join(', ') + ' between ' + fmtReadableDate(today) + ' and ' + fmtReadableDate(maxDate) + '. Coverage is limited to tickers in each feed; missing records do not guarantee no event will occur.'));
+          } else {
+            var ul = g.el('ul', 'aqg-list');
+            events.forEach(function (ev) {
+              var li = g.el('li');
+              var left = g.el('div');
+              left.appendChild(g.el('strong', '', fmtReadableDate(ev.date) + ' · ' + ev.label));
+              li.appendChild(left);
+              var right = g.el('div', 'aqg-bar-actions');
+              right.appendChild(g.el('span', 'aqg-pill', ev.type));
+              right.appendChild(g.btn('aqg-btn aqg-btn-ghost', 'Event Risk Lesson', function () {
+                g.closeModal();
+                g.openLearnLesson(ev.lesson);
+              }));
+              li.appendChild(right);
+              ul.appendChild(li);
+            });
+            out.appendChild(ul);
           }
         });
-        card.appendChild(sWrap);
       }
-      target.appendChild(card);
-    });
 
-    if (data.practiceLink && data.practiceLink.ticker) {
-      var cta = g.el('div', 'aqg-bs-cta');
-      var onStandalone = /\/fact-check\//i.test(window.location.pathname || '');
-      if (onStandalone) {
-        var link = g.el('a', 'aqg-btn aqg-btn-teal', 'Test ' + data.practiceLink.ticker + ' in Free Practice');
-        link.href = '../?tab=sim&ticker=' + encodeURIComponent(data.practiceLink.ticker) + (data.practiceLink.strategy ? '&strategy=' + encodeURIComponent(data.practiceLink.strategy) : '');
-        cta.appendChild(link);
-      } else {
-        cta.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Test ' + data.practiceLink.ticker + ' in Free Practice', function () {
-          g.closeModal();
-          g.openSimWithPrefill(data.practiceLink.ticker, data.practiceLink.strategy || '', '');
+      ctrl.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Build Timeline', buildTimeline));
+      if (pro) {
+        ctrl.appendChild(g.btn('aqg-btn', 'Export .ICS', function () {
+          var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ApolloQLabs//Watchlist Event Planner//EN'];
+          lastRows.forEach(function (ev, i) {
+            var dt = ev.date.replace(/-/g, '');
+            lines.push('BEGIN:VEVENT', 'UID:aq-' + dt + '-' + i + '@apolloqlabs', 'DTSTART;VALUE=DATE:' + dt, 'SUMMARY:' + ev.label, 'END:VEVENT');
+          });
+          lines.push('END:VCALENDAR');
+          var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'apolloqlabs-watchlist-events.ics';
+          a.click();
         }));
+      } else {
+        ctrl.appendChild(g.btn('aqg-btn', 'Unlock Full Watchlist + ICS (Pro)', function () { g.closeModal(); g.openProPreview('Watchlist Event Planner Pro'); }));
       }
-      target.appendChild(cta);
-    }
-    target.appendChild(g.el('p', 'aqg-muted', 'Educational fact-check only — not investment advice.'));
+      body.appendChild(ctrl);
+      body.appendChild(out);
+      buildTimeline();
+    });
   }
 
-  /* Shared BS Checker UI mounted identically in both the in-app modal AND /fact-check/index.html */
-  function mountBsChecker(body, opts) {
+  /* ---------- Shared BS Checker UI (used by both the main-app modal and fact-check/index.html) ---------- */
+  function verdictPillClass(v) {
+    var s = String(v || '').toLowerCase();
+    if (s.indexOf('false') >= 0 || s.indexOf('fiction') >= 0) return 'aqg-pill aqg-pill-red';
+    if (s.indexOf('mislead') >= 0 || s.indexOf('mixed') >= 0) return 'aqg-pill aqg-pill-amber';
+    if (s.indexOf('support') >= 0 || s === 'fact') return 'aqg-pill aqg-pill-teal';
+    return 'aqg-pill aqg-pill-muted';
+  }
+
+  function resolveBsEndpoint() {
+    if (window.AQ_BS_CHECKER_URL) return String(window.AQ_BS_CHECKER_URL).trim();
+    var host = (window.location && window.location.hostname) || '';
+    if (host === '127.0.0.1' || host === 'localhost') return '/api/check';
+    return '';
+  }
+
+  function mountBSCheckerUI(container, opts) {
+    if (!container) return;
     opts = opts || {};
-    var g = G();
-    var basePath = opts.basePath || '';
-    body.appendChild(g.el('p', 'aqg-card-sub', 'Paste a YouTube, TikTok, Instagram, Facebook, or X video link — or paste an options pitch or transcript — to check claims against primary options education sources and market data.'));
+    var showWeeklyLink = opts.showWeeklyLink !== false;
+    var weeklyHref = opts.weeklyHref || 'fact-check/index.html';
+    var mode = 'url';
 
-    var form = g.el('div', 'aqg-bs-form');
-    var urlInp = document.createElement('input');
+    container.innerHTML = '';
+    container.appendChild(mkEl('p', 'aqg-card-sub', 'Paste a financial video link from YouTube, TikTok, Facebook, Instagram, X, or other video sites, upload a video/audio file, or paste a transcript. Claims are checked against ApolloQLabs market data, SEC filings, and retrieved primary sources.'));
+
+    var tabs = mkEl('div', 'aqg-tabs');
+    tabs.setAttribute('role', 'tablist');
+    var tUrl = mkBtn('aqg-tab active', 'Video Link');
+    var tFile = mkBtn('aqg-tab', 'Upload Video / Audio');
+    var tText = mkBtn('aqg-tab', 'Paste Transcript / Claim');
+    tUrl.setAttribute('data-bs-mode', 'url');
+    tFile.setAttribute('data-bs-mode', 'file');
+    tText.setAttribute('data-bs-mode', 'text');
+    tabs.appendChild(tUrl); tabs.appendChild(tFile); tabs.appendChild(tText);
+    container.appendChild(tabs);
+
+    var urlInp = mkEl('input', 'aqg-input');
     urlInp.type = 'url';
-    urlInp.className = 'aqg-input';
-    urlInp.placeholder = 'Video URL (YouTube, TikTok, Instagram, Facebook, or X)';
-    urlInp.setAttribute('aria-label', 'Video URL');
+    urlInp.setAttribute('data-bs-input', 'url');
+    urlInp.placeholder = 'YouTube, TikTok, Facebook, Instagram, X, or direct video link...';
 
-    var txtInp = document.createElement('textarea');
-    txtInp.className = 'aqg-textarea';
-    txtInp.rows = 3;
-    txtInp.placeholder = 'Or paste the options claim, post text, or transcript here...';
-    txtInp.setAttribute('aria-label', 'Claim or transcript text');
+    var fileInp = mkEl('input', 'aqg-input');
+    fileInp.type = 'file';
+    fileInp.accept = 'video/*,audio/*';
+    fileInp.setAttribute('data-bs-input', 'file');
+    fileInp.style.display = 'none';
 
-    var status = g.el('p', 'aqg-muted', '');
-    var out = g.el('div', 'aqg-bs-out');
+    var textInp = mkEl('textarea', 'aqg-ta');
+    textInp.setAttribute('data-bs-input', 'text');
+    textInp.placeholder = 'Paste the video transcript or financial claim to check...';
+    textInp.style.display = 'none';
 
-    var row = g.el('div', 'aqg-row');
-    var runBtn = g.btn('aqg-btn aqg-btn-teal', 'Check Claims', function () {
-      var u = urlInp.value.trim();
-      var t = txtInp.value.trim();
-      if (!u && !t) { status.textContent = 'Paste a video URL or options claim first.'; return; }
-      var ep = bsBackendUrl();
+    container.appendChild(urlInp);
+    container.appendChild(fileInp);
+    container.appendChild(textInp);
+
+    function setMode(m) {
+      mode = m;
+      tUrl.classList.toggle('active', m === 'url');
+      tFile.classList.toggle('active', m === 'file');
+      tText.classList.toggle('active', m === 'text');
+      urlInp.style.display = m === 'url' ? '' : 'none';
+      fileInp.style.display = m === 'file' ? '' : 'none';
+      textInp.style.display = m === 'text' ? '' : 'none';
+    }
+    tUrl.addEventListener('click', function () { setMode('url'); });
+    tFile.addEventListener('click', function () { setMode('file'); });
+    tText.addEventListener('click', function () { setMode('text'); });
+
+    var status = mkEl('div', 'aqg-note', '');
+    status.setAttribute('data-bs-status', '1');
+    var fallbackWrap = mkEl('div', 'aqg-bar-actions');
+    fallbackWrap.style.marginTop = '6px';
+    var out = mkEl('div', '');
+    out.setAttribute('data-bs-result', '1');
+    out.style.marginTop = '10px';
+
+    function renderResult(data) {
+      out.innerHTML = '';
+      var card = mkEl('div', 'aqg-subcard');
+      var head = mkEl('div', 'aqg-card-head');
+      head.appendChild(mkEl('span', verdictPillClass(data.overallVerdict), 'VERDICT: ' + String(data.overallVerdict || 'Unverified').toUpperCase()));
+      if (data.source && isMeaningful(data.source.title)) {
+        head.appendChild(mkEl('strong', '', data.source.title));
+      }
+      card.appendChild(head);
+
+      // Explicitly surface whether real captions/audio were retrieved or only the description was used
+      if (data.source) {
+        if (data.source.usedDescriptionOnly) {
+          card.appendChild(mkEl('div', 'aqg-warn-banner', 'Note: Video captions were unavailable, so this check used the video title and description only. For a full spoken-audio check, upload the video or audio clip.'));
+        } else if (data.source.captionsRetrieved && data.source.method && data.source.method !== 'pasted-text') {
+          var methodLabel = data.source.method.indexOf('whisper') >= 0
+            ? 'Spoken audio transcribed via free Whisper'
+            : 'Full video captions retrieved (' + (data.source.platform || 'Video') + ')';
+          card.appendChild(mkEl('span', 'aqg-pill aqg-pill-teal', methodLabel));
+        }
+      }
+
+      if (isMeaningful(data.overallSummary)) {
+        card.appendChild(mkEl('p', '', data.overallSummary));
+      }
+
+      (data.claims || []).forEach(function (c) {
+        var cc = mkEl('div', 'aqg-subcard');
+        cc.style.marginTop = '8px';
+        var ch = mkEl('div', 'aqg-card-head');
+        ch.appendChild(mkEl('span', verdictPillClass(c.verdict), c.verdict || 'Unverified'));
+        if (isMeaningful(c.claim)) ch.appendChild(mkEl('strong', '', c.claim));
+        cc.appendChild(ch);
+        if (isMeaningful(c.whatIsRight)) cc.appendChild(mkEl('p', '', 'What is right: ' + c.whatIsRight));
+        if (isMeaningful(c.whatIsMissingOrWrong)) cc.appendChild(mkEl('p', '', 'What is missing or wrong: ' + c.whatIsMissingOrWrong));
+        if (isMeaningful(c.mathCheck)) cc.appendChild(mkEl('p', '', c.mathCheck));
+        if (c.sources && c.sources.length) {
+          var ul = mkEl('ul', 'aqg-list');
+          c.sources.forEach(function (s) {
+            if (!s || !s.url) return;
+            var li = mkEl('li');
+            var a = mkEl('a', 'aqg-btn aqg-btn-ghost', s.title || s.url);
+            a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+            li.appendChild(a);
+            ul.appendChild(li);
+          });
+          if (ul.children.length) cc.appendChild(ul);
+        } else {
+          cc.appendChild(mkEl('div', 'aqg-note', 'No retrieved primary source verified this claim — marked Unverified.'));
+        }
+        card.appendChild(cc);
+      });
+      card.appendChild(mkEl('div', 'aqg-note', data.disclaimer || 'Educational only, not investment advice.'));
+      out.appendChild(card);
+    }
+
+    function runCheck() {
+      fallbackWrap.innerHTML = '';
+      var ep = resolveBsEndpoint();
       if (!ep) {
-        status.textContent = 'Live link analysis is offline in this local preview. Browse the published fact-checks below or paste a claim when the live endpoint is connected.';
+        status.textContent = 'Live Fake News Checker is currently unavailable. Browse our Weekly Fact-Checks below.';
         return;
       }
-      runBtn.disabled = true;
-      status.textContent = 'Checking claims against primary options sources...';
+      var reqOpts = { method: 'POST' };
+      if (mode === 'file') {
+        var f = fileInp.files && fileInp.files[0];
+        if (!f) { status.textContent = 'Select a video or audio file first.'; return; }
+        var fd = new FormData();
+        fd.append('file', f);
+        reqOpts.body = fd;
+      } else if (mode === 'url') {
+        var u = (urlInp.value || '').trim();
+        if (!u) { status.textContent = 'Enter a video link first.'; return; }
+        reqOpts.headers = { 'Content-Type': 'application/json' };
+        reqOpts.body = JSON.stringify({ url: u });
+      } else {
+        var tx = (textInp.value || '').trim();
+        if (!tx) { status.textContent = 'Paste a transcript or financial claim first.'; return; }
+        reqOpts.headers = { 'Content-Type': 'application/json' };
+        reqOpts.body = JSON.stringify({ text: tx });
+      }
+      status.textContent = 'Fetching captions or transcribing audio and verifying claims against primary sources...';
       out.innerHTML = '';
-      fetch(ep + '/api/bs-check', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: u, text: t })
-      }).then(function (r) {
-        return r.json().then(function (j) { return { ok: r.ok, status: r.status, body: j }; });
+      fetch(ep, reqOpts).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
       }).then(function (res) {
-        runBtn.disabled = false;
-        if (!res.ok) {
-          status.textContent = (res.body && res.body.error) || ('Request failed (HTTP ' + res.status + ').');
+        if (!res.ok || !res.j.ok) {
+          status.textContent = (res.j && res.j.error) ? res.j.error : 'Fake News Checker could not verify this input.';
+          if (res.j && res.j.uploadFallback) {
+            fallbackWrap.appendChild(mkBtn('aqg-btn aqg-btn-teal', 'Switch to Upload Video / Audio', function () {
+              setMode('file');
+              fallbackWrap.innerHTML = '';
+              status.textContent = 'Select your saved or screen-recorded video/audio file and click Check Fact or Fiction.';
+            }));
+          }
           return;
         }
         status.textContent = '';
-        renderBsResult(out, res.body);
+        renderResult(res.j);
       }).catch(function () {
-        runBtn.disabled = false;
-        status.textContent = 'Could not reach the fact-check service right now. Please try again shortly.';
+        status.textContent = 'Live Fake News Checker is currently unavailable. Browse our Weekly Fact-Checks below.';
       });
-    });
-    row.appendChild(runBtn);
-
-    if (!opts.hideStandaloneLink) {
-      var pageLink = g.el('a', 'aqg-btn aqg-btn-ghost', 'Open Standalone Page');
-      pageLink.href = basePath + 'fact-check/index.html';
-      row.appendChild(pageLink);
     }
 
-    form.appendChild(urlInp);
-    form.appendChild(txtInp);
-    form.appendChild(row);
-    form.appendChild(status);
-    body.appendChild(form);
-    body.appendChild(out);
+    var act = mkEl('div', 'aqg-bar-actions');
+    act.style.marginTop = '10px';
+    var runBtn = mkBtn('aqg-btn aqg-btn-teal', 'Check Fact or Fiction', runCheck);
+    runBtn.setAttribute('data-bs-run', '1');
+    act.appendChild(runBtn);
+    if (showWeeklyLink) {
+      var fc = mkEl('a', 'aqg-btn aqg-btn-ghost', 'Read Weekly Fact-Checks');
+      fc.href = weeklyHref;
+      act.appendChild(fc);
+    }
 
-    var sampleWrap = g.el('div', 'aqg-subcard');
-    sampleWrap.style.marginTop = '12px';
-    sampleWrap.appendChild(g.el('h4', '', 'Published Fact-Checks'));
-    var sampleList = g.el('div', 'aqg-bs-samples');
-    sampleWrap.appendChild(sampleList);
-    body.appendChild(sampleWrap);
+    container.appendChild(act);
+    container.appendChild(status);
+    container.appendChild(fallbackWrap);
+    container.appendChild(out);
+  }
 
-    g.fetchJson(basePath + 'content/fact-checks.json').then(function (d) {
-      var items = Array.isArray(d) ? d : ((d && (Array.isArray(d.samples) ? d.samples : Array.isArray(d.items) ? d.items : Array.isArray(d.checks) ? d.checks : [])) || []);
-      items.forEach(function (s) {
-        sampleList.appendChild(g.btn('aqg-chip', (s.title || s.claim || s.mediaTitle || 'Fact-Check') + (s.overallScore != null ? ' (' + s.overallScore + '/100)' : ''), function () {
-          status.textContent = '';
-          renderBsResult(out, s);
-        }));
-      });
-      if (opts.autoShowFirst && items.length) {
-        renderBsResult(out, items[0]);
-      }
-    }).catch(function () {
-      sampleList.appendChild(g.el('span', 'aqg-muted', 'Published fact-checks are unavailable right now.'));
+  function openBSChecker() {
+    var g = G(); if (!g) return;
+    g.openModal('Financial Video Fake News Checker — Fact or Fiction', function (body) {
+      mountBSCheckerUI(body, { showWeeklyLink: true, weeklyHref: 'fact-check/index.html' });
     });
   }
 
-  function openBsChecker() {
-    G().openModal('Options BS Checker', function (body) {
-      mountBsChecker(body, { basePath: '', hideStandaloneLink: false, autoShowFirst: false });
-    });
+  /* Mount BS Checker link cleanly in Watch (below .wt-head) */
+  function wireWatchEntry() {
+    var g = G(); if (!g) return;
+    var wv = g.$('view-watch');
+    if (wv && !g.$('aqgWatchBsBar')) {
+      var wb = g.el('div', 'aqg-bar');
+      wb.id = 'aqgWatchBsBar';
+      wb.appendChild(g.el('span', 'aqg-bar-title', 'Fake News Checker — Fact or Fiction'));
+      wb.appendChild(g.el('span', 'aqg-bar-copy', 'Load any financial video URL or clip to verify claims against real market data and primary sources.'));
+      var wa = g.el('div', 'aqg-bar-actions');
+      wa.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Open Fake News Checker', openBSChecker));
+      var wfc = g.el('a', 'aqg-btn aqg-btn-ghost', 'Weekly Fact-Checks');
+      wfc.href = 'fact-check/index.html';
+      wa.appendChild(wfc);
+      wb.appendChild(wa);
+      var head = wv.querySelector('.wt-head');
+      if (head && head.parentNode === wv) wv.insertBefore(wb, head.nextSibling);
+      else wv.insertBefore(wb, wv.firstChild);
+    }
   }
 
-  /* ---------- Watchlist Event Planner (clean, no internal pill, readable dates) ---------- */
-  function openEventPlanner() {
-    var g = G();
-    g.openModal('Watchlist Event Planner', function (body) {
-      var head = g.el('div', 'aqg-card-head');
-      head.appendChild(g.el('p', 'aqg-card-sub', 'See upcoming earnings, expected moves, and macro events for your tickers in one place.'));
-      body.appendChild(head);
-
-      var ctrl = g.el('div', 'aqg-row');
-      var inp = document.createElement('input');
-      inp.className = 'aqg-input';
-      inp.placeholder = 'Enter tickers (e.g. AAPL, NVDA, SPY, TSLA)';
-      var saved = '';
-      try {
-        var wl = JSON.parse(localStorage.getItem('apolloqlabs.watchlist.v1') || '[]');
-        if (Array.isArray(wl) && wl.length) saved = wl.slice(0, 8).join(', ');
-      } catch (_) {}
-      inp.value = saved || 'SPY, AAPL, NVDA, MSFT, TSLA';
-      var out = g.el('div', 'aqg-ep-out');
-
-      function renderEvents() {
-        var tickers = inp.value.toUpperCase().split(/[^A-Z0-9.]+/).filter(Boolean);
-        if (!tickers.length) { out.innerHTML = '<p class="aqg-muted">Enter at least one ticker.</p>'; return; }
-        out.innerHTML = '<p class="aqg-muted">Loading live earnings, expected moves, and macro calendar...</p>';
-        Promise.all([
-          g.fetchJson('earnings-calendar.json').catch(function () { return null; }),
-          g.fetchJson('expected-moves.json').catch(function () { return null; }),
-          g.fetchJson('calendar.json').catch(function () { return null; }),
-          g.fetchJson('dividends.json').catch(function () { return null; })
-        ]).then(function (arr) {
-          var earn = arr[0], em = arr[1], cal = arr[2], div = arr[3];
-          out.innerHTML = '';
-
-          var tbl = document.createElement('table');
-          tbl.className = 'aqg-tbl';
-          tbl.innerHTML = '<thead><tr><th>Ticker</th><th>Next Earnings</th><th>Expected Move</th><th>Dividend</th><th>Action</th></tr></thead><tbody></tbody>';
-          var tb = tbl.querySelector('tbody');
-
-          var earnList = (earn && (earn.rows || earn.upcoming || earn.events || earn.items || earn.earnings)) || [];
-          var emMap = {};
-          var emList = (em && (em.rows || em.tickers || em.items)) || [];
-          if (Array.isArray(emList)) emList.forEach(function (x) { var k = x && (x.symbol || x.ticker || x.s); if (k) emMap[String(k).toUpperCase()] = x; });
-          else if (em && typeof em === 'object') Object.keys(em).forEach(function (k) { if (em[k] && typeof em[k] === 'object') emMap[k.toUpperCase()] = em[k]; });
-          var divList = (div && (div.rows || div.upcoming || div.events || div.items)) || [];
-
-          tickers.forEach(function (tk) {
-            var eRow = Array.isArray(earnList) ? earnList.find(function (x) { return String(x.symbol || x.ticker || x.s || '').toUpperCase() === tk; }) : null;
-            var emRow = emMap[tk] || null;
-            var dRow = Array.isArray(divList) ? divList.find(function (x) { return String(x.symbol || x.ticker || x.s || '').toUpperCase() === tk; }) : null;
-
-            var tr = document.createElement('tr');
-            var td1 = g.el('td', '', tk); td1.style.fontWeight = '700';
-            var td2 = g.el('td', '', eRow ? (fmtReadableDate(eRow.date || eRow.reportDate || eRow.d, true) + (eRow.when || eRow.t ? ' (' + (eRow.when || eRow.t) + ')' : '')) : 'None scheduled');
-            var emTxt = '—';
-            if (emRow) {
-              var pct = emRow.pct != null ? emRow.pct : emRow.expectedMovePct;
-              var dol = emRow.move != null ? emRow.move : emRow.expectedMove;
-              emTxt = (pct != null ? '±' + Number(pct).toFixed(1) + '%' : '') + (dol != null ? ' ($' + Number(dol).toFixed(2) + ')' : '');
-            }
-            var td3 = g.el('td', '', emTxt || '—');
-            var dArr = div && div.s && div.s[tk] && Array.isArray(div.s[tk].n) ? div.s[tk].n : null;
-            var dTxt = dArr && dArr[0] ? (fmtReadableDate(dArr[0], true) + (dArr[1] != null ? ' · $' + Number(dArr[1]).toFixed(2) : '')) : (dRow ? (fmtReadableDate(dRow.exDate || dRow.date || dRow.d, true) + (dRow.amount || dRow.amt ? ' · $' + (dRow.amount || dRow.amt) : '')) : '—');
-            var td4 = g.el('td', '', dTxt);
-            var td5 = document.createElement('td');
-            td5.appendChild(g.btn('aqg-btn aqg-btn-xs', 'Practice', function () {
-              g.closeModal();
-              g.openSimWithPrefill(tk, 'long_call', '');
-            }));
-            tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
-            tb.appendChild(tr);
-          });
-          out.appendChild(tbl);
-
-          var macro = (cal && (cal.events || cal.upcoming || cal.items)) || [];
-          if (Array.isArray(macro) && macro.length) {
-            var mBox = g.el('div', 'aqg-subcard');
-            mBox.style.marginTop = '10px';
-            mBox.appendChild(g.el('h4', '', 'Upcoming Macro Events'));
-            var ul = g.el('ul', 'aqg-list');
-            macro.slice(0, 6).forEach(function (ev) {
-              var dt = fmtReadableDate(ev.date || ev.day || ev.d, true);
-              var nm = ev.officialName || ev.plainName || ev.title || ev.name || ev.event || ev.key || 'Market Event';
-              ul.appendChild(g.el('li', '', (dt !== '—' ? dt + ' — ' : '') + nm));
-            });
-            mBox.appendChild(ul);
-            out.appendChild(mBox);
-          }
-        });
-      }
-
-      ctrl.appendChild(inp);
-      ctrl.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Scan Events', renderEvents));
-      body.appendChild(ctrl);
-      body.appendChild(out);
-      renderEvents();
-    });
-  }
-
-  /* ---------- Learn Hub Tool Strip ---------- */
-  function mountLearnGrowth() {
-    var lv = document.getElementById('view-learn');
-    if (!lv || document.getElementById('aqgLearnGrowth')) return;
-    var g = G();
-    var bar = g.el('div', 'aqg-learn-strip');
-    bar.id = 'aqgLearnGrowth';
-    bar.appendChild(g.el('span', 'aqg-bar-title', 'Learning Tools'));
-    var act = g.el('div', 'aqg-bar-actions');
-    act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'BS Checker', openBsChecker));
-    act.appendChild(g.btn('aqg-btn', 'Event Planner', openEventPlanner));
-    act.appendChild(g.btn('aqg-btn', 'Beginner Guide', function () {
-      document.dispatchEvent(new CustomEvent('aq:open-guide'));
-    }));
-    act.appendChild(g.btn('aqg-btn', 'Starter Challenge', function () {
-      document.dispatchEvent(new CustomEvent('aq:open-starter-challenge'));
-    }));
-    bar.appendChild(act);
-    lv.insertBefore(bar, lv.firstChild);
-  }
-
-  /* ---------- Practice Trade Review ---------- */
-  function strategyLabel(raw) {
-    if (!raw) return 'Options Trade';
-    var map = {
-      long_call: 'Long Call', long_put: 'Long Put', covered_call: 'Covered Call',
-      cash_secured_put: 'Cash-Secured Put', bull_call_spread: 'Bull Call Spread',
-      bear_put_spread: 'Bear Put Spread', bull_put_spread: 'Bull Put Spread',
-      bear_call_spread: 'Bear Call Spread', iron_condor: 'Iron Condor',
-      straddle: 'Long Straddle', strangle: 'Long Strangle', calendar: 'Calendar Spread',
-      csp: 'Cash-Secured Put', cc: 'Covered Call', pcs: 'Bull Put Spread', ccs: 'Bear Call Spread'
-    };
-    var k = String(raw).toLowerCase().trim();
-    if (map[k]) return map[k];
-    return k.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-  }
-
-  function openTradeReview() {
-    var g = G();
-    g.openModal('Practice Trade Review', function (body) {
-      var closed = [];
-      try {
-        var acct = window.AQSim && typeof window.AQSim.get === 'function' ? window.AQSim.get() : null;
-        if (acct && Array.isArray(acct.closed)) closed = acct.closed;
-        else if (acct && Array.isArray(acct.history)) closed = acct.history;
-      } catch (_) {}
-      if (!closed.length) {
-        body.appendChild(g.el('p', 'aqg-card-sub', 'Close your first practice trade to unlock an instant review of your entry, risk sizing, strategy fit, and next Learn lesson.'));
-        body.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Open Starter Challenge', function () {
-          g.closeModal();
-          document.dispatchEvent(new CustomEvent('aq:open-starter-challenge'));
-        }));
-        return;
-      }
-      var last = closed[closed.length - 1];
-      var pl = Number(last.pl != null ? last.pl : (last.realized != null ? last.realized : 0));
-      var strat = strategyLabel(last.strategy || last.preset || last.type);
-      body.appendChild(g.el('p', 'aqg-card-sub', (last.ticker || 'SPY') + ' · ' + strat + ' · Realized P/L: ' + (pl >= 0 ? '+$' : '-$') + Math.abs(pl).toFixed(2)));
-      var ul = g.el('ul', 'aqg-list');
-      ul.appendChild(g.el('li', '', pl >= 0 ? 'Outcome: Profitable close — check whether gains came from directional move, IV crush, or time decay.' : 'Outcome: Closed at a loss — check whether max loss stayed within your 1–2% practice sizing rule.'));
-      ul.appendChild(g.el('li', '', 'Strategy fit: Compare how ' + strat + ' behaved against your thesis and days to expiration.'));
-      ul.appendChild(g.el('li', '', 'Next step: Review Probability of Profit and exit rules in the Learn Hub before opening your next paper trade.'));
-      body.appendChild(ul);
-      body.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Review Exit Rules Lesson', function () {
-        g.closeModal();
-        g.openLearnLesson('learn-basics');
-      }));
-    });
-  }
+  window.AQBSChecker = {
+    mount: mountBSCheckerUI,
+    resolveEndpoint: resolveBsEndpoint
+  };
 
   function boot() {
-    mountLearnGrowth();
-    document.addEventListener('aq:tabshow', function (ev) {
-      var tab = ev && ev.detail && (ev.detail.tab || ev.detail);
-      if (tab === 'learn') mountLearnGrowth();
-    });
+    setTimeout(wireWatchEntry, 150);
+    document.addEventListener('aq:tabshow', function () { setTimeout(wireWatchEntry, 150); });
     document.addEventListener('aq:deeplink', function (ev) {
       var p = (ev && ev.detail) || {};
-      if (p.factcheck || p._hash === 'factcheck' || p._hash === 'bs-checker') openBsChecker();
-      else if (p.tool === 'events') openEventPlanner();
+      if (p.factcheck || p._hash === 'factcheck' || p._hash === 'bs-checker') openBSChecker();
+      if (p.tool === 'event-planner') openWatchlistEventPlanner();
     });
-    document.addEventListener('aq:open-bs-checker', openBsChecker);
-    document.addEventListener('aq:open-event-planner', openEventPlanner);
-    document.addEventListener('aq:open-trade-review', openTradeReview);
+    if (window.AQGrowth) {
+      window.AQGrowth.openWatchlistEventPlanner = openWatchlistEventPlanner;
+      window.AQGrowth.openBSChecker = openBSChecker;
+      window.AQGrowth.mountBSCheckerUI = mountBSCheckerUI;
+    }
   }
-
-  window.AQGrowthBS = { mount: mountBsChecker, renderResult: renderBsResult };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

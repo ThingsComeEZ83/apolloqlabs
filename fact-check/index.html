@@ -3,50 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Options BS Checker — ApolloQLabs</title>
-<meta name="description" content="Check options trading claims and finance videos against primary options education sources and market data. Free from ApolloQLabs.">
-<link rel="icon" href="../icon-192.png">
+<title>ApolloQLabs Weekly Fact-Checks &amp; Fake News Checker</title>
 <link rel="stylesheet" href="../growth.css">
 <style>
-  :root { --bg:#08080c; --panel:#11131a; --line:#262936; --gold:#f5c542; --teal:#22d3ee; --ink:#eef2f7; --mut:#9aa3b2; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  .wrap { max-width:960px; margin:0 auto; padding:24px 16px 56px; }
-  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
-  .brand { display:flex; align-items:center; gap:10px; color:var(--gold); font-weight:800; text-decoration:none; }
-  .brand img { width:32px; height:32px; border-radius:8px; }
-  h1 { margin:0 0 8px; font-size:28px; color:var(--gold); }
-  .sub { color:var(--mut); margin:0 0 20px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
-  .nav-links { display:flex; gap:8px; flex-wrap:wrap; }
+  :root{--bg:#050a18;--card:#070d1f;--card2:#0b142c;--gold:#f0b93a;--teal:#2dd4bf;--red:#f87171;--amber:#fbbf24;--txt:#eef2f8;--mut:#94a3b8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.55}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+  .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(240,185,58,.24);padding-bottom:14px;margin-bottom:18px}
+  h1{margin:0;font-size:22px;color:var(--gold)}
+  h2{margin:0 0 8px;font-size:17px;color:#f8fafc}
+  h3{margin:14px 0 6px;font-size:14.5px;color:#f5c65c}
+  .sub{margin:4px 0 0;font-size:13px;color:var(--mut)}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:8px;border:1px solid rgba(240,185,58,.4);background:rgba(240,185,58,.12);color:#f5c65c;text-decoration:none;font-weight:600;font-size:12.5px;cursor:pointer}
+  .btn-teal{background:#14b8a6;border-color:#2dd4bf;color:#041218;font-weight:700}
+  .btn-ghost{background:rgba(15,23,42,.75);border-color:rgba(148,163,184,.3);color:#e2e8f0}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid rgba(240,185,58,.24);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em}
+  .pill-misleading{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.45);color:var(--amber)}
+  .pill-false{background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.45);color:var(--red)}
+  .pill-supported{background:rgba(45,212,191,.15);border:1px solid rgba(45,212,191,.45);color:var(--teal)}
+  .pill-unverified{background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35);color:#cbd5e1}
+  .meta{font-size:12.5px;color:var(--mut);margin:6px 0 10px}
+  .meta a,.src-list a{color:#7dd3fc}
+  ul{margin:6px 0;padding-left:20px}
+  li{margin:4px 0;font-size:13.5px;color:#dbe4f0}
+  .tbl-wrap{width:100%;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.16);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:#f5c65c;font-size:11.5px;text-transform:uppercase}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .note{font-size:12px;color:var(--mut);margin-top:8px}
+  #bsCheckerMount .aqg-input,#bsCheckerMount .aqg-ta{width:100%}
+  @media (max-width: 560px){
+    .wrap{padding:14px 12px 36px}
+    .card{padding:14px}
+    h1{font-size:19px}
+    table{font-size:12px}
+    th,td{padding:6px 6px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="brand" href="../"><img src="../brand/png/emblem-header-96.png" alt="ApolloQLabs"><span>ApolloQLabs</span></a>
-    <div class="nav-links">
-      <a class="aqg-btn aqg-btn-ghost" href="../track-record/index.html">Track Record</a>
-      <a class="aqg-btn aqg-btn-teal" href="../">Open Free App</a>
+    <div>
+      <h1>ApolloQLabs Weekly Fact-Checks &amp; Fake News Checker</h1>
+      <p class="sub">Primary-source educational reviews of public trading videos and claims. Educational only, not investment advice.</p>
+    </div>
+    <div class="row" style="margin:0">
+      <a class="btn btn-teal" href="../?tab=learn">Open Learn Hub</a>
+      <a class="btn btn-ghost" href="../?tab=sim">Open Practice</a>
     </div>
   </div>
-  <h1>Options BS Checker</h1>
-  <p class="sub">Fact-check options trading videos and social claims against Cboe, OIC, and SEC Investor.gov primary sources — free, no sign-in required.</p>
-  <div class="card" id="fcMount"></div>
+
+  <div class="card" id="bsCheckerCard">
+    <h2>Financial Video Fake News Checker — Fact or Fiction</h2>
+    <div id="bsCheckerMount"></div>
+  </div>
+
+  <div id="weeklyList"><div class="card"><p class="sub">Loading verified Weekly Fact-Checks...</p></div></div>
 </div>
-<script src="../growth-core.js"></script>
 <script src="../growth-tools.js"></script>
 <script>
-  (function () {
-    function init() {
-      var host = document.getElementById('fcMount');
-      if (host && window.AQGrowthBS && typeof window.AQGrowthBS.mount === 'function') {
-        window.AQGrowthBS.mount(host, { basePath: '../', hideStandaloneLink: true, autoShowFirst: true });
+(function(){
+  if (window.AQBSChecker && typeof window.AQBSChecker.mount === 'function') {
+    window.AQBSChecker.mount(document.getElementById('bsCheckerMount'), { showWeeklyLink: false });
+  }
+
+  function pillClass(v){
+    var s = String(v||'').toLowerCase();
+    if (s.indexOf('false') >= 0 || s.indexOf('fiction') >= 0) return 'pill pill-false';
+    if (s.indexOf('mislead') >= 0 || s.indexOf('mixed') >= 0) return 'pill pill-misleading';
+    if (s.indexOf('support') >= 0 || s === 'fact') return 'pill pill-supported';
+    return 'pill pill-unverified';
+  }
+  function el(t, c, txt){ var n = document.createElement(t); if(c) n.className = c; if(txt != null) n.textContent = txt; return n; }
+
+  // Render verified Weekly Fact-Checks from content/fact-checks.json
+  fetch('../content/fact-checks.json?v=' + Date.now()).then(function(r){ return r.json(); }).then(function(d){
+    var host = document.getElementById('weeklyList');
+    host.innerHTML = '';
+    (d.items || []).forEach(function(it){
+      var card = el('article', 'card');
+      var head = el('div', 'row');
+      head.style.marginTop = '0';
+      head.appendChild(el('span', pillClass(it.verdict), 'VERDICT: ' + String(it.verdict||'').toUpperCase()));
+      head.appendChild(el('span', 'note', 'Checked ' + (it.date || '')));
+      card.appendChild(head);
+      card.appendChild(el('h2', '', it.title));
+      card.appendChild(el('p', '', 'Claim: ' + it.claim));
+      if (it.source) {
+        var meta = el('div', 'meta');
+        meta.appendChild(document.createTextNode('Source: ' + it.source.creator + ', '));
+        var a = el('a', '', '"' + it.source.title + '"');
+        a.href = it.source.url; a.target = '_blank'; a.rel = 'noopener';
+        meta.appendChild(a);
+        meta.appendChild(document.createTextNode(' (' + it.source.platform + ', ' + it.source.published + '; ' + it.source.timestamps + '). ' + (it.checkedNote || '')));
+        card.appendChild(meta);
       }
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-  })();
+      if (it.whatIsRight && it.whatIsRight.length) {
+        card.appendChild(el('h3', '', 'What is right'));
+        var ul1 = el('ul');
+        it.whatIsRight.forEach(function(x){ ul1.appendChild(el('li', '', x)); });
+        card.appendChild(ul1);
+      }
+      if (it.whatIsMissingOrWrong && it.whatIsMissingOrWrong.length) {
+        card.appendChild(el('h3', '', 'What is missing or wrong'));
+        var ul2 = el('ul');
+        it.whatIsMissingOrWrong.forEach(function(x){ ul2.appendChild(el('li', '', x)); });
+        card.appendChild(ul2);
+      }
+      if (it.workedExample) {
+        card.appendChild(el('h3', '', 'Worked example'));
+        card.appendChild(el('p', 'note', it.workedExample.note + ' ' + it.workedExample.setup));
+        var tw = el('div', 'tbl-wrap');
+        var tbl = el('table');
+        tbl.innerHTML = '<thead><tr><th>Stock price at expiration</th><th>Covered call result</th><th>Shares only result</th></tr></thead>';
+        var tb = el('tbody');
+        (it.workedExample.rows || []).forEach(function(r){
+          var tr = el('tr');
+          tr.appendChild(el('td', '', r.price));
+          tr.appendChild(el('td', '', r.coveredCall));
+          tr.appendChild(el('td', '', r.sharesOnly));
+          tb.appendChild(tr);
+        });
+        tbl.appendChild(tb);
+        tw.appendChild(tbl);
+        card.appendChild(tw);
+        card.appendChild(el('p', '', it.workedExample.takeaway));
+      }
+      if (it.tryIt && it.tryIt.length) {
+        var trRow = el('div', 'row');
+        it.tryIt.forEach(function(l, idx){
+          var a = el('a', idx === 0 ? 'btn btn-teal' : 'btn', l.label);
+          a.href = l.href;
+          trRow.appendChild(a);
+        });
+        card.appendChild(trRow);
+      }
+      if (it.sources && it.sources.length) {
+        card.appendChild(el('h3', '', 'Primary sources'));
+        var ol = el('ul', 'src-list');
+        it.sources.forEach(function(s){
+          var li = el('li');
+          li.appendChild(document.createTextNode('[' + s.num + '] '));
+          var a = el('a', '', s.title);
+          a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+          li.appendChild(a);
+          ol.appendChild(li);
+        });
+        card.appendChild(ol);
+      }
+      card.appendChild(el('p', 'note', d.disclaimer || 'Educational only, not investment advice.'));
+      host.appendChild(card);
+    });
+  }).catch(function(e){
+    document.getElementById('weeklyList').innerHTML = '<div class="card"><p class="sub">Could not load fact-checks: ' + e.message + '</p></div>';
+  });
+})();
 </script>
 </body>
 </html>

@@ -218,15 +218,22 @@
   }
 
   /* ---------- Item 8: Free Beginner Options Guide Signup (Real AQAuth.fs REST Client, Honest Feedback) ---------- */
-  function hashEmailKey(email) {
+  function hashEmailKeyAsync(email) {
     var s = String(email || '').trim().toLowerCase();
+    try {
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        });
+      }
+    } catch (_) {}
     var h1 = 0x811c9dc5, h2 = 0x01000193;
     for (var i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i);
       h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
       h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
     }
-    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+    return Promise.resolve(('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8));
   }
 
   function saveGuideEmail(email) {
@@ -241,31 +248,32 @@
       createdAt: new Date().toISOString()
     };
     writeLS(GUIDE_KEY, rec);
-    var key = hashEmailKey(norm);
-    var fs = window.AQAuth && window.AQAuth.fs;
-    if (u && fs && typeof fs.set === 'function') {
-      return fs.set('guideSignups/' + key, rec, null, true).then(function () {
-        return { savedCloud: true };
+    return hashEmailKeyAsync(norm).then(function (key) {
+      var fs = window.AQAuth && window.AQAuth.fs;
+      if (u && fs && typeof fs.set === 'function') {
+        return fs.set('guideSignups/' + key, rec, null, true).then(function () {
+          return { savedCloud: true };
+        }).catch(function () {
+          return { savedCloud: false };
+        });
+      }
+      // Signed-out email capture via public create-only document (safe once signup rules are active)
+      var proj = (window.AQ_FIREBASE_PROJECT_ID) || 'apolloqlabs-2f8a1';
+      var url = 'https://firestore.googleapis.com/v1/projects/' + proj + '/databases/(default)/documents/guideSignups?documentId=' + encodeURIComponent(key);
+      var body = {
+        fields: {
+          uid: { stringValue: '' },
+          email: { stringValue: norm },
+          source: { stringValue: 'beginner-options-guide' },
+          consent: { booleanValue: true },
+          createdAt: { stringValue: rec.createdAt }
+        }
+      };
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
+        return { savedCloud: r.ok };
       }).catch(function () {
         return { savedCloud: false };
       });
-    }
-    // Signed-out email capture via public create-only document (safe once signup rules are active)
-    var proj = (window.AQ_FIREBASE_PROJECT_ID) || 'apolloqlabs-2f8a1';
-    var url = 'https://firestore.googleapis.com/v1/projects/' + proj + '/databases/(default)/documents/guideSignups?documentId=' + encodeURIComponent(key);
-    var body = {
-      fields: {
-        uid: { stringValue: '' },
-        email: { stringValue: norm },
-        source: { stringValue: 'beginner-options-guide' },
-        consent: { booleanValue: true },
-        createdAt: { stringValue: rec.createdAt }
-      }
-    };
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
-      return { savedCloud: r.ok };
-    }).catch(function () {
-      return { savedCloud: false };
     });
   }
 
@@ -444,7 +452,7 @@
     bar.id = 'aqgLearnGrowth';
     bar.appendChild(g.el('span', 'aqg-bar-title', 'Courses, AI Coach & Fact-Checking'));
     var act = g.el('div', 'aqg-bar-actions');
-    act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'BS Checker', function () {
+    act.appendChild(g.btn('aqg-btn aqg-btn-teal', 'Fake News Checker', function () {
       if (window.AQGrowth && typeof window.AQGrowth.openBSChecker === 'function') window.AQGrowth.openBSChecker();
     }));
     act.appendChild(g.btn('aqg-btn', '4-Week Beginner Course', openBeginnerCourse));
