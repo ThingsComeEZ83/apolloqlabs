@@ -10,4 +10,14 @@ service cloud.firestore{match /databases/{db}/documents{
   allow create: if request.auth!=null && request.resource.data.uid==request.auth.uid;
   allow read,update,delete: if false;
  }
+ match /emailLeads/{id}{
+  allow create: if request.resource.data.email is string && request.resource.data.email.size()<254
+   && request.resource.data.consentSaleShare==true;
+  allow read,update,delete: if false;
+ }
+ match /privacyOptOuts/{id}{
+  allow create: if request.resource.data.email is string && request.resource.data.email.size()<254
+   && request.resource.data.optOut==true;
+  allow read,update,delete: if false;
+ }
 }}
