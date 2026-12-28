@@ -289,7 +289,7 @@ body[data-tab="mystats"] {
   justify-content: center;
   gap: 7px;
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
   padding: 7px 14px;
   border-radius: 10px;
   border: 1px solid rgba(253, 230, 138, 0.55);
@@ -1484,7 +1484,7 @@ body[data-tab="mystats"] {
 }
 
 /* === Position Details Modal & Sheets (Option C) === */
-.p2-ov {
+.p2-overlay, .p2-ov {
   position: fixed;
   inset: 0;
   z-index: 950;
@@ -1867,5 +1867,11 @@ body[data-tab="mystats"] {
     max-height: none !important;
     min-height: 0 !important;
     flex: 1 1 0 !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  #view-mystats #msRoot .ms-charts {
+    display: contents !important;
   }
 }

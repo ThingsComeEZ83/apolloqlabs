@@ -789,7 +789,7 @@
     var btns = cardEl.querySelectorAll('.sim-head button, .sim-actions button, button');
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
-      if (b.closest && b.closest('.p2-pc')) continue;
+      if (b.closest && (b.closest('.p2-pc') || b.closest('.pc-surface'))) continue;
       if ((b.textContent || '').toLowerCase().indexOf(textMatch) !== -1) {
         b.click();
         return true;
@@ -1607,6 +1607,7 @@
       var wrPct = perf.winRate != null ? perf.winRate : 0;
       var ring = el('div', { class: 'pc-ring' }, el('span', { text: perf.winRate != null ? (perf.winRate + '%') : '—' }));
       ring.style.background = 'conic-gradient(#4ade80 0 ' + wrPct + '%, rgba(148,163,184,0.18) ' + wrPct + '% 100%)';
+      var oldMsLink = $('msLinkPractice'); if (oldMsLink && !oldMsLink.closest('#pcHub')) oldMsLink.remove();
       var pfTxt = perf.pf == null ? '—' : (!isFinite(perf.pf) ? '∞' : perf.pf.toFixed(2));
       hub.appendChild(el('div', { class: 'pc-bcard blue-b', id: 'pcPerfCard' },
         el('div', { class: 'pc-bh' },
@@ -1619,7 +1620,7 @@
             el('div', { class: 'pc-pk' }, el('span', { text: 'Expectancy' }), el('b', { class: perf.expectancy != null ? toneClass(perf.expectancy) : '', text: perf.expectancy != null ? smoney(perf.expectancy) : '—' })),
             el('div', { class: 'pc-pk' }, el('span', { text: 'Max DD' }), el('b', { class: perf.maxDd < -0.01 ? 'neg' : '', text: perf.maxDd < -0.01 ? smoney(perf.maxDd) : '$0' })),
             el('div', { class: 'pc-pk' }, el('span', { text: 'Streak' }), el('b', { text: perf.streak })))),
-        el('a', { class: 'pc-mystats-btn', id: 'pcMyStatsBtn', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, '📊 Open Full My Stats Dashboard →')));
+        el('a', { class: 'pc-mystats-btn', id: 'msLinkPractice', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, '📊 Open Full My Stats Dashboard →')));
 
       // 1c. Challenge Trophy Case + Aki AI Insight
       var trophyGrid = el('div', { class: 'pc-trophies' });
@@ -1747,6 +1748,7 @@
           var isFeat = (curD === 'standard' && idx === 0);
           cardEl.classList.add('pc-card', 'cm-card');
           cardEl.classList.toggle('pc-featured', isFeat);
+          Array.prototype.slice.call(cardEl.querySelectorAll(':scope > .cm-nums')).forEach(function (n) { n.classList.remove('cm-nums'); });
           var oldSurf = cardEl.querySelector('.pc-surface');
           if (oldSurf) oldSurf.remove();
           cardEl.appendChild(buildOptionCCardSurface(p, m, cardEl, curD, isFeat, userInfo, rank, chalDone, chalTotal));
