@@ -1685,7 +1685,8 @@
   /* Compact expandable Option C open position cards (.pc-surface) */
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-ch,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-nums,
-  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left .cm-nums,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left .pc-feat-boxes,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-boxes,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-payoff,
   #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-greeks {
@@ -2039,8 +2040,16 @@
     gap: 6px !important;
     box-sizing: border-box !important;
   }
-  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(#alertsBell):not(#acctBtn):not(#m2HdrUpgrade) {
+  html body[data-tab="charts"] header.top .topin > *:not(.brand):not(#aqNav):not(.aq-topr) {
     display: none !important;
+  }
+  html body[data-tab="charts"] header.top .aq-topr {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
   }
   html body[data-tab="charts"] header.top .brand { margin: 0 auto 0 0 !important; padding: 0 !important; }
   html body[data-tab="charts"] header.top #alertsBell { margin-left: auto !important; }
@@ -2204,9 +2213,14 @@
   }
   html body .yt-sub-foot .yt-sub-note { font-size: 11.5px !important; color: var(--m2-mut) !important; margin: 0 !important; }
   html body .m2-foot-toggle {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     margin: 0 0 12px !important;
     border-radius: 0 0 16px 16px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
     background: var(--m2-card) !important;
   }
 }
