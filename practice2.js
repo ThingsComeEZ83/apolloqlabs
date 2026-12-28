@@ -595,7 +595,7 @@
             }
           }
         }
-        elx = w - padR - ew;
+        elx = w - padR - ew - 2;
         ely = 0.5;
         var eh = padT - 3;
         exitGroup.appendChild(svgEl('rect', { x: elx.toFixed(1), y: ely.toFixed(1), width: ew.toFixed(1), height: eh, rx: '4', fill: 'rgba(8,20,38,0.95)', stroke: '#38bdf8', 'stroke-width': '0.8' }));
@@ -1685,7 +1685,13 @@
   }
 
   function togglePinnedBadge(id) {
-    var cur = readPinnedBadgeIds() || [];
+    var cur = readPinnedBadgeIds();
+    if (!cur) {
+      var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
+      var C = window.AQSimCore;
+      var st = (acct && C) ? C.stats(acct) : { closed: 0, winRate: null };
+      cur = getDisplayedBadges(acct, st).map(function (b) { return b.id; });
+    }
     var idx = cur.indexOf(id);
     if (idx >= 0) cur.splice(idx, 1);
     else {
@@ -1716,9 +1722,9 @@
     var all = getEarnedBadgesList(acct, st);
     var earned = all.filter(function (b) { return b.done; });
     var pinned = readPinnedBadgeIds();
-    if (pinned && pinned.length) {
+    if (pinned) {
       var chosen = earned.filter(function (b) { return pinned.indexOf(b.id) >= 0; });
-      if (chosen.length) return chosen.slice(0, 3);
+      if (chosen.length || !pinned.length) return chosen.slice(0, 3);
     }
     return earned.slice(0, 3);
   }
@@ -2005,13 +2011,50 @@
       el('div', { class: 'p2-sh-acts' },
         el('button', { type: 'button', class: 'p2-btn-sec', text: '✨ Ask Aki to Review', onclick: function () {
           closeOverlay();
-          if (window.AQAssist && window.AQAssist.ask) window.AQAssist.ask('Review my closed ' + r.ticker + ' ' + stratLbl + ' practice trade (Realized P/L ' + smoney(pl) + ', ' + spct(plPct) + ').');
+          closedPracticeAkiReview(r, stratLbl, pl);
         } }),
         el('button', { type: 'button', class: 'p2-btn-pri', text: '✨ Open AI Trade Review', onclick: function () {
           closeOverlay();
           if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview();
         } })));
     openSheet(content, false, 'p2-d2-modal');
+  }
+
+  function showPracticeAkiReview(question, title, lines) {
+    if (!window.AQAssist || !window.AQAssist.open) return;
+    var log = $('aqaLog');
+    if (!log) { if (window.AQAssist.ask) window.AQAssist.ask(question); return; }
+    window.AQAssist.open();
+    function add(cls, text, parent) {
+      var n = document.createElement(cls === 'aqa-msg me' || cls.indexOf('aqa-msg ') === 0 ? 'div' : 'p');
+      n.className = cls;
+      if (text) n.textContent = text;
+      parent.appendChild(n);
+      return n;
+    }
+    var me = add('aqa-msg me', '', log);
+    add('', question, me);
+    var bot = add('aqa-msg bot pc-aki-review', '', log);
+    bot.setAttribute('data-kind', 'answer');
+    add('aqa-at', title, bot);
+    lines.forEach(function (line) { add('', line, bot); });
+    add('aqa-src', 'Your Practice account · Education only, not financial advice.', bot);
+    function scrollReview() {
+      if (bot.offsetHeight + 8 <= log.clientHeight) log.scrollTop = log.scrollHeight;
+      else log.scrollTop += bot.getBoundingClientRect().top - log.getBoundingClientRect().top - 6;
+    }
+    scrollReview();
+    setTimeout(scrollReview, 80);
+    setTimeout(scrollReview, 250);
+  }
+  function closedPracticeAkiReview(r, strat, pl) {
+    var basis = Math.abs(fin(r.basis) ? r.basis : 0);
+    var pct = basis > 0.005 ? pl / basis * 100 : 0;
+    var days = r.openedAt && r.closedAt ? Math.max(0, Math.round((new Date(r.closedAt) - new Date(r.openedAt)) / 86400000)) : null;
+    var lines = ['This closed trade finished with a realized P/L of ' + smoney(pl) + ' (' + spct(pct) + ')' + (days != null ? ' after ' + days + (days === 1 ? ' day.' : ' days.') : '.')];
+    if (fin(r.ivAtOpen) && fin(r.ivAtClose)) lines.push('Implied volatility: ' + Math.round(r.ivAtOpen) + '% at entry, ' + Math.round(r.ivAtClose) + '% at exit.');
+    lines.push(pl >= 0 ? 'Compare this result with your original exit plan and note what worked before repeating the setup.' : 'Compare this loss with the risk you planned before entering, and note what you would change before repeating the setup.');
+    showPracticeAkiReview('Review my closed ' + r.ticker + ' ' + strat + ' practice trade (' + smoney(pl) + ', ' + spct(pct) + ').', r.ticker + ' ' + strat + ' review', lines);
   }
 
   function buildOptionCCardSurface(p, m, cardEl, curD, isFeatured, userInfo, rank, chalDone, chalTotal, dispBadges) {
@@ -2107,9 +2150,15 @@
         el('button', { type: 'button', class: 'pc-act-btn bell' + (alertOn ? ' on' : ''), title: 'Alerts', 'aria-label': 'Alerts ' + p.ticker, onclick: function (e) { e.stopPropagation(); openAlertsSheet(p); } }, bellSvg(13)),
         el('button', { type: 'button', class: 'pc-act-btn aki', title: 'Ask Aki about ' + p.ticker, onclick: function (e) {
           e.stopPropagation();
-          if (window.AQAssist && window.AQAssist.ask) {
-            window.AQAssist.ask('Review my ' + p.ticker + ' ' + stratName + ' practice position (P/L ' + smoney(pl) + ', POP ' + (an.pop != null ? Math.round(an.pop) + '%' : 'N/A') + ').');
-          }
+          var reviewLines = ['This open position has a P/L of ' + smoney(pl) + ' (' + spct(plPct) + ').'];
+          var levels = [];
+          if (an.breakevens && an.breakevens.length) levels.push('Breakeven: ' + an.breakevens.map(function (v) { return '$' + v.toFixed(2); }).join(', '));
+          if (an.S > 0) levels.push('Underlying: $' + an.S.toFixed(2));
+          if (dl != null) levels.push(Math.max(0, dl) + ' days to expiration');
+          if (levels.length) reviewLines.push(levels.join(' · '));
+          reviewLines.push('Max profit: ' + (fin(an.maxProfit) ? money(an.maxProfit) : 'Unlimited') + ' · Max loss: ' + (fin(an.maxLoss) ? money(an.maxLoss) : 'Uncapped') + (an.pop != null ? ' · Probability of profit: ' + Math.round(an.pop) + '%' : '') + '.');
+          reviewLines.push(pl < 0 ? 'Check whether the original reason for the trade still holds and compare the loss with your planned risk.' : 'Compare the current result with your exit plan. Use Alerts to watch for a target profit, a loss limit, or the date you plan to leave.');
+          showPracticeAkiReview('Review my ' + p.ticker + ' ' + stratName + ' practice position (P/L ' + smoney(pl) + ', POP ' + (an.pop != null ? Math.round(an.pop) + '%' : 'N/A') + ').', p.ticker + ' ' + stratName + ' review', reviewLines);
         } }, '✨ Aki'),
         el('button', { type: 'button', class: 'pc-act-btn sim-detbtn', text: 'Details', onclick: function (e) {
           e.stopPropagation();
@@ -2175,13 +2224,16 @@
         });
         document.body.appendChild(menu);
         btn.setAttribute('aria-expanded', 'true');
-        var r = btn.getBoundingClientRect();
-        var mw = menu.offsetWidth, mh = menu.offsetHeight;
-        var left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
-        var top = r.bottom + 4;
-        if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
-        menu.style.left = left + 'px';
-        menu.style.top = top + 'px';
+        menu._place = function () {
+          var r = btn.getBoundingClientRect();
+          var mw = menu.offsetWidth, mh = menu.offsetHeight;
+          var left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
+          var top = r.bottom + 4;
+          if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+          menu.style.left = left + 'px';
+          menu.style.top = top + 'px';
+        };
+        menu._place();
       }
     });
     acts.appendChild(btn);
@@ -2193,7 +2245,13 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePhoneActionMenu(); });
   window.addEventListener('scroll', function (e) {
     var menu = $('pcActionMenu');
-    if (menu && !menu.contains(e.target)) closePhoneActionMenu();
+    if (menu && !menu.contains(e.target)) {
+      // Scrolling a card into view can finish after the menu opens; keep the menu attached to its card.
+      var owner = menu._owner;
+      var r = owner && owner.isConnected ? owner.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && menu._place) menu._place();
+      else closePhoneActionMenu();
+    }
   }, true);
   window.addEventListener('resize', closePhoneActionMenu);
 
@@ -2378,7 +2436,7 @@
 el('div', { class: 'p2-pc-acts' },
             el('button', { type: 'button', class: 'pc-act-btn aki', onclick: function (e) {
               e.stopPropagation();
-              if (window.AQAssist && window.AQAssist.ask) window.AQAssist.ask('Review my closed ' + r.ticker + ' ' + stratName + ' practice trade (' + smoney(pl) + ', ' + spct(plPct) + ').');
+              closedPracticeAkiReview(r, stratName, pl);
             } }, '✨ Aki'),
             el('button', { type: 'button', class: 'pc-act-btn sim-detbtn', text: 'Details', onclick: function (e) {
               e.stopPropagation();
@@ -2502,6 +2560,7 @@ el('div', { class: 'p2-pc-acts' },
     var view = $('view-sim');
     var active = view && (view.classList.contains('pc-mode-comm') || view.classList.contains('cm-on'));
     if (!active) return;
+    paintCommunityFilter();
     var curD = getDensity();
     var list = [];
     try { list = window.AQCommunity._cm.list() || []; } catch (_) {}
@@ -2581,7 +2640,6 @@ el('div', { class: 'p2-pc-acts' },
         if (done) {
           var closedText = t.status === 'expired' ? 'EXPIRED' : 'CLOSED';
           right.appendChild(el('span', { class: 'pc-trophy-tag', text: closedText }));
-          surface.querySelector('.pc-pills-row').appendChild(el('span', { class: 'pc-trophy-tag pc-closed-inline', text: closedText }));
         }
 
         var strat = strategyDisplayName(t.strategy);
@@ -2697,10 +2755,68 @@ el('div', { class: 'p2-pc-acts' },
     }
   }
 
+  var pcCommunityFocus = null;
+  function paintCommunityFilter() {
+    var spot = $('cmSpot-sim');
+    var status = $('cmF-status-sim');
+    if (status && ['open', 'closed', 'all'].indexOf(status.value) >= 0) pcCommunityFilter = status.value;
+    ['pcBar', 'pcMobCtrl'].forEach(function (id) {
+      var nav = $(id);
+      if (!nav) return;
+      var group = nav.querySelector('[aria-label="Trade status filter"]') || nav.querySelector('.pc-mob-filter');
+      if (!group) return;
+      ['open', 'closed', 'all'].forEach(function (f, i) {
+        var b = group.children[i];
+        if (!b) return;
+        if (b.classList.contains('on-blue') !== (pcCommunityFilter === f)) b.classList.toggle('on-blue', pcCommunityFilter === f);
+        var pressed = pcCommunityFilter === f ? 'true' : 'false';
+        if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+      });
+    });
+    return spot;
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'cmF-status-sim') return;
+    pcCommunityFilter = e.target.value;
+    setTimeout(function () {
+      var view = $('view-sim');
+      if (view && (view.classList.contains('pc-mode-comm') || view.classList.contains('cm-on'))) {
+        paintCommunityFilter();
+        scheduleCommunityCards();
+      }
+    }, 0);
+  });
+  document.addEventListener('click', function (e) {
+    var reset = e.target && e.target.closest && e.target.closest('#cmSpot-sim .cm-freset button');
+    if (!reset) return;
+    setTimeout(function () {
+      paintCommunityFilter();
+      scheduleCommunityCards();
+    }, 0);
+  });
+  document.addEventListener('focusin', function (e) {
+    if (!pcCommunityFocus || e.target.id !== 'cmF-status-sim') return;
+    var keep = pcCommunityFocus;
+    pcCommunityFocus = null;
+    if (Date.now() - keep.at > 1000) return;
+    var nav = $(keep.nav);
+    var group = nav && (nav.querySelector('[aria-label="Trade status filter"]') || nav.querySelector('.pc-mob-filter'));
+    var b = group && group.children[['open', 'closed', 'all'].indexOf(keep.filter)];
+    if (b) b.focus({ preventScroll: true });
+  });
+
   function practiceNavFilter(f) {
     var view = $('view-sim');
     if (view && (view.classList.contains('pc-mode-comm') || view.classList.contains('cm-on'))) {
       pcCommunityFilter = f;
+      var status = $('cmF-status-sim');
+      if (status && status.value !== f) {
+        var active = document.activeElement;
+        var nav = active && active.closest && active.closest('#pcBar, #pcMobCtrl');
+        pcCommunityFocus = { nav: nav ? nav.id : (window.innerWidth <= 960 ? 'pcMobCtrl' : 'pcBar'), filter: f, at: Date.now() };
+        status.value = f;
+        status.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       enhancePractice();
       return;
     }
@@ -3085,6 +3201,7 @@ el('div', { class: 'p2-pc-acts' },
       // Keep #cmSpot-sim and #simCompare as direct children of #view-sim so AQSim.render() never wipes them.
       syncSharedPracticeNav(view, isCommMode || isCompareMode);
       if (isCommMode && !isCompareMode) {
+        paintCommunityFilter();
         var communityRows = getRealCommunityList();
         var commOpen = communityRows.filter(function (t) { return t.status === 'open'; }).length;
         var counts = { open: commOpen, closed: communityRows.length - commOpen, all: communityRows.length };

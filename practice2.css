@@ -5462,3 +5462,65 @@ html body #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] > .pc-card .p
  html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-tiny-date > :is(.pc-date-full, .pc-date-short) { display: none !important; }
  html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-tiny-date > .pc-date-tiny { display: inline !important; }
 }
+
+
+/* Phone Community: filtered cards stay hidden and the selected status is visible. */
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #cmSpot-sim .pc-cards-grid.pc-community-grid > .pc-card.pc-community-card.pc-comm-filtered,
+ html body #view-sim.pc-active #cmSpot-sim .cm-card.pc-community-card.pc-comm-filtered {
+   display: none !important;
+ }
+ html body #view-sim.pc-active #pcMobCtrl .pc-mob-filter > .pc-seg-btn.on-blue,
+ html body #view-sim.pc-active #pcMobCtrl .pc-mob-filter > .pc-seg-btn[aria-pressed="true"] {
+   background: rgba(56, 189, 248, 0.22) !important;
+   color: #7dd3fc !important;
+   border-color: #38bdf8 !important;
+   box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.65) !important;
+ }
+ /* The Community header already shows CLOSED on phone. */
+ html body #view-sim.pc-active #cmSpot-sim .pc-cards-grid.pc-community-grid > .pc-card.pc-community-card .pc-pills-row > .pc-trophy-tag.pc-closed-inline {
+   display: none !important;
+ }
+}
+
+/* Keep the assistant conversation visible on phones; another stylesheet hides .aqa-log. */
+@media (max-width: 760px) {
+ html body #aqaPanel > #aqaLog.aqa-log {
+   display: flex !important;
+   flex: 1 1 auto !important;
+   min-height: 0 !important;
+   overflow-y: auto !important;
+ }
+}
+
+/* Phone Compact and Ultra: Payoff in the Actions menu expands the chart. */
+@media (max-width: 960px) {
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"], [data-pc-view="ultra"]) .pc-card .pc-surface.m2-pos-card.m2-pos-expanded .cm-payoff {
+   display: flex !important;
+   grid-row: 5 !important;
+   grid-column: 1 / -1 !important;
+   width: 100% !important;
+   height: 76px !important;
+   min-height: 76px !important;
+   max-height: 76px !important;
+   visibility: visible !important;
+ }
+ html body #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid:is([data-pc-view="compact"], [data-pc-view="ultra"]) .pc-card .pc-surface.m2-pos-card.m2-pos-expanded .cm-payoff > svg {
+   display: block !important;
+   width: 100% !important;
+   height: 100% !important;
+ }
+}
+
+/* Phone My Stats: keep the filter sheet and its apply button above the bottom navigation. */
+@media (max-width: 760px) {
+ html body #view-mystats #msRoot.ms-sheet-open .ms-scrim { z-index: 1000 !important; }
+ html body #view-mystats #msRoot.ms-sheet-open #msRail.ms-rail { z-index: 1001 !important; }
+ html body #view-mystats #msRoot.ms-sheet-open #msRail .ms-sheet-foot {
+   bottom: -10px !important;
+   padding: 10px 11px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+   margin: 14px -11px -10px !important;
+   background: var(--panel, #070d1f) !important;
+   z-index: 2 !important;
+ }
+}
