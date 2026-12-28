@@ -181,12 +181,12 @@
     return out;
   }
 
-  function openMarketsPanel(panelKey) {
+  function openMarketsPanel(panelKey, titleText) {
     var view = document.getElementById('view-markets');
     if (!view) return;
     if (panelKey === 'charts') {
-      // Trigger the real Charts subnav button so PRO lock redirects guests
-      var realChartBtn = document.querySelector('#aqSubnav button[data-view="charts"], #aqSubnav button[data-tier-lock="pro"]');
+      // Click the real Charts subnav button; NEVER bypass PRO lock via showTab
+      var realChartBtn = document.querySelector('#aqSubnav .aq-sub-btn[data-view="charts"]');
       if (!realChartBtn) {
         var subBtns = document.querySelectorAll('#aqSubnav button');
         for (var sb = 0; sb < subBtns.length; sb++) {
@@ -194,7 +194,15 @@
         }
       }
       if (realChartBtn) { realChartBtn.click(); return; }
-      if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('charts');
+      if (window.AQTier && typeof window.AQTier.isAtLeast === 'function') {
+        if (!window.AQTier.isAtLeast('pro')) {
+          if (window.AQTier.jumpToStore) window.AQTier.jumpToStore('plan-pro');
+          return;
+        }
+        if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('charts');
+      } else if (window.AQTier && window.AQTier.jumpToStore) {
+        window.AQTier.jumpToStore('plan-pro');
+      }
       return;
     }
     if (panelKey === 'reports') {
@@ -202,20 +210,20 @@
       if (cal) cal.click();
       return;
     }
-    view.setAttribute('data-m2-mk', 'panel');
-    var targetMap = {
-      overview: '#fMoodStrip',
-      heatmaps: '#fTrends',
-      pairs: '#aqLivePairsMk',
-      events: '#fEventsRow, #fDailyVix',
-      rates: '#mRates',
-      tools: '#mTools'
+    var panelTitles = {
+      search: 'Quote Result',
+      overview: 'All Indices & Overview',
+      heatmaps: 'Heatmaps & Trends',
+      pairs: 'Pairs Spread Tracker',
+      tools: 'Market Tools & Mood',
+      events: 'Events, VIX & Rates'
     };
-    var sel = targetMap[panelKey] || '#fMoodStrip';
-    var target = view.querySelector(sel);
-    if (target) {
-      setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
-    }
+    view.setAttribute('data-m2-mk', 'panel');
+    view.setAttribute('data-m2-mk-panel', panelKey || 'overview');
+    var ttl = document.getElementById('m2MkBackTitle');
+    if (ttl) ttl.textContent = titleText || panelTitles[panelKey] || 'Markets';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.dispatchEvent(new Event('resize'));
   }
 
   function wireMarkets() {
@@ -223,7 +231,7 @@
     if (!view) return;
     if (!view.getAttribute('data-m2-mk')) view.setAttribute('data-m2-mk', 'home');
 
-    // Back bar when drilled into a Markets panel
+    // Single back bar when drilled into a Markets panel or search result
     if (!document.getElementById('m2MkBackBar')) {
       var backBar = h('div', { id: 'm2MkBackBar' }, [
         h('button', {
@@ -232,11 +240,20 @@
           text: '← Markets',
           onclick: function () {
             view.setAttribute('data-m2-mk', 'home');
+            view.removeAttribute('data-m2-mk-panel');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
-        })
+        }),
+        h('span', { id: 'm2MkBackTitle', class: 'm2-back-title', text: '' })
       ]);
       view.insertBefore(backBar, view.firstChild);
+    }
+
+    // Focused search result container
+    if (!document.getElementById('m2SearchResult')) {
+      var sr = h('div', { id: 'm2SearchResult', class: 'm2-search-res' });
+      var bb = document.getElementById('m2MkBackBar');
+      view.insertBefore(sr, bb ? bb.nextSibling : view.firstChild);
     }
 
     var home = document.getElementById('m2MarketsHome');
@@ -251,21 +268,109 @@
         'aria-label': 'Search a stock symbol',
         autocomplete: 'off'
       });
+      var renderMobileQuote = function (sym) {
+        var sr = document.getElementById('m2SearchResult');
+        if (!sr) return;
+        while (sr.firstChild) sr.removeChild(sr.firstChild);
+        var quickInp = h('input', {
+          type: 'search',
+          value: sym,
+          placeholder: 'Search another symbol',
+          'aria-label': 'Search another symbol',
+          autocomplete: 'off'
+        });
+        var reSearch = function () {
+          var nq = (quickInp.value || '').trim().toUpperCase();
+          if (nq) { searchInp.value = nq; doSearch(); }
+        };
+        quickInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); reSearch(); } });
+        sr.appendChild(h('div', { class: 'm2-search-bar m2-search-bar-sm' }, [
+          h('span', { class: 'm2-search-ic', 'aria-hidden': 'true', text: '⌕' }),
+          quickInp,
+          h('button', { type: 'button', class: 'm2-search-btn', text: 'Quote', onclick: reSearch })
+        ]));
+
+        // Try reading live tape quote for immediate display
+        var tapePrice = '', tapeChg = '';
+        var tape = document.getElementById('fTape');
+        if (tape) {
+          var tTxt = (tape.textContent || '').replace(/\s+/g, ' ');
+          var reT = new RegExp('\\b' + sym.replace(/[.*+?^$()|[\]\\]/g, '\\$&') + '\\b[^$0-9]*([0-9,]+\\.[0-9]{2})[^+-−]*([+-−][0-9.]+\\s*\\([+-−][0-9.]+%\\))');
+          var tm = tTxt.match(reT);
+          if (tm) { tapePrice = '$' + tm[1]; tapeChg = tm[2]; }
+        }
+
+        var qCard = h('div', { class: 'm2-quote-card' }, [
+          h('div', { class: 'm2-quote-top' }, [
+            h('div', { class: 'm2-quote-sym-wrap' }, [
+              h('span', { class: 'm2-quote-sym', text: sym }),
+              h('span', { class: 'm2-quote-badge', text: 'DELAYED QUOTE' })
+            ]),
+            tapePrice ? h('div', { class: 'm2-quote-px-wrap' }, [
+              h('span', { class: 'm2-quote-px', text: tapePrice }),
+              tapeChg ? h('span', { class: 'm2-quote-chg ' + (/^[-−]/.test(tapeChg) ? 'is-dn' : 'is-up'), text: tapeChg }) : null
+            ]) : null
+          ])
+        ]);
+
+        // Mount the real TradingView single-quote widget via window.AQFree.tv
+        if (window.AQFree && typeof window.AQFree.tv === 'function') {
+          var tvWrap = h('div', { class: 'm2-quote-tv' });
+          tvWrap.appendChild(window.AQFree.tv('single-quote', { symbol: sym, colorTheme: 'dark', isTransparent: true, width: '100%' }, 112, sym + ' quote'));
+          qCard.appendChild(tvWrap);
+        }
+
+        // Native actions
+        var acts = h('div', { class: 'm2-quote-acts' }, [
+          h('button', {
+            type: 'button',
+            class: 'm2-gold-btn',
+            text: 'Model Options Chain',
+            onclick: function () {
+              if (window.AQMarkets && window.AQMarkets.openChain) window.AQMarkets.openChain(sym);
+            }
+          }),
+          h('button', {
+            type: 'button',
+            class: 'm2-trade-sec-btn',
+            text: 'Analyze in Trade',
+            onclick: function () {
+              if (window.AQTickerState && window.AQTickerState.set) window.AQTickerState.set(sym, { source: 'markets' });
+              if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('dash');
+            }
+          }),
+          h('button', {
+            type: 'button',
+            class: 'm2-trade-sec-btn',
+            text: 'Compare in Practice',
+            onclick: function () {
+              if (window.AQSimCompare && window.AQSimCompare.open) window.AQSimCompare.open(sym);
+              else if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('sim');
+            }
+          })
+        ]);
+        qCard.appendChild(acts);
+        sr.appendChild(qCard);
+      };
+
       var doSearch = function () {
-        var q = (searchInp.value || '').trim().toUpperCase();
+        var q = (searchInp.value || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
         if (!q) return;
-        var realInp = document.getElementById('mSearch') || view.querySelector('input[type="text"], input[type="search"]');
+        var GS = window.AQTickerState;
+        if (GS && GS.isValid && !GS.isValid(q)) {
+          if (window.AQApp && window.AQApp.toast) window.AQApp.toast(q + ' is not a U.S. stock or ETF ticker we recognize. Try AAPL or SPY.');
+          return;
+        }
+        if (GS && GS.normalize) q = GS.normalize(q);
+        var realInp = document.getElementById('mSearch');
         if (realInp) {
           realInp.value = q;
           realInp.dispatchEvent(new Event('input', { bubbles: true }));
           var form = document.getElementById('mSearchForm');
           if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-          else {
-            var realBtn = view.querySelector('button[type="submit"], .m-q-go');
-            if (realBtn) realBtn.click();
-          }
-          view.setAttribute('data-m2-mk', 'panel');
         }
+        renderMobileQuote(q);
+        openMarketsPanel('search', q + ' Quote');
       };
       searchInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
       var searchBar = h('div', { class: 'm2-search-bar' }, [
@@ -329,7 +434,7 @@
             h('span', { class: 'm2-tk-sym', text: it.name }),
             h('span', { class: 'm2-tk-sub' }, [
               h('span', { class: 'm2-tk-px', text: it.px }),
-              it.chg ? h('span', { class: 'm2-tk-chg ' + (it.isUp ? 'is-up' : 'is-dn'), text: ' ' + it.chg }) : null
+              it.chg ? h('span', { class: 'm2-tk-chg ' + (it.isUp ? 'is-up' : 'is-dn'), text: ' ' + it.chg + (it.chg === 'Yield' ? '' : ' 12M') }) : null
             ])
           ]));
         });
@@ -402,19 +507,23 @@
         window.dispatchEvent(new Event('resize'));
       });
 
+      var makeTradeToolBtn = function (label, realId, pillId) {
+        return h('button', {
+          type: 'button',
+          class: 'm2-ttool-btn',
+          'data-real-id': realId,
+          onclick: function () {
+            var realBtn = document.getElementById(realId);
+            if (realBtn) { realBtn.click(); return; }
+            // Never bypass PRO lock via showTab
+            if (window.AQTier && window.AQTier.jumpToStore) window.AQTier.jumpToStore('plan-pro');
+          }
+        }, [label, h('span', { id: pillId, class: 'm2-pro-pill', text: 'PRO' })]);
+      };
       var tools = h('div', { id: 'm2TradeTools', class: 'm2-trade-tools' }, [
-        h('button', { type: 'button', class: 'm2-ttool-btn', onclick: function () {
-          var b = document.getElementById('openFlowBtn') || document.querySelector('[data-tab="flow"]');
-          if (b) b.click(); else if (window.AQApp) window.AQApp.showTab('flow');
-        } }, ['Flow', h('span', { class: 'm2-pro-pill', text: 'PRO' })]),
-        h('button', { type: 'button', class: 'm2-ttool-btn', onclick: function () {
-          var b = document.getElementById('openFinderBtn') || document.querySelector('[data-tab="finder"]');
-          if (b) b.click(); else if (window.AQApp) window.AQApp.showTab('finder');
-        } }, ['Finder', h('span', { class: 'm2-pro-pill', text: 'PRO' })]),
-        h('button', { type: 'button', class: 'm2-ttool-btn', onclick: function () {
-          var b = document.getElementById('openPlannerBtn') || document.querySelector('[data-tab="planner"]');
-          if (b) b.click(); else if (window.AQApp) window.AQApp.showTab('planner');
-        } }, ['Planner'])
+        makeTradeToolBtn('Flow', 'tradeFlowBtn', 'm2FlowLockPill'),
+        makeTradeToolBtn('Finder', 'tradeFinderBtn', 'm2FinderLockPill'),
+        makeTradeToolBtn('Planner', 'tradePlannerBtn', 'm2PlannerLockPill')
       ]);
 
       var kpis = h('div', { id: 'm2TradeKpis', class: 'm2-trade-kpis' }, [
@@ -462,6 +571,13 @@
       view.insertBefore(ctaRow, first);
     }
     syncTradeKpis();
+    [['tradeFlowBtn', 'm2FlowLockPill'], ['tradeFinderBtn', 'm2FinderLockPill'], ['tradePlannerBtn', 'm2PlannerLockPill']].forEach(function (pair) {
+      var real = document.getElementById(pair[0]);
+      var pill = document.getElementById(pair[1]);
+      if (!pill) return;
+      var locked = real ? (real.hasAttribute('data-tier-lock') || !!real.querySelector('.aq-tl-pill')) : !(window.AQTier && window.AQTier.isAtLeast && window.AQTier.isAtLeast('pro'));
+      pill.style.display = locked ? '' : 'none';
+    });
   }
 
   /* ── 3. PRACTICE: PURE NAVY/GOLD + COMPACT EXPANDABLE OPEN POSITIONS ──── */
@@ -550,7 +666,11 @@
           type: 'button',
           class: 'm2-learn-who',
           text: 'Who Invests ›',
-          onclick: function () { if (window.AQApp) window.AQApp.showTab('investors'); }
+          onclick: function () {
+            var realInv = document.querySelector('#aqSubnav .aq-sub-btn[data-view="investors"]');
+            if (realInv) realInv.click();
+            else if (window.AQApp) window.AQApp.showTab('investors');
+          }
         })
       ]);
       hub.insertBefore(prog, hub.firstChild);
@@ -612,6 +732,10 @@
           class: 'm2-scat-btn' + (idx === 0 ? ' is-on' : ''),
           'data-sec': c.id,
           onclick: function () {
+            if (c.pro) {
+              var realMerch = view.querySelector('.st-cats button[data-tier-lock], #stCats button[data-tier-lock]');
+              if (realMerch) { realMerch.click(); return; }
+            }
             view.setAttribute('data-m2-store', c.id);
             var all = catBar.querySelectorAll('.m2-scat-btn');
             for (var j = 0; j < all.length; j++) all[j].classList.toggle('is-on', all[j] === b);
@@ -692,7 +816,8 @@
             }
           }, [
             h('div', { class: 'm2-reel-media' }, [
-              h('img', { src: img.src, alt: title, loading: 'lazy' }),
+              h('img', { class: 'm2-reel-bg', src: img.src, alt: '', 'aria-hidden': 'true', loading: 'lazy' }),
+              h('img', { class: 'm2-reel-fg', src: img.src, alt: title, loading: 'lazy' }),
               h('span', { class: 'm2-reel-badge', text: '▶ Reel ' + (idx + 1) })
             ]),
             h('span', { class: 'm2-reel-title', text: title })
@@ -981,6 +1106,35 @@
         // Insert before Profile & Account (last row) if possible
         if (rows.length > 1) listParent.insertBefore(chatRow, rows[rows.length - 1]);
         else listParent.appendChild(chatRow);
+      }
+    }
+
+    // Games: keep studio stats/banner content reachable via compact disclosure toggle
+    var gamesHero = document.querySelector('#aqArcadeOverlay .aqa-studio-hero');
+    if (gamesHero && !gamesHero.querySelector('.m2-games-stats-tog')) {
+      var statsR = gamesHero.querySelector('.aqa-studio-hero-r');
+      if (statsR) {
+        var gTog = h('button', {
+          type: 'button',
+          class: 'm2-disc-btn m2-games-stats-tog',
+          text: 'Studio stats & overview ▾',
+          onclick: function () {
+            var open = gamesHero.classList.toggle('m2-studio-expanded');
+            gTog.textContent = open ? 'Hide studio stats ▴' : 'Studio stats & overview ▾';
+          }
+        });
+        gamesHero.appendChild(gTog);
+      }
+    }
+
+    // Options Flow: hide redundant "UNUSUAL ACTIVITY · PUT/CALL · SENTIMENT" pill under heading
+    var flowView = document.getElementById('view-flow');
+    if (flowView) {
+      var fPills = flowView.querySelectorAll('.pill');
+      for (var fp = 0; fp < fPills.length; fp++) {
+        if (/UNUSUAL ACTIVITY.*PUT\/CALL/i.test(fPills[fp].textContent || '')) {
+          fPills[fp].classList.add('m2-collapsed');
+        }
       }
     }
 

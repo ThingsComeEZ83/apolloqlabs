@@ -1701,4 +1701,265 @@
     margin-top: 0 !important;
     border-top: 1px solid rgba(255,255,255,0.06) !important;
   }
+
+  /* ── v2.4 FIXES ──────────────────────────────────────────────────────── */
+
+  /* 1. Single back pill: hide duplicate #aqBackBtn on mobile views that have our own back bar */
+  html body[data-tab="markets"] #aqBackBtn,
+  html body[data-tab="charts"] #aqBackBtn,
+  html body[data-tab="investors"] #aqBackBtn,
+  html body[data-tab="flow"] #aqBackBtn,
+  html body[data-tab="finder"] #aqBackBtn,
+  html body[data-tab="planner"] #aqBackBtn {
+    display: none !important;
+  }
+
+  /* 2. Focused Markets drill-in panels & search quote card */
+  #m2MkBackBar {
+    justify-content: space-between !important;
+    padding: 2px 0 8px !important;
+  }
+  .m2-back-title {
+    font: 700 14px/1.2 var(--m2-sans);
+    color: var(--m2-txt);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #m2SearchResult { display: none; }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="search"] > *:not(#m2MkBackBar):not(#m2SearchResult) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="search"] #m2SearchResult {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .m2-search-bar-sm { margin-bottom: 0 !important; }
+  .m2-quote-card {
+    background: var(--m2-card);
+    border: 1px solid var(--m2-bdr-gold);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--m2-shadow);
+  }
+  .m2-quote-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .m2-quote-sym-wrap { display: flex; align-items: center; gap: 8px; }
+  .m2-quote-sym { font: 800 22px/1 var(--m2-sans); color: #fff; letter-spacing: -0.02em; }
+  .m2-quote-badge {
+    font: 700 9.5px/1 var(--m2-sans);
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(244, 196, 78, 0.14);
+    border: 1px solid rgba(244, 196, 78, 0.32);
+    color: var(--m2-gold-hi);
+  }
+  .m2-quote-px-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .m2-quote-px { font: 800 18px/1 var(--m2-mono); color: #fff; }
+  .m2-quote-chg { font: 700 11.5px/1 var(--m2-mono); }
+  .m2-quote-chg.is-up { color: #4ade80; }
+  .m2-quote-chg.is-dn { color: #fb7185; }
+  .m2-quote-tv {
+    width: 100%;
+    min-height: 112px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(6, 14, 32, 0.7);
+    border: 1px solid var(--m2-bdr);
+  }
+  .m2-quote-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .m2-quote-acts .m2-gold-btn { grid-column: 1 / -1; height: 42px; }
+  .m2-quote-acts .m2-trade-sec-btn { height: 38px; font-size: 12.5px; }
+
+  /* Focused Heatmaps panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="heatmaps"] > *:not(#m2MkBackBar):not(#mFree),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="heatmaps"] #mFree > *:not(#fTrends) {
+    display: none !important;
+  }
+
+  /* Focused Pairs panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="pairs"] > *:not(#m2MkBackBar):not(#aqLivePairsMk) {
+    display: none !important;
+  }
+
+  /* Focused Tools & Mood panel */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="tools"] > *:not(#m2MkBackBar):not(#mTools):not(#mFree),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="tools"] #mFree > *:not(#fMoodStrip) {
+    display: none !important;
+  }
+
+  /* Focused Events, VIX & Rates panel — explicitly includes #mRates! */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] > *:not(#m2MkBackBar):not(.mbar):not(#mFree),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar > *:not(#mRates),
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #mFree > *:not(#fEventsRow):not(#fDailyVix) {
+    display: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] .mbar {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="events"] #mRates {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+    font-size: 12.5px !important;
+  }
+
+  /* Overview panel: show #mFree + #aqLiveRegimeMk cleanly without old desktop .mbar / tape */
+  #view-markets[data-m2-mk="panel"][data-m2-mk-panel="overview"] > *:not(#m2MkBackBar):not(#mFree):not(#aqLiveRegimeMk) {
+    display: none !important;
+  }
+
+  /* 3. Store: full-width compact plan cards + drop redundant Memberships & Plans heading */
+  #view-store #stPlans .st-sec-hd { display: none !important; }
+  #view-store #stPlans .st-plans {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  #view-store #stPlans .st-plan {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+  }
+
+  /* 4. Learn: clean single-row badge bar with ZERO clipping of "View badges" */
+  #view-learn #l2Hub .l2-badges {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+    gap: 6px !important;
+    padding: 6px 10px !important;
+    border-radius: 14px !important;
+    background: var(--m2-card) !important;
+    border: 1px solid var(--m2-bdr) !important;
+  }
+  #view-learn #l2Hub .l2-badges > * {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  #view-learn #l2Hub .l2-badges-lbl {
+    flex: 0 0 auto !important;
+    font: 700 11.5px/1 var(--m2-sans) !important;
+    color: var(--m2-mut) !important;
+  }
+  #view-learn #l2Hub .l2-badge-strip {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+    font-size: 13px !important;
+  }
+  #view-learn #l2Hub .l2-badge-strip > * {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+  }
+  #view-learn #l2Hub .l2-badges-btn {
+    flex: 0 0 auto !important;
+    padding: 5px 9px !important;
+    border-radius: 999px !important;
+    background: rgba(16, 35, 74, 0.9) !important;
+    border: 1px solid var(--m2-bdr-gold) !important;
+    color: var(--m2-gold-hi) !important;
+    font: 700 11px/1 var(--m2-sans) !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. Practice: pure deep navy background (eliminate body purple radial-gradient) + tighter hero */
+  html body,
+  html body[data-tab="sim"],
+  html body.aq-back-on {
+    background: var(--m2-bg) !important;
+    background-image: none !important;
+  }
+  html body #view-sim #pcPortfolioCard {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+  }
+  html body #view-sim .pc-challenges,
+  html body #view-sim .pc-ai {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* 6. Watch: blurred-fill reel thumbnails (zero black bars, zero cropped titles) */
+  .m2-reel-media {
+    position: relative !important;
+    aspect-ratio: 4 / 3 !important;
+    background: #081229 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .m2-reel-media .m2-reel-bg {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    filter: blur(14px) brightness(0.45) saturate(1.2) !important;
+    transform: scale(1.18) !important;
+    pointer-events: none !important;
+  }
+  .m2-reel-media .m2-reel-fg {
+    position: relative !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  .m2-reel-badge { z-index: 2 !important; }
+
+  /* 7. Games: studio stats/banner content reachable on expand */
+  html body #aqArcadeOverlay .aqa-studio-hero.m2-studio-expanded .aqa-studio-hero-l p,
+  html body #aqArcadeOverlay .aqa-studio-hero.m2-studio-expanded .aqa-studio-hero-r {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-hero .m2-games-stats-tog {
+    margin: 2px 0 0 !important;
+    align-self: flex-start !important;
+  }
 }
