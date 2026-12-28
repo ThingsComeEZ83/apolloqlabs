@@ -1107,4 +1107,315 @@
     padding: 0 !important;
     margin: 0 !important;
   }
+
+  /* ── Polish Pass v5 (12 targeted items) ────────────────────────────────── */
+
+  /* 1. Markets: Compact ticker search right above segmented switcher, S&P 500 stays above fold */
+  #view-markets > #mSearchForm.m2-top-search {
+    order: 2 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  #view-markets > #m2MkSeg { order: 3 !important; }
+  #view-markets > #mFree { order: 4 !important; }
+  #view-markets > #mTools { order: 5 !important; }
+  #view-markets > #aqLivePairsMk { order: 6 !important; }
+  #view-markets > .mbar { order: 7 !important; }
+  #view-markets > #adTop { order: 8 !important; }
+  #view-markets > #mSearchForm.m2-top-search input {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px 0 32px !important;
+    font-size: 12.5px !important;
+  }
+  #view-markets > #mSearchForm.m2-top-search button[type="submit"] {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 13px !important;
+    font-size: 12px !important;
+  }
+
+  /* 2. Trade: Pro tools slim scrollable row near top, zero gap under switcher, 1-row earnings banner, safe bottom scroll */
+  #view-dash:not(.hidden) {
+    gap: 6px !important;
+    padding-bottom: 132px !important;
+  }
+  #view-dash > #m2DashSeg { order: -30 !important; margin: 0 !important; }
+  #view-dash > #aqTradeTools {
+    order: -25 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  #view-dash > #aqTradeTools::-webkit-scrollbar { display: none !important; }
+  #view-dash > #aqTradeTools .aq-trade-tools-k { display: none !important; }
+  #view-dash > #aqTradeTools .aq-trade-tool {
+    flex: 0 0 auto !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    background: rgba(14, 26, 52, 0.90) !important;
+    border: 1px solid rgba(240, 185, 58, 0.28) !important;
+    color: var(--m2-gold-hi) !important;
+    white-space: nowrap !important;
+  }
+  #view-dash > .dashgrid {
+    order: -20 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 6px !important;
+  }
+  #view-dash .col-mid {
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #view-dash #emDash.em-slot {
+    padding: 6px 10px !important;
+    margin: 0 !important;
+  }
+  #view-dash #emDash .em-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #view-dash #emDash .em-eyebrow { display: none !important; }
+  #view-dash #emDash .em-ic { font-size: 14px !important; flex-shrink: 0 !important; }
+  #view-dash #emDash .em-main {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  #view-dash #emDash .em-txt {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #view-dash #emDash .em-cta {
+    flex: 0 0 auto !important;
+    min-height: 26px !important;
+    height: 26px !important;
+    padding: 0 8px !important;
+    font-size: 10.5px !important;
+    border-radius: 8px !important;
+  }
+
+  /* 3. Store: Single-section switching, non-overlapping Cart, horizontal swipe carousel for Plans */
+  #view-store #stStickyBar .st-jumps {
+    padding-right: 6px !important;
+    margin-right: 2px !important;
+  }
+  #view-store #stStickyBar .st-jump.m2-st-on {
+    background: rgba(240, 185, 58, 0.18) !important;
+    border: 1px solid rgba(240, 185, 58, 0.52) !important;
+    color: var(--m2-gold-hi) !important;
+  }
+  #view-store #stStickyBar .st-cart-btn,
+  #view-store #stStickyBar #stCartBtn {
+    flex: 0 0 auto !important;
+    margin-left: 4px !important;
+    box-shadow: -8px 0 12px rgba(8, 16, 36, 0.96) !important;
+  }
+  /* Section visibility by data-m2-store */
+  #view-store[data-m2-store="plans"] #stApps,
+  #view-store[data-m2-store="plans"] #stAddons,
+  #view-store[data-m2-store="plans"] #aqGenesisNftVault,
+  #view-store[data-m2-store="plans"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="plans"] #stMerch { display: none !important; }
+
+  #view-store[data-m2-store="apps"] #stPlans,
+  #view-store[data-m2-store="apps"] #stAddons,
+  #view-store[data-m2-store="apps"] #aqGenesisNftVault,
+  #view-store[data-m2-store="apps"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="apps"] #stMerch { display: none !important; }
+
+  #view-store[data-m2-store="addons"] #stPlans,
+  #view-store[data-m2-store="addons"] #stApps,
+  #view-store[data-m2-store="addons"] #aqGenesisNftVault,
+  #view-store[data-m2-store="addons"] #aqStoreNftShowcase,
+  #view-store[data-m2-store="addons"] #stMerch { display: none !important; }
+
+  #view-store[data-m2-store="nft"] #stTop,
+  #view-store[data-m2-store="nft"] #stMerch { display: none !important; }
+
+  #view-store[data-m2-store="merch"] #stTop,
+  #view-store[data-m2-store="merch"] #aqGenesisNftVault,
+  #view-store[data-m2-store="merch"] #aqStoreNftShowcase { display: none !important; }
+
+  /* Horizontal snap-scroll carousel for Membership Plan cards */
+  #view-store #stPlans .st-plans {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 6px !important;
+  }
+  #view-store #stPlans .st-plans > * {
+    flex: 0 0 85% !important;
+    max-width: 85% !important;
+    scroll-snap-align: start !important;
+  }
+
+  /* 4. More Sheet: Tighter rows */
+  .aqm-sheet .aqm-more-list {
+    gap: 6px !important;
+  }
+  .aqm-sheet .aqm-more-row {
+    padding: 9px 12px !important;
+    min-height: 52px !important;
+  }
+
+  /* 5. Watch: Full-width story banner + robot never overlaps subtitle */
+  #view-watch .wt-head > div:first-child {
+    padding-right: 48px !important;
+  }
+  #view-watch .wt-story {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  /* 6. Alerts: Check Now on same row as Last checked + zero empty gap under TRIGGERED */
+  .alerts-modal .alerts-devrow {
+    margin-bottom: 6px !important;
+  }
+  .m2-al-status-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 4px 0 6px !important;
+  }
+  .m2-al-status-row .alerts-status {
+    margin: 0 !important;
+    font-size: 11.5px !important;
+  }
+  .m2-al-status-row .btn.pri {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    flex-shrink: 0 !important;
+  }
+  .alerts-modal .alerts-sec {
+    margin: 8px 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  .alerts-modal .alerts-sec h3,
+  .alerts-modal .alerts-sec .alerts-sub {
+    margin: 0 0 4px !important;
+  }
+  .alerts-modal .alerts-sec p,
+  .alerts-modal .alerts-sec .note {
+    margin: 0 !important;
+  }
+
+  /* 7. Games: Compact top chrome + hero so 2-col game grid starts much higher */
+  html body #aqArcadeOverlay .aqa-topbar {
+    padding: 6px 10px !important;
+    gap: 5px !important;
+  }
+  html body #aqArcadeOverlay .aqa-hud {
+    gap: 4px !important;
+    padding: 0 !important;
+  }
+  html body #aqArcadeOverlay .aqa-hud > * {
+    min-height: 28px !important;
+    padding: 3px 8px !important;
+    font-size: 11px !important;
+  }
+  html body #aqArcadeOverlay .aqa-nav {
+    padding: 4px 10px !important;
+    gap: 6px !important;
+  }
+  html body #aqArcadeOverlay .aqa-tab {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-hero {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-hero h1 {
+    font-size: 16px !important;
+  }
+  html body #aqArcadeOverlay .aqa-studio-kpis > *,
+  html body #aqArcadeOverlay .aqa-hero-stats > * {
+    padding: 5px 8px !important;
+  }
+
+  /* 8. Learn: Breathing room between 6th badge and View badges */
+  #view-learn .l2-badge-strip {
+    gap: 3px !important;
+    padding-right: 6px !important;
+  }
+  #view-learn .l2-badge-dot {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    font-size: 11px !important;
+  }
+
+  /* 9. Options Flow: Gold active Unusual Only button (replaces purple) */
+  html body #view-flow .aq-of2-mode-btn.unusual.on {
+    border-color: rgba(240, 185, 58, 0.72) !important;
+    background: rgba(240, 185, 58, 0.16) !important;
+    color: var(--m2-gold-hi) !important;
+    box-shadow: 0 0 0 1px rgba(240, 185, 58, 0.22) !important;
+  }
+
+  /* 10. Reports: Tidy orphan info icon in #fCal header */
+  html body #calOverlay #fCal > h2 .info {
+    display: none !important;
+  }
+  html body #calOverlay #fCal > h2 {
+    justify-content: flex-start !important;
+    margin: 0 0 6px !important;
+  }
+
+  /* 11. Sign-in (#aqModal): Gold focus ring + remove empty gap above Sign in button */
+  #aqModal .aq-msg:empty {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 0 !important;
+  }
+  #aqModal .aq-actions {
+    margin-top: 8px !important;
+    padding-top: 0 !important;
+  }
+  #aqModal input:focus,
+  #aqModal input:focus-visible {
+    border-color: #f0b93a !important;
+    box-shadow: 0 0 0 2px rgba(240, 185, 58, 0.30) !important;
+    outline: none !important;
+  }
 }

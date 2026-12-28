@@ -170,6 +170,14 @@
         vm.insertBefore(seg, vm.firstChild);
       }
     }
+
+    // Move ticker search form right above Markets segmented switcher so search is near top
+    var searchForm = document.getElementById('mSearchForm');
+    var mkSeg = document.getElementById('m2MkSeg');
+    if (searchForm && mkSeg && searchForm.parentElement !== vm) {
+      searchForm.classList.add('m2-top-search');
+      vm.insertBefore(searchForm, mkSeg);
+    }
   }
 
   /* 3. Trade: 3-Way Segmented Switcher at VERY TOP (Payoff Graph above the fold) */
@@ -505,6 +513,105 @@
     foot.appendChild(body);
   }
 
+
+  /* 12. Store: Single Category Row Section Switcher (Memberships | 66 Apps | Add-Ons | NFT Vault | Merch) */
+  function wireStoreSections() {
+    if (!mq.matches) return;
+    var vs = document.getElementById('view-store');
+    var bar = document.getElementById('stStickyBar');
+    if (!vs || !bar) return;
+    var jumpsWrap = bar.querySelector('.st-jumps');
+    if (!jumpsWrap) return;
+
+    if (!vs.getAttribute('data-m2-store')) {
+      vs.setAttribute('data-m2-store', 'plans');
+    }
+
+    // Add NFT Vault pill once before Merch so every Store section is 1 tap away
+    if (!document.getElementById('m2NftJump')) {
+      var merchBtn = Array.from(jumpsWrap.querySelectorAll('.st-jump')).find(function (b) {
+        return /^Merch/i.test((b.textContent || '').trim());
+      });
+      var nftBtn = h('button', {
+        id: 'm2NftJump',
+        type: 'button',
+        class: 'st-jump',
+        text: 'NFT Vault'
+      });
+      if (merchBtn) jumpsWrap.insertBefore(nftBtn, merchBtn);
+      else jumpsWrap.appendChild(nftBtn);
+    }
+
+    function setActiveJump(activeBtn) {
+      jumpsWrap.querySelectorAll('.st-jump').forEach(function (b) {
+        b.classList.toggle('m2-st-on', b === activeBtn);
+      });
+    }
+
+    var buttons = Array.from(jumpsWrap.querySelectorAll('.st-jump'));
+    buttons.forEach(function (btn) {
+      if (btn.getAttribute('data-m2-st-wired')) return;
+      btn.setAttribute('data-m2-st-wired', '1');
+      var txt = (btn.textContent || '').trim();
+      var sec = 'merch';
+      if (/^Memberships/i.test(txt)) sec = 'plans';
+      else if (/^66 Apps/i.test(txt)) sec = 'apps';
+      else if (/^Add-Ons/i.test(txt)) sec = 'addons';
+      else if (/^NFT Vault/i.test(txt)) sec = 'nft';
+      btn.setAttribute('data-m2-st-sec', sec);
+
+      // Bubble phase so existing capture-phase PRO lock interceptors run first untouched
+      btn.addEventListener('click', function () {
+        if (btn.hasAttribute('data-tier-lock') && btn.classList.contains('aq-tier-locked-btn')) {
+          return;
+        }
+        vs.setAttribute('data-m2-store', sec);
+        setActiveJump(btn);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    });
+
+    if (!jumpsWrap.querySelector('.m2-st-on')) {
+      var first = jumpsWrap.querySelector('[data-m2-st-sec="plans"]');
+      if (first) first.classList.add('m2-st-on');
+    }
+  }
+
+  /* 13. More Sheet: Update stale Games subtitle to reflect all 7 games */
+  function wireMoreSheet() {
+    if (!mq.matches) return;
+    var rows = document.querySelectorAll('.aqm-sheet .aqm-more-row');
+    rows.forEach(function (row) {
+      if (row.getAttribute('data-m2-sub-ok')) return;
+      if (/Battleships, Risked/i.test(row.textContent || '')) {
+        var sub = row.querySelector('.aqm-more-sub, small, span:last-of-type');
+        // Find the exact text node/element holding the stale subtitle
+        Array.from(row.querySelectorAll('*')).forEach(function (el) {
+          if (el.children.length === 0 && /Battleships, Risked/i.test(el.textContent || '')) {
+            el.textContent = '7 60 FPS Games: Theta TD, Jupiter, Debtris, Crush & Risk';
+            row.setAttribute('data-m2-sub-ok', '1');
+          }
+        });
+      }
+    });
+  }
+
+  /* 14. Alerts: Put Check Now on the same compact row as Last checked */
+  function wireAlertsRow() {
+    if (!mq.matches) return;
+    var modal = document.querySelector('.alerts-modal');
+    if (!modal || modal.querySelector('.m2-al-status-row')) return;
+    var status = modal.querySelector('.alerts-status');
+    var checkBtn = Array.from(modal.querySelectorAll('button')).find(function (b) {
+      return /^Check Now$/i.test((b.textContent || '').trim());
+    });
+    if (!status || !checkBtn) return;
+    var row = h('div', { class: 'm2-al-status-row' });
+    status.parentElement.insertBefore(row, status);
+    row.appendChild(status);
+    row.appendChild(checkBtn);
+  }
+
   function runAll() {
     if (!mq.matches) return;
     wireHeaderChatBtn();
@@ -518,6 +625,9 @@
     wireAlertsMobile();
     wireChatRules();
     wireFooterCollapse();
+    wireStoreSections();
+    wireMoreSheet();
+    wireAlertsRow();
   }
 
   if (document.readyState === 'loading') {
