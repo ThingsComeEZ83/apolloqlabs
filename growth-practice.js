@@ -197,34 +197,60 @@
   function findCostliestHabit(closed, equity, notesMap) {
     if (!closed.length) {
       return {
+        label: 'Trade Habit Audit',
         habit: 'No closed Practice trades yet',
         impact: null,
         fix: 'Close your first fake-money Practice trade to generate a habit audit from your real fills.'
       };
     }
     var oversizedLoss = 0, deepLoss = 0, earlyWinCount = 0, noPlanLoss = 0;
+    var oversizedCount = 0, maxSizePct = 0, noPlanCount = 0;
     closed.forEach(function (t) {
       var pl = fin(t.pnl) ? t.pnl : 0;
       var risk = tradeRisk(t);
       var sizePct = (risk != null && equity != null && equity > 0) ? (risk / equity) * 100 : null;
-      if (pl < 0 && sizePct != null && sizePct > 5) oversizedLoss += Math.abs(pl);
+      var planned = hasTradeNoteOrPlan(t, notesMap);
+      if (sizePct != null && sizePct > 5) {
+        oversizedCount++;
+        if (sizePct > maxSizePct) maxSizePct = sizePct;
+        if (pl < 0) oversizedLoss += Math.abs(pl);
+      }
+      if (!planned) {
+        noPlanCount++;
+        if (pl < 0) noPlanLoss += Math.abs(pl);
+      }
       if (pl < 0 && risk != null && Math.abs(pl) > risk * 0.6) deepLoss += Math.abs(pl);
       if (pl > 0 && risk != null && pl < risk * 0.2) earlyWinCount++;
-      if (pl < 0 && !hasTradeNoteOrPlan(t, notesMap)) noPlanLoss += Math.abs(pl);
     });
     if (deepLoss >= oversizedLoss && deepLoss >= noPlanLoss && deepLoss > 0) {
-      return { habit: 'Holding losers past defined stop', impact: deepLoss, fix: 'Set an Exit Plan stop at 40–50% of max risk before opening your next Practice trade.' };
+      return { label: 'Costliest Habit', habit: 'Holding losers past defined stop', impact: deepLoss, fix: 'Set an Exit Plan stop at 40–50% of max risk before opening your next Practice trade.' };
     }
     if (oversizedLoss >= noPlanLoss && oversizedLoss > 0) {
-      return { habit: 'Oversizing single positions (>5% of equity)', impact: oversizedLoss, fix: 'Cap each Practice spread at 2–3% of equity so one move cannot erase multiple winners.' };
+      return { label: 'Costliest Habit', habit: 'Oversizing single positions (>5% of equity)', impact: oversizedLoss, fix: 'Cap each Practice spread at 2–3% of equity so one move cannot erase multiple winners.' };
     }
     if (noPlanLoss > 0) {
-      return { habit: 'Closing losing trades without a logged thesis or Exit Plan', impact: noPlanLoss, fix: 'Log your thesis and Exit Plan levels before clicking Place Trade.' };
+      return { label: 'Costliest Habit', habit: 'Closing losing trades without a logged thesis or Exit Plan', impact: noPlanLoss, fix: 'Log your thesis and Exit Plan levels before clicking Place Trade.' };
+    }
+    if (oversizedCount > 0) {
+      return {
+        label: 'Biggest Habit',
+        habit: 'Oversizing single positions (' + maxSizePct.toFixed(1) + '% of equity at risk)',
+        impact: 0,
+        fix: oversizedCount + ' closed trade' + (oversizedCount === 1 ? '' : 's') + ' risked over 5% of equity (even winners at this size can wipe out gains on one adverse move). Cap defined-risk trades at 2–3% of equity.'
+      };
+    }
+    if (noPlanCount > 0) {
+      return {
+        label: 'Biggest Habit',
+        habit: 'Trading without a logged thesis or Exit Plan',
+        impact: 0,
+        fix: noPlanCount + ' closed trade' + (noPlanCount === 1 ? '' : 's') + ' had no Exit Plan or thesis note. Define target and stop levels before entry.'
+      };
     }
     if (earlyWinCount >= 2) {
-      return { habit: 'Closing winners below 20% of risk', impact: 0, fix: 'You closed ' + earlyWinCount + ' winners under 20% of recorded risk. Compare exits against your original target.' };
+      return { label: 'Biggest Habit', habit: 'Closing winners below 20% of risk', impact: 0, fix: 'You closed ' + earlyWinCount + ' winners under 20% of recorded risk. Compare exits against your original target.' };
     }
-    return { habit: 'Disciplined execution so far', impact: 0, fix: 'Keep logging Exit Plans and checking probability of profit before entry.' };
+    return { label: 'Biggest Habit', habit: 'Disciplined execution so far', impact: 0, fix: 'Keep logging Exit Plans and checking probability of profit before entry.' };
   }
 
   function fmtMoney(v) {
@@ -261,7 +287,7 @@
 
       var habitCard = g.el('div', 'aqg-subcard');
       habitCard.style.margin = '10px 0';
-      habitCard.appendChild(g.el('h4', '', 'Costliest Habit: ' + habit.habit));
+      habitCard.appendChild(g.el('h4', '', (habit.label || 'Biggest Habit') + ': ' + habit.habit));
       habitCard.appendChild(g.el('p', '', (habit.impact != null && habit.impact > 0 ? 'Recorded Practice P/L drag: -$' + habit.impact.toFixed(0) + '. ' : '') + habit.fix));
       body.appendChild(habitCard);
 

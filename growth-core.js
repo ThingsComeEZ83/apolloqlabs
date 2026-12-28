@@ -486,13 +486,34 @@
       proEditorial.pro_bullets.forEach(function (line) { if (line) proBullets.push(String(line)); });
     }
 
-    var leadMove = movers.slice(0, 3).map(function (m) { return (m.label || m.symbol) + ' ' + m.price + (m.chg ? ' (' + m.chg + ')' : ''); }).join(' · ');
+    var eqPcts = [];
+    movers.slice(0, 4).forEach(function (m) {
+      var n = parseFloat(String(m.chg || '').replace(/[^0-9.\-+]/g, ''));
+      if (isFinite(n)) eqPcts.push({ label: m.label || m.symbol, pct: n });
+    });
+    var upCnt = eqPcts.filter(function (x) { return x.pct > 0.05; }).length;
+    var dnCnt = eqPcts.filter(function (x) { return x.pct < -0.05; }).length;
+    var avgPct = eqPcts.length ? eqPcts.reduce(function (a, b) { return a + b.pct; }, 0) / eqPcts.length : 0;
+    var toneLine = !eqPcts.length
+      ? 'Check the market pills below for the latest index and commodity moves.'
+      : (upCnt === eqPcts.length
+        ? (avgPct >= 1 ? 'Strong risk-on rally across major U.S. stock indexes.' : 'Broadly constructive risk-on session with major U.S. stock indexes advancing together.')
+        : (dnCnt === eqPcts.length
+          ? (avgPct <= -1 ? 'Broad risk-off selloff across major U.S. stock indexes.' : 'Defensive pullback with major U.S. stock indexes finishing lower.')
+          : 'Mixed equity session with rotation across major U.S. stock indexes.'));
+    var vixMeaning = vixVal == null
+      ? 'Check VIX for current option pricing conditions.'
+      : vixVal < 16
+        ? 'With Cboe VIX at ' + vixStr + ', implied volatility is low — option premiums are relatively inexpensive, which tends to favor defined-risk debit spreads over selling thin credit.'
+        : vixVal < 22
+          ? 'With Cboe VIX at ' + vixStr + ', volatility is in a normal range — both defined-risk credit and debit spreads offer balanced pricing.'
+          : 'With Cboe VIX at ' + vixStr + ', volatility is elevated — expected moves are wider and option premiums are richer, so smaller position sizes and defined risk matter most.';
     return {
       date: briefDate,
       asOfRaw: latestStamp,
       headline: 'Daily 60-Second Market Brief',
       barSummary: (movers.slice(0, 2).map(function (m) { return (m.label || m.symbol) + ' ' + m.price + (m.chg ? ' (' + m.chg + ')' : ''); }).join(' · ') + (movers.length ? ' · ' : '') + 'VIX ' + vixStr),
-      summary: (leadMove ? leadMove + '. ' : '') + 'VIX at ' + vixStr + '. ' + vixRegime,
+      summary: toneLine + ' ' + vixMeaning,
       tickers: movers,
       lesson: { id: 'learn-basics', title: 'Options Basics & Probability of Profit' },
       proFuller: proBullets
