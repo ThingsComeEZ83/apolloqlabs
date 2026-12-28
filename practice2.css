@@ -2642,3 +2642,30 @@ body[data-tab="mystats"] {
     box-sizing: border-box;
   }
 }
+
+/* Keep each Practice C leg together and show the full max-profit label. */
+#view-sim .pc-card .pc-surface .pc-legs .pc-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+}
+#view-sim .pc-card .pc-surface .pc-legs .pc-leg-side {
+  flex: none;
+}
+#view-sim.pc-active #pcGridWrap .pc-card .pc-surface .cm-nums.pc-open-nums,
+#view-sim .pc-card .pc-surface .cm-nums.pc-open-nums {
+  grid-template-columns: minmax(0, 1.10fr) minmax(0, 1.10fr) minmax(0, .86fr) minmax(0, .84fr) minmax(0, 1.34fr) !important;
+}
+#view-sim.pc-active #pcGridWrap .pc-card .pc-surface .cm-num-k.pc-max-profit-k,
+#view-sim .pc-card .pc-surface .cm-num-k.pc-max-profit-k {
+  letter-spacing: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 768px) {
+  #view-sim .pc-card .pc-surface .pc-legs .pc-leg { gap: 5px; }
+}
