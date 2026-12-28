@@ -426,6 +426,7 @@
   function wireWatchEntry() {
     var g = G(); if (!g) return;
     var wv = g.$('view-watch');
+    if (!checkerEnabled()) return;
     if (wv && !g.$('aqgWatchBsBar')) {
       var wb = g.el('div', 'aqg-bar');
       wb.id = 'aqgWatchBsBar';
