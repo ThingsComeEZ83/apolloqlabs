@@ -187,6 +187,12 @@
     if (panelKey === 'charts') {
       // Trigger the real Charts subnav button so PRO lock redirects guests
       var realChartBtn = document.querySelector('#aqSubnav button[data-view="charts"], #aqSubnav button[data-tier-lock="pro"]');
+      if (!realChartBtn) {
+        var subBtns = document.querySelectorAll('#aqSubnav button');
+        for (var sb = 0; sb < subBtns.length; sb++) {
+          if (/charts/i.test(subBtns[sb].textContent || '')) { realChartBtn = subBtns[sb]; break; }
+        }
+      }
       if (realChartBtn) { realChartBtn.click(); return; }
       if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('charts');
       return;

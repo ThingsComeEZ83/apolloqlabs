@@ -1681,4 +1681,24 @@
   #view-finder #edgeBody .edg-head h2,
   #view-finder #edgeBody .edg-title { display: none !important; }
 
+
+  /* Compact expandable Option C open position cards (.pc-surface) */
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-ch,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-legs,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-nums,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-left,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-feat-boxes,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .cm-payoff,
+  #view-sim .pc-surface.m2-pos-card:not(.m2-pos-expanded) .pc-greeks {
+    display: none !important;
+  }
+  #view-sim .pc-surface.m2-pos-card {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+  }
+  #view-sim .pc-surface.m2-pos-card .cm-foot {
+    padding-top: 6px !important;
+    margin-top: 0 !important;
+    border-top: 1px solid rgba(255,255,255,0.06) !important;
+  }
 }
