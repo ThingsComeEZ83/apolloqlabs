@@ -62,7 +62,7 @@
    soon as the page is parsed; the rest load when a tab needs them or when the browser is idle. */
 (function () {
   'use strict';
-  var MAN = {"files":{"charts":"lazy/charts.c1c4cb62d743.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.135bba2d0b4a.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.1670d430684f.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-CHNu5B5sAYSJ9v/ctffOmk2E0yRPfPyhssbySSNAHPMwGrpbMGjjjnSTVVKHrqFm","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-irY86vLVkX9UQEIgS64KsWatqODrNmLtfqs3fV/Si48qv/rnr6Fyl1MgPWDX3bDX","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-CZEG23dvhEda80IizWiv0eqSJDzZvyLfZTZxBjuAN1U4wWMY4k6pzKON4L5/UKJO","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
+  var MAN = {"files":{"charts":"lazy/charts.c1c4cb62d743.js","symbols":"lazy/symbols.e32f0a3b545d.js","investors":"lazy/investors.5e8d4a82dfa1.js","member":"lazy/member.67f272e294a1.js","chartstab":"lazy/chartstab.135bba2d0b4a.js","historylab":"lazy/historylab.60bc52803ce8.js","mystats":"lazy/mystats.820180cee1aa.js","story":"lazy/story.055629478829.js"},"sri":{"charts":"sha384-CHNu5B5sAYSJ9v/ctffOmk2E0yRPfPyhssbySSNAHPMwGrpbMGjjjnSTVVKHrqFm","symbols":"sha384-hEq9q3OTrox7/tuZs8Zy2RK9DMCLUh94YGmappCuOXPXjyUqq/uRbs9sDVymYkVz","investors":"sha384-JcNpuNsrw8Q0yHMxlZpf3+eThetAoqP915j4PQ2mv54L07g86Twxopy20GmUYbMv","member":"sha384-5nWDx5BXccO5P7zmKCFl4e4a+6PtydTzHGqtkEwmFKBHKUZRZDzTgFF80ITyrPJI","chartstab":"sha384-irY86vLVkX9UQEIgS64KsWatqODrNmLtfqs3fV/Si48qv/rnr6Fyl1MgPWDX3bDX","historylab":"sha384-ojq+3nf7vv+bigsS1ozNNn0lIkxzV0oB1xs4tY/4IX03zDLmeS9aP/0SB02w7cK/","mystats":"sha384-l6udw2WbsNnuYpnqkpcbdv58v+JpCOX/ruyr7PMEf62ApJZMubZn9N5pj2Bcm5bT","story":"sha384-Hp1Om03DshIgWx5p6OF1H9fcMKt67gb0Hcjw4dUOsakBXIV0FCgACmsKsZ3KbHpa"},"ids":{"scoreData":"charts","taTickers":"charts","taData":"charts","tickerData":"symbols","investorData":"investors","chartsTabCss":"chartstab","historyLab":"historylab","myStatsCss":"mystats","storyPages":"story","storyPdf":"story"},"boot":[],"idle":["symbols","investors","charts"]};
   var cache = {}, subs = [], loads = {}, runs = {}, failed = {}, done = {};
   function inline(id) {
     var el = document.getElementById(id);
@@ -14651,6 +14651,9 @@ var AQAuthCore = (function () {
     var doc = { app: 'ApolloQLabs', version: 2, trades: snap && Array.isArray(snap.trades) ? snap.trades : [], journal: j };
     if (snap && snap.learn && typeof snap.learn === 'object') doc.learn = snap.learn; // daily lessons + guided first trade progress (learning-core.js)
     if (snap && snap.challenge && typeof snap.challenge === 'object') doc.challenge = snap.challenge; // Daily Challenge days + streak (challenge-core.js)
+    if (snap && snap.extra && typeof snap.extra === 'object') Object.keys(snap.extra).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(doc, k) && k !== '__proto__') doc[k] = snap.extra[k];
+    });
     var json = JSON.stringify(doc);
     return { trades: trades, entries: entries, notes: notes, empty: !trades && !entries && !notes, json: json, tooBig: json.length >= JOURNAL_MAX };
   }
@@ -15182,9 +15185,110 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     cloud: true
   };
   if (JON) A.setJournalStore(jstoreCloud);
-  function jSnap() { var v2 = null; try { v2 = JSON.parse(cj.mem.v2 || 'null'); } catch (_) {} return { trades: A.loadJournal(), journal: v2, learn: learnSnap(), challenge: challengeSnap() }; }
+  function jSnap() {
+    var v2 = null; try { v2 = JSON.parse(cj.mem.v2 || 'null'); } catch (_) {}
+    var ch = challengeSnap(), prev = cj.mem && cj.mem.challenge, CC = window.AQChallengeCore;
+    if (prev && ch && CC && CC.mergeState) ch = CC.cloudView(CC.mergeState(prev, ch));
+    else if (prev && !ch) ch = prev;
+    var snap = { trades: A.loadJournal(), journal: v2, learn: learnSnap(), challenge: ch };
+    var raw = cj.rawJournal;
+    if (raw && typeof raw === 'object') {
+      // A learning-only save keeps the account's Journal exactly as stored.
+      if (localJournalContent() === cj.localJournalBase) {
+        snap.trades = Array.isArray(raw.trades) ? raw.trades : [];
+        snap.journal = raw.journal && typeof raw.journal === 'object' ? raw.journal : null;
+      }
+      snap.extra = {};
+      Object.keys(raw).forEach(function (k) {
+        if (['app', 'version', 'trades', 'journal', 'learn', 'challenge', '__proto__', 'constructor', 'prototype'].indexOf(k) < 0) snap.extra[k] = raw[k];
+      });
+    }
+    return snap;
+  }
   /* Daily lessons + guided first trade progress ride along in the same private Journal doc, so they add no Firestore reads. */
-  function learnSnap() { var L = window.AQLearnStore; var v = null; try { v = L && L.forCloud ? L.forCloud() : null; } catch (_) { v = null; } return v || (cj.mem && cj.mem.learn) || null; }
+  /* AQ_LEARN_MERGE_BEGIN */
+  function lmObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function lmSafe(k) { return k !== '__proto__' && k !== 'constructor' && k !== 'prototype'; }
+  function lmUnion(a, b) {
+    var o = {};
+    [a, b].forEach(function (s) { if (lmObj(s)) Object.keys(s).forEach(function (k) { if (lmSafe(k)) o[k] = s[k]; }); });
+    return o;
+  }
+  function mergeLearnAll(prev, next) {
+    if (!lmObj(prev)) return next || null;
+    if (!lmObj(next)) return prev;
+    var out = lmUnion(prev, next), L = window.AQLearnCore;
+    if (L) {
+      var m = L.cloudView(L.merge(prev, next));
+      ['lessons', 'guide', 'updatedAt', 'readDays'].forEach(function (k) { if (k in prev || k in next) out[k] = m[k]; });
+      // Preserve lesson identifiers unknown to this bundle.
+      ['done', 'days'].forEach(function (kind) {
+        if (!out.lessons) return;
+        [prev, next].forEach(function (s) {
+          var src = lmObj(s.lessons) && s.lessons[kind];
+          if (lmObj(src)) Object.keys(src).forEach(function (id) {
+            if (lmSafe(id) && !(id in out.lessons[kind]) && kind === 'done' && !/^dl-[0-9]{2}$/.test(id)) out.lessons[kind][id] = src[id];
+          });
+        });
+      });
+    }
+    if (lmObj(prev.learnHub) || lmObj(next.learnHub)) {
+      var a = lmObj(prev.learnHub) ? prev.learnHub : {}, b = lmObj(next.learnHub) ? next.learnHub : {};
+      var h = lmUnion(a, b);
+      ['done', 'badges'].forEach(function (k) {
+        h[k] = lmUnion(a[k], b[k]);
+        Object.keys(h[k]).forEach(function (id) {
+          var x = lmObj(a[k]) ? a[k][id] : undefined, y = lmObj(b[k]) ? b[k][id] : undefined;
+          if (typeof x === 'number' && typeof y === 'number') h[k][id] = Math.max(x, y);
+        });
+      });
+      h.quiz = lmUnion(a.quiz, b.quiz);
+      Object.keys(h.quiz).forEach(function (id) {
+        var x = lmObj(a.quiz) ? a.quiz[id] : null, y = lmObj(b.quiz) ? b.quiz[id] : null;
+        if (lmObj(x) && lmObj(y)) {
+          var xr = x.total ? x.score / x.total : 0, yr = y.total ? y.score / y.total : 0;
+          h.quiz[id] = yr > xr || (yr === xr && (+y.at || 0) >= (+x.at || 0)) ? y : x;
+        }
+      });
+      var newer = (+b.updatedAt || 0) >= (+a.updatedAt || 0) ? b : a;
+      h.last = newer.last || a.last || b.last || '';
+      h.updatedAt = Math.max(+a.updatedAt || 0, +b.updatedAt || 0);
+      out.learnHub = h;
+    }
+    if (lmObj(prev.strategyGate) || lmObj(next.strategyGate)) {
+      var ga = lmObj(prev.strategyGate) ? prev.strategyGate : {}, gb = lmObj(next.strategyGate) ? next.strategyGate : {};
+      var g = lmUnion(ga, gb); g.done = lmUnion(ga.done, gb.done);
+      Object.keys(g.done).forEach(function (id) {
+        var x = lmObj(ga.done) ? ga.done[id] : undefined, y = lmObj(gb.done) ? gb.done[id] : undefined;
+        if (typeof x === 'number' && typeof y === 'number') g.done[id] = Math.min(x, y);
+      });
+      out.strategyGate = g;
+    }
+    var pc = lmObj(prev.course) ? prev.course : null, nc = lmObj(next.course) ? next.course : null;
+    if (pc || nc) {
+      if (window.AQCourse && window.AQCourse.merge) out.course = window.AQCourse.merge(pc, nc);
+      else out.course = nc || pc;
+      if (window.AQCourse && window.AQCourse.merge) out.course.certName = '';
+    }
+    return out;
+  }
+  /* AQ_LEARN_MERGE_END */
+  function learnSnap() {
+    var L = window.AQLearnStore, v = null;
+    try { v = L && L.forCloud ? L.forCloud() : null; } catch (_) { v = null; }
+    var prev = cj.mem && cj.mem.learn;
+    // Do not upload another member's local learning state on a shared browser.
+    try {
+      var local = L && L.get ? L.get() : null;
+      if (local && local.owner && sess && local.owner !== sess.uid) v = null;
+    } catch (_) {}
+    var out = mergeLearnAll(prev, v);
+    try {
+      var course = sess && window.AQCourse && window.AQCourse.forCloud ? window.AQCourse.forCloud(sess.uid) : null;
+      if (course) out = out ? mergeLearnAll(out, Object.assign({}, out, { course: course })) : { v: 1, course: course };
+    } catch (_) {}
+    return out;
+  }
   /* Daily Challenge days ride along in the same private Journal doc (json.challenge), so they add no Firestore reads. */
   function challengeSnap() {
     var S = window.AQChallengeStore, v = null;
@@ -15194,6 +15298,89 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     return keep && typeof keep === 'object' ? keep : null;
   }
   function learnChanged() { if (!jReady() || cj.status === 'conflict' || cj.status === 'corrupt') return; cj.dirty = true; schedJ(); }
+  /* AQ_LEARN_JOURNAL_BEGIN */
+  function journalContent(raw) {
+    var d = null; try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (_) {}
+    return JSON.stringify({ trades: d && Array.isArray(d.trades) ? d.trades : [], journal: d && d.journal && typeof d.journal === 'object' ? d.journal : null });
+  }
+  function localJournalContent() {
+    var v2 = null; try { v2 = JSON.parse(cj.mem.v2 || 'null'); } catch (_) {}
+    return journalContent({ trades: A.loadJournal(), journal: v2 });
+  }
+  function rememberRawJournal(doc) {
+    cj.rawJournal = null;
+    try { var d = doc && typeof doc.json === 'string' ? JSON.parse(doc.json) : null; if (d && typeof d === 'object' && !Array.isArray(d)) cj.rawJournal = d; } catch (_) {}
+  }
+  function rememberJournalBase(doc) {
+    rememberRawJournal(doc);
+    cj.remoteJournalBase = journalContent(doc && doc.json || null);
+    cj.localJournalBase = localJournalContent();
+  }
+  function adoptLearnRemote(r, uid) {
+    var local = learnSnap();
+    cj.mem.learn = mergeLearnAll(r.learn || null, local);
+    if (window.AQLearnStore && window.AQLearnStore.adopt) {
+      try { window.AQLearnStore.adopt(cj.mem.learn || null, uid); } catch (_) {}
+    }
+    window.AQLearnCloud = { uid: uid, learn: cj.mem.learn };
+    if (window.AQCourse && window.AQCourse.adopt) { try { window.AQCourse.adopt(cj.mem.learn && cj.mem.learn.course || null, uid); } catch (_) {} }
+    var CC = window.AQChallengeCore, localChallenge = challengeSnap();
+    if (CC && CC.mergeState) {
+      var ch = r.challenge || localChallenge ? CC.cloudView(CC.mergeState(r.challenge || null, localChallenge || null)) : null;
+      cj.mem.challenge = ch;
+    } else if (r.challenge) cj.mem.challenge = r.challenge;
+    if (window.AQChallengeStore && window.AQChallengeStore.adopt) {
+      try { window.AQChallengeStore.adopt(cj.mem.challenge || null, uid); } catch (_) {}
+    }
+  }
+  function reconcileLearn(full, uid, retryWrite) {
+    if (!sess || sess.uid !== uid || !jReady() || !full) return false;
+    var r = K.journalFromDoc(full.data);
+    if (!r.ok) return false;
+    var remote = journalContent(full.data.json), local = localJournalContent();
+    var remoteChanged = remote !== cj.remoteJournalBase;
+    var localChanged = local !== cj.localJournalBase;
+    if (remoteChanged && localChanged && remote !== local) return false;
+    if (remoteChanged) { cj.mem.v1 = r.v1; cj.mem.v2 = r.v2; }
+    cj.ut = full.ut; cj.exists = true;
+    rememberRawJournal(full.data);
+    cj.remoteJournalBase = remote;
+    if (remoteChanged || !localChanged) cj.localJournalBase = localJournalContent();
+    adoptLearnRemote(r, uid);
+    var merged = K.journalSummary(jSnap());
+    var remoteDoc = {}; try { remoteDoc = JSON.parse(full.data.json); } catch (_) {}
+    var mergedDoc = JSON.parse(merged.json);
+    var differs = JSON.stringify(mergedDoc.learn || null) !== JSON.stringify(remoteDoc.learn || null) ||
+                  JSON.stringify(mergedDoc.challenge || null) !== JSON.stringify(remoteDoc.challenge || null);
+    if (retryWrite || localChanged || differs) {
+      cj.dirty = true; cj.status = 'pending';
+    } else { cj.dirty = false; cj.status = 'saved'; }
+    if (remoteChanged) { try { renderJournalIfOpen(); } catch (_) {} }
+    updJournal(); updJournalSync();
+    return true;
+  }
+  var learnRefreshAt = 0, learnRefreshing = false;
+  function refreshLearnCloud() {
+    if (!sess || !JON || learnRefreshing || Date.now() - learnRefreshAt < 60000) return;
+    if (!cj.loaded && cj.status === 'error') {
+      learnRefreshAt = Date.now(); loadCloudJournal().then(renderAll); return;
+    }
+    if (!jReady() || cj.dirty || cj.saving || cj.status === 'conflict' || cj.status === 'corrupt') return;
+    learnRefreshAt = Date.now(); learnRefreshing = true;
+    var uid = sess.uid, ut = cj.ut, mem = cj.mem;
+    getDocFull('journals/' + uid).then(function (full) {
+      learnRefreshing = false;
+      if (!sess || sess.uid !== uid || cj.mem !== mem || !full || full.ut === ut) return;
+      if (cj.dirty || cj.saving || cj.status === 'conflict') return;
+      if (reconcileLearn(full, uid, false) && cj.dirty) schedJ();
+    }, function () { learnRefreshing = false; });
+  }
+  window.addEventListener('online', function () {
+    if (!sess) return;
+    if (!cj.loaded && cj.status === 'error') { loadCloudJournal().then(renderAll); return; }
+    if (jReady() && cj.dirty && cj.status === 'error') pushJ();
+  });
+  /* AQ_LEARN_JOURNAL_END */
   function loadCloudJournal() {
     if (!JON || !sess) return Promise.resolve();
     cj.loaded = false; cj.mem = null; cj.status = 'loading'; updJournal();
@@ -15202,7 +15389,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       var r = K.journalFromDoc(doc);
       if (!r.ok) { cj.status = 'corrupt'; return; }
       cj.mem = { v1: r.v1, v2: r.v2, learn: r.learn || null, challenge: r.challenge || null }; cj.loaded = true; cj.dirty = false; cj.status = doc ? 'saved' : 'empty'; cj.at = doc && doc.updatedAt || '';
+      cj.learnRetries = 0;
+      rememberJournalBase(doc);
       if (window.AQLearnStore && window.AQLearnStore.adopt) { try { window.AQLearnStore.adopt(r.learn || null, sess.uid); } catch (_) {} }
+      window.AQLearnCloud = { uid: sess.uid, learn: r.learn || null };
+      if (window.AQCourse && window.AQCourse.adopt) { try { window.AQCourse.adopt(r.learn && r.learn.course || null, sess.uid); } catch (_) {} }
       if (window.AQChallengeStore && window.AQChallengeStore.adopt) { try { window.AQChallengeStore.adopt(r.challenge || null, sess.uid); } catch (_) {} }
       else window.AQChallengePending = { cloud: r.challenge || null, uid: sess.uid };
     }, function (e) { cj.status = 'error'; cj.err = K.errText(e.code); });
@@ -15216,10 +15407,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     var uid = sess.uid, sum = K.journalSummary(jSnap());
     if (sum.tooBig) { cj.status = 'too-big'; updJournalSync(); if (!cj.bigWarned) { cj.bigWarned = true; A.toast('Your Journal is too large to save to your account. Export it, then delete some entries.'); } return Promise.resolve(false); }
     cj.dirty = false; cj.status = 'saving'; updJournalSync();
-    var at = nowIso();
+    var at = nowIso(), written = JSON.parse(sum.json), writtenLocal = localJournalContent();
     cj.saving = commitDoc('journals/' + uid, { json: sum.json, trades: sum.trades, entries: sum.entries, updatedAt: at }, !cj.exists ? { exists: false } : cj.ut ? { updateTime: cj.ut } : { exists: true }).then(function (j) {
-      cj.saving = null; if (sess && sess.uid === uid) { cj.exists = true; cj.ut = (j && j.updateTime) || cj.ut; cj.status = 'saved'; cj.at = at; updJournalSync(); } return true;
+      cj.saving = null;
+      if (sess && sess.uid === uid) {
+        cj.exists = true; cj.ut = (j && j.updateTime) || cj.ut; cj.status = 'saved'; cj.at = at;
+        cj.remoteJournalBase = journalContent(sum.json); cj.localJournalBase = writtenLocal; cj.learnRetries = 0;
+        cj.rawJournal = written;
+        if (cj.mem) { cj.mem.learn = written.learn || null; cj.mem.challenge = written.challenge || null; }
+        updJournalSync();
+      }
+      return true;
     }, function (e) {
+      if (sess && sess.uid === uid && isConflict(e) && (cj.learnRetries || 0) < 3) {
+        cj.learnRetries = (cj.learnRetries || 0) + 1;
+        return getDocFull('journals/' + uid).then(function (full) {
+          cj.saving = null;
+          if (!sess || sess.uid !== uid) return false;
+          cj.dirty = true;
+          if (reconcileLearn(full, uid, true)) return pushJ();
+          cj.status = 'conflict'; cj.err = K.errText('JOURNAL_CONFLICT'); updJournal(); return false;
+        }, function (readError) {
+          cj.saving = null;
+          if (sess && sess.uid === uid) { cj.dirty = true; cj.status = 'error'; cj.err = K.errText(readError.code); updJournalSync(); }
+          return false;
+        });
+      }
       cj.saving = null;
       if (sess && sess.uid === uid) {
         cj.dirty = true;
@@ -15230,7 +15443,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
     });
     return cj.saving;
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } else if (document.visibilityState === 'visible') { checkSimFresh(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { if (cj.dirty) pushJ(); flushSimPush(); } else if (document.visibilityState === 'visible') { checkSimFresh(); refreshLearnCloud(); } });
   window.addEventListener('pagehide', function () { if (cj.dirty) pushJ(); flushSimPush(); });
   window.addEventListener('beforeunload', function (e) { if (JON && (cj.dirty || cj.saving)) { pushJ(); e.preventDefault(); e.returnValue = ''; } });
   function readLegacy() { var g = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } }; return K.legacyJournal(g(JV1), g(JOLD), g(JV2)); }
@@ -15292,7 +15505,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
       kids(g, [h('span', { class: 'aq-jwho', text: 'Your Journal \u00B7 ' + sess.email }), h('span', { id: 'aqJSync', class: 'aq-jsync', text: jStatusText() }),
         cj.status === 'conflict' ? h('span', { id: 'aqJConf', class: 'aq-jconf' },
           linkBtn('Use the account version', function () { Q().ask({ title: 'Use the Version From Your Account?', confirmLabel: 'Use account version', cancelLabel: 'Cancel', message: 'This replaces what is on this device with the version saved in your account. Edits made here since the last save will be lost. Tip: Export first to keep a copy.' }).then(function (yes) { if (yes) loadCloudJournal().then(renderAll); }); }, 'pri'),
-          linkBtn('Keep this device\u2019s version', function () { Q().ask({ title: 'Overwrite Your Account\u2019s Version?', confirmLabel: 'Overwrite account version', cancelLabel: 'Cancel', message: 'This replaces the version saved in your account with the one on this device. The account version is lost.' }).then(function (yes) { if (!yes) return; getDocFull('journals/' + sess.uid).then(function (full) { cj.ut = full ? full.ut : ''; cj.exists = !!full; cj.status = 'pending'; cj.dirty = true; updJournal(); return pushJ(); }).then(function () { renderJournalIfOpen(); }, function (e) { cj.status = 'error'; cj.err = K.errText(e.code); updJournal(); }); }); })) : null]);
+          linkBtn('Keep this device\u2019s version', function () { Q().ask({ title: 'Overwrite Your Account\u2019s Version?', confirmLabel: 'Overwrite account version', cancelLabel: 'Cancel', message: 'This replaces the version saved in your account with the one on this device. The account version is lost.' }).then(function (yes) { if (!yes) return; getDocFull('journals/' + sess.uid).then(function (full) { cj.ut = full ? full.ut : ''; cj.exists = !!full; cj.status = 'pending'; cj.dirty = true; var remoteLearn = K.journalFromDoc(full && full.data); if (remoteLearn.ok) { rememberRawJournal(full && full.data); cj.mem.learn = mergeLearnAll(cj.mem.learn, remoteLearn.learn || null); if (remoteLearn.challenge) { var CC = window.AQChallengeCore; cj.mem.challenge = CC && CC.mergeState ? CC.cloudView(CC.mergeState(cj.mem.challenge || null, remoteLearn.challenge)) : cj.mem.challenge; } } cj.learnRetries = 0; updJournal(); return pushJ(); }).then(function () { renderJournalIfOpen(); }, function (e) { cj.status = 'error'; cj.err = K.errText(e.code); updJournal(); }); }); })) : null]);
       v.insertBefore(g, v.firstChild);
       var mc = migCard('journal'); if (mc) v.insertBefore(mc, g.nextSibling);
       updJournalSync();
@@ -15336,6 +15549,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
         if (rm) writeLocalSim(null);
         signOut(true); return true; }); }); }); }
   function signOut(silent) {
+    window.AQLearnCloud = null;
+    try { if (window.AQCourse && window.AQCourse.signOut) window.AQCourse.signOut(); } catch (_) {}
     clearTimeout(cj.timer); cj.mem = null; cj.loaded = false; cj.dirty = false; cj.status = 'idle'; cj.migDismissed = false;
     listCachedClear(); sess = null; profile = null; completion = null; justSignedIn = false; sync = { status: 'idle', at: '' }; simUt = ''; simExists = false; simSynced = false; lastVisCheckAt = 0;
     try { localStorage.removeItem(SKEY); localStorage.removeItem(MKEY); } catch (_) {}
@@ -15516,7 +15731,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
   function benefits() {
     return h('ul', { class: 'aq-ben' }, h('li', { text: JON ? 'Guests can use every tab except the Journal, including paper trading in the Simulator.' : 'Guests can use every tab, including paper trading in the Simulator. No account needed.' }),
       h('li', { text: 'A free account saves your Simulator practice account to the cloud and lets you mark the Simulator complete (all 6 challenges).' }),
-      h('li', { text: JON ? 'Members get a private Journal saved to their account. Course progress and API keys are never uploaded.' : 'Your journal, course progress and any API key stay on this device.' }));
+      h('li', { text: JON ? 'Members get a private Journal saved to their account, which also keeps their course progress. API keys are never uploaded.' : 'Your journal, course progress and any API key stay on this device.' }));
   }
   function accountHelp() {
     function block(title, paras) {
@@ -15532,7 +15747,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAuthCore
           'The Journal (your private log of trades and the reasons behind them) is stored in your own account in Google Cloud Firestore, which is Google\u2019s database service, in the United States. Only you can read or change it.',
           'Your Simulator practice account (fake money) and a record that you marked the Simulator complete are also saved to your account.',
           'Your Charts watchlists and saved chart layouts are saved to your account too, so they follow you to any device. Only you can read or change them.',
-          'Learn course progress, alerts, settings and any optional API key stay in this browser only. They are never uploaded.'
+          'For signed-in members, Learn course progress syncs with their private account. Alerts, settings and any optional API key stay in this browser only.'
         ]),
         block('What guests can do', [
           'You can use every tab as a guest, with no account and no password, except the Journal.',
@@ -16124,7 +16339,7 @@ window.AQSocialVideos = {
   "sources": {
     "youtube": "Live fetch Dec 23, 2026 CT of https://www.youtube.com/@ApolloQLabs/videos and /shorts (ytInitialData) and per-video watch pages; channel RSS feed returned 503",
     "facebook": "Latest 12 reels from Joe Apollo Facebook timeline, fetched Dec 23, 2026 CT via Facebook connector",
-    "instagram_tiktok": "Instagram reels published Dec 27, 2026 CT; TikTok coming soon"
+    "instagram_tiktok": "Instagram reels published Dec 27, 2026 CT; TikTok @apolloqlabs profile linked Dec 27, 2026 CT"
   },
   "youtube": {
     "channelHandle": "@ApolloQLabs",
@@ -16635,11 +16850,11 @@ window.AQSocialVideos = {
     ]
   },
   "tiktok": {
-    "handle": null,
-    "profileUrl": null,
-    "status": "coming_soon",
+    "handle": "@apolloqlabs",
+    "profileUrl": "https://www.tiktok.com/@apolloqlabs",
+    "status": "active",
     "videos": [],
-    "note": "ApolloQLabs on TikTok is coming soon."
+    "note": "ApolloQLabs on TikTok: @apolloqlabs."
   }
 };
 
@@ -18713,7 +18928,17 @@ var AQ_VIDEOS = {
     render();
   }
   function load() { try { return K.validate(JSON.parse(localStorage.getItem(K.KEY) || 'null'), C); } catch (_) { return K.emptyState(); } }
-  function save() { try { localStorage.setItem(K.KEY, JSON.stringify(ST)); } catch (_) { A.toast('Could not save course progress: browser storage is unavailable or full.'); } }
+  function save() {
+    var changed = false;
+    try {
+      if (courseBlocked || (courseUid && csOwner() !== courseUid)) { A.toast('Could not save course progress: the account changed or browser storage is unavailable. Reload the page.'); return; }
+      var stored = csGet(K.KEY), before = JSON.stringify(coursePublic(mergeCourse(stored, null)));
+      ST = mergeCourse(ST, stored);
+      localStorage.setItem(K.KEY, JSON.stringify(ST));
+      changed = before !== JSON.stringify(coursePublic(ST));
+    } catch (_) { A.toast('Could not save course progress: browser storage is unavailable or full.'); }
+    if (changed && courseUid) { try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {} }
+  }
   function pct(v) { return Math.round(v * 100) + '%'; }
   function levelById(id) { for (var i = 0; i < C.levels.length; i++) if (C.levels[i].id === id) return C.levels[i]; return null; }
   function moduleById(id) { for (var i = 0; i < C.levels.length; i++) for (var j = 0; j < C.levels[i].modules.length; j++) if (C.levels[i].modules[j].id === id) return { level: C.levels[i], module: C.levels[i].modules[j], index: j }; return null; }
@@ -18772,7 +18997,7 @@ var AQ_VIDEOS = {
       grid.appendChild(card);
     });
     root.appendChild(grid);
-    root.appendChild(h('p', { class: 'note course-foot', text: 'General education at a beginner level, not personal advice or a recommendation to trade. Quizzes and exams are about general options concepts. Progress and certificates are saved only in this browser.' }));
+    root.appendChild(h('p', { class: 'note course-foot', text: 'General education at a beginner level, not personal advice or a recommendation to trade. Quizzes and exams are about general options concepts. ' + (courseUid && !courseBlocked ? 'Course progress syncs with your private account. Your certificate name stays in this browser.' : 'Progress and certificates are saved only in this browser.') }));
   }
   function levelCard(L, nx) {
     var done = L.modules.filter(function (m) { return ST.modules[m.id] && ST.modules[m.id].passed; }).length, ex = ST.exams[L.id], passed = K.examPassed(L, ST);
@@ -19010,7 +19235,108 @@ var AQ_VIDEOS = {
   }
   mount(); if (!root.parentNode) document.addEventListener('DOMContentLoaded', mount);
   setInterval(function () { if (!modal && !document.hidden && root.parentNode && root.offsetParent) render(); }, 60000); // refresh exam cooldown labels
-  window.AQCourse = { render: render, openModule: openModule, openExam: openExamIntro, openCert: openCert, state: function () { return ST; } };
+  /* AQ_COURSE_SYNC_BEGIN: signed-in course progress rides in the private Journal document. */
+  var COURSE_OWNER = 'apolloqlabs.course.owner.v1', courseUid = '', courseCloud = null, courseBlocked = false;
+  function csObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function csCopy(x) { return JSON.parse(JSON.stringify(x)); }
+  function csEarly(a, b) { return a && b ? Math.min(a, b) : (a || b || 0); }
+  function mergeCourse(a, b) {
+    var x = K.validate(a, C), y = K.validate(b, C), o = K.emptyState();
+    [x, y].forEach(function (s) {
+      Object.keys(s.modules).forEach(function (id) {
+        var m = s.modules[id], p = o.modules[id];
+        o.modules[id] = p ? { best: Math.max(p.best, m.best), passed: p.passed || m.passed, at: Math.max(p.at, m.at), visited: p.visited || m.visited } : csCopy(m);
+      });
+      Object.keys(s.exams).forEach(function (id) {
+        var e = s.exams[id], p = o.exams[id];
+        if (!p) { o.exams[id] = csCopy(e); return; }
+        var latest = e.lastAt > p.lastAt ? e : p;
+        var first = p.passedAt && e.passedAt ? (e.passedAt < p.passedAt ? e : p) : (p.passedAt ? p : e);
+        o.exams[id] = { attempts: Math.max(p.attempts, e.attempts), best: Math.max(p.best, e.best), lastAt: latest.lastAt, lastPassed: latest.lastPassed,
+          passedAt: csEarly(p.passedAt, e.passedAt), certId: first.certId || p.certId || e.certId || '' };
+      });
+    });
+    // Keep entries written by another version of the course.
+    ['modules', 'exams'].forEach(function (kind) {
+      [a, b].forEach(function (s) {
+        if (!csObj(s) || !csObj(s[kind])) return;
+        Object.keys(s[kind]).forEach(function (id) {
+          if (id === '__proto__' || id === 'constructor' || id === 'prototype') return;
+          var known = C.levels.some(function (L) { return kind === 'exams' ? L.id === id : L.modules.some(function (m) { return m.id === id; }); });
+          if (!known && csObj(s[kind][id])) {
+            var p = o[kind][id], n = s[kind][id];
+            if (!p) o[kind][id] = csCopy(n);
+            else {
+              var m = Object.assign({}, p, n);
+              if (kind === 'modules') { m.passed = p.passed === true || n.passed === true; m.visited = p.visited === true || n.visited === true; }
+              if (kind === 'exams') m.passedAt = csEarly(+p.passedAt || 0, +n.passedAt || 0);
+              o[kind][id] = m;
+            }
+          }
+        });
+      });
+    });
+    ['modules', 'exams'].forEach(function (kind) {
+      [a, b].forEach(function (src) {
+        if (!csObj(src) || !csObj(src[kind])) return;
+        Object.keys(src[kind]).forEach(function (id) {
+          var entry = src[kind][id], target = o[kind][id];
+          if (!csObj(entry) || !csObj(target) || id === '__proto__' || id === 'constructor' || id === 'prototype') return;
+          Object.keys(entry).forEach(function (k) {
+            if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && !Object.prototype.hasOwnProperty.call(target, k)) target[k] = csCopy(entry[k]);
+          });
+        });
+      });
+    });
+    o.last = x.last && y.last ? (y.last.at > x.last.at ? y.last : x.last) : (x.last || y.last);
+    o.certName = x.certName || y.certName || '';
+    return o;
+  }
+  function courseHas(s) { return !!s && (Object.keys(s.modules || {}).length > 0 || Object.keys(s.exams || {}).length > 0 || !!s.last); }
+  function coursePublic(s) { var o = csCopy(s); o.certName = ''; return o; } // certificate name stays on this device
+  function csOwner() { try { return localStorage.getItem(COURSE_OWNER) || ''; } catch (_) { return ''; } }
+  function csBackup(uid) { return 'apolloqlabs.course.backup.' + encodeURIComponent(uid); }
+  function csGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }
+  function courseAdopt(cloud, uid) {
+    uid = String(uid || ''); if (!uid) return;
+    var previous = csOwner(), local;
+    courseBlocked = true;
+    try {
+      var rawLocal = localStorage.getItem(K.KEY);
+      if (rawLocal) {
+        var readable = false;
+        try { var parsedLocal = JSON.parse(rawLocal); readable = csObj(parsedLocal); } catch (_) {}
+        if (!readable) localStorage.setItem('apolloqlabs.course.unreadable.' + Date.now(), rawLocal);
+      }
+      if (previous && previous !== uid) {
+        // Preserve the previous member's progress locally; never upload it to a different account.
+        localStorage.setItem(csBackup(previous), JSON.stringify(mergeCourse(csGet(csBackup(previous)), mergeCourse(csGet(K.KEY), courseUid === previous || !courseUid ? ST : null))));
+        local = csGet(csBackup(uid)) || K.emptyState();
+      } else local = mergeCourse(ST, csGet(K.KEY));
+      var merged = mergeCourse(local, cloud || null);
+      localStorage.setItem(K.KEY, JSON.stringify(merged));
+      localStorage.setItem(COURSE_OWNER, uid);
+      ST = merged; courseUid = uid; courseCloud = cloud || null; courseBlocked = false;
+    } catch (e) { courseUid = ''; courseBlocked = true; return; }
+    if (root.parentNode && !modal) render();
+    if (courseHas(ST) && JSON.stringify(coursePublic(ST)) !== JSON.stringify(coursePublic(mergeCourse(cloud, null)))) {
+      try { if (window.AQAuth && window.AQAuth.learnChanged) window.AQAuth.learnChanged(); } catch (_) {}
+    }
+  }
+  function courseForCloud(uid) {
+    if (courseBlocked || !courseUid || courseUid !== String(uid || '') || csOwner() !== courseUid) return null;
+    var merged = mergeCourse(mergeCourse(ST, csGet(K.KEY)), courseCloud);
+    return courseHas(merged) ? coursePublic(merged) : null;
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== K.KEY && e.key !== COURSE_OWNER) return;
+    if (courseUid && csOwner() !== courseUid) { courseBlocked = true; courseUid = ''; ST = load(); }
+    else if (!courseBlocked) ST = mergeCourse(ST, csGet(K.KEY));
+    if (root.parentNode && !modal) render();
+  });
+  /* AQ_COURSE_SYNC_END */
+
+  window.AQCourse = { render: render, openModule: openModule, openExam: openExamIntro, openCert: openCert, state: function () { return ST; }, merge: mergeCourse, adopt: courseAdopt, forCloud: courseForCloud, signOut: function () { courseUid = ''; courseCloud = null; } };
 })();
 
 /* ---------- Alerts core (layer 1c): pure rule checks, no DOM. Unit-tested in Node (test-course-alerts.js). ----------
@@ -22929,7 +23255,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQAvatarCo
         who.appendChild(h('div', { class: 'ph-cta' }, btn('Create Free Account', function () { window.AQAuth.open('signup'); }, 'pri', { id: 'phSignUp' }), btn('Sign in', function () { window.AQAuth.open('signin'); }, '', { id: 'phSignIn' })));
         who.appendChild(h('ul', { class: 'ph-saves' },
           h('li', null, h('b', { text: 'A free account saves: ' }), 'your private Journal and your Simulator progress, so they follow you to any device.'),
-          h('li', null, h('b', { text: 'Stays in this browser: ' }), 'Learn course progress, your streak, alerts, saved tickers and settings.')));
+          h('li', null, h('b', { text: 'Saved data: ' }), 'Alerts, saved tickers and settings stay in this browser. Course progress and your streak also sync when you are signed in.')));
       } else who.appendChild(h('p', { class: 'ph-note', text: 'Accounts are not switched on yet. Everything below works as a guest and is saved on this device.' }));
     }
     kids(ident, [avatar, who]);
@@ -28079,7 +28405,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
   function hasProgress(s) { return Object.keys(s.lessons.done).length > 0 || Object.keys(s.readDays || {}).length > 0 || s.guide.status !== 'new' || s.guide.step > 0 || !!s.guide.hidden; }
   var Store = {
     get: function () { return ST; },
-    set: function (next, opts) { ST = K.validate(next, IDS); save(); emit(); if (!opts || opts.cloud !== false) cloudPing(); },
+    set: function (next, opts) {
+      var n = K.validate(next, IDS), stored = load();
+      if (stored.owner === n.owner) { var m = K.merge(stored, n, IDS); m.owner = n.owner; n = m; }
+      ST = n; save(); emit(); if (!opts || opts.cloud !== false) cloudPing();
+    },
     on: function (f) { subs.push(f); },
     /* what goes into the member's Journal document; null when there is nothing to keep */
     forCloud: function () { return hasProgress(ST) ? K.cloudView(ST) : null; },
@@ -28093,7 +28423,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQTryCore;
     }
   };
   window.AQLearnStore = Store;
-  window.addEventListener('storage', function (e) { if (e.key === K.KEY) { ST = load(); emit(); } });
+  window.addEventListener('storage', function (e) {
+    if (e.key === K.KEY) {
+      var stored = load();
+      if (stored.owner === ST.owner) { var m = K.merge(ST, stored, IDS); m.owner = stored.owner; ST = m; }
+      else ST = stored;
+      emit();
+    }
+  });
   function ui() { try { return JSON.parse(localStorage.getItem(K.UI_KEY) || 'null') || {}; } catch (_) { return {}; } }
   function setUi(o) { try { localStorage.setItem(K.UI_KEY, JSON.stringify(Object.assign(ui(), o))); } catch (_) {} }
 
@@ -39986,8 +40323,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = AQFairCore
   // Lightweight background check for unread Community messages when signed in
   setTimeout(function () {
     syncSeenCloud(0);
-    if (window.AQAuth && window.AQAuth.isSignedIn && window.AQAuth.isSignedIn() && window.AQAuth.fs && window.AQAuth.fs.query) {
-      window.AQAuth.fs.query('chat/main/messages', 'createdAt', true, 12).then(checkUnreadFromRows).catch(function () {});
+    if (window.AQAuth && window.AQAuth.isSignedIn && window.AQAuth.isSignedIn() && window.AQAuth.fs && window.AQAuth.fs.queryAt) {
+      window.AQAuth.fs.queryAt('chat/main', 'messages', 12, ['createdAt', 'DESC']).then(checkUnreadFromRows).catch(function () {});
     }
   }, 4500);
 

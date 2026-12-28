@@ -1990,11 +1990,11 @@ body[data-tab="mystats"] {
     letter-spacing: .2px;
     line-height: 1.2;
   }
-  #view-sim.pc-active #pcPortfolioCard > .pc-bh > span:first-child {
+  #view-sim.pc-active #pcPortfolioCard .pc-portfolio-full {
     display: none;
   }
-  #view-sim.pc-active #pcPortfolioCard > .pc-bh::before {
-    content: 'Practice ·';
+  #view-sim.pc-active #pcPortfolioCard .pc-portfolio-short {
+    display: inline;
   }
   #view-sim.pc-active #pcPortfolioCard .pc-bh-r {
     white-space: normal;
@@ -2458,3 +2458,170 @@ body[data-tab="mystats"] {
   }
 }
 #view-mystats #msRoot #msActive[hidden] { display: none !important; }
+
+.pc-portfolio-short { display: none; }
+@media (max-width: 960px) {
+  #view-sim.pc-active #pcPortfolioCard .pc-portfolio-short { display: inline; }
+}
+
+/* Laptop screens: keep trade cards readable and let the page scroll. */
+@media (min-width: 1100px) and (max-height: 1000px) {
+  #view-sim.pc-active:not([data-simview="compare"]) {
+    height: auto !important;
+    min-height: calc(calc(100vh / var(--aqz, 1)) - var(--aq-hdr, 66px) - 6px) !important;
+    overflow: visible !important;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) .pc-shell {
+    height: auto !important;
+    align-items: start;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) #pcHub {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    align-self: stretch;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) #pcMain,
+  #view-sim.pc-active:not([data-simview="compare"]) #pcGridWrap,
+  #view-sim.pc-active:not([data-simview="compare"]) #simPositions {
+    height: auto !important;
+    min-height: 0;
+    overflow: visible !important;
+    flex: 0 0 auto;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) .pc-cards-grid[data-pc-view="standard"] {
+    height: auto !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: minmax(300px, auto) !important;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) .pc-cards-grid[data-pc-view="compact"] {
+    height: auto !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: minmax(270px, auto) !important;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) .pc-cards-grid[data-pc-view="ultra"] {
+    height: auto !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: minmax(220px, auto) !important;
+  }
+  #view-sim.pc-active:not([data-simview="compare"]) .pc-cards-grid > .pc-card .cm-payoff {
+    min-height: 90px !important;
+  }
+  #view-sim.pc-active #pcCommCard.pc-comm-none {
+    align-self: flex-start;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Return navigation from Community Trades and Compare Markets */
+#view-sim.pc-active #pcSubNav { display: none; }
+#view-sim.pc-active.pc-mode-comm #pcSubNav,
+#view-sim.pc-active.cm-on #pcSubNav,
+#view-sim.pc-active[data-simview="compare"] #pcSubNav {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 3px;
+  border: 1px solid var(--pc-bdr-soft);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#view-sim.pc-active #pcSubNav .pc-seg-btn { color: var(--pc-txt2); padding: 6px 12px; }
+#view-sim.pc-active.pc-mode-comm #pcSubNav [data-sub="comm"],
+#view-sim.pc-active[data-simview="compare"] #pcSubNav [data-sub="compare"] {
+  background: rgba(245, 196, 81, 0.16);
+  color: var(--pc-gold);
+  border-color: var(--pc-bdr-gold);
+}
+@media (max-width: 960px) {
+  #view-sim.pc-active #pcSubNav { width: 100%; }
+  #view-sim.pc-active #pcSubNav .pc-seg-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 4px; }
+  .p2-overlay .p2-sheet .sim-setbar { flex-wrap: wrap; padding-left: 0; padding-right: 0; }
+  .p2-overlay .p2-sheet #simSaveSet { width: 100%; flex: 1 1 100%; min-height: 44px; box-sizing: border-box; }
+}
+
+/* Readable challenge names */
+#view-sim.pc-active #pcTrophyCard .pc-trophies {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+#view-sim.pc-active #pcTrophyCard .pc-tr {
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+#view-sim.pc-active #pcTrophyCard .pc-tr span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: normal;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0;
+}
+#view-sim.pc-active #pcTrophyCard .pc-tr.locked { opacity: .72; }
+
+#view-mystats #msDist .ms-vl {
+  white-space: pre-line !important;
+  text-align: center;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  overflow-wrap: normal;
+}
+#view-mystats #msDist .ms-vcol { min-width: 0; }
+#view-mystats #msInsights .ms-ins-l {
+  display: flex !important;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: space-evenly;
+  gap: 4px !important;
+}
+#view-mystats #msInsights .ms-ins {
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 5px 8px !important;
+}
+
+@media (max-width: 960px) {
+  #view-sim.pc-active #pcTrophyCard .pc-tr {
+    flex-direction: column;
+    height: auto;
+    min-height: 30px;
+    padding: 2px 1px;
+  }
+  #view-sim.pc-active #pcTrophyCard .pc-tr i { display: none; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr span { font-size: 9.5px !important; }
+
+  body[data-tab="sim"] #toast,
+  body[data-tab="mystats"] #toast {
+    bottom: calc(var(--aq-bar, 61px) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    background: #10161f !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    z-index: 1200 !important;
+  }
+  body[data-tab="sim"] #toast:not(.show),
+  body[data-tab="mystats"] #toast:not(.show) {
+    visibility: hidden;
+    transition: opacity .22s, visibility 0s linear .22s;
+  }
+}
+
+@media (min-width: 961px) {
+  #view-sim.pc-active #pcTrophyCard .pc-tr { padding-left: 2px; padding-right: 2px; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr span { font-size: 9.5px !important; letter-spacing: -.2px; }
+}
+@media (max-width: 960px) {
+  #view-sim.pc-active #pcTrophyCard .pc-tr { padding-left: 2px; padding-right: 2px; }
+  #view-sim.pc-active #pcTrophyCard .pc-tr span { letter-spacing: -.2px; }
+}
+
+.p2-partial-row { margin-top: 12px; }
+.p2-partial-row button { width: 100%; min-height: 44px; }
+.p2-overlay select[aria-label="Units to close"] { width: 100%; min-height: 44px; font-size: 16px; }

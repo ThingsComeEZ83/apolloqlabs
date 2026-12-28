@@ -989,6 +989,9 @@
         el('button', { type: 'button', class: 'p2-d2-act danger', onclick: function () { closeOverlay(); openCloseSheet(p, pl, cardEl); } },
           iconSvg('M15 9l-6 6m0-6l6 6m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 18),
           el('span', { text: 'Close' })),
+        cardEl && cardEl.querySelector('select[aria-label="Units to close"]') ? el('button', { type: 'button', class: 'p2-d2-act', onclick: function () { closeOverlay(); openPartialCloseSheet(p, cardEl); } },
+          iconSvg('M15 9l-6 6m0-6l6 6m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 18),
+          el('span', { text: 'Partial Close' })) : null,
         el('button', { type: 'button', class: 'p2-d2-act', disabled: !hasOpt, onclick: function () { closeOverlay(); clickRealCardBtn(cardEl, 'what if'); } },
           iconSvg('M3 17c3-1 4-8 7-8s3 6 6 6 3-4 5-5', 18),
           el('span', { text: 'What If…' }))));
@@ -998,9 +1001,40 @@
     openSheet(el('div', { class: 'p2-d2-wrap' }, topBar, hero, delayedNote, row1, row2, row3), false, 'p2-d2-modal');
   }
 
+  function openPartialCloseSheet(p, cardEl) {
+    var original = cardEl && cardEl.querySelector('select[aria-label="Units to close"]');
+    if (!original) return;
+    var select = el('select', { class: 'inp', 'aria-label': 'Units to close' });
+    Array.prototype.forEach.call(original.options, function (o) {
+      select.appendChild(el('option', { value: o.value, text: o.textContent }));
+    });
+    select.value = original.value;
+    var content = el('div', null,
+      el('div', { class: 'p2-sh-hd' },
+        el('h3', { class: 'p2-sh-title', text: 'Partial Close ' + p.ticker }),
+        el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay })),
+      el('div', { class: 'p2-box' },
+        el('div', { class: 'p2-lbl', text: 'Close Part of the Position' }),
+        select),
+      el('div', { class: 'p2-sh-acts' },
+        el('button', { type: 'button', class: 'p2-btn-sec', text: 'Cancel', onclick: closeOverlay }),
+        el('button', { type: 'button', class: 'p2-btn-pri', text: 'Close Part', onclick: function () {
+          var current = document.getElementById('simpos-' + p.id) || cardEl;
+          var sel = current.querySelector('select[aria-label="Units to close"]');
+          var part = sel && sel.closest('.sim-sub');
+          var btn = part && Array.prototype.filter.call(part.querySelectorAll('button'), function (b) { return b.textContent.trim() === 'Close Part'; })[0];
+          if (!sel || !btn) return;
+          sel.value = select.value;
+          closeOverlay();
+          btn.click();
+        } })));
+    openSheet(content, true);
+  }
+
   /* ---- 1-Tap Close Confirmation Sheet ---- */
   function openCloseSheet(p, estPl, cardEl) {
     var C = window.AQSimCore;
+    var canPartial = !!(cardEl && cardEl.querySelector('select[aria-label="Units to close"]'));
     var content = el('div', null,
       el('div', { class: 'p2-sh-hd' },
         el('h3', { class: 'p2-sh-title', text: 'Close position?' }),
@@ -1013,6 +1047,8 @@
           el('div', { class: 'p2-pc-pl' },
             el('div', { class: 'p2-pc-plv ' + toneClass(estPl), text: smoney(estPl) }),
             el('div', { class: 'p2-stat-k', text: 'Est. P/L (fake money)' })))),
+      canPartial ? el('div', { class: 'p2-partial-row' },
+        el('button', { type: 'button', class: 'p2-btn-sec', text: 'Partial Close', onclick: function () { closeOverlay(); openPartialCloseSheet(p, cardEl); } })) : null,
       el('div', { class: 'p2-sh-acts' },
         el('button', { type: 'button', class: 'p2-btn-sec', text: 'Cancel', onclick: closeOverlay }),
         el('button', { type: 'button', class: 'p2-btn-pri', text: 'Confirm Close', onclick: function () {
@@ -1185,7 +1221,7 @@
     if (vp && view.getAttribute('data-simview') !== 'practice') vp.click();
     if (mode === 'comm') {
       view.classList.add('pc-mode-comm');
-      var segComm = $('cmSeg-sim-comm') || document.querySelector('#cmBar-sim button:nth-child(2)');
+      var segComm = $('cmSeg-sim-community') || document.querySelector('#cmBar-sim button:nth-child(2)');
       if (segComm) segComm.click();
       var spot = $('cmSpot-sim');
       if (spot) spot.classList.remove('hidden');
@@ -1317,12 +1353,19 @@
         list = C.challenges(acct || C.newAccount(100000, new Date().toISOString()), st || { closed: 0 }, notesFor) || [];
       }
     } catch (_) {}
-    var icons = ['🏁', '🛡️', '🎯', '📓', '⚡', '⚖️'];
-    var shortNames = ['First', 'Defined', 'Profit', 'Journal', 'IV', 'Disciplined'];
+    var labels = {
+      first: ['🏁', 'First Trade'],
+      spread: ['🛡️', 'Defined Risk'],
+      half: ['🎯', '50% Profit'],
+      crush: ['⚡', 'IV Crush'],
+      journal: ['📓', 'Trade Journal'],
+      size: ['⚖️', 'Risk Control']
+    };
     return list.map(function (item, idx) {
+      var label = labels[item.id] || ['🏆', item.t || ('Challenge ' + (idx + 1))];
       return {
-        icon: icons[idx % icons.length],
-        short: shortNames[idx] || ('Goal ' + (idx + 1)),
+        icon: label[0],
+        short: label[1],
         text: item.t || ('Challenge ' + (idx + 1)),
         done: !!item.done
       };
@@ -1393,7 +1436,7 @@
       var sideTag = el('span', { class: 'pc-leg-side ' + (isBuy ? 'buy' : 'sell'), text: isBuy ? 'BUY' : 'SELL' });
       var desc = L.type === 'stock'
         ? (L.qty + ' sh')
-        : (L.qty + '× $' + fmtStrike(L.strike) + (L.type === 'call' ? 'C' : 'P') + expTxt);
+        : (L.qty + '× ' + fmtStrike(L.strike) + (L.type === 'call' ? 'C' : 'P') + expTxt);
       wrap.appendChild(sideTag);
       wrap.appendChild(el('span', { text: desc }));
     });
@@ -1409,7 +1452,7 @@
     var pl = nowVal - basis;
     var denom = Math.abs(basis) > 0.01 ? Math.abs(basis) : 1;
     var plPct = (pl / denom) * 100;
-    var dl = p.expiry && C ? C.daysLeft(p.expiry, td) : null;
+    var dl = p.expiry && C ? C.daysLeft(p, td) : null;
     var an = computePositionAnalytics(p, m, pl, basis, dl);
     var stratName = C ? C.labelOf(p.preset) : (p.preset || 'Custom');
     var sig = signalForPosition(an, pl, plPct);
@@ -1554,6 +1597,14 @@
       if (oldSticky) oldSticky.remove();
 
       view.classList.add('pc-active');
+      // Community and Compare hide the main Practice shell; keep a way back.
+      if (!$('pcSubNav')) {
+        var subNav = el('div', { id: 'pcSubNav', class: 'pc-subnav', role: 'navigation', 'aria-label': 'Practice sections' },
+          el('button', { type: 'button', class: 'pc-seg-btn', 'data-sub': 'mine', text: 'My Practice', onclick: function () { switchPracticeSubView('mine'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn', 'data-sub': 'comm', text: 'Community Trades', onclick: function () { switchPracticeSubView('comm'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn', 'data-sub': 'compare', text: 'Compare Markets', onclick: function () { switchPracticeSubView('compare'); } }));
+        view.insertBefore(subNav, view.firstChild);
+      }
       var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
       var C = window.AQSimCore;
       var td = todayYmd();
@@ -1613,7 +1664,7 @@
       }
       hub.appendChild(el('div', { class: 'pc-bcard gold-b', id: 'pcPortfolioCard' },
         el('div', { class: 'pc-bh' },
-          el('span', { text: 'Practice Portfolio' }),
+          el('span', null, el('span', { class: 'pc-portfolio-full', text: 'Practice Portfolio' }), el('span', { class: 'pc-portfolio-short', text: 'Practice ·' })),
           el('span', { class: 'pc-bh-r', title: rank ? 'All-time community leaderboard by realized P/L' : 'No rank yet on the community leaderboard', text: 'FAKE MONEY · ' + (rank ? ('RANK #' + rank) : 'UNRANKED') })),
         el('div', { class: 'pc-bal-row' },
           el('b', { class: 'pc-bal-val', text: money(sm.equity) }),
@@ -1649,7 +1700,8 @@
         trophyGrid.appendChild(el('button', {
           type: 'button',
           class: 'pc-tr' + (ch.done ? '' : ' locked'),
-          title: ch.text,
+          title: ch.text + (ch.done ? ' (completed)' : ' (not completed)'),
+          'aria-label': ch.short + ': ' + ch.text + (ch.done ? ' (completed)' : ' (not completed)'),
           onclick: function () { openQuickPanel('chal'); }
         }, el('i', { text: ch.icon }), el('span', { text: ch.short })));
       });
@@ -1672,8 +1724,18 @@
       var recentComm = commList.slice().sort(function (a, b) {
         return String(b.closedAt || b.updatedAt || b.openedAt || '').localeCompare(String(a.closedAt || a.updatedAt || a.openedAt || ''));
       });
+      // Different accounts can share the same trade. Show each identical trade once in this sidebar.
+      var seenTradeIds = Object.create(null), seenTradeValues = Object.create(null);
+      var uniqueComm = recentComm.filter(function (t) {
+        var pl = fin(t.pnl) ? t.pnl : (fin(t.pl) ? t.pl : null);
+        var key = JSON.stringify([String(t.ticker || '').toUpperCase(), t.strategy || t.preset || t.stratLabel || '', t.status || '', pl != null ? Math.round(pl * 100) : null]);
+        if ((t.id && seenTradeIds[t.id]) || seenTradeValues[key]) return false;
+        if (t.id) seenTradeIds[t.id] = true;
+        seenTradeValues[key] = true;
+        return true;
+      });
       var sideComm = [], seenMembers = {}, laterComm = [];
-      recentComm.forEach(function (t) {
+      uniqueComm.forEach(function (t) {
         var key = t.uid || t.name || t.id;
         if (!seenMembers[key]) { seenMembers[key] = true; sideComm.push(t); }
         else laterComm.push(t);
@@ -1837,7 +1899,7 @@
       var showingCount = activeFilter === 'open' ? openPos.length : activeFilter === 'closed' ? closedPos.length : (openPos.length + closedPos.length);
       if (showingCount === 0) {
         var emp = el('div', { class: 'pc-empty', id: 'pcEmptyBox' },
-          el('h3', { text: activeFilter === 'closed' ? 'No closed practice trades yet' : 'Your Practice Account is ready ($100,000 fake money)' }),
+          el('h3', { text: activeFilter === 'closed' ? 'No closed practice trades yet' : 'Your Practice Account is ready (' + money(acct && fin(acct.start) ? acct.start : 100000).replace(/\.00$/, '') + ' fake money)' }),
           el('p', { text: activeFilter === 'closed' ? 'Close an open position or let it expire to record your first finished trade and unlock full My Stats charts.' : 'Test options strategies with zero real-money risk. Follow three quick steps:' }),
           activeFilter !== 'closed' ? el('ol', null,
             el('li', { text: 'Open the Trade tab and pick any stock or ETF.' }),
