@@ -457,6 +457,8 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
     min-height: 28px !important;
   }
   #view-watch #wtGrid {
+    height: auto !important;
+    min-height: 0 !important;
     gap: 10px !important;
     grid-template-rows: repeat(2, auto) !important;
     grid-auto-rows: auto !important;
