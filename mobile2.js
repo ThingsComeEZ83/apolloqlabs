@@ -716,7 +716,7 @@
     }
 
     // Compact expandable open position cards (.sim-pos, .cm-card, .pc-pos-card)
-    var cards = view.querySelectorAll('.pc-surface, .p2-pc, .sim-pos, .pc-pos-card');
+    var cards = view.querySelectorAll('.pc-surface'); if (!cards.length) cards = view.querySelectorAll('.p2-pc, .sim-pos, .pc-pos-card');
     for (var i = 0; i < cards.length; i++) {
       if (!cards[i].querySelector('.m2-pos-expand')) {
         (function (card) {

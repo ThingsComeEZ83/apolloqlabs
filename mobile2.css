@@ -2141,22 +2141,23 @@
     order: 3 !important;
     width: 100% !important;
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
     overflow: visible !important;
-    gap: 3px !important;
+    gap: 2px !important;
     padding: 0 !important;
     margin: 0 !important;
   }
   html body #aqArcadeOverlay .aqa-topbar .aqa-hud .aqa-pill,
   html body #aqArcadeOverlay .aqa-topbar .aqa-hud button {
     flex: 0 1 auto !important;
-    height: 23px !important;
-    min-height: 23px !important;
-    padding: 0 5px !important;
-    font-size: 9.2px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 8.6px !important;
     line-height: 1 !important;
+    letter-spacing: -0.01em !important;
     white-space: nowrap !important;
   }
   html body #aqArcadeOverlay .aqa-game-cover { position: relative !important; overflow: hidden !important; }
