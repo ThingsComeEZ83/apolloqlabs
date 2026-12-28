@@ -7,6 +7,7 @@
   var REF_KEY = 'apolloqlabs.ref.v1';
   var BRIEF_ALERT_KEY = 'apolloqlabs.briefAlertDate.v1';
   var DATA_STAMPS = {};
+  var STAMPS_PROMISE = null;
   var MODAL_EL = null;
 
   function $(id) { return document.getElementById(id); }
@@ -304,7 +305,8 @@
   ];
 
   function loadDataStamps() {
-    return Promise.all(DATA_SOURCES.map(function (src) {
+    if (STAMPS_PROMISE) return STAMPS_PROMISE;
+    STAMPS_PROMISE = Promise.all(DATA_SOURCES.map(function (src) {
       return fetchJson(src.url).then(function (j) {
         var raw = '';
         for (var i = 0; i < src.field.length; i++) {
@@ -315,6 +317,7 @@
         DATA_STAMPS[src.key] = { raw: '', fmt: '', data: null };
       });
     }));
+    return STAMPS_PROMISE;
   }
 
   function matchPanelKey(card, headingText) {
@@ -469,7 +472,7 @@
       }
     }
     var latestStamp = (strip && strip.built) || (vix && vix.generated_at) || (dr && dr.generated_at) || '';
-    var briefDate = sessionRaw ? fmtSessionDate(sessionRaw) : ((strip && strip.built && fmtCtStamp(strip.built)) || ctToday());
+    var briefDate = sessionRaw ? fmtSessionDate(sessionRaw) : 'Latest session';
 
     var proBullets = [
       'Volatility Snapshot: Cboe VIX at ' + vixStr + (vixChg ? ' (' + vixChg + ')' : '') + (vix && vix.year_low && vix.year_high ? ' (52-week range ' + Number(vix.year_low).toFixed(2) + '–' + Number(vix.year_high).toFixed(2) + ').' : '.')
@@ -521,7 +524,7 @@
   }
 
   function loadBrief() {
-    return Promise.resolve(buildLiveBrief(null));
+    return loadDataStamps().then(function () { return buildLiveBrief(null); });
   }
 
   function openDailyBrief() {
