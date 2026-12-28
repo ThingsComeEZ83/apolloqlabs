@@ -1571,7 +1571,7 @@
             el('div', { class: 'pc-bar', id: 'pcBar' }),
             el('div', { class: 'pc-mob-ctrl', id: 'pcMobCtrl' }),
             el('div', { class: 'pc-grid-wrap', id: 'pcGridWrap' })));
-        view.insertBefore(shell, root);
+        root.insertBefore(shell, root.firstChild);
       }
 
       // 1. Left Hub
@@ -1827,7 +1827,7 @@
         if (enhancing) return;
         clearTimeout(timer);
         timer = setTimeout(enhancePractice, 30);
-      }).observe(simRoot, { childList: true });
+      }).observe(simRoot, { childList: true, subtree: true });
     }
     if (window.MutationObserver) {
       new MutationObserver(function () {

@@ -1875,3 +1875,7 @@ body[data-tab="mystats"] {
     display: contents !important;
   }
 }
+
+/* Ensure sticky header never covers scrollIntoView targets */
+#view-mystats button, #view-mystats .ms-active, #view-sim button { scroll-margin-top: 80px; }
+#view-mystats .ms-active { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0; }
