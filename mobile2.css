@@ -1705,12 +1705,7 @@
   /* ── v2.4 FIXES ──────────────────────────────────────────────────────── */
 
   /* 1. Single back pill: hide duplicate #aqBackBtn on mobile views that have our own back bar */
-  html body[data-tab="markets"] #aqBackBtn,
-  html body[data-tab="charts"] #aqBackBtn,
-  html body[data-tab="investors"] #aqBackBtn,
-  html body[data-tab="flow"] #aqBackBtn,
-  html body[data-tab="finder"] #aqBackBtn,
-  html body[data-tab="planner"] #aqBackBtn {
+  html body #aqBackBtn {
     display: none !important;
   }
 

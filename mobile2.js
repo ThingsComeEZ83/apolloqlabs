@@ -733,8 +733,12 @@
           'data-sec': c.id,
           onclick: function () {
             if (c.pro) {
-              var realMerch = view.querySelector('.st-cats button[data-tier-lock], #stCats button[data-tier-lock]');
+              var realMerch = view.querySelector('button[data-tier-lock="pro"]');
               if (realMerch) { realMerch.click(); return; }
+              if (window.AQTier && typeof window.AQTier.isAtLeast === 'function' && !window.AQTier.isAtLeast('pro')) {
+                if (window.AQTier.jumpToStore) window.AQTier.jumpToStore('plan-pro');
+                return;
+              }
             }
             view.setAttribute('data-m2-store', c.id);
             var all = catBar.querySelectorAll('.m2-scat-btn');
