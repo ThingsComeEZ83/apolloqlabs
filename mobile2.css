@@ -1226,7 +1226,20 @@
     padding-right: 6px !important;
     margin-right: 2px !important;
   }
-  #view-store #stStickyBar .st-jump.m2-st-on {
+  #view-store #stStickyBar .st-jump.gt-star {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 0 11px !important;
+    font-size: 11.5px !important;
+    border-radius: 999px !important;
+    color: var(--m2-txt-2) !important;
+    background: rgba(14, 26, 52, 0.85) !important;
+    border: 1px solid rgba(240, 185, 58, 0.18) !important;
+  }
+  #view-store #stStickyBar .st-jump.m2-st-on,
+  #view-store #stStickyBar .st-jump.gt-star.m2-st-on {
     background: rgba(240, 185, 58, 0.18) !important;
     border: 1px solid rgba(240, 185, 58, 0.52) !important;
     color: var(--m2-gold-hi) !important;
@@ -1392,13 +1405,46 @@
     box-shadow: 0 0 0 1px rgba(240, 185, 58, 0.22) !important;
   }
 
-  /* 10. Reports: Tidy orphan info icon in #fCal header */
-  html body #calOverlay #fCal > h2 .info {
+  /* 10. Reports: Restore #fCal > h2 .info beside OFFICIAL SCHEDULES pill + About Official Schedule disclosure on same row */
+  html body #calOverlay #fCal > h2 {
+    font-size: 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    margin: 0 0 8px !important;
+  }
+  html body #calOverlay #fCal > h2 .sp {
     display: none !important;
   }
-  html body #calOverlay #fCal > h2 {
-    justify-content: flex-start !important;
-    margin: 0 0 6px !important;
+  html body #calOverlay #fCal > h2 .pill {
+    order: 1 !important;
+    font-size: 10.5px !important;
+    padding: 3px 8px !important;
+    margin: 0 !important;
+  }
+  html body #calOverlay #fCal > h2 .info {
+    order: 2 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    font-size: 12px !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  html body #calOverlay #fCal > h2 #m2ReportsNoteBtn.m2-cal-disc {
+    order: 3 !important;
+    margin: 0 0 0 auto !important;
+    font-size: 11px !important;
+    min-height: 26px !important;
+    height: 26px !important;
+    padding: 0 9px !important;
+    white-space: nowrap !important;
   }
 
   /* 11. Sign-in (#aqModal): Gold focus ring + remove empty gap above Sign in button */

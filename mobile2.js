@@ -434,7 +434,7 @@
     lead.parentElement.insertBefore(btn, lead);
   }
 
-  /* 8. Market-Moving Reports (#calOverlay): Collapse verbose schedule note */
+  /* 8. Market-Moving Reports (#calOverlay): Collapse verbose schedule note & keep row neat with OFFICIAL SCHEDULES + .info */
   function wireReportsMobile() {
     if (!mq.matches) return;
     var fCal = document.getElementById('fCal');
@@ -445,7 +445,7 @@
     var btn = h('button', {
       id: 'm2ReportsNoteBtn',
       type: 'button',
-      class: 'm2-disclosure-btn',
+      class: 'm2-disclosure-btn m2-cal-disc',
       'aria-expanded': 'false',
       text: 'About Official Schedule ▾',
       onclick: function () {
@@ -454,7 +454,9 @@
         btn.textContent = hid ? 'About Official Schedule ▾' : 'Hide Schedule Info ▴';
       }
     });
-    note.parentElement.insertBefore(btn, note);
+    var h2 = fCal.querySelector(':scope > h2');
+    if (h2) h2.appendChild(btn);
+    else note.parentElement.insertBefore(btn, note);
   }
 
   /* 9. Alerts Modal: Collapse large "How these work" banner */
@@ -535,7 +537,7 @@
       var nftBtn = h('button', {
         id: 'm2NftJump',
         type: 'button',
-        class: 'st-jump',
+        class: 'st-jump gt-star',
         text: 'NFT Vault'
       });
       if (merchBtn) jumpsWrap.insertBefore(nftBtn, merchBtn);
@@ -560,22 +562,52 @@
       else if (/^NFT Vault/i.test(txt)) sec = 'nft';
       btn.setAttribute('data-m2-st-sec', sec);
 
-      // Bubble phase so existing capture-phase PRO lock interceptors run first untouched
-      btn.addEventListener('click', function () {
-        if (btn.hasAttribute('data-tier-lock') && btn.classList.contains('aq-tier-locked-btn')) {
-          return;
-        }
-        vs.setAttribute('data-m2-store', sec);
-        setActiveJump(btn);
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      });
+      var isLocked = btn.hasAttribute('data-tier-lock') || btn.classList.contains('aq-tier-locked-btn');
+      if (isLocked) return;
+
+      // gt-star makes in-app back module ignore Store section switches (no bogus "Back to Store" pill / history push)
+      btn.classList.add('gt-star');
+
+      if (sec === 'merch') {
+        // Unlocked Merch button: its onclick calls render() synchronously and schedules jumpTo('stMerch').
+        // Set data-m2-store='merch' in capture phase BEFORE onclick rebuilds #stStickyBar, then cancel smooth scroll.
+        btn.addEventListener('click', function () {
+          if (btn.hasAttribute('data-tier-lock') || btn.classList.contains('aq-tier-locked-btn')) return;
+          vs.setAttribute('data-m2-store', 'merch');
+          setTimeout(function () {
+            wireStoreSections();
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }, 20);
+        }, true);
+      } else {
+        // Non-merch buttons only had jumpTo(...) in onclick; clear it so smooth scroll never fights our instant switch
+        btn.onclick = null;
+        btn.addEventListener('click', function () {
+          vs.setAttribute('data-m2-store', sec);
+          setActiveJump(btn);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+      }
     });
 
-    if (!jumpsWrap.querySelector('.m2-st-on')) {
-      var first = jumpsWrap.querySelector('[data-m2-st-sec="plans"]');
-      if (first) first.classList.add('m2-st-on');
-    }
+    // Always sync highlight to the current data-m2-store (survives Store render() rebuilds)
+    var cur = vs.getAttribute('data-m2-store') || 'plans';
+    var targetBtn = cur === 'merch'
+      ? (jumpsWrap.querySelector('.st-jump-cat.on') || jumpsWrap.querySelector('[data-m2-st-sec="merch"]'))
+      : jumpsWrap.querySelector('[data-m2-st-sec="' + cur + '"]');
+    if (targetBtn) setActiveJump(targetBtn);
   }
+
+  // Reset Store to plans whenever entered from another tab (so jumpToStore() always lands on visible plans)
+  document.addEventListener('aq:tabshow', function (e) {
+    if (!mq.matches) return;
+    var name = e && (e.detail && typeof e.detail === 'object' ? e.detail.name : e.detail);
+    if (name === 'store') {
+      var vs = document.getElementById('view-store');
+      if (vs) vs.setAttribute('data-m2-store', 'plans');
+      setTimeout(wireStoreSections, 0);
+    }
+  });
 
   /* 13. More Sheet: Update stale Games subtitle to reflect all 7 games */
   function wireMoreSheet() {
