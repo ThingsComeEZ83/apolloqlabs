@@ -1,0 +1,13 @@
+rules_version='2';
+service cloud.firestore{match /databases/{db}/documents{
+ match /users/{uid}/entitlements/{doc}{
+  allow read: if request.auth!=null && request.auth.uid==uid;
+  allow write: if request.auth!=null && request.auth.uid==uid
+   && request.resource.data.source in ['trial','referral','earn']
+   && request.resource.data.expiresAt < request.time + duration.value(8,'d');
+ }
+ match /growthEvents/{id}{
+  allow create: if request.auth!=null && request.resource.data.uid==request.auth.uid;
+  allow read,update,delete: if false;
+ }
+}}
