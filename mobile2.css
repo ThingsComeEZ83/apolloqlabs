@@ -2292,3 +2292,38 @@
     margin-bottom: 6px;
   }
 }
+
+/* Restore access to controls hidden or reduced by the mobile redesign. */
+@media (max-width: 768px) {
+  html body header #acctBtn,
+  html body header #alertsBell {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    flex: 0 0 44px !important;
+  }
+  html body[data-tab="dash"] {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html body #view-investors input[type="range"].inv-yr {
+    box-sizing: border-box !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    background: linear-gradient(90deg, #1d4ed8, var(--m2-gold)) center / 100% 6px no-repeat !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-runnable-track {
+    height: 6px !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+  }
+  html body #view-investors input[type="range"].inv-yr::-webkit-slider-thumb {
+    margin-top: -7px !important;
+  }
+  html body #view-charts #ctRoot .ct-bar .ct-mkt-pill:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center !important;
+    max-width: 100% !important;
+  }
+}
