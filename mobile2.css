@@ -2266,3 +2266,29 @@
     background: var(--m2-card) !important;
   }
 }
+
+/* Preserve the minimum 44px touch targets on mobile. */
+@media (max-width: 768px) {
+  html body .m2-seg-btn,
+  html body .m2-ttool-btn,
+  html body .m2-gold-btn,
+  html body .m2-trade-sec-btn,
+  html body .m2-back-pill,
+  html body #m2InvAboutBtn,
+  html body #m2InvMore {
+    box-sizing: border-box !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    height: auto !important;
+  }
+  html body .m2-seg {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+  }
+  html body #view-dash .m2-trade-tools,
+  html body #view-dash .m2-trade-kpis,
+  html body #view-dash .m2-trade-cta-row {
+    margin-bottom: 6px;
+  }
+}
