@@ -1,6 +1,38 @@
 /* ApolloQLabs feature flags. Set to true to enable the live Fake News Checker. */
 window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 
+/* Tier enforcement (2026-12-28, Joe): everyone Free, Joe Ultra, Josh Pro.
+   No ?tier / localStorage bypass. Identity only from Firebase Auth.
+   CONFIG: add Josh's Firebase UID/email below when known (placeholder).
+   Trial/referral/earn Pro (aq_pro_until, server-capped in firestore.rules) still grants temporary Pro. */
+(function(){'use strict';
+ var OWNER_EMAILS=['joseph.apollo@gmail.com'],OWNER_UIDS=[];
+ var JOSH_EMAILS=[/* TODO Josh Novak email */],JOSH_UIDS=[/* TODO Josh Novak Firebase UID */];
+ var TIER_KEYS=['tier','aq_tier','apollo_tier','aq_plan','plan','aq_subscription_tier','subscription_tier','user_tier','aq_user_tier','membership_tier','aq_membership','aqTier','tierOverride','aq_tier_override'];
+ try{var u=new URL(location.href);if(u.searchParams.has('tier')){u.searchParams.delete('tier');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}
+ function clean(){TIER_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}try{sessionStorage.removeItem(k);}catch(e){}});}
+ clean();
+ try{var _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(TIER_KEYS.indexOf(String(k))>-1)return;return _set.call(this,k,v);};}catch(e){}
+ function trialPro(){try{return +localStorage.getItem('aq_pro_until')>Date.now();}catch(e){return false;}}
+ function user(){try{if(window.firebase&&firebase.auth&&firebase.auth().currentUser)return firebase.auth().currentUser;}catch(e){}
+  try{if(window.AQAuth&&AQAuth.user)return typeof AQAuth.user==='function'?AQAuth.user():AQAuth.user;}catch(e){}return null;}
+ function effective(){var usr=user(),em=usr&&usr.email?String(usr.email).toLowerCase():'',uid=usr&&usr.uid?String(usr.uid):'';
+  if(OWNER_EMAILS.indexOf(em)>-1||OWNER_UIDS.indexOf(uid)>-1)return 'ultra';
+  if(JOSH_EMAILS.indexOf(em)>-1||JOSH_UIDS.indexOf(uid)>-1)return 'pro';
+  return trialPro()?'pro':'free';}
+ function apply(){clean();var t=effective();window.AQTier=t;
+  try{if(document.body&&document.body.getAttribute('data-tier')!==t)document.body.setAttribute('data-tier',t);}catch(e){}
+  try{document.documentElement.setAttribute('data-tier',t);}catch(e){}return t;}
+ window.AQApplyTier=apply;apply();
+ document.addEventListener('DOMContentLoaded',function(){apply();
+  try{new MutationObserver(function(){if(document.body&&document.body.getAttribute('data-tier')!==effective())apply();})
+   .observe(document.body,{attributes:true,attributeFilter:['data-tier']});}catch(e){}});
+ var tries=0,iv=setInterval(function(){apply();tries++;
+  try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(function(){apply();});clearInterval(iv);}}catch(e){}
+  if(tries>40)clearInterval(iv);},500);
+ setInterval(apply,3000);
+})();
+
 /* Email capture + Do Not Sell/Share opt-out (2026-12-28). Consent-gated. */
 (function(){'use strict';
  var K='aq_email_capture_v1',OK='aq_do_not_sell_share';

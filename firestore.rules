@@ -1,4 +1,6 @@
 rules_version='2';
+// Tier policy 2026-12-28: everyone Free, Joe Ultra, Josh Pro (client growth-flags.js, Firebase Auth identity).
+// TODO: add Josh Firebase UID/email in growth-flags.js JOSH_UIDS/JOSH_EMAILS. Entitlements below only trial/referral/earn, capped <8d.
 service cloud.firestore{match /databases/{db}/documents{
  match /users/{uid}/entitlements/{doc}{
   allow read: if request.auth!=null && request.auth.uid==uid;
