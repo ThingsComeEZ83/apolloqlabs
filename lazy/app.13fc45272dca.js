@@ -45279,7 +45279,7 @@ else document.addEventListener('DOMContentLoaded',function(){enhance();new Mutat
       makeRow('▶', 'Watch', 'YouTube lessons, Shorts & 12 Facebook Reels', watchLocked ? 'PRO' : '', function () {
         if (watchBtn) watchBtn.click(); else location.hash = '#watch';
       }),
-      makeRow('🛍️', 'Store', 'Memberships, 66 Apps, Add-Ons & Merch', '', function () {
+      makeRow('🛍️', 'Store', 'Memberships, ' + (window.AQStoreApps && window.AQStoreApps.list ? window.AQStoreApps.list.length : 75) + ' Apps, Add-Ons & Merch', '', function () {
         if (storeBtn) storeBtn.click(); else location.hash = '#store';
       }),
       makeRow('📰', 'Market-Moving Reports', 'Economic calendar & Live X stock news', calLocked ? 'PRO' : '', function () {
