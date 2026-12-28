@@ -958,6 +958,7 @@
       window.AQGrowth.openAITradeReview = openAITradeReview;
       window.AQGrowth.openScorecardModal = openScorecardModal;
       window.AQGrowth.starterStatus = starterStatus;
+  try { window.dispatchEvent(new Event('aq:growthready')); } catch (_) {}
       window.AQGrowth.isGrowthBadgeEarned = isGrowthBadgeEarned;
     }
   }

@@ -3382,3 +3382,416 @@ body[data-tab="mystats"] #aqBackBtn{display:none!important}
     justify-content: flex-end !important;
   }
 }
+
+/* === Practice Finish v2.3 (NBHF-319 Round 2) === */
+
+/* 1. Zero-overlap All + Standard/Compact/Ultra grids on desktop */
+@media (min-width: 1100px) {
+  #view-sim.pc-active #pcGridWrap {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  #view-sim.pc-active #pcGridWrap #simPositions,
+  #view-sim.pc-active #pcGridWrap #pcClosedGrid {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: relative !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    align-content: start !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] {
+    grid-auto-rows: minmax(276px, auto) !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] {
+    grid-auto-rows: minmax(242px, auto) !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] {
+    grid-auto-rows: minmax(182px, auto) !important;
+    gap: 7px !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid.pc-closed-gap {
+    margin-top: 4px !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
+    min-height: 256px !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="compact"] .pc-closed-card {
+    min-height: 220px !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="ultra"] .pc-closed-card {
+    min-height: 168px !important;
+  }
+}
+
+/* 2. Featured SPY card: eliminate empty gap below Max Profit */
+#view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] > .pc-card.pc-featured .pc-feat-left {
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+.pc-feat-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(10, 15, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pc-fm-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pc-fm-item > span { font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .03em; }
+.pc-fm-item > b { font-size: 12px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 3. Closed card SVG Outcome Chart (replaces flat gray bar) */
+.pc-closed-viz {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(8, 13, 28, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  margin-top: 2px;
+}
+.pc-cv-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 40px;
+}
+
+/* 4. Alert toasts: never cover cards or controls on desktop or phone */
+@media (min-width: 1100px) {
+  body[data-tab="sim"] #toast,
+  body[data-tab="mystats"] #toast {
+    left: 16px !important;
+    right: auto !important;
+    bottom: 14px !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: 274px !important;
+    text-align: left !important;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+    pointer-events: none !important;
+    z-index: 1200 !important;
+  }
+}
+@media (max-width: 1099px) {
+  body[data-tab="sim"] #toast,
+  body[data-tab="mystats"] #toast {
+    top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    pointer-events: none !important;
+    z-index: 1300 !important;
+  }
+}
+
+/* 5. Position Details modal: full-height payoff chart + scenarios strip */
+.p2-d2-chart {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.p2-d2-chart .p2-d2-svg {
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 auto !important;
+  min-height: 215px !important;
+}
+.p2-d2-scens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.p2-d2-scen {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.p2-d2-scen > span { font-size: 10px; color: #94a3b8; font-weight: 600; }
+.p2-d2-scen > b { font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* 6. Leaderboard signed-out state + Community pinned badges */
+.pc-lb-signedout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: rgba(240, 185, 58, 0.08);
+  border: 1px dashed rgba(240, 185, 58, 0.35);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.cm-pinned-badges {
+  margin-left: auto;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+/* 7. Phone 390x844 Practice: compact portfolio header, growth in Tools/Challenges, 2+ full trade cards on first screen */
+@media (max-width: 960px) {
+  #view-sim.pc-active { padding-top: 2px !important; }
+  #view-sim.pc-active > .kicker,
+  #view-sim.pc-active > h1,
+  #view-sim.pc-active > h2,
+  #view-sim.pc-active .sim-head-kicker,
+  #view-sim.pc-active .pc-page-title { display: none !important; }
+  #view-sim.pc-active #pcShell { gap: 6px !important; }
+  #view-sim.pc-active #pcHub {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+  #view-sim.pc-active #pcHub .pc-growth-row,
+  #view-sim.pc-active #pcHub #pcTrophyCard,
+  #view-sim.pc-active #pcHub .pc-aki-note,
+  #view-sim.pc-active #pcHub .pc-earn-row {
+    display: none !important;
+  }
+  #view-sim.pc-active #pcPortfolioCard,
+  #view-sim.pc-active #pcPerfCard {
+    padding: 0 !important;
+    gap: 3px !important;
+  }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-val { font-size: 20px !important; line-height: 1.1 !important; }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-closed { font-size: 12px !important; }
+  #view-sim.pc-active #pcPortfolioCard .pc-bal-meta { font-size: 11px !important; gap: 8px !important; }
+  #view-sim.pc-active #pcPerfCard .pc-perf-row { gap: 8px !important; padding-top: 4px !important; margin-top: 2px !important; }
+  #view-sim.pc-active #pcPerfCard .pc-ring { width: 32px !important; height: 32px !important; font-size: 10px !important; }
+  #view-sim.pc-active #pcPerfCard .pc-pk span { font-size: 8.5px !important; }
+  #view-sim.pc-active #pcPerfCard .pc-pk b { font-size: 11.5px !important; }
+  #view-sim.pc-active #pcPerfCard .pc-mystats-btn {
+    min-height: 28px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+  }
+  #view-sim.pc-active #pcMobCtrl { gap: 5px !important; }
+  #view-sim.pc-active #pcMobCtrl .pc-seg-btn {
+    min-height: 30px !important;
+    padding: 4px 6px !important;
+    font-size: 11.5px !important;
+  }
+  #view-sim.pc-active #pcMobCtrl .pc-mob-tools-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  #view-sim.pc-active #pcMobViewSwitcher {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    margin: 0 !important;
+  }
+  #view-sim.pc-active #pcMobViewSwitcher .pc-seg-btn.on-gold {
+    background: rgba(240, 185, 58, 0.24) !important;
+    border-color: #f0b93a !important;
+    color: #fde68a !important;
+    box-shadow: inset 0 0 0 1px rgba(240, 185, 58, 0.45) !important;
+  }
+  #view-sim.pc-active #pcMobCtrl .pc-mob-tools > summary {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+  /* Phone Standard: crisp cards (~215px tall) so 2 full cards fit on first 390x844 screen */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-card {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-ch,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-legs,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-feat-boxes,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-feat-meta {
+    display: none !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .cm-payoff {
+    min-height: 44px !important;
+    max-height: 52px !important;
+    height: 48px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-num-plpct {
+    display: none !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .cm-nums.pc-open-nums {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    padding: 4px 6px !important;
+  }
+  /* Phone Compact: tighter cards (~138px tall) so 3+ full cards fit on first screen */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-card {
+    padding: 7px 9px !important;
+    gap: 3px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-ch,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-legs,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .cm-payoff,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-greeks,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-num-plpct {
+    display: none !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .cm-nums.pc-open-nums {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    padding: 3px 5px !important;
+  }
+  /* Phone Ultra: single-line dense rows (~74px tall) so 6+ full cards fit on first screen */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-card {
+    padding: 6px 9px !important;
+    gap: 3px !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-ch,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-legs,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-pills-row,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .cm-payoff,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .cm-nums,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-closed-viz,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-greeks {
+    display: none !important;
+  }
+}
+
+/* 8. My Stats: clean desktop table row boundary (no mid-row cutoff) + tighter phone My Stats */
+@media (min-width: 1100px) {
+  #view-mystats #msTable {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: 196px !important;
+    overflow: hidden !important;
+    padding-bottom: 6px !important;
+  }
+  #view-mystats #msTable .ms-twrap {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    max-height: 156px !important;
+    scrollbar-width: thin !important;
+  }
+  #view-mystats #msTable .ms-t thead th {
+    position: sticky !important;
+    top: 0 !important;
+    background: #0c1222 !important;
+    z-index: 2 !important;
+    height: 26px !important;
+    padding: 0 7px !important;
+  }
+  #view-mystats #msTable .ms-t tbody tr {
+    height: 26px !important;
+  }
+  #view-mystats #msTable .ms-t tbody td {
+    height: 26px !important;
+    line-height: 26px !important;
+    padding: 0 7px !important;
+  }
+}
+@media (max-width: 960px) {
+  #view-mystats { padding-top: 6px !important; }
+  #view-mystats .ms { --ms-gap: 8px !important; gap: 8px !important; }
+  #view-mystats .ms-bar { margin-bottom: 4px !important; }
+  #view-mystats .ms-tools { gap: 6px !important; margin-bottom: 6px !important; }
+  #view-mystats .ms-card { padding: 10px 11px !important; border-radius: 11px !important; }
+  #view-mystats .ms-kpi { padding: 8px 10px !important; }
+  #view-mystats .ms-kval { font-size: 17px !important; }
+  #view-mystats .ms-ksub { font-size: 10.5px !important; }
+  #view-mystats #msEquity .ms-plain { display: none !important; }
+  #view-mystats #msEquity svg.ms-svg { max-height: 155px !important; height: 155px !important; }
+}
+
+
+/* === Practice Finish v2.4 (Phone density distinction + #m2SimHdr + Closed 1080p fit + exact table rows) === */
+@media (min-width: 1100px) {
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-closed-card {
+    min-height: 244px !important;
+  }
+  #view-sim.pc-active #pcGridWrap .pc-cards-grid[data-pc-view="standard"] .pc-cv-svg {
+    max-height: 58px !important;
+  }
+  #view-mystats #msTable {
+    max-height: 188px !important;
+  }
+  #view-mystats #msTable .ms-twrap {
+    height: 138px !important;
+    max-height: 138px !important;
+  }
+  #view-mystats #msTable .ms-t thead tr { height: 34px !important; }
+  #view-mystats #msTable .ms-t tbody tr { height: 26px !important; }
+}
+@media (max-width: 960px) {
+  #view-sim.pc-active #m2SimHdr { display: none !important; }
+  /* Phone Standard: show 4-col metrics + pills + footer (~168px) -> 2+ full cards visible */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-card .cm-nums.pc-open-nums {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    padding: 4px 6px !important;
+    margin: 2px 0 !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-card .cm-num-k { font-size: 8px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-card .cm-num-v { font-size: 10px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="standard"] .pc-card .pc-pills-row {
+    display: flex !important;
+  }
+  /* Phone Compact: hide .cm-nums, keep pills + footer (~112px) -> 3+ full cards visible */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-card .cm-nums {
+    display: none !important;
+  }
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="compact"] .pc-card .pc-pills-row {
+    display: flex !important;
+  }
+  /* Phone Ultra: hide .cm-nums AND .pc-pills-row (~76px) -> 5+ full cards visible */
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-card .cm-nums,
+  #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] .pc-card .pc-pills-row {
+    display: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  html body #view-sim.pc-active #pcGridWrap .pc-card .p2-pc-acts .pc-act-btn,
+  html body #view-sim.pc-active #pcGridWrap .pc-card .p2-pc-acts .m2-pos-expand,
+  html body #view-sim.pc-active #pcGridWrap .pc-card .pc-act-btn {
+    height: 44px !important;
+    min-height: 44px !important; /* phone tap target */
+  }
+}

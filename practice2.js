@@ -568,7 +568,7 @@
   /* ---- Full Position Details 2.0 Payoff Chart SVG (Mockup 4) ---- */
   function buildDetailPayoffSvg(p, basis, an) {
     var M = window.OptMath;
-    var w = 520, h = 236, padL = 52, padR = 16, padT = 22, padB = 30;
+    var w = 520, h = 270, padL = 52, padR = 16, padT = 22, padB = 30;
     var iw = w - padL - padR, ih = h - padT - padB;
     var rng = payoffRange(p, an);
     var samples = 72;
@@ -801,13 +801,15 @@
       svgEl('circle', { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: '3', fill: '#fcd34d', stroke: '#0a1830', 'stroke-width': '1.5' }));
   }
 
-  function buildProgressRing(pct, labelText, isNeg) {
+  function buildProgressRing(pct, labelText, isNeg, customText) {
     var clamped = Math.max(0, Math.min(100, Math.round(Math.abs(pct || 0))));
     var r = 34, circ = 2 * Math.PI * r;
     var offset = circ * (1 - clamped / 100);
     var strokeCol = isNeg ? '#fb7185' : '#4ade80';
-    var t = svgEl('text', { x: '44', y: '49', fill: '#f8fafc', 'font-size': '16', 'font-weight': '800', 'text-anchor': 'middle' });
-    t.textContent = (pct == null ? '—' : (isNeg ? '−' : '') + clamped + '%');
+    var txt = customText != null ? customText : (pct == null ? '—' : (isNeg ? '−' : '') + clamped + '%');
+    var fSize = String(txt).length > 5 ? '13' : '16';
+    var t = svgEl('text', { x: '44', y: '49', fill: '#f8fafc', 'font-size': fSize, 'font-weight': '800', 'text-anchor': 'middle' });
+    t.textContent = txt;
     return svgEl('svg', { width: '88', height: '88', viewBox: '0 0 88 88', 'aria-label': labelText },
       svgEl('circle', { cx: '44', cy: '44', r: String(r), fill: 'none', stroke: 'rgba(148,163,184,0.16)', 'stroke-width': '8' }),
       svgEl('circle', {
@@ -902,7 +904,7 @@
         el('div', { class: 'p2-d2-pills' },
           el('span', { class: 'p2-pill-tag purple', text: p.preset === 'custom' ? 'Custom' : stratLbl }),
           el('span', { class: 'p2-pill-tag cyan', text: 'POP ' + (an.pop != null ? Math.round(an.pop) + '%' : '—') }),
-          el('span', { class: 'p2-pill-tag violet', text: 'POMP ' + (an.pomp != null ? Math.round(an.pomp) + '%' : '—') }),
+          el('span', { class: 'p2-pill-tag violet', text: 'POMP ' + (an.pomp != null ? Math.round(an.pomp) + '%' : (!fin(an.maxProfit) ? 'No cap' : '—')) }),
           (function(){ var _iv = fin(p.iv0) ? p.iv0 : (fin(p.ivAtOpen) ? p.ivAtOpen : (fin(p.iv) ? p.iv : (fin(an.iv) ? an.iv * 100 : null))); return _iv != null ? el('span', { class: 'p2-pill-tag gold', text: 'IV ' + Math.round(_iv) + '%' }) : null; })(),
           el('span', { class: 'p2-pill-tag blue', text: 'HOLD' }),
           el('span', { class: markClass(mkState), title: markTipFor(mkState, mkMeta), text: markTxt }))),
@@ -954,7 +956,7 @@
         el('b', { class: 'p2-d2-kval ' + toneClass(plPct), text: spct(plPct) })),
       el('div', { class: 'p2-d2-kpi k-cyan' },
         el('span', { class: 'p2-d2-klbl', text: '% OF MAX' }),
-        el('b', { class: 'p2-d2-kval p2-cyan', text: an.pctOfMax != null ? Math.round(an.pctOfMax) + '%' : '—' })));
+        el('b', { class: 'p2-d2-kval p2-cyan', text: an.pctOfMax != null ? Math.round(an.pctOfMax) + '%' : (!fin(an.maxProfit) ? 'No cap' : '—') })));
 
     var row1 = el('div', { class: 'p2-d2-row1' }, legsCard, kpiGrid);
 
@@ -979,13 +981,23 @@
       kvRow('Underlying Spot', an.S > 0 ? '$' + an.S.toFixed(2) : '—', 'p2-cyan'),
       kvRow('Implied Volatility', fin(an.vol) ? (an.vol * 100).toFixed(1) + '%' : '—'));
 
+    var scenNodes = (an.S > 0) ? [
+      { lbl: '−5% Spot ($' + (an.S * 0.95).toFixed(0) + ')', v: evalExpirationPayoff(p, an.S * 0.95, basis) },
+      { lbl: 'At Spot ($' + an.S.toFixed(0) + ')', v: evalExpirationPayoff(p, an.S, basis) },
+      { lbl: '+5% Spot ($' + (an.S * 1.05).toFixed(0) + ')', v: evalExpirationPayoff(p, an.S * 1.05, basis) }
+    ].map(function (sc) {
+      return el('div', { class: 'p2-d2-scen' },
+        el('span', { text: sc.lbl }),
+        el('b', { class: toneClass(sc.v), text: smoney(sc.v) }));
+    }) : [];
     var chartCard = el('div', { class: 'p2-d2-card p2-d2-chart' },
       el('div', { class: 'p2-d2-chd' },
         el('span', { text: 'P/L at Expiration' }),
         el('div', { class: 'p2-d2-cleg' },
           el('span', { class: 'p2-d2-clitem solid', text: 'Expiration' + (p.expiry ? ' (' + fmtExpTiny(p.expiry).split(',')[0] + ')' : '') }),
           el('span', { class: 'p2-d2-clitem dashed', text: 'Current' + (dl != null ? ' (' + dl + 'd left)' : '') }))),
-      buildDetailPayoffSvg(p, basis, an));
+      buildDetailPayoffSvg(p, basis, an),
+      scenNodes.length ? el('div', { class: 'p2-d2-scens' }, scenNodes) : null);
 
     var g = an.greeks;
     var greeksCard = el('div', { class: 'p2-d2-card p2-d2-greeks' },
@@ -1009,14 +1021,18 @@
       el('div', { class: 'p2-d2-rstack' }, greeksCard, levelsCard));
 
     // Row 3: Position Progress | Probability & Outlook | Next Actions
-    var progTitle = pl >= 0 ? 'Profit Captured' : 'Loss Progress';
+    var ringPct = an.pctOfMax != null ? an.pctOfMax : Math.min(100, Math.abs(plPct));
+    var ringLabel = an.pctOfMax != null ? null : ((plPct >= 0 ? '+' : '−') + Math.round(Math.abs(plPct)) + '%');
+    var progTitle = an.pctOfMax != null
+      ? (pl >= 0 ? 'Profit Captured' : 'Loss Progress')
+      : (pl >= 0 ? 'Return on Debit' : 'Drawdown vs Basis');
     var progSub = fin(an.maxProfit) && pl >= 0
       ? smoney(pl) + ' of ' + money(an.maxProfit)
-      : (fin(an.maxLoss) && pl < 0 ? smoney(pl) + ' of −' + money(an.maxLoss) : smoney(pl));
+      : (fin(an.maxLoss) && pl < 0 ? smoney(pl) + ' of −' + money(an.maxLoss) : (smoney(pl) + ' vs ' + money(Math.abs(basis)) + (basis < 0 ? ' credit' : ' debit')));
     var progCard = el('div', { class: 'p2-d2-card p2-d2-prog' },
       el('div', { class: 'p2-d2-chd' }, el('span', { text: 'Position Progress' })),
       el('div', { class: 'p2-d2-progbody' },
-        buildProgressRing(an.pctOfMax, 'Position Progress', pl < 0),
+        buildProgressRing(ringPct, 'Position Progress', pl < 0, ringLabel),
         el('div', null,
           el('div', { class: 'p2-d2-progt', text: progTitle }),
           el('div', { class: 'p2-d2-progs ' + toneClass(pl), text: progSub }))));
@@ -1029,7 +1045,7 @@
           el('b', { text: an.pop != null ? Math.round(an.pop) + '%' : '—' })),
         el('div', { class: 'p2-d2-pbox purple' },
           el('span', { text: 'POMP' }),
-          el('b', { text: an.pomp != null ? Math.round(an.pomp) + '%' : '—' })),
+          el('b', { text: an.pomp != null ? Math.round(an.pomp) + '%' : (!fin(an.maxProfit) ? 'No cap' : '—') })),
         el('div', { class: 'p2-d2-pbox bias' },
           el('span', { text: 'Market Bias (' + p.ticker + ')' }),
           el('b', { text: an.bias }))));
@@ -1552,6 +1568,7 @@
     try { localStorage.setItem(PINNED_KEY, JSON.stringify(cur)); } catch (_) {}
     enhancePractice();
     syncProfileBadges();
+    syncCommunityBadges();
   }
 
   function getEarnedBadgesList(acct, st) {
@@ -1577,6 +1594,64 @@
       if (chosen.length) return chosen.slice(0, 3);
     }
     return earned.slice(0, 3);
+  }
+
+  function computeStarterStatus(acct) {
+    var g = window.AQGrowth;
+    var gst = (g && typeof g.starterStatus === 'function') ? g.starterStatus() : null;
+    var openN = (acct && Array.isArray(acct.positions)) ? acct.positions.length : 0;
+    var closedN = (acct && Array.isArray(acct.history)) ? acct.history.length : 0;
+    if (gst && (gst.done > 0 || (openN + closedN === 0))) return gst;
+    var step1 = (openN + closedN) >= 1;
+    var notes = (acct && acct.notes && typeof acct.notes === 'object') ? acct.notes : {};
+    var allT = ((acct && acct.positions) || []).concat((acct && acct.history) || []);
+    var step2 = allT.some(function (t) {
+      if (!t) return false;
+      var id = t.id || t.posId;
+      var n = id && notes[id];
+      return !!(t.note || t.thesis || (t.exitPlan && (t.exitPlan.target || t.exitPlan.stop)) || (n && (n.thesis || n.lesson || n.note)));
+    });
+    var revCnt = 0;
+    try {
+      var rv = JSON.parse(localStorage.getItem('apolloqlabs.aiReviews.v1') || '{}');
+      revCnt = Number(rv && rv.count) || 0;
+    } catch (_) {}
+    var step3 = closedN >= 1 && revCnt >= 1;
+    var done = (step1 ? 1 : 0) + (step2 ? 1 : 0) + (step3 ? 1 : 0);
+    return { step1: step1, step2: step2, step3: step3, done: done, earned: done === 3 || !!(gst && gst.earned) };
+  }
+
+  function syncCommunityBadges() {
+    var spot = document.getElementById('cmSpot-sim');
+    if (!spot) return;
+    var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
+    var C = window.AQSimCore;
+    var st = (acct && C) ? C.stats(acct) : { closed: 0, winRate: null };
+    var disp = getDisplayedBadges(acct, st);
+    var myUid = (window.AQAuth && window.AQAuth.uid) ? window.AQAuth.uid() : '';
+    var commList = getRealCommunityList();
+    var myIds = {};
+    commList.forEach(function (t) { if (t && t.id && myUid && t.uid === myUid) myIds[t.id] = true; });
+    var cards = spot.querySelectorAll('.cm-card');
+    Array.prototype.forEach.call(cards, function (card) {
+      var old = card.querySelector('.cm-pinned-badges');
+      if (old) old.remove();
+      if (!disp.length) return;
+      var cid = card.getAttribute('data-id') || '';
+      var nmEl = card.querySelector('.cm-name');
+      var nmTxt = nmEl ? (nmEl.textContent || '') : '';
+      var isMine = !!(myIds[cid] || /(you)/i.test(nmTxt));
+      if (!isMine) return;
+      var hdr = card.querySelector('.cm-ch');
+      if (!hdr) return;
+      var strip = el('span', {
+        class: 'pc-badge-strip cm-pinned-badges',
+        title: 'Pinned badges: ' + disp.map(function (b) { return b.name; }).join(' · ')
+      }, disp.map(function (b) { return el('span', { class: 'pc-b-ico', text: b.icon }); }));
+      var stEl = hdr.querySelector('.cm-status');
+      if (stEl) hdr.insertBefore(strip, stEl);
+      else hdr.appendChild(strip);
+    });
   }
 
   function syncProfileBadges() {
@@ -1610,24 +1685,42 @@
     var pinnedIds = readPinnedBadgeIds();
     var dispIds = getDisplayedBadges(acct, st).map(function (b) { return b.id; });
     var g = window.AQGrowth;
-    var starterSt = (g && g.starterStatus) ? g.starterStatus() : { done: 0, earned: false };
+    var starterSt = computeStarterStatus(acct);
     var perf = calcClosedPerf(acct);
+    var isSignedIn = false;
+    var myUid = '';
+    try {
+      myUid = (window.AQAuth && window.AQAuth.uid && window.AQAuth.uid()) || (window.AQCommunity && window.AQCommunity._cm && window.AQCommunity._cm.uid && window.AQCommunity._cm.uid()) || '';
+      isSignedIn = !!(myUid || (window.AQCommunity && window.AQCommunity._cm && window.AQCommunity._cm.signedIn && window.AQCommunity._cm.signedIn()));
+    } catch (_) {}
 
-    // Build Monthly Practice Leaderboard rows (real community list + user's own live row)
+    // Build Monthly Practice Leaderboard rows from real Community data + user's own live Practice row
     var lbMap = {};
-    (commList || []).forEach(function (t) {
-      var who = (t.authorName || t.displayName || t.userName || t.handle || '').trim();
+    var monthAgo = Date.now() - 31 * 86400000;
+    var allCommRows = (commList || []).filter(function (t) { return t && !t.hidden; });
+    var monthCommRows = allCommRows.filter(function (t) {
+      var ts = Date.parse(t.closedAt || t.openedAt || '');
+      return !isNaN(ts) ? ts >= monthAgo : true;
+    });
+    var useCommRows = monthCommRows.length ? monthCommRows : allCommRows;
+    var myIcons = getDisplayedBadges(acct, st).map(function (b) { return b.icon; });
+    useCommRows.forEach(function (t) {
+      var who = (t.name || t.authorName || t.displayName || t.userName || t.handle || '').trim();
       if (!who) return;
+      var key = t.uid ? ('u:' + t.uid) : ('n:' + who.toLowerCase());
+      var isMeRow = !!(myUid && t.uid === myUid);
       var plv = fin(t.pnl) ? t.pnl : (fin(t.pl) ? t.pl : 0);
-      if (!lbMap[who]) lbMap[who] = { name: who, pnl: 0, trades: 0, wins: 0, badges: ['🎯', '🛡️'] };
-      lbMap[who].pnl += plv;
-      lbMap[who].trades += 1;
-      if (plv > 0) lbMap[who].wins += 1;
+      if (!lbMap[key]) lbMap[key] = { name: isMeRow ? (who + ' (You)') : who, pnl: 0, trades: 0, wins: 0, badges: isMeRow ? (myIcons.length ? myIcons : ['🏆']) : ['🎯', '🛡️'], isMe: isMeRow };
+      lbMap[key].pnl += plv;
+      lbMap[key].trades += 1;
+      if (plv > 0) lbMap[key].wins += 1;
     });
     var lbRows = Object.keys(lbMap).map(function (k) { return lbMap[k]; });
-    var myName = userInfo.name === 'You' ? 'You (Practice)' : userInfo.name + ' (You)';
-    var myIcons = getDisplayedBadges(acct, st).map(function (b) { return b.icon; });
-    lbRows.push({ name: myName, pnl: perf.closedPL || 0, trades: perf.count || 0, wins: perf.wins || 0, badges: myIcons.length ? myIcons : ['🏆'], isMe: true });
+    var hasMe = lbRows.some(function (r) { return r.isMe; });
+    if (!hasMe) {
+      var myName = userInfo.name === 'You' ? 'You (Practice)' : (/(you)/i.test(userInfo.name) ? userInfo.name : userInfo.name + ' (You)');
+      lbRows.push({ name: myName, pnl: perf.closedPL || 0, trades: perf.count || 0, wins: perf.wins || 0, badges: myIcons.length ? myIcons : ['🏆'], isMe: true });
+    }
     lbRows.sort(function (a, b) { return b.pnl - a.pnl; });
 
     var badgeCards = allBadges.map(function (b) {
@@ -1698,7 +1791,7 @@
       el('div', { class: 'pc-chal-grid' }, badgeCards),
 
       // Monthly Practice Leaderboard
-      el('div', { class: 'pc-chal-sec-h', text: 'Monthly Practice Leaderboard' }),
+      el('div', { class: 'pc-chal-sec-h', text: 'Monthly Practice Leaderboard' + (lbRows.length > 1 ? (' · ' + lbRows.length + ' Members') : '') }),
       el('div', { class: 'pc-lb-table' },
         lbRows.slice(0, 6).map(function (row, idx) {
           var wr = row.trades ? Math.round((row.wins / row.trades) * 100) + '% win' : 'No closed';
@@ -1708,7 +1801,13 @@
             el('span', { class: 'pc-lb-bdg', text: row.badges.join(' ') }),
             el('span', { class: 'pc-lb-wr', text: row.trades + ' trades · ' + wr }),
             el('span', { class: 'pc-lb-pl ' + toneClass(row.pnl), text: smoney(row.pnl) }));
-        })));
+        }),
+        (!isSignedIn && lbRows.length <= 1) ? el('div', { class: 'pc-lb-signedout' },
+          el('span', { text: 'Sign in to compare your monthly Practice P/L against the live ApolloQLabs Community leaderboard.' }),
+          el('button', { type: 'button', class: 'pc-grow-btn gold', text: 'Sign in to join', onclick: function () {
+            closeOverlay();
+            if (window.AQAuth && window.AQAuth.open) window.AQAuth.open('signin');
+          } })) : null));
 
     openSheet(content, false, 'p2-d2-modal pc-chal-modal');
   }
@@ -1828,7 +1927,7 @@
     var entryStr = isDense ? (moneyCompact(Math.abs(basis)) + (basis < 0 ? ' cr' : '')) : (basis < 0 ? (money(Math.abs(basis)) + ' cr') : money(basis));
     var nowStr = isDense ? (moneyCompact(Math.abs(nowVal)) + (nowVal < 0 ? ' cr' : '')) : (nowVal < 0 ? (money(Math.abs(nowVal)) + ' cr') : money(nowVal));
     var plNumStr = isDense ? smoneyCompact(pl) : smoney(pl);
-    var pctMaxStr = an.pctOfMax != null ? (Math.round(an.pctOfMax) + '%') : '—';
+    var pctMaxStr = an.pctOfMax != null ? (Math.round(an.pctOfMax) + '%') : (!fin(an.maxProfit) ? 'No cap' : '—');
 
     var numsRow = el('div', { class: 'cm-nums pc-open-nums' },
       el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'Entry' }), el('span', { class: 'cm-num-v', text: entryStr })),
@@ -1877,7 +1976,14 @@
 
     var surface = el('div', { class: 'pc-surface' }, headerRow, tkRow, pillsRow);
     if (isFeatured) {
-      surface.appendChild(el('div', { class: 'pc-feat-left' }, formatLegRow(p), numsRow, featBoxes));
+      var be0 = an.breakevens && an.breakevens.length ? an.breakevens[0] : null;
+      var distBe = (an.S > 0 && be0 > 0) ? (((an.S - be0) / be0) * 100) : null;
+      var featMeta = el('div', { class: 'pc-feat-meta' },
+        el('div', { class: 'pc-fm-item' }, el('span', { text: 'Spot' }), el('b', { text: an.S > 0 ? ('$' + an.S.toFixed(2)) : '—' })),
+        el('div', { class: 'pc-fm-item' }, el('span', { text: 'vs Breakeven' }), el('b', { class: distBe != null ? toneClass(distBe) : '', text: distBe != null ? spct(distBe) : '—' })),
+        el('div', { class: 'pc-fm-item' }, el('span', { text: 'Time Left' }), el('b', { text: dl != null ? (Math.max(0, dl) + 'd') : '—' })),
+        el('div', { class: 'pc-fm-item' }, el('span', { text: 'Daily Θ' }), el('b', { class: fin(g.theta) ? toneClass(g.theta) : '', text: fin(g.theta) ? smoney(g.theta) : '—' })));
+      surface.appendChild(el('div', { class: 'pc-feat-left' }, formatLegRow(p), numsRow, featBoxes, featMeta));
       surface.appendChild(payoffBox);
     } else {
       surface.appendChild(formatLegRow(p));
@@ -1886,6 +1992,58 @@
     }
     surface.appendChild(foot);
     return surface;
+  }
+
+  function estimateClosedMaxProfit(r, basis) {
+    if (fin(r.maxProfit) && r.maxProfit > 0) return r.maxProfit;
+    var pr = String(r.preset || '').toLowerCase();
+    if (pr === 'long_call' || pr === 'long_put' || pr === 'straddle' || pr === 'strangle') return null;
+    if (basis < -0.01) return Math.abs(basis);
+    var legs = Array.isArray(r.legs) ? r.legs : [];
+    if (legs.length === 2 && legs[0].type === legs[1].type && legs[0].side !== legs[1].side) {
+      var w = Math.abs((Number(legs[0].strike) || 0) - (Number(legs[1].strike) || 0));
+      var q = Math.min(Number(legs[0].qty) || 1, Number(legs[1].qty) || 1);
+      var mp = w * 100 * q - Math.max(0, basis);
+      if (mp > 0) return mp;
+    }
+    return null;
+  }
+
+  function buildClosedOutcomeSvg(pl, plPct, entryStr, exitStr, curD) {
+    var w = 300, h = curD === 'ultra' ? 42 : (curD === 'compact' ? 54 : 74);
+    var padL = 14, padR = 14, padT = 12, padB = 14;
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var isWin = pl >= 0;
+    var stroke = isWin ? '#4ade80' : '#fb7185';
+    var uid = 'p2c' + Math.random().toString(36).slice(2, 7);
+    var mag = Math.min(1, Math.max(0.22, Math.abs(plPct) / 100));
+    var y0 = isWin ? (padT + ih * 0.72) : (padT + ih * 0.28);
+    var yEnd = isWin ? (y0 - ih * 0.62 * mag) : (y0 + ih * 0.62 * mag);
+    var x0 = padL, x1 = padL + iw * 0.35, x2 = padL + iw * 0.68, x3 = w - padR;
+    var y1 = y0 + (yEnd - y0) * 0.28;
+    var y2 = y0 + (yEnd - y0) * 0.74;
+    var dLine = 'M' + x0.toFixed(1) + ',' + y0.toFixed(1) +
+      ' C' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1) + ' ' + x3.toFixed(1) + ',' + yEnd.toFixed(1);
+    var dArea = dLine + ' L' + x3.toFixed(1) + ',' + y0.toFixed(1) + ' L' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' Z';
+    var svg = svgEl('svg', { class: 'pc-cv-svg', viewBox: '0 0 ' + w + ' ' + h, preserveAspectRatio: 'none', 'aria-label': 'Closed trade outcome chart' });
+    svg.appendChild(svgEl('defs', null,
+      svgEl('linearGradient', { id: uid, x1: '0', y1: '0', x2: '0', y2: '1' },
+        svgEl('stop', { offset: '0%', 'stop-color': stroke, 'stop-opacity': isWin ? '0.35' : '0.06' }),
+        svgEl('stop', { offset: '100%', 'stop-color': stroke, 'stop-opacity': isWin ? '0.03' : '0.35' }))));
+    svg.appendChild(svgEl('line', { x1: x0, y1: y0.toFixed(1), x2: x3, y2: y0.toFixed(1), stroke: 'rgba(148,163,184,0.3)', 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(svgEl('path', { d: dArea, fill: 'url(#' + uid + ')' }));
+    svg.appendChild(svgEl('path', { d: dLine, fill: 'none', stroke: stroke, 'stroke-width': '2.2', 'stroke-linecap': 'round' }));
+    svg.appendChild(svgEl('circle', { cx: x0.toFixed(1), cy: y0.toFixed(1), r: '3', fill: '#94a3b8' }));
+    svg.appendChild(svgEl('circle', { cx: x3.toFixed(1), cy: yEnd.toFixed(1), r: '3.6', fill: stroke, stroke: '#081020', 'stroke-width': '1.2' }));
+    if (curD !== 'ultra') {
+      var lbl0 = svgEl('text', { x: (x0 + 4).toFixed(1), y: (h - 2).toFixed(1), fill: '#94a3b8', 'font-size': '9', 'font-weight': '600' });
+      lbl0.textContent = 'Entry ' + entryStr;
+      var lbl1 = svgEl('text', { x: (x3 - 2).toFixed(1), y: (h - 2).toFixed(1), fill: stroke, 'font-size': '9', 'font-weight': '700', 'text-anchor': 'end' });
+      lbl1.textContent = 'Exit ' + exitStr;
+      svg.appendChild(lbl0);
+      svg.appendChild(lbl1);
+    }
+    return svg;
   }
 
   function buildClosedCard(r, userInfo, rank, chalDone, chalTotal, curD, dispBadges) {
@@ -1901,9 +2059,9 @@
     var entryStr = isDense ? (moneyCompact(Math.abs(basis)) + (basis < 0 ? ' cr' : '')) : (money(Math.abs(basis)) + (basis < 0 ? ' cr' : ''));
     var exitStr = isDense ? (moneyCompact(Math.abs(proceeds)) + (proceeds < 0 ? ' cr' : '')) : (money(Math.abs(proceeds)) + (proceeds < 0 ? ' cr' : ''));
     var plNumStr = isDense ? smoneyCompact(pl) : smoney(pl);
-    var barPct = Math.min(100, Math.max(12, Math.round(Math.abs(plPct))));
-    var barFill = el('i');
-    barFill.style.width = barPct + '%';
+    var maxP = estimateClosedMaxProfit(r, basis);
+    var closedPctMax = (fin(maxP) && maxP > 0.01) ? Math.round((pl / maxP) * 100) : null;
+    var closedPctMaxStr = closedPctMax != null ? (closedPctMax + '%') : 'No cap';
 
     var card = el('div', { class: 'pc-card cm-card pc-closed-card', onclick: function (e) {
       if (e.target.closest && e.target.closest('button, a')) return;
@@ -1933,12 +2091,12 @@
           el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'Exit' }), el('span', { class: 'cm-num-v', text: exitStr })),
           el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'P/L' }), el('span', { class: 'cm-num-v ' + toneClass(pl), text: plNumStr })),
           el('div', { class: 'cm-num pc-num-plpct' }, el('span', { class: 'cm-num-k', text: 'P/L %' }), el('span', { class: 'cm-num-v ' + toneClass(plPct), text: spct(plPct) })),
-          el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k', text: 'Held' }), el('span', { class: 'cm-num-v', text: daysHeld != null ? (daysHeld + 'd') : '—' }))),
+          el('div', { class: 'cm-num' }, el('span', { class: 'cm-num-k pc-max-profit-k', text: isDense ? '% Max' : '% of Max' }), el('span', { class: 'cm-num-v ' + (closedPctMax != null ? toneClass(closedPctMax) : ''), text: closedPctMaxStr }))),
         el('div', { class: 'pc-closed-viz ' + toneClass(pl) },
           el('div', { class: 'pc-cv-top' },
-            el('span', { text: 'Outcome: ' + (pl >= 0 ? 'Profit locked' : 'Loss recorded') }),
-            el('b', { class: toneClass(pl), text: spct(plPct) })),
-          el('div', { class: 'pc-cv-bar' }, barFill)),
+            el('span', { text: (pl >= 0 ? 'Profit locked' : 'Loss recorded') + (daysHeld != null ? (' · ' + daysHeld + 'd') : '') }),
+            el('b', { class: toneClass(pl), text: smoney(pl) + ' (' + spct(plPct) + ')' })),
+          buildClosedOutcomeSvg(pl, plPct, entryStr, exitStr, curD)),
         el('div', { class: 'cm-foot' },
           el('span', { class: 'pc-greeks', text: 'Closed ' + fmtExpTiny(closedTradeDay(r)) }),
           el('div', { class: 'p2-pc-acts' },
@@ -2099,7 +2257,7 @@
         }, el('i', { text: ch.icon }), el('span', { text: ch.short })));
       });
       var akiTxt = buildAkiInsight(acct, mk, perf);
-      var _stG = (window.AQGrowth && window.AQGrowth.starterStatus) ? window.AQGrowth.starterStatus() : { done: 0, earned: false };
+      var _stG = computeStarterStatus(acct);
       hub.appendChild(el('div', { class: 'pc-bcard purple-b', id: 'pcTrophyCard' },
         el('div', { class: 'pc-bh' },
           el('span', { text: 'Challenge Trophy Case' }),
@@ -2210,21 +2368,25 @@
         el('summary', { text: 'Tools ▾' }),
         el('div', { class: 'pc-mob-menu' },
           el('button', { type: 'button', text: '+ New Paper Trade', onclick: function () { toolsDetails.open = false; openNewPaperTrade(); } }),
+          el('button', { type: 'button', text: '✨ AI Trade Review', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview(); } }),
+          el('button', { type: 'button', text: '🏆 Share Scorecard', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openScorecardModal) window.AQGrowth.openScorecardModal(); } }),
+          el('button', { type: 'button', text: _stG.earned ? '🎯 Starter Challenge ✓' : ('🎯 Starter (' + _stG.done + '/3)'), onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openStarterChallenge) window.AQGrowth.openStarterChallenge(); } }),
+          el('button', { type: 'button', text: '⚡ Daily Challenge', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openDailyMarketChallenge) window.AQGrowth.openDailyMarketChallenge(); } }),
           el('button', { type: 'button', text: 'Compare Markets', onclick: function () { toolsDetails.open = false; switchPracticeSubView('compare'); } }),
           el('button', { type: 'button', text: 'Core Principles', onclick: function () { toolsDetails.open = false; openQuickPanel('core'); } }),
           el('button', { type: 'button', text: 'What to Review (' + revNum + ')', onclick: function () { toolsDetails.open = false; openQuickPanel('review'); } }),
           el('button', { type: 'button', text: 'Settings', onclick: function () { toolsDetails.open = false; openSettingsModal(); } })));
 
-      mobCtrl.appendChild(el('div', { class: 'pc-mob-row' },
-        el('div', { class: 'pc-seg' },
-          el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'open' ? ' on-blue' : ''), text: 'Open (' + openPos.length + ')', onclick: function () { setActiveTradeFilter('open'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { setActiveTradeFilter('closed'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + (openPos.length + closedPos.length) + ')', onclick: function () { setActiveTradeFilter('all'); } })),
+      mobCtrl.appendChild(el('div', { class: 'pc-seg pc-mob-filter' },
+        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'open' ? ' on-blue' : ''), text: 'Open (' + openPos.length + ')', onclick: function () { setActiveTradeFilter('open'); } }),
+        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { setActiveTradeFilter('closed'); } }),
+        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + (openPos.length + closedPos.length) + ')', onclick: function () { setActiveTradeFilter('all'); } })));
+      mobCtrl.appendChild(el('div', { class: 'pc-mob-row pc-mob-tools-row' },
+        el('div', { class: 'pc-seg pc-mob-dens', id: 'pcMobViewSwitcher', role: 'group', 'aria-label': 'Card density view' },
+          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'standard' ? ' on-gold' : ''), 'aria-pressed': curD === 'standard' ? 'true' : 'false', 'data-view': 'standard', text: 'Standard', onclick: function () { setDensity('standard'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'compact' ? ' on-gold' : ''), 'aria-pressed': curD === 'compact' ? 'true' : 'false', 'data-view': 'compact', text: 'Compact', onclick: function () { setDensity('compact'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'ultra' ? ' on-gold' : ''), 'aria-pressed': curD === 'ultra' ? 'true' : 'false', 'data-view': 'ultra', text: 'Ultra', onclick: function () { setDensity('ultra'); } })),
         toolsDetails));
-      mobCtrl.appendChild(el('div', { class: 'pc-seg pc-mob-dens', id: 'pcMobViewSwitcher', role: 'group', 'aria-label': 'Card density view' },
-        el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'standard' ? ' on-gold' : ''), 'aria-pressed': curD === 'standard' ? 'true' : 'false', 'data-view': 'standard', text: 'Standard (8)', onclick: function () { setDensity('standard'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'compact' ? ' on-gold' : ''), 'aria-pressed': curD === 'compact' ? 'true' : 'false', 'data-view': 'compact', text: 'Compact (12)', onclick: function () { setDensity('compact'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'ultra' ? ' on-gold' : ''), 'aria-pressed': curD === 'ultra' ? 'true' : 'false', 'data-view': 'ultra', text: 'Ultra (16)', onclick: function () { setDensity('ultra'); } })));
       mobCtrl.firstChild.parentNode.insertBefore(el('div', { class: 'pc-chat-slot', id: 'pcChatSlotSim' }), null);
       if (window.AQPracticeDock) setTimeout(window.AQPracticeDock.sync, 0);
 
@@ -2321,6 +2483,7 @@
     } catch (_) {
       // Never break Practice Tab if an optional global is unavailable
     } finally {
+      try { syncCommunityBadges(); } catch (_) {}
       if (simObs) simObs.takeRecords();
       enhancing = false;
     }
@@ -2371,7 +2534,15 @@
       };
       window.AQTier._p2Wrapped = true;
     }
-    if (window.AQCommunity && typeof window.AQCommunity.authChanged === 'function' && !window.AQCommunity._p2AuthWrapped) {
+    window.addEventListener('aq:growthready', function () {
+      if (document.body.getAttribute('data-tab') === 'sim') setTimeout(enhancePractice, 20);
+    });
+    var cmSpotObs = document.getElementById('cmSpot-sim');
+    if (cmSpotObs && !cmSpotObs._pcBadgeObs) {
+      cmSpotObs._pcBadgeObs = true;
+      new MutationObserver(function () { setTimeout(syncCommunityBadges, 20); }).observe(cmSpotObs, { childList: true, subtree: true });
+    }
+        if (window.AQCommunity && typeof window.AQCommunity.authChanged === 'function' && !window.AQCommunity._p2AuthWrapped) {
       var origCommAuth = window.AQCommunity.authChanged;
       window.AQCommunity.authChanged = function () {
         var out = origCommAuth.apply(this, arguments);
