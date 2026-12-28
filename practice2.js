@@ -2360,6 +2360,7 @@
     pills.appendChild(el('span', { class: 'pc-tag pomp', title: 'Probability of max profit at entry', text: 'POMP ' + (entryAn.pomp != null && ivVal != null && dte0 != null ? Math.round(entryAn.pomp) + '%' : (entryAn.maxProfit == null ? 'No cap' : '—')) }));
     if (ivVal != null) pills.appendChild(el('span', { class: 'pc-tag iv', text: 'IV ' + Math.round(ivVal) + '%' }));
     pills.appendChild(el('span', { class: 'pc-tag sig' + (pl < 0 ? ' warn' : ''), text: pl >= 0 ? 'WIN' : 'LOSS' }));
+    surface.querySelector('.pc-pills-row').appendChild(el('span', { class: 'pc-trophy-tag pc-closed-inline', text: r.reason === 'expired' ? 'EXPIRED' : 'CLOSED' }));
     var meta = surface.querySelector('.pc-feat-meta');
     if (meta) {
       setCardText(meta.children[0].querySelector('span'), 'Exit Spot');
@@ -2577,7 +2578,11 @@ el('div', { class: 'p2-pc-acts' },
         right.innerHTML = '';
         if (badges.length) right.appendChild(el('span', { class: 'pc-badge-strip cm-pinned-badges', title: 'Pinned badges: ' + badges.map(function (b) { return b.name; }).join(' · ') },
           badges.map(function (b) { return el('span', { class: 'pc-b-ico', text: b.icon }); })));
-        right.appendChild(el('span', { class: 'pc-trophy-tag', text: t.status === 'expired' ? 'EXPIRED' : done ? 'CLOSED' : 'OPEN' }));
+        if (done) {
+          var closedText = t.status === 'expired' ? 'EXPIRED' : 'CLOSED';
+          right.appendChild(el('span', { class: 'pc-trophy-tag', text: closedText }));
+          surface.querySelector('.pc-pills-row').appendChild(el('span', { class: 'pc-trophy-tag pc-closed-inline', text: closedText }));
+        }
 
         var strat = strategyDisplayName(t.strategy);
         setCardText(surface.querySelector('.pc-strat'), strat);
@@ -3648,4 +3653,105 @@ el('div', { class: 'p2-pc-acts' },
     sync();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+
+/* Size My Practice cards to the desktop viewport and keep card dates readable. */
+(function () {
+  'use strict';
+  var mq = window.matchMedia('(min-width: 1600px) and (min-height: 900px)');
+  var queued = false, observed = null, ro = null;
+  function setVar(e, k, v) {
+    if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v);
+  }
+  function fitDates() {
+    if (window.innerWidth < 961) return;
+    var dates = document.querySelectorAll('#view-sim .pc-card .pc-ch-dates');
+    var list = [];
+    Array.prototype.forEach.call(dates, function (d) {
+      var full = d.querySelector('.pc-date-full');
+      if (!full) return;
+      var left = d.parentElement;
+      if (!left || !left.getBoundingClientRect().width) return;
+      list.push(d);
+      if (d.classList.contains('pc-use-short-date')) d.classList.remove('pc-use-short-date');
+      if (d.classList.contains('pc-use-tiny-date')) d.classList.remove('pc-use-tiny-date');
+    });
+    var over = function (d) {
+      var left = d.parentElement;
+      return d.scrollWidth > d.clientWidth + 1 || left.scrollWidth > left.clientWidth + 1;
+    };
+    var short = list.filter(over);
+    short.forEach(function (d) { d.classList.add('pc-use-short-date'); });
+    var tiny = short.filter(function (d) { return d.closest('#pcGridWrap.pc-fit-desktop') && over(d); });
+    tiny.forEach(function (d) {
+      var sh = d.querySelector('.pc-date-short');
+      if (!sh) return;
+      var text = sh.textContent.replace(/^Opened\s+/, '').replace(/\s*·\s*expires\s+/i, ' → Exp ').replace(/\s*·\s*Closed\s+/i, ' → ');
+      var t = d.querySelector('.pc-date-tiny');
+      if (!t) {
+        t = document.createElement('span');
+        t.className = 'pc-date-tiny';
+        d.appendChild(t);
+      }
+      if (t.textContent !== text) t.textContent = text;
+      d.classList.add('pc-use-tiny-date');
+    });
+  }
+  function fit() {
+    queued = false;
+    var wrap = document.getElementById('pcGridWrap');
+    if (wrap !== observed && window.ResizeObserver) {
+      if (ro) ro.disconnect();
+      ro = ro || new ResizeObserver(queue);
+      observed = wrap;
+      if (wrap) ro.observe(wrap);
+    }
+    if (wrap) {
+      var r = wrap.getBoundingClientRect();
+      if (!mq.matches) {
+        if (wrap.classList.contains('pc-fit-desktop')) wrap.classList.remove('pc-fit-desktop');
+      } else if (r.height > 0 && r.width > 0) {
+        var d = wrap.getAttribute('data-pc-view') || 'standard';
+        var rows = d === 'ultra' ? 4 : 3;
+        var gap = d === 'ultra' ? 7 : d === 'compact' ? 8 : 9;
+        var cs = getComputedStyle(wrap);
+        var top = r.top + (parseFloat(cs.borderTopWidth) || 0);
+        var bottom = Math.min(window.innerHeight, r.bottom - (parseFloat(cs.borderBottomWidth) || 0));
+        var h = Math.floor(((bottom - top - gap * (rows - 1)) / rows) * 100) / 100;
+        if (h > 0) {
+          setVar(wrap, '--pc-fit-h', h + 'px');
+          setVar(wrap, '--pc-fit-gap', gap + 'px');
+          if (!wrap.classList.contains('pc-fit-desktop')) wrap.classList.add('pc-fit-desktop');
+        }
+      }
+    }
+    fitDates();
+  }
+  function queue() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(fit);
+  }
+  function start() {
+    var root = document.getElementById('view-sim') || document.body;
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var t = records[i].target;
+        if (records[i].type === 'childList' && t.nodeType === 1 && t.classList && t.classList.contains('pc-ch-dates')) continue;
+        if (records[i].type === 'attributes' && t.nodeType === 1) {
+          if (t.classList && t.classList.contains('pc-ch-dates')) continue;
+          if (t.id === 'pcGridWrap' && records[i].attributeName === 'style') continue;
+        }
+        queue();
+        return;
+      }
+    }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-pc-view', 'data-simview', 'class'] });
+    window.addEventListener('resize', queue);
+    document.addEventListener('aq:tabshow', queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    fit();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();

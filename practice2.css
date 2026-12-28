@@ -5352,3 +5352,113 @@ html body .p2-overlay .p2-al-row > button.p2-switch:focus-visible {
  outline: 2px solid #f0b93a !important;
  outline-offset: 3px !important;
 }
+
+
+/* 1080p desktop: exactly 8, 12 or 16 full cards fill the Practice grid. */
+@media (min-width: 1600px) and (min-height: 900px) {
+ html body #view-sim.pc-active:not(.pc-mode-comm):not([data-simview="compare"]) #pcShell {
+   width: 100% !important;
+   align-self: stretch !important;
+   box-sizing: border-box !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop {
+   display: grid !important;
+   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+   grid-template-rows: none !important;
+   grid-auto-rows: var(--pc-fit-h) !important;
+   grid-auto-flow: row !important;
+   gap: var(--pc-fit-gap) !important;
+   align-content: start !important;
+   align-items: stretch !important;
+   padding: 0 !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop:is([data-pc-view="compact"], [data-pc-view="ultra"]) {
+   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop > #simPositions:not(.hidden),
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop > #simPositions:not(.hidden) > .sim-posgrid,
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop > #pcClosedGrid {
+   display: contents !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop > #simPositions.hidden {
+   display: none !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card {
+   box-sizing: border-box !important;
+   height: var(--pc-fit-h) !important;
+   min-height: 0 !important;
+   max-height: none !important;
+   margin: 0 !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card > .pc-surface > :not(.cm-payoff) {
+   flex-shrink: 0 !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card .cm-payoff {
+   flex: 1 1 0 !important;
+   height: auto !important;
+   min-height: 0 !important;
+   max-height: none !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card.pc-featured .cm-payoff {
+   height: 100% !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card .cm-payoff > svg {
+   width: 100% !important;
+   height: 100% !important;
+   min-height: 0 !important;
+   max-height: none !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card .cm-foot {
+   margin-top: auto !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop > #pcEmptyBox {
+   grid-column: 1 / -1 !important;
+ }
+}
+
+/* Closed status remains visible when the dense card header is hidden. */
+html body #view-sim.pc-active .pc-card .pc-closed-inline { display: none !important; }
+html body #view-sim.pc-active .pc-cards-grid[data-pc-view="ultra"] > .pc-card .pc-pills-row > .pc-trophy-tag.pc-closed-inline {
+ display: inline-flex !important;
+ align-items: center !important;
+ flex: 0 0 auto !important;
+ font-size: 10px !important;
+ line-height: 14px !important;
+ padding: 0 5px !important;
+ white-space: nowrap !important;
+ visibility: visible !important;
+}
+@media (max-width: 960px) {
+ html body #view-sim.pc-active #pcGridWrap .pc-cards-grid > .pc-card.pc-closed-card .pc-pills-row > .pc-trophy-tag.pc-closed-inline {
+   display: inline-flex !important;
+   align-items: center !important;
+   flex: 0 0 auto !important;
+   font-size: 9px !important;
+   line-height: 12px !important;
+   padding: 0 4px !important;
+   white-space: nowrap !important;
+   visibility: visible !important;
+ }
+}
+
+/* Use the existing short date format when the full date does not fit. */
+@media (min-width: 961px) {
+ html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-short-date > .pc-date-full { display: none !important; }
+ html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-short-date > .pc-date-short { display: inline !important; }
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid > .pc-card .pc-pills-row > .pc-trophy-tag.pc-closed-inline {
+   margin-left: auto !important;
+ }
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-ch,
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-ch-l,
+ html body #view-sim.pc-active #pcGridWrap.pc-fit-desktop .pc-cards-grid[data-pc-view="compact"] > .pc-card .pc-ch-r {
+   gap: 3px !important;
+ }
+}
+.pc-date-tiny { display: none; }
+@media (min-width: 961px) {
+ html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-tiny-date > :is(.pc-date-full, .pc-date-short) { display: none !important; }
+ html body #view-sim.pc-active .pc-card .pc-ch-dates.pc-use-tiny-date > .pc-date-tiny { display: inline !important; }
+}
