@@ -82,7 +82,7 @@ Joe asked what could be "paint, not plumbing" and approved a paint-only pass.
 
 ## Part 3 — Position Card variants (Community + Personal tabs)
 
-Joe shared this 2026-12-23 after agreeing to wait on structural work; catalog only, not approved to build.
+Joe handed the 2.0 redesign, including these Community/Personal Position Card variants, to Grok/builders on 2026-12-23.
 - Three densities: Standard Compact (8 per screen), Compact (12), Ultra Compact (16).
 - Each card: P/L, POP/POMP, payoff mini-chart, Greeks, breakeven.
 - Plumbing, not paint: new card layouts/densities. Stage it like the other parts, one density at a time, Joe visual check after each; preserve existing tier gating and position data exactly.

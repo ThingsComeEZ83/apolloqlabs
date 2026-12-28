@@ -20,9 +20,10 @@ protected from being overwritten. Read this before building or pushing.
 - The app bundle is `lazy/app.<first 12 hex chars of the file's sha256>.js`.
 - When you change the bundle, write it under its new hash name and update the
   references in `index.html` and `sw.js`.
-- Bump the build version `0.9.0-YYYYMMDDHHMM` in all three files:
-  `index.html`, `sw.js`, `manifest.webmanifest` (this busts the service
-  worker cache).
+- Bump the build version `0.9.0-YYYYMMDDHHMM` in all four files:
+  `index.html`, `sw.js`, `manifest.webmanifest`, and
+  `fact-check/index.html` (this busts the service worker cache and keeps
+  the fact-check page on the same asset version).
 - Syntax-check the bundle with `node --check` before pushing.
 - Only built output is committed here; there is no source/`build.py` in the
   repo. Edit the bundle that `index.html` currently references.
