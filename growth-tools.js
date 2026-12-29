@@ -344,7 +344,7 @@
         }
         card.appendChild(cc);
       });
-      card.appendChild(mkEl('div', 'aqg-note', data.disclaimer || 'Educational only, not investment advice.'));
+      card.appendChild(mkEl('div', 'aqg-note', data.disclaimer || 'Educational information only, not financial advice.'));
       out.appendChild(card);
     }
 

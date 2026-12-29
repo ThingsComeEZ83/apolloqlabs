@@ -139,7 +139,7 @@
       return {
         title: 'ApolloQLabs Beginner Options: Four Weeks of Practice',
         description: 'A guided 4-week path through options basics with fake-money simulator tasks and a community study room.',
-        disclaimer: 'Educational only, not investment advice.',
+        disclaimer: 'Educational information only, not financial advice.',
         lessons: [
           { id: 'beginner-01', week: 1, title: 'What an Option Is', access: 'free', newApplication: 'Inspect a Practice ticket and identify ticker, strike, expiration, and max risk.', ticker: 'SPY', strategy: 'long_call' },
           { id: 'beginner-02', week: 2, title: 'Defined-Risk Spreads & Probability', access: 'free', newApplication: 'Build a bull put spread in Practice and compare probability of profit vs max risk.', ticker: 'QQQ', strategy: 'bull_put' }
@@ -182,7 +182,7 @@
           ul.appendChild(li);
         });
         body.appendChild(ul);
-        body.appendChild(g.el('div', 'aqg-note', course.disclaimer || 'Educational only, not investment advice.'));
+        body.appendChild(g.el('div', 'aqg-note', course.disclaimer || 'Educational information only, not financial advice.'));
       });
     });
   }
@@ -192,7 +192,7 @@
     var g = G(); if (!g) return;
     g.fetchJson('content/job-skills.json').catch(function () {
       return {
-        disclaimer: 'Educational only. Original ApolloQLabs lesson screens.',
+        disclaimer: 'Educational information only, not financial advice. Original ApolloQLabs lesson screens.',
         courses: [
           {
             id: 'job-spreadsheets', title: 'Spreadsheets for Everyday Work',

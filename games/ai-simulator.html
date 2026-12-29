@@ -470,7 +470,7 @@ requestAnimationFrame(tick);})();
     <div class="card">
       <h1>AI<br><span class="hl">Simulator</span></h1>
       <p><b>Jupiter vs Joe vs Joey vs Jen</b> — four AI labs, one race. Pick your trainer, then choose the AI you will raise: <b>AKI</b> or <b>ULTRA</b>.<br>
-      Simulate training your AI through <b>39 real stages</b> — Abacus &rarr; ENIAC &rarr; ELIZA &rarr; Deep Blue &rarr; ChatGPT &rarr; DGX Spark — then one future stage: <b>superintelligence</b>. Your lab earns <b>&#9889; Compute</b> every second. <b>Prompt your AI</b> and watch its answers get smarter as its IQ grows. Collect data stars, finish training tasks, deploy agents, upgrade your lab. First superintelligence wins: <b>about 10 hours</b> of training.</p>
+      Simulate training your AI through <b>39 real stages</b> — Abacus &rarr; ENIAC &rarr; ELIZA &rarr; Deep Blue &rarr; ChatGPT &rarr; DGX Spark — then one future stage: <b>superintelligence</b>. Your lab earns <b>&#9889; Compute</b> every second. <b>Prompt your AI</b> and watch its answers get smarter as its IQ grows. Collect data stars, finish training tasks, deploy agents, upgrade your lab. First superintelligence wins.</p>
       <div class="picklabel">1 &middot; Pick your trainer</div>
       <div id="chargrid"></div>
       <div class="picklabel">2 &middot; Choose the AI you will raise</div>
@@ -6737,7 +6737,7 @@ function renderShop(){
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.dataset.tab===shopTab);});
   var html='';
   if(shopTab==='build'){
-    html='<p class="shopnote">39 stages of real history: Abacus (c. 2400 BCE) to DGX Spark (2025), then the future superintelligence stage. About 10 hours of training; each stage generates Compute forever and raises your AI IQ.</p>';
+    html='<p class="shopnote">39 stages of real history: Abacus (c. 2400 BCE) to DGX Spark (2025), then the future superintelligence stage. Each stage generates Compute forever and raises your AI IQ.</p>';
     html+=TIERS.map(function(t,i){
       var owned=i<=me.tier,isNext=i===me.tier+1;
       var right=owned?'<span class="own">TRAINED \u2713</span>'

@@ -1439,7 +1439,7 @@
           }
           if (/Risked, Family TCG/i.test(txt)) {
             var gCount = document.querySelectorAll('#aqArcadeOverlay .aqa-game-card').length;
-            all[m].textContent = (gCount > 0 ? gCount : 6) + ' full-featured options & trading games';
+            all[m].textContent = (gCount > 0 ? gCount : 7) + ' full-featured options & trading games';
           }
           if (/Memberships,.*Apps,.*Merch/i.test(txt)) {
             var liveAppsCnt = (window.AQStoreApps && Array.isArray(window.AQStoreApps.list)) ? window.AQStoreApps.list.length : 0;

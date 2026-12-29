@@ -336,7 +336,7 @@
     var st = starterStatus();
     var earnedBadges = listGrowthBadges();
     g.openModal('Free Starter Practice Challenge', function (body) {
-      body.appendChild(g.el('p', 'aqg-card-sub', 'Complete 3 risk-free Practice steps to earn the displayable Starter Challenger badge (synced with Practice Badges). Educational only.'));
+      body.appendChild(g.el('p', 'aqg-card-sub', 'Complete 3 risk-free Practice steps to earn the displayable Starter Challenger badge (synced with Practice Badges). Educational information only, not financial advice.'));
       var kpis = g.el('div', 'aqg-kpis');
       var k1 = g.el('div', 'aqg-kpi'); k1.appendChild(g.el('div', 'aqg-kpi-l', 'Progress')); k1.appendChild(g.el('div', 'aqg-kpi-v gold', st.done + ' / 3')); kpis.appendChild(k1);
       var k2 = g.el('div', 'aqg-kpi'); k2.appendChild(g.el('div', 'aqg-kpi-l', 'Starter Badge')); k2.appendChild(g.el('div', 'aqg-kpi-v teal', st.earned ? 'Earned' : 'In Progress')); kpis.appendChild(k2);
@@ -421,7 +421,7 @@
           : regimeAnswer === 1
             ? 'moderate (16–22). Both defined-risk credit spreads and debit spreads offer balanced probability of profit when sized to 2–3% of equity.'
             : 'elevated (above 22). Expected moves are wider, so smaller position sizing and defined-risk spreads help protect capital.') +
-        ' Educational only, not investment advice.'
+        ' Educational information only, not financial advice.'
     };
   }
 
@@ -678,7 +678,7 @@
     ctx.fillText('Practice options free: ' + refUrl, 58, H - 48);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 18px system-ui, sans-serif';
-    ctx.fillText('Educational only · Not advice', W - 320, H - 48);
+    ctx.fillText('Educational information only · Not financial advice', W - 320, H - 48);
   }
 
   function openScorecardModal() {

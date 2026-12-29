@@ -530,7 +530,7 @@
   function openDailyBrief() {
     loadBrief().then(function (b) {
       openModal('Daily Market Brief — ' + b.date, function (body) {
-        body.appendChild(el('p', 'aqg-card-sub', b.summary + ' Educational only, not investment advice.'));
+        body.appendChild(el('p', 'aqg-card-sub', b.summary + ' Educational information only, not financial advice.'));
         var chips = el('div', 'aqg-chips');
         (b.tickers || []).forEach(function (t) {
           var lbl = (t.label || t.symbol) + (t.price ? ' ' + t.price : '') + (t.chg ? ' (' + t.chg + ')' : '');
