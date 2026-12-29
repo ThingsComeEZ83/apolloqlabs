@@ -5,7 +5,8 @@
 
   var COLS = 10, ROWS = 20, BUFFER = 4, H = ROWS + BUFFER;
   var SPEEDS = [780, 700, 610, 520, 440, 360, 285, 215, 160, 120, 92, 72, 56, 46, 38, 32];
-  var PAYOFF = [0, 1200, 3000, 5500, 11000];
+  var PAYOFF = [0, 700, 1800, 3300, 6600];
+  var CAMPAIGN_LOANS = 12;
 
   var PIECES = {
     I: { name: 'MORTGAGE',    rate: '6.8%',  color: '#38bdf8', hi: '#bae6fd', lo: '#0369a1', cells: [[0,1],[1,1],[2,1],[3,1]], size: 4 },
@@ -56,6 +57,7 @@
 
     mount.innerHTML =
       '<div class="aqa-db-wrap">' +
+        '<div class="aq-char-strip"><span class="aq-char you" id="dbCharJoe">Joe $0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="dbCharAki">AKI $0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="dbCharJoey">Joey $0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="dbCharJen">Jen $0</span><span class="aq-char ultra">🤖 ULTRA assistant</span><span class="aq-char-save" id="dbSaveTag">12-loan campaign · Auto-saved</span></div>' +
         '<div class="aqa-db-hud">' +
           '<div class="aqa-db-stat debt"><span>DEBT LEFT</span><b id="dbDebt">$100,000</b></div>' +
           '<div class="aqa-db-stat paid"><span>PAID OFF</span><b id="dbPaid">$0</b></div>' +
@@ -164,6 +166,33 @@
     var DAS_DELAY = 0.135, ARR_RATE = 0.032;
     var cell = 24, bw = 240, bh = 480, dpr = 1;
     var destroyed = false, rafId = 0, lastTs = 0;
+    var SAVE_KEY = 'aq_debtris_campaign_v1', saveTimer = 0;
+    function autosave(force) {
+      try {
+        if (state === 'gameover') { localStorage.removeItem(SAVE_KEY); return; }
+        if (state !== 'playing' && state !== 'paused') return;
+        var now = Date.now();
+        if (!force && now - saveTimer < 700) return;
+        saveTimer = now;
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ grid: grid, queue: queue, bag: bag, cur: cur, holdKey: holdKey, canHold: canHold, debt: debt, loanSize: loanSize, paid: paid, lines: lines, level: level, combo: combo, b2b: b2b, loansCleared: loansCleared, credit: credit, marketIdx: MARKETS.indexOf(market), marketTimer: marketTimer, history: history, maxCombo: maxCombo, savedAt: now }));
+      } catch (_) {}
+    }
+    function loadSave() {
+      try { var d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return (d && d.grid && d.grid.length === H) ? d : null; } catch (_) { return null; }
+    }
+    function restoreSave(d) {
+      grid = d.grid; queue = d.queue || []; bag = d.bag || []; cur = d.cur || null; holdKey = d.holdKey || null; canHold = d.canHold !== false;
+      debt = Number(d.debt) || 100000; loanSize = Number(d.loanSize) || 100000; paid = Number(d.paid) || 0; lines = Number(d.lines) || 0;
+      level = Number(d.level) || 1; combo = Number(d.combo); if (isNaN(combo)) combo = -1; b2b = Number(d.b2b) || 0;
+      loansCleared = Number(d.loansCleared) || 0; credit = Number(d.credit) || 640;
+      market = MARKETS[Math.max(0, Math.min(MARKETS.length - 1, Number(d.marketIdx) || 1))]; marketTimer = Number(d.marketTimer) || 14;
+      history = Array.isArray(d.history) && d.history.length ? d.history : [-debt]; maxCombo = Number(d.maxCombo) || 0;
+      clearRows = []; clearTimer = 0; particles = []; callouts = []; shake = 0; softHeld = false;
+      state = 'playing'; btnPause.textContent = 'Pause'; overlayEl.classList.remove('on');
+      while (queue.length < 5) queue.push(nextKey());
+      if (!cur) spawnNext(); else { drawPreviews(); }
+      updateHud(); drawSpark();
+    }
     var holdTimers = [];
 
     function emptyGrid() {
@@ -377,11 +406,11 @@
       if (debt <= 0) {
         loansCleared++;
         var overflow = -debt;
-        loanSize = Math.round(loanSize * 1.25 / 5000) * 5000;
+        loanSize = Math.round(loanSize * 1.35 / 5000) * 5000;
         debt = Math.max(25000, loanSize - overflow);
         credit = Math.min(850, credit + 28);
         sfx.payoff();
-        addCallout('LOAN #' + loansCleared + ' PAID OFF!', '#4ade80', 0.30);
+        addCallout(loansCleared >= CAMPAIGN_LOANS ? 'CAMPAIGN COMPLETE — DEBT FREE!' : ('LOAN #' + loansCleared + ' OF ' + CAMPAIGN_LOANS + ' PAID OFF!'), '#4ade80', 0.30);
         if (Store && Store.award) Store.award(35, 50, { streak: true });
       } else if (showFx) {
         addCallout('-' + fmt(amount), '#4ade80', 0.45);
@@ -438,7 +467,7 @@
 
       lines += n;
       combo++;
-      var newLvl = Math.floor(lines / 10) + 1;
+      var newLvl = Math.floor(lines / 15) + 1;
       if (newLvl > level) {
         level = newLvl;
         addCallout('LEVEL ' + level + ' · APR UP', '#f5c65c', 0.24);
@@ -466,6 +495,7 @@
     }
 
     function startGame() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
       grid = emptyGrid();
       bag = [];
       queue = [];
@@ -522,6 +552,7 @@
 
     function endGame() {
       state = 'gameover';
+      autosave(true);
       sfx.over();
       var rewardCoins = Math.min(40, Math.floor(paid / 5000));
       if (rewardCoins > 0 && Store && Store.award) Store.award(rewardCoins, rewardCoins * 2, { streak: true });
@@ -542,13 +573,17 @@
 
     function showReady() {
       state = 'ready';
+      var savedRun = loadSave();
       cardEl.innerHTML =
         '<div class="aqa-db-logo">DEB<span class="red">TRIS</span></div>' +
-        '<p class="aqa-db-tag">Clear lines to pay off $100,000 before APR compounds.</p>' +
+        '<p class="aqa-db-tag">Joe vs AKI vs Joey vs Jen — clear lines, pay off 12 loans. ULTRA assistant keeps score. Auto-saved.</p>' +
         '<p class="aqa-db-sub"><b>Desktop:</b> ←/→ Move · ↑ Rotate · ↓ Soft · Space Drop · C Hold<br><b>Phone:</b> Tap buttons below or swipe/tap the board</p>' +
-        '<button type="button" class="aqa-db-bigbtn" id="dbStartBtn">START PAYDOWN</button>';
+        (savedRun ? '<button type="button" class="aqa-db-bigbtn" id="dbContinueBtn">CONTINUE · LOAN #' + ((savedRun.loansCleared || 0) + 1) + ' · ' + fmt(savedRun.paid || 0) + ' PAID</button>' : '') +
+        '<button type="button" class="aqa-db-bigbtn" id="dbStartBtn">' + (savedRun ? 'NEW CAMPAIGN' : 'START PAYDOWN') + '</button>';
       overlayEl.classList.add('on');
       cardEl.querySelector('#dbStartBtn').onclick = startGame;
+      var contBtn = cardEl.querySelector('#dbContinueBtn');
+      if (contBtn) contBtn.onclick = function () { restoreSave(savedRun); };
     }
 
     function updateHud() {
@@ -560,13 +595,20 @@
       elMkt.className = 'aqa-db-mkt ' + market.cls;
       elMktSub.textContent = market.desc;
       elLines.textContent = String(lines);
-      elLoans.textContent = 'Loan #' + (loansCleared + 1);
+      elLoans.textContent = 'Loan #' + Math.min(CAMPAIGN_LOANS, loansCleared + 1) + '/' + CAMPAIGN_LOANS;
       elNwVal.textContent = fmtSigned(paid - debt);
       elBest.textContent = fmt(bestPaid);
       var h = stackHeight();
       var danger = state === 'playing' && h >= 14;
       board.classList.toggle('danger', danger);
       dangerTag.classList.toggle('on', danger);
+      var rivalBase = paid + lines * 350 + loansCleared * 4000;
+      var setChar = function (id, name, val) { var el = mount.querySelector(id); if (el) el.textContent = name + ' ' + fmt(val); };
+      setChar('#dbCharJoe', 'Joe', paid);
+      setChar('#dbCharAki', 'AKI', rivalBase * 0.92);
+      setChar('#dbCharJoey', 'Joey', rivalBase * 0.78);
+      setChar('#dbCharJen', 'Jen', rivalBase * 1.04);
+      autosave(false);
     }
 
     function drawMiniPiece(cv, key) {
@@ -649,9 +691,9 @@
       var wrap = mount.querySelector('#dbBoardWrap');
       if (!wrap) return;
       var isPhone = window.innerWidth <= 640;
-      var maxH = isPhone ? Math.min(window.innerHeight * 0.52, 440) : Math.min(window.innerHeight * 0.66, 600);
-      var mountW = mount.clientWidth || window.innerWidth; var maxW = isPhone ? Math.min(mountW - 148, 240) : Math.min(mountW - 216, 300);
-      cell = Math.max(14, Math.min(Math.floor(maxH / ROWS), Math.floor(maxW / COLS), 30));
+      var maxH = isPhone ? Math.min(window.innerHeight * 0.44, 380) : Math.min(window.innerHeight * 0.56, 510);
+      var mountW = mount.clientWidth || window.innerWidth; var maxW = isPhone ? Math.min(mountW - 148, 205) : Math.min(mountW - 216, 255);
+      cell = Math.max(13, Math.min(Math.floor(maxH / ROWS), Math.floor(maxW / COLS), 25));
       bw = cell * COLS;
       bh = cell * ROWS;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -982,6 +1024,7 @@
 
     return {
       destroy: function () {
+        autosave(true);
         destroyed = true;
         cancelAnimationFrame(rafId);
         holdTimers.forEach(function (id) { clearTimeout(id); clearInterval(id); });

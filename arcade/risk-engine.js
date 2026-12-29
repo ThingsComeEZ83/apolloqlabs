@@ -9,7 +9,7 @@
 
   if (!M) throw new Error('AQRiskMap must be loaded before AQRiskEngine');
 
-  var STARTING_ARMIES = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 };
+  var STARTING_ARMIES = { 2: 60, 3: 52, 4: 45, 5: 38, 6: 30 };
 
   // ===== EXACT CLASSIC RISK DICE PROBABILITY TABLE (DP) =====
   // Single-roll outcome probabilities: [P(def loses 2), P(split 1-1), P(atk loses 2)] for 2-die comparisons
@@ -302,6 +302,10 @@
       pendingAdvance: null,
       lastBattle: null,
       winner: -1,
+      season: 1,
+      seasonsTotal: Math.max(1, Number(opts.seasons) || 4),
+      seasonWins: players.map(function () { return 0; }),
+      seasonWinner: -1,
       aiAttacksThisTurn: 0,
       log: [],
       logSeq: 0
@@ -756,6 +760,10 @@
     }
 
     state.pendingAdvance = null;
+    if (state.seasonWinner >= 0) {
+      startNextSeason(state);
+      return { ok: true, moved: move, surge: surge, newContinent: newlyConqueredCont, season: state.season };
+    }
     if (state.winner !== -1) {
       state.phase = 'gameover';
     } else if (p.cards.length >= 6) {
@@ -766,33 +774,65 @@
     return { ok: true, moved: move, surge: surge, newContinent: newlyConqueredCont };
   }
 
+  function startNextSeason(state) {
+    var w = state.seasonWinner;
+    if (!state.seasonWins) state.seasonWins = state.players.map(function () { return 0; });
+    state.seasonWins[w]++;
+    state.season = (state.season || 1) + 1;
+    state.seasonWinner = -1;
+    state.winner = -1;
+    state.hedges = {}; state.pendingAdvance = null; state.conqueredThisTurn = false; state.capturesThisTurn = 0;
+    state.deck = M.buildDeck(); state.discard = []; state.tradeCount = 0;
+    state.players.forEach(function (pl) { pl.eliminated = false; pl.cards = []; pl.capitalId = null; pl.setupPool = 0; });
+    M.TERRITORIES.forEach(function (t) { state.territories[t.id] = { owner: -1, troops: 0, isCapital: false }; });
+    var ids = shuffle(M.TERRITORIES.map(function (t) { return t.id; }));
+    var n = state.players.length;
+    ids.forEach(function (id, i) { state.territories[id].owner = i % n; state.territories[id].troops = 1; });
+    var pool = Math.max(0, (STARTING_ARMIES[n] || 45) - Math.ceil(ids.length / n));
+    state.players.forEach(function (pl) {
+      var mine = ownedTerritories(state, pl.idx);
+      for (var k = 0; k < pool && mine.length; k++) state.territories[mine[Math.floor(Math.random() * mine.length)]].troops++;
+      var best = mine.slice().sort(function (a, b) { return state.territories[b].troops - state.territories[a].troops; })[0];
+      if (best) { pl.capitalId = best; state.territories[best].isCapital = true; }
+    });
+    if (state.optionsRules) drawMarketEvent(state);
+    addLog(state, 'Season ' + state.season + ' of ' + state.seasonsTotal + ' begins — ' + state.players[w].name + ' leads the campaign. Map reset, season wins kept.', 'phase');
+    startTurn(state, w);
+  }
+
   function checkVictory(state) {
     if (state.winner !== -1) return true;
+    if (!state.season) { state.season = 1; state.seasonsTotal = 4; state.seasonWins = state.players.map(function () { return 0; }); state.seasonWinner = -1; }
     var pIdx = state.currentPlayer;
+    var candidate = -1;
     if (state.victoryMode === 'capital') {
       var allCaps = true;
       for (var i = 0; i < state.players.length; i++) {
         var capId = state.players[i].capitalId;
         if (capId && state.territories[capId].owner !== pIdx) { allCaps = false; break; }
       }
-      if (allCaps) {
-        state.winner = pIdx;
-        state.phase = 'gameover';
-        addLog(state, state.players[pIdx].name + ' captured ALL Headquarters — CAPITAL CONQUEST VICTORY!', 'victory');
-        return true;
+      if (allCaps) candidate = pIdx;
+    }
+    if (candidate < 0) {
+      var alive = [];
+      for (var j = 0; j < state.players.length; j++) {
+        if (!state.players[j].eliminated && ownedTerritories(state, j).length > 0) alive.push(j);
       }
+      if (alive.length === 1) candidate = alive[0];
     }
-    var alive = [];
-    for (var j = 0; j < state.players.length; j++) {
-      if (!state.players[j].eliminated && ownedTerritories(state, j).length > 0) alive.push(j);
+    if (candidate < 0) return false;
+    if (state.season < state.seasonsTotal) {
+      if (state.seasonWinner !== candidate) {
+        state.seasonWinner = candidate;
+        addLog(state, state.players[candidate].name + ' wins Season ' + state.season + '! Campaign continues — Season ' + (state.season + 1) + ' of ' + state.seasonsTotal + ' starts after advance.', 'victory');
+      }
+      return false;
     }
-    if (alive.length === 1) {
-      state.winner = alive[0];
-      state.phase = 'gameover';
-      addLog(state, state.players[alive[0]].name + ' achieved GLOBAL MARKET DOMINATION!', 'victory');
-      return true;
-    }
-    return false;
+    state.seasonWins[candidate]++;
+    state.winner = candidate;
+    state.phase = 'gameover';
+    addLog(state, state.players[candidate].name + ' wins the ' + state.seasonsTotal + '-season campaign — CHAMPION!', 'victory');
+    return true;
   }
 
   function endAttackPhase(state) {
@@ -1042,7 +1082,7 @@
 
     // 3. Probability-Driven Attack Evaluation
     if (state.phase === 'attack') {
-      var maxAttacksPerTurn = diff === 'hard' ? 140 : (diff === 'normal' ? 90 : 45);
+      var maxAttacksPerTurn = diff === 'hard' ? 70 : (diff === 'normal' ? 45 : 22);
       if ((state.aiAttacksThisTurn || 0) >= maxAttacksPerTurn) {
         endAttackPhase(state);
         return { type: 'end_attack' };

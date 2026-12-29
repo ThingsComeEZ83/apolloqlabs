@@ -141,6 +141,25 @@
     };
 
     var state = E.createGame(cfg);
+    var SAVE_KEY = 'aq_risk_campaign_v1';
+    var saveTimer = 0;
+    try {
+      var savedCampaign = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (savedCampaign && savedCampaign.state && savedCampaign.state.players && savedCampaign.state.territories && savedCampaign.state.phase !== 'gameover') {
+        cfg = Object.assign({}, cfg, savedCampaign.cfg || {});
+        state = savedCampaign.state;
+        if (!state.season) { state.season = 1; state.seasonsTotal = 4; state.seasonWins = state.players.map(function () { return 0; }); state.seasonWinner = -1; }
+      }
+    } catch (_) {}
+    function autosaveCampaign(force) {
+      try {
+        if (state.phase === 'gameover') { localStorage.removeItem(SAVE_KEY); return; }
+        var now = Date.now();
+        if (!force && now - saveTimer < 700) return;
+        saveTimer = now;
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ cfg: cfg, state: state, savedAt: now }));
+      } catch (_) {}
+    }
     var selectedId = null;
     var attackTargetId = null;
     var fortifyTargetId = null;
@@ -188,6 +207,7 @@
           '</div>' +
         '</div>' +
 
+        '<div class="aq-char-strip"><span class="aq-char you">Joe</span><span class="aq-char-vs">vs</span><span class="aq-char">AKI</span><span class="aq-char-vs">vs</span><span class="aq-char">Joey</span><span class="aq-char-vs">vs</span><span class="aq-char">Jen</span><span class="aq-char ultra">🤖 ULTRA assistant</span><span class="aq-char-save" id="rkSeasonTag">Season 1/4 · Auto-saved</span></div>' +
         '<div class="rk-body">' +
           '<div class="rk-board-col">' +
             '<div class="rk-canvas-wrap" id="rkCanvasWrap">' +
@@ -611,7 +631,9 @@
     }
 
     function renderPlayers() {
-      turnBadgeEl.textContent = 'Turn ' + state.turn + ' · ' + (state.victoryMode === 'capital' ? 'Capital' : 'Domination');
+      turnBadgeEl.textContent = 'Season ' + (state.season || 1) + '/' + (state.seasonsTotal || 4) + ' · Turn ' + state.turn + ' · ' + (state.victoryMode === 'capital' ? 'Capital' : 'Domination');
+      var seasonTag = mount.querySelector('#rkSeasonTag');
+      if (seasonTag) seasonTag.textContent = 'Season ' + (state.season || 1) + '/' + (state.seasonsTotal || 4) + ' · Auto-saved';
       var html = '';
       for (var i = 0; i < state.players.length; i++) {
         var pl = state.players[i];
@@ -622,7 +644,7 @@
             '<span class="rk-p-swatch rk-c-' + esc(pl.id) + '">' + esc(pl.emblem) + '</span>' +
             '<div class="rk-p-info">' +
               '<div class="rk-p-name">' + esc(pl.name) + (pl.isHuman ? ' <span class="rk-you">(You)</span>' : '') + '</div>' +
-              '<div class="rk-p-meta">🗺 ' + sum.territories + ' · ⚔ ' + sum.troops + (sum.continents.length ? (' · +' + sum.continents.reduce(function (a, c) { return a + c.bonus; }, 0)) : '') + '</div>' +
+              '<div class="rk-p-meta">★ ' + ((state.seasonWins && state.seasonWins[i]) || 0) + ' · 🗺 ' + sum.territories + ' · ⚔ ' + sum.troops + (sum.continents.length ? (' · +' + sum.continents.reduce(function (a, c) { return a + c.bonus; }, 0)) : '') + '</div>' +
             '</div>' +
             '<div class="rk-p-cards" title="Market Cards">🃏 ' + sum.cards + '</div>' +
           '</div>';
@@ -950,6 +972,7 @@
     }
 
     function renderAll() {
+      autosaveCampaign(false);
       renderPhaseBar();
       renderPlayers();
       renderTray();
@@ -1368,6 +1391,7 @@
       if (aiTimer) clearTimeout(aiTimer);
       stopDiceAnim();
       cfg = Object.assign({}, cfg, nextCfg || {});
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
       state = E.createGame(cfg);
       selectedId = null;
       attackTargetId = null;
@@ -1607,6 +1631,7 @@
 
     return {
       destroy: function () {
+        autosaveCampaign(true);
         destroyed = true;
         if (aiTimer) clearTimeout(aiTimer);
         stopDiceAnim();

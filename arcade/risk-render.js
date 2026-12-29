@@ -810,11 +810,11 @@
       var sx = viewW / M.MAP_W;
       var sy = viewH / M.MAP_H;
       cam.fitScale = Math.min(sx, sy);
-      cam.minScale = cam.fitScale * 0.95;
+      cam.minScale = cam.fitScale * 0.5;
 
       if (ui.mobileMode && autoMobileFocus) {
-        // Readable ~2.05x zoom on portrait mobile so miniatures are large & tappable, centered on player's strongest holdings
-        cam.scale = Math.max(cam.fitScale * 2.05, sy * 0.92);
+        // Zoomed out 50% (was ~2.05x) so the whole war room reads at a glance
+        cam.scale = Math.max(cam.fitScale * 1.03, sy * 0.46);
         var bestT = null, bestTroops = -1;
         var st = ui.state;
         if (st && st.territories) {
@@ -856,7 +856,7 @@
       var spanW = Math.max(260, (maxX - minX) + 210);
       var spanH = Math.max(220, (maxY - minY) + 210);
       var targetScale = Math.min(viewW / spanW, viewH / spanH);
-      cam.scale = Math.max(cam.fitScale * 1.65, Math.min(cam.fitScale * 2.6, targetScale));
+      cam.scale = Math.max(cam.fitScale * 0.83, Math.min(cam.fitScale * 1.3, targetScale * 0.5));
       cam.x = viewW * 0.5 - cx * cam.scale;
       cam.y = viewH * 0.5 - cy * cam.scale;
       clampCam();
@@ -872,7 +872,7 @@
       var spanW = Math.max(240, Math.abs(a.cx - b.cx) + 240);
       var spanH = Math.max(200, Math.abs(a.cy - b.cy) + 200);
       var targetScale = Math.min(viewW / spanW, viewH / spanH);
-      cam.scale = Math.max(cam.fitScale * 1.9, Math.min(cam.fitScale * 2.7, targetScale));
+      cam.scale = Math.max(cam.fitScale * 0.95, Math.min(cam.fitScale * 1.35, targetScale * 0.5));
       cam.x = viewW * 0.5 - cx * cam.scale;
       cam.y = viewH * 0.5 - cy * cam.scale;
       clampCam();

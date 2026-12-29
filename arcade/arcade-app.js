@@ -2626,6 +2626,21 @@
       { num: 7, name: 'Iron Condor',    target: 9800,  goalType: 4, goalCount: 24, moves: 22 },
       { num: 8, name: 'Apollo Master',  target: 12000, goalType: 3, goalCount: 28, moves: 24 }
     ];
+    // Long campaign: 40 levels across Joe / AKI / Joey / Jen chapters, ULTRA assistant scoring
+    (function () {
+      var chapters = ['AKI', 'Joey', 'Jen', 'Joe'];
+      var names = ['Volatility Ridge', 'Earnings Climb', 'Delta Rapids', 'Theta Falls', 'Gamma Peak', 'Vega Valley', 'Iron Summit', 'Apollo Crown'];
+      for (var n = 9; n <= 40; n++) {
+        LEVELS.push({
+          num: n,
+          name: chapters[Math.floor((n - 9) / 8) % 4] + ' · ' + names[(n - 9) % names.length],
+          target: Math.round(12000 * (1 + (n - 8) * 0.04) / 100) * 100,
+          goalType: (n - 1) % 5,
+          goalCount: 28 + Math.floor((n - 8) * 0.8),
+          moves: Math.min(34, 24 + Math.floor((n - 8) / 3))
+        });
+      }
+    })();
     var TIPS = [
       { sym: 'SPX ▲', up: true,  key: 'Δ Delta', text: 'premium move per $1 in the underlying' },
       { sym: 'QQQ ▲', up: true,  key: '↗ Call',  text: 'right to buy 100 shares at the strike before expiration' },
@@ -2635,7 +2650,7 @@
       { sym: 'NVDA ▲', up: true, key: 'Δ Delta', text: 'approximates the probability an option finishes in the money' }
     ];
 
-    var saved = { best: 0, levelBest: {}, stars: {}, unlocked: 1 };
+    var saved = { best: 0, levelBest: {}, stars: {}, unlocked: 1, resume: null };
     try {
       var raw = localStorage.getItem(FC_KEY);
       if (raw) {
@@ -2645,6 +2660,7 @@
           saved.levelBest = p.levelBest || {};
           saved.stars = p.stars || {};
           saved.unlocked = Math.max(1, Number(p.unlocked) || 1);
+          saved.resume = (p.resume && p.resume.board) ? p.resume : null;
         }
       }
     } catch (_) {}
@@ -2877,8 +2893,20 @@
       return 0;
     }
 
+    var fcSaveTimer = 0;
     function updateHud() {
       var lv = curLvl();
+      if (status === 'playing' && board && board.length === ROWS && Date.now() - fcSaveTimer > 500) {
+        fcSaveTimer = Date.now();
+        saved.resume = { levelIdx: levelIdx, score: score, goalProg: goalProg, moves: moves, shuffles: shuffles, board: board.map(function (row) { return row.map(function (t) { return t ? { type: t.type, special: t.special } : null; }); }) };
+        persist();
+      }
+      var setChar = function (id, name, val) { var el = mount.querySelector(id); if (el) el.textContent = name + ' ' + Math.round(val).toLocaleString(); };
+      var rivalBase = score + levelIdx * 900;
+      setChar('#aqaFcCharJoe', 'Joe', score);
+      setChar('#aqaFcCharAki', 'AKI', rivalBase * 0.92);
+      setChar('#aqaFcCharJoey', 'Joey', rivalBase * 0.78);
+      setChar('#aqaFcCharJen', 'Jen', rivalBase * 1.04);
       if (score > saved.best) { saved.best = score; persist(); }
       var lvBest = Math.max(score, saved.levelBest[lv.num] || 0);
       if (lvBest > (saved.levelBest[lv.num] || 0)) { saved.levelBest[lv.num] = lvBest; persist(); }
@@ -2948,6 +2976,7 @@
       if (status !== 'playing') return;
       if (score >= lv.target && goalProg >= lv.goalCount) {
         status = 'won';
+        saved.resume = null; persist();
         if (moves > 0) {
           score += moves * 150;
           spawnPopup(COLS / 2, ROWS / 2, '+' + (moves * 150) + ' MOVE BONUS', '#4ade80');
@@ -2956,6 +2985,7 @@
         setTimeout(function () { if (!destroyed) showResultOverlay(true); }, 360);
       } else if (moves <= 0) {
         status = 'lost';
+        saved.resume = null; persist();
         updateHud();
         setTimeout(function () { if (!destroyed) showResultOverlay(false); }, 360);
       }
@@ -3170,7 +3200,7 @@
       }
     }
 
-    function startLevel(idx) {
+    function startLevel(idx, resume) {
       levelIdx = clamp(idx, 0, LEVELS.length - 1);
       var lv = curLvl();
       score = 0;
@@ -3195,6 +3225,16 @@
         ui.goalDot.classList.toggle('cash', !!gDef.round);
       }
       initBoard();
+      if (resume && resume.board && resume.board.length === ROWS) {
+        score = Number(resume.score) || 0;
+        goalProg = Number(resume.goalProg) || 0;
+        moves = Math.max(0, Number(resume.moves));
+        shuffles = Math.max(0, Number(resume.shuffles));
+        for (var rr = 0; rr < ROWS; rr++) for (var cc = 0; cc < COLS; cc++) {
+          var cell = resume.board[rr] && resume.board[rr][cc];
+          if (cell && board[rr][cc]) { board[rr][cc].type = Math.max(0, Math.min(TILES.length - 1, Number(cell.type) || 0)); board[rr][cc].special = cell.special || null; }
+        }
+      }
       updateHud();
       renderTicker();
     }
@@ -3556,6 +3596,7 @@
     // Build DOM
     mount.innerHTML =
       '<section class="aqa-fc-wrap" aria-label="Financial Crush Match-3">' +
+        '<div class="aq-char-strip"><span class="aq-char you" id="aqaFcCharJoe">Joe 0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="aqaFcCharAki">AKI 0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="aqaFcCharJoey">Joey 0</span><span class="aq-char-vs">vs</span><span class="aq-char" id="aqaFcCharJen">Jen 0</span><span class="aq-char ultra">🤖 ULTRA assistant</span><span class="aq-char-save">40 levels · Auto-saved</span></div>' +
         '<div class="aqa-fc-hud">' +
           '<div class="aqa-fc-scorebox">' +
             '<span class="aqa-fc-score-lbl">Score</span>' +
@@ -3672,7 +3713,8 @@
     var onResize = function () { resizeCanvas(); };
     window.addEventListener('resize', onResize);
     resizeCanvas();
-    startLevel(0);
+    if (saved.resume) startLevel(saved.resume.levelIdx || 0, saved.resume);
+    else startLevel(Math.min(Math.max(0, saved.unlocked - 1), LEVELS.length - 1));
     rafId = requestAnimationFrame(step);
 
     return {

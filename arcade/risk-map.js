@@ -20,12 +20,12 @@
 
   // Classic 6 Risk Army Colors skinned as Rival Options Desks
   var DESKS = [
-    { id: 'red',    name: 'Apex Capital',     colorName: 'Red',    fill: '#dc2626', fillSoft: 'rgba(220,38,38,0.44)',   light: '#fca5a5', dark: '#7f1d1d', text: '#ffffff', emblem: '▲' },
-    { id: 'blue',   name: 'Gamma Desk',       colorName: 'Blue',   fill: '#2563eb', fillSoft: 'rgba(37,99,235,0.44)',   light: '#93c5fd', dark: '#1e3a8a', text: '#ffffff', emblem: '◆' },
-    { id: 'green',  name: 'Theta Fund',       colorName: 'Green',  fill: '#16a34a', fillSoft: 'rgba(22,163,74,0.44)',   light: '#86efac', dark: '#14532d', text: '#ffffff', emblem: '●' },
-    { id: 'yellow', name: 'Vega Syndicate',   colorName: 'Yellow', fill: '#eab308', fillSoft: 'rgba(234,179,8,0.46)',   light: '#fef08a', dark: '#713f12', text: '#111827', emblem: '★' },
-    { id: 'black',  name: 'Delta Prime',      colorName: 'Black',  fill: '#334155', fillSoft: 'rgba(30,41,59,0.62)',    light: '#cbd5e1', dark: '#020617', text: '#f0b93a', emblem: '■' },
-    { id: 'purple', name: 'Volatility House', colorName: 'Purple', fill: '#9333ea', fillSoft: 'rgba(147,51,234,0.44)',  light: '#d8b4fe', dark: '#581c87', text: '#ffffff', emblem: '❖' }
+    { id: 'red',    name: 'Joe',     colorName: 'Red',    fill: '#dc2626', fillSoft: 'rgba(220,38,38,0.44)',   light: '#fca5a5', dark: '#7f1d1d', text: '#ffffff', emblem: '▲' },
+    { id: 'blue',   name: 'AKI',       colorName: 'Blue',   fill: '#2563eb', fillSoft: 'rgba(37,99,235,0.44)',   light: '#93c5fd', dark: '#1e3a8a', text: '#ffffff', emblem: '◆' },
+    { id: 'green',  name: 'Joey',       colorName: 'Green',  fill: '#16a34a', fillSoft: 'rgba(22,163,74,0.44)',   light: '#86efac', dark: '#14532d', text: '#ffffff', emblem: '●' },
+    { id: 'yellow', name: 'Jen',   colorName: 'Yellow', fill: '#eab308', fillSoft: 'rgba(234,179,8,0.46)',   light: '#fef08a', dark: '#713f12', text: '#111827', emblem: '★' },
+    { id: 'black',  name: 'Jupiter',      colorName: 'Black',  fill: '#334155', fillSoft: 'rgba(30,41,59,0.62)',    light: '#cbd5e1', dark: '#020617', text: '#f0b93a', emblem: '■' },
+    { id: 'purple', name: 'Josh', colorName: 'Purple', fill: '#9333ea', fillSoft: 'rgba(147,51,234,0.44)',  light: '#d8b4fe', dark: '#581c87', text: '#ffffff', emblem: '❖' }
   ];
 
   // Tabletop Miniature Piece Types: 1 = Contract, 5 = Spread, 10 = Whale
