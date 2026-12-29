@@ -4,20 +4,24 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 /* Tier enforcement (2026-12-28, Joe): everyone Free, Joe Ultra, Josh Pro.
    No ?tier / localStorage bypass. Identity only from Firebase Auth.
    CONFIG: add Josh's Firebase UID/email below when known (placeholder).
-   Trial/referral/earn Pro (aq_pro_until, server-capped in firestore.rules) still grants temporary Pro. */
+   Trial/referral/earn Pro only from Firestore users/{uid}/entitlements (expiresAt, rules-capped <8d).
+   localStorage (auth snapshot, aq_pro_until) is never trusted for identity or tier. */
 (function(){'use strict';
  var OWNER_EMAILS=['joseph.apollo@gmail.com'],OWNER_UIDS=['NJ8EjAUZiwbRpqY283oG0aCLJ1c2'];
  var JOSH_EMAILS=[/* TODO Josh Novak email */],JOSH_UIDS=[/* TODO Josh Novak Firebase UID */];
- var TIER_KEYS=['tier','aq_tier','apollo_tier','aq_plan','plan','aq_subscription_tier','subscription_tier','user_tier','aq_user_tier','membership_tier','aq_membership','aqTier','tierOverride','aq_tier_override'];
+ var TIER_KEYS=['aq_pro_until','tier','aq_tier','apollo_tier','aq_plan','plan','aq_subscription_tier','subscription_tier','user_tier','aq_user_tier','membership_tier','aq_membership','aqTier','tierOverride','aq_tier_override'];
  try{var u=new URL(location.href);if(u.searchParams.has('tier')){u.searchParams.delete('tier');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}
  function clean(){TIER_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}try{sessionStorage.removeItem(k);}catch(e){}});}
  clean();
  try{var _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(TIER_KEYS.indexOf(String(k))>-1)return;return _set.call(this,k,v);};}catch(e){}
- function trialPro(){try{return +localStorage.getItem('aq_pro_until')>Date.now();}catch(e){return false;}}
+ var _entExp=0,_entUid='';
+ function trialPro(){return _entExp>Date.now();}
+ function refreshEnt(){var usr=user(),uid=usr&&usr.uid?String(usr.uid):'';
+  if(!uid){_entExp=0;_entUid='';return;}
+  try{if(window.firebase&&firebase.firestore){firebase.firestore().collection('users').doc(uid).collection('entitlements').get().then(function(qs){var m=0;qs.forEach(function(d){var x=d.data()||{},e=x.expiresAt;var t=e&&e.toMillis?e.toMillis():(typeof e==='number'?e:Date.parse(e||''));if(t>m)m=t;});_entExp=m;_entUid=uid;apply();}).catch(function(){});}}catch(e){}}
  function user(){try{if(window.firebase&&firebase.auth&&firebase.auth().currentUser)return firebase.auth().currentUser;}catch(e){}
-  try{var A=window.AQAuth;if(A){var uid=typeof A.uid==='function'?A.uid():'',info=typeof A.hubInfo==='function'?A.hubInfo():null;
-   if(uid||(info&&info.signedIn))return{uid:uid||'',email:(info&&(info.email||info.shownName||info.displayName))||'',admin:typeof A.isAdmin==='function'&&A.isAdmin()};}}catch(e){}
-  try{var st=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');if(st&&(st.u||st.e))return{uid:st.u||'',email:st.e||''};}catch(e){}return null;}
+  try{var A=window.AQAuth;if(A&&typeof A.uid==='function'&&A.uid())return{uid:A.uid(),email:'',admin:typeof A.isAdmin==='function'&&A.isAdmin()};}catch(e){}
+  return null;}
  function effective(){var usr=user(),em=usr&&usr.email?String(usr.email).toLowerCase():'',uid=usr&&usr.uid?String(usr.uid):'';
   if(OWNER_EMAILS.indexOf(em)>-1||OWNER_UIDS.indexOf(uid)>-1||em.indexOf('thingscomeez83')>-1||(usr&&usr.admin))return 'ultra';
   if(JOSH_EMAILS.indexOf(em)>-1||JOSH_UIDS.indexOf(uid)>-1)return 'pro';
@@ -32,9 +36,9 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   try{new MutationObserver(function(){if(document.body&&document.body.getAttribute('data-tier')!==effective())apply();})
    .observe(document.body,{attributes:true,attributeFilter:['data-tier']});}catch(e){}});
  var tries=0,iv=setInterval(function(){apply();tries++;
-  try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(function(){apply();});clearInterval(iv);}}catch(e){}
+  try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(function(){refreshEnt();apply();});clearInterval(iv);}}catch(e){}
   if(tries>40)clearInterval(iv);},500);
- setInterval(apply,3000);
+ setInterval(apply,3000);setInterval(refreshEnt,60000);refreshEnt();
 })();
 
 /* Email capture + Do Not Sell/Share opt-out (2026-12-28). Consent-gated. */
@@ -262,19 +266,19 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 (function(){'use strict';
  var LINKS=[
   ['YouTube @ApolloQLabs','https://www.youtube.com/@ApolloQLabs?sub_confirmation=1','#ff0033','M10 8.5v7l6-3.5z'],
-  ['TikTok @joeapollo1','https://www.tiktok.com/@joeapollo1','#25f4ee','M16.5 3c.4 2.3 1.9 3.8 4.2 4v3c-1.6 0-3-.5-4.2-1.3v6.5a5.4 5.4 0 1 1-5.4-5.4c.3 0 .7 0 1 .1v3.1a2.3 2.3 0 1 0 1.4 2.2V3h3z'],
+  ['TikTok @apolloqlabs','https://www.tiktok.com/@apolloqlabs','#25f4ee','M16.5 3c.4 2.3 1.9 3.8 4.2 4v3c-1.6 0-3-.5-4.2-1.3v6.5a5.4 5.4 0 1 1-5.4-5.4c.3 0 .7 0 1 .1v3.1a2.3 2.3 0 1 0 1.4 2.2V3h3z'],
   ['Instagram @apolloqlabs','https://www.instagram.com/apolloqlabs/','#e1306c','M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0-2A5.8 5.8 0 1 1 12 17.8 5.8 5.8 0 0 1 12 6.2zM17.8 5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5z'],
   ['Facebook ApolloqLabs 2.0','https://www.facebook.com/100063698126304','#1877f2','M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9c0-.6.4-1 1-1z']
  ];
  var s=document.createElement('style');
- s.textContent='.aq-soc-row{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px auto 2px;max-width:320px}'
- +'.aq-soc-row a{flex:1;display:flex;align-items:center;justify-content:center;height:38px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none}'
+ s.textContent='.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:176px!important;max-width:176px!important;height:38px!important}'
+ +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none;overflow:hidden!important}'
  +'.aq-soc-row a:active{transform:scale(.96)}'
- +'.aq-soc-row svg{width:20px;height:20px;display:block}';
+ +'.aq-soc-row svg{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;flex:0 0 20px!important;display:block!important}';
  (document.head||document.documentElement).appendChild(s);
  function row(){var d=document.createElement('div');d.className='aq-soc-row';d.setAttribute('aria-label','ApolloQLabs social channels');
   LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
-   a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
+   a.setAttribute('style','width:38px;height:38px;flex:0 0 38px');a.innerHTML='<svg width="20" height="20" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
   return d;}
  function scan(){document.querySelectorAll('a[href*="youtube.com/@ApolloQLabs"]').forEach(function(a){
    if(!/subscribe/i.test(a.textContent||''))return;
