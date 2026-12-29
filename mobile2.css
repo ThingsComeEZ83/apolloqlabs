@@ -2546,3 +2546,21 @@
     max-width: 100% !important;
   }
 }
+
+/* iPhone header/ticker/FAB alignment + tier colors (2026-12-28, Joe) */
+@media (max-width:768px){
+ html body header .hdr-right{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:8px!important}
+ html body header #alertsBell,html body header #acctBtn{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important}
+ html body header #acctBtn{font-size:15px!important;font-weight:800!important;color:#f0b93a!important;overflow:hidden!important}
+ html body header #acctBtn img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:999px!important}
+ html body #fTape{overflow:hidden!important;border-radius:16px!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+ html body #fTape iframe,html body #fTape .tvw,html body #fTape .tvf{width:100%!important;max-width:100%!important}
+ html body #aqTrialFab{right:12px!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;max-width:calc(100vw - 96px)!important;padding:10px 16px!important;font-size:13.5px!important;z-index:55!important}
+}
+/* Pro=Gold, Ultra=Purple; hide Upgrade/Try Pro for paid tiers */
+body[data-tier="pro"] #m2HdrUpgrade,body[data-tier="ultra"] #m2HdrUpgrade,
+body[data-tier="pro"] #aqTrialFab,body[data-tier="ultra"] #aqTrialFab{display:none!important}
+body[data-tier="pro"] .m2-pro-pill,body[data-tier="pro"] [data-tier-lock]{border-color:#f0b93a!important;color:#f0b93a!important}
+body[data-tier="ultra"] .m2-pro-pill,body[data-tier="ultra"] [data-tier-lock]{border-color:#a855f7!important;color:#c084fc!important}
+body[data-tier="ultra"] header #acctBtn{border-color:#a855f7!important;color:#c084fc!important;box-shadow:0 0 0 2px rgba(168,85,247,.35)!important}
+body[data-tier="pro"] header #acctBtn{border-color:#f0b93a!important;box-shadow:0 0 0 2px rgba(240,185,58,.3)!important}

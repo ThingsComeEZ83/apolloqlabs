@@ -243,3 +243,17 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 
 /* Risked portrait layer removed 2026-12-28 (Joe): giant portraits broke board. Cleanup any stale nodes. */
 (function(){'use strict';function clean(){['aq-rk-strip','aq-rk-css'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});document.querySelectorAll('.aq-rk-port,.aq-rk-face').forEach(function(e){e.remove();});}clean();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);var n=0,t=setInterval(function(){clean();if(++n>40)clearInterval(t);},500);})();
+
+/* Paid tiers: hide Upgrade/Try Pro everywhere; acct avatar fallback (2026-12-28). */
+(function(){'use strict';
+ var s=document.createElement('style');
+ s.textContent='body[data-tier="pro"] #m2HdrUpgrade,body[data-tier="ultra"] #m2HdrUpgrade,body[data-tier="pro"] #aqTrialFab,body[data-tier="ultra"] #aqTrialFab{display:none!important}'
+ +'body[data-tier="ultra"] .m2-pro-pill{border-color:#a855f7!important;color:#c084fc!important}'
+ +'body[data-tier="pro"] .m2-pro-pill{border-color:#f0b93a!important;color:#f0b93a!important}';
+ (document.head||document.documentElement).appendChild(s);
+ function fixAcct(){var b=document.getElementById('acctBtn');if(!b)return;
+  if(b.querySelector('img')||b.textContent.trim())return;
+  var em='';try{var st=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');em=(st&&st.e)||'';}catch(e){}
+  b.textContent=em?em.charAt(0).toUpperCase():'👤';}
+ setInterval(fixAcct,1000);fixAcct();
+})();
