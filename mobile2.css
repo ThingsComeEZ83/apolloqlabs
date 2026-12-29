@@ -114,7 +114,8 @@
     z-index: 60 !important;
     width: 100% !important;
     min-height: 56px !important;
-    padding: 8px 14px !important;
+    /* Keep the normal phone spacing and stay below the iPhone status bar. */
+    padding: max(8px, env(safe-area-inset-top, 0px)) 14px 8px !important;
     margin: 0 !important;
     background: rgba(5, 12, 29, 0.94) !important;
     backdrop-filter: blur(18px) !important;
@@ -2028,7 +2029,7 @@
   }
 
   /* 2. Charts header: flush-left brand & flush-right icons IDENTICAL to Markets */
-  html body[data-tab="charts"] header.top { padding: 0 !important; }
+  html body[data-tab="charts"] header.top { padding: env(safe-area-inset-top, 0px) 0 0 !important; }
   html body[data-tab="charts"] header.top .topin {
     width: 100% !important;
     max-width: 100% !important;
