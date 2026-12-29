@@ -3735,6 +3735,7 @@ el('div', { class: 'p2-pc-acts' },
     if (t) new MutationObserver(sync).observe(t, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
     window.addEventListener('resize', sync);
+    if (mq.addEventListener) mq.addEventListener('change', sync); else if (mq.addListener) mq.addListener(sync);
     sync();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
@@ -3863,6 +3864,7 @@ el('div', { class: 'p2-pc-acts' },
       }
     }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-pc-view', 'data-simview', 'class'] });
     window.addEventListener('resize', queue);
+    if (mq.addEventListener) mq.addEventListener('change', queue); else if (mq.addListener) mq.addListener(queue);
     document.addEventListener('aq:tabshow', queue);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
     fit();

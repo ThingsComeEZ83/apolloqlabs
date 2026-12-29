@@ -133,6 +133,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    obs.disconnect();
    window.removeEventListener('scroll',schedule,true);
    window.removeEventListener('resize',schedule);
+   if(narrow.removeEventListener)narrow.removeEventListener('change',schedule);else if(narrow.removeListener)narrow.removeListener(schedule);
    if(timer)clearInterval(timer);
   }
   function update(){
@@ -183,6 +184,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','open','style']});
   window.addEventListener('scroll',schedule,true);
   window.addEventListener('resize',schedule);
+  if(narrow.addEventListener)narrow.addEventListener('change',schedule);else if(narrow.addListener)narrow.addListener(schedule);
   document.addEventListener('transitionend',function tr(){if(!d.isConnected){document.removeEventListener('transitionend',tr);return;}schedule();});
   timer=setInterval(update,700);
   update();

@@ -651,3 +651,36 @@ body[data-tier="ultra"]:not([data-tab="markets"]):not(.aqa-open) #aqaBtn{display
 /* Community card avatar (photo/icon moved from original header) */
 .pc-community-card .cm-av.pc-avatar{width:36px;height:36px;flex:none;overflow:hidden}
 .pc-community-card .cm-av.pc-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* P1 audit fixes (2026-12-29): mobile merch fail-closed, email narrow, Practice CSV desktop, tablet band */
+/* Merch is Pro+: on phone, hide merch until a paid tier is confirmed (fail-closed, incl. tier not yet loaded). */
+@media (max-width: 760px) {
+  body:not([data-tier="pro"]):not([data-tier="ultra"]) #view-store .st-merch-grid,
+  body:not([data-tier="pro"]):not([data-tier="ultra"]) #view-store .st-jump-merch {
+    display: none !important;
+  }
+}
+/* Email card: never wider than the viewport (was clipped at <=352px: 340px + padding + margins). */
+.aq-email-cap { box-sizing: border-box; width: auto; max-width: min(340px, calc(100vw - 24px)); margin: 16px auto; }
+.aq-email-in { min-width: 0; }
+.aq-email-opt { overflow-wrap: anywhere; }
+@media (max-width: 352px) {
+  .aq-email-cap { max-width: calc(100vw - 16px); margin: 12px auto; padding: 12px; }
+}
+/* Practice/My Stats CSV: visible on desktop for every tier (lock badge still shows tier state). */
+@media (min-width: 1025px) {
+  #view-mystats #msRoot #msCsv.ms-top-csv {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center;
+    gap: 4px;
+  }
+}
+/* Tablet 961-1099px: narrower Practice hub + 2 trade-card columns instead of cramped 356px + 3. */
+@media (min-width: 961px) and (max-width: 1099px) {
+  #view-sim.pc-active .pc-shell { grid-template-columns: 272px minmax(0, 1fr) !important; gap: 10px !important; }
+  #view-sim.pc-active :is(#pcGridWrap, #cmSpot-sim) .pc-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .aqg-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .aqg-bar { padding: 9px 12px; }
+}
