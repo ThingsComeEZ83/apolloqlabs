@@ -1427,7 +1427,7 @@
       bdRules.removeAttribute('open');
     }
 
-    // More Sheet: no "Firestore", update Games subtitle to 7 games, add Community Chat row
+    // More Sheet: no "Firestore", update Games subtitle to 6 games, add Community Chat row
     var more = document.getElementById('aqMoreSheet') || document.querySelector('.aqm-sheet');
     if (more) {
       var all = more.querySelectorAll('*');
@@ -1437,9 +1437,9 @@
           if (/Firestore/i.test(txt)) {
             all[m].textContent = txt.replace(/Firestore[- ]?synced/i, 'Synced').replace(/Firestore/gi, 'Synced');
           }
-          if (/Battleships, Risked, Family TCG/i.test(txt)) {
+          if (/Risked, Family TCG/i.test(txt)) {
             var gCount = document.querySelectorAll('#aqArcadeOverlay .aqa-game-card').length;
-            all[m].textContent = (gCount > 0 ? gCount + ' full-featured' : 'Full-featured') + ' options & trading games';
+            all[m].textContent = (gCount > 0 ? gCount : 6) + ' full-featured options & trading games';
           }
           if (/Memberships,.*Apps,.*Merch/i.test(txt)) {
             var liveAppsCnt = (window.AQStoreApps && Array.isArray(window.AQStoreApps.list)) ? window.AQStoreApps.list.length : 0;

@@ -741,7 +741,7 @@
   border: 1px solid var(--aq-line); font-size: 12.5px; color: var(--aq-text);
 }
 
-/* ===== GAME 2: QUESTION-POWERED BATTLESHIPS (CLASSIC 10x10) ===== */
+/* ===== GAME 2: QUESTION-POWERED RETIRED GAME (CLASSIC 10x10) ===== */
 .aqa-bs-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .aqa-bs-kpis { display: flex; gap: 8px; flex-wrap: wrap; }
 .aqa-bs-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1049,7 +1049,7 @@
 .aqa-pk-art img[src*="joey-jupiter.webp"] { object-position: center 32%; }
 
 
-/* ===== APOLLOQLABS GAMES: REAL FAMILY ARTWORK & 60 FPS BATTLESHIPS UI ===== */
+/* ===== APOLLOQLABS GAMES: REAL FAMILY ARTWORK & 60 FPS RETIRED GAME UI ===== */
 .aq-arcade-v2-fam {
   display: inline-flex; align-items: center; margin-left: 6px;
 }
@@ -2738,7 +2738,7 @@
   .aqa-cmd-card { padding: 11px 8px !important; }
   .aqa-cmd-av { width: 58px !important; height: 58px !important; }
 
-  /* Battleships & TCG mobile polish */
+  /* Retired game & TCG mobile polish */
   .aqa-bs-opt { min-height: 46px; touch-action: manipulation; }
   .aqa-tcg-bench-name { font-size: 10.5px; }
 }
@@ -2772,7 +2772,7 @@
   .aqa-wc-bottom { flex: 0 0 auto; }
   .aqa-wc-setup { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 10px !important; }
   .aqa-cmd-av { width: 44px !important; height: 44px !important; }
-  /* Battleships */
+  /* Retired game */
   .aqa-bs-admirals, .aqa-bs-top, .aqa-bs-qbox { flex: 0 0 auto; }
   .aqa-bs-qbox { padding: 7px 9px; }
   .aqa-bs-opts { grid-template-columns: 1fr 1fr !important; gap: 5px; }
@@ -2955,7 +2955,7 @@
     padding: 8px 13px !important;
     font-size: 12px !important;
   }
-  /* Battleships: stack 10x10 boards cleanly so zero horizontal overflow & zero legend collision */
+  /* Retired game: stack 10x10 boards cleanly so zero horizontal overflow & zero legend collision */
   .aqa-bs-phase-banner {
     flex: 0 0 auto !important;
     height: auto !important;
