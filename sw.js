@@ -1,6 +1,6 @@
-/* ApolloQLabs service worker (build 0.9.0-202612281945). */
+/* ApolloQLabs service worker (build 0.9.0-202612281950). */
 'use strict';
-var BUILD = '0.9.0-202612281945';
+var BUILD = '0.9.0-202612281950';
 var CACHE = 'aq-shell-' + BUILD;
 var SHELL = ['./', './growth-flags.js?v=' + BUILD, './mobile2.css?v=' + BUILD, './mobile2.js?v=' + BUILD, './practice2.css?v=' + BUILD, './practice2.js?v=' + BUILD, './games/arcade3d.html?v=' + BUILD, './games/tycoon.html?v=' + BUILD, './manifest.webmanifest?v=' + BUILD, './icon-192.png?v=' + BUILD, './icon-512.png?v=' + BUILD, './apple-touch-icon.png?v=' + BUILD, './favicon.ico?v=' + BUILD, './fonts/roboto-var-latin.woff2', './arcade/arcade-app.css?v=' + BUILD, './arcade/arcade-app.js?v=' + BUILD, './arcade/theta-td.js?v=' + BUILD, './arcade/debtris.js?v=' + BUILD, './arcade/candle-runner.js?v=' + BUILD, './arcade/risk-map.js?v=' + BUILD, './arcade/risk-engine.js?v=' + BUILD, './arcade/risk-render.js?v=' + BUILD, './arcade/risk-game.js?v=' + BUILD, './arcade/assets/risk-world-terrain.webp?v=' + BUILD, './brand/png/emblem-header-96.png?v=' + BUILD, './arcade/assets/joey.webp', './arcade/assets/joey-jupiter.webp', './arcade/assets/jupiter.webp', './brand/store/nft-genesis-001.webp'];
 var PRE = ["./lazy/data.c133bce34a4f.js", "./lazy/app.0a2e61c34cab.js", "./lazy/charts.c1c4cb62d743.js", "./lazy/symbols.e32f0a3b545d.js", "./lazy/investors.5e8d4a82dfa1.js"];
