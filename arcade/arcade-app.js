@@ -3851,6 +3851,16 @@
       art: 'arcade/assets/card-family-surprise.webp',
       accent: '#f5c65c',
       scoreLabel: 'Best Score'
+    },
+    {
+      key: 'aisimulator',
+      title: 'AI Simulator',
+      genre: 'AI TRAINING TYCOON',
+      badge: '40 Stages · Auto-Save',
+      desc: 'Train AKI or ULTRA from Abacus to DGX Spark. Race Joe, Jen, Joey & Jupiter, prompt your AI, collect data stars.',
+      art: 'canvas:aisimulator',
+      accent: '#38bdf8',
+      scoreLabel: 'Best Score'
     }
   ];
 
@@ -3871,7 +3881,17 @@
     for (var gx = 0; gx < w; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
     for (var gy = 0; gy < h; gy += 28) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
-    if (key === 'debtris') {
+    if (key === 'aisimulator') {
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(150, 60, 100, 80);
+      ctx.fillStyle = '#070e22'; ctx.fillRect(168, 82, 64, 22);
+      ctx.fillStyle = '#f0b93a'; ctx.fillRect(180, 90, 40, 6);
+      ctx.strokeStyle = '#f0b93a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(200, 60); ctx.lineTo(200, 34); ctx.stroke();
+      ctx.fillStyle = '#f0b93a'; ctx.beginPath(); ctx.arc(200, 28, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(120, 160, 160, 14);
+      ctx.fillStyle = '#eef2f8'; ctx.font = '800 16px system-ui,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('AI', 200, 130);
+    } else if (key === 'debtris') {
       var cols = ['#38bdf8', '#f0b93a', '#fb7185', '#4ade80', '#a78bfa', '#fb923c'];
       for (var r = 0; r < 5; r++) {
         for (var c = 0; c < 10; c++) {
@@ -3976,7 +3996,7 @@
         '<section class="aqa-studio-hero">' +
           '<div class="aqa-studio-hero-l">' +
             '<span class="aqa-studio-eyebrow">APOLLOQLABS 2.0 · BLACK &amp; GOLD GAME STUDIO</span>' +
-            '<h1>6 Full-Featured 60 FPS Games</h1>' +
+            '<h1>7 Full-Featured 60 FPS Games</h1>' +
             '<p>Synthesized Web Audio SFX, tight keyboard/mouse/touch controls, combo multipliers, escalating stages, and live high-score tracking.</p>' +
             riskHubBadgesHtml() +
           '</div>' +
@@ -4085,6 +4105,7 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">RISK: Options War Room</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
+        '<button type="button" class="aqa-tab' + (activeGame === 'aisimulator' ? ' active' : '') + '" data-game="aisimulator">AI Simulator</button>' +
       '</nav>' +
       '<main class="aqa-main"><div class="aqa-container" id="aqaGameMount"></div></main>';
 
@@ -4137,6 +4158,10 @@
 
     if (activeGame === 'lobby') {
       renderStudioLobby(mount);
+      return;
+    }
+    if (activeGame === 'aisimulator') {
+      location.href = 'games/ai-simulator.html?v=' + encodeURIComponent(getSiteBuildTag());
       return;
     }
 
@@ -4218,7 +4243,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['lobby', 'worldcorp', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['lobby', 'worldcorp', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner', 'aisimulator'].indexOf(gameKey) >= 0) activeGame = gameKey;
     else activeGame = 'lobby';
     buildOverlay();
     overlay.classList.add('open');
