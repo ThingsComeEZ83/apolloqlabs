@@ -2589,7 +2589,7 @@ el('div', { class: 'p2-pc-acts' },
         var mine = !!(me && t.uid === me);
         var badges = mine ? disp : [];
         var sig = JSON.stringify([t.id, t.name, t.ticker, t.strategy, t.legs, t.entry, t.exit, t.pnl, t.pnlPct, t.status, t.maxProfit, t.hidden,
-          curD, featured, mine, window.innerWidth <= 960, ex.S0, ex.S1, ex.iv, ex.ivShow, ex.ivShowSource, badges.map(function (b) { return b.id; })]);
+          curD, featured, mine, t.icon || '', window.innerWidth <= 960, ex.S0, ex.S1, ex.iv, ex.ivShow, ex.ivShowSource, badges.map(function (b) { return b.id; })]);
         var old = card.querySelector(':scope > .pc-surface');
         if (old && card._pcCommunitySig === sig) return;
 
@@ -2627,6 +2627,9 @@ el('div', { class: 'p2-pc-acts' },
           if (previousProfile) nameEl.replaceWith(previousProfile);
         }
         var avatar = headerLeft.querySelector('.pc-avatar');
+        var origAv = originalHeader && originalHeader.querySelector('.cm-av');
+        if (avatar && origAv) { origAv.classList.add('pc-avatar'); avatar.replaceWith(origAv); avatar = origAv; }
+        else if (old) { var prevAv = old.querySelector('.cm-av.pc-avatar'); if (avatar && prevAv) { avatar.replaceWith(prevAv); avatar = prevAv; } }
         if (avatar && !mine) avatar.classList.remove('me');
         var right = surface.querySelector('.pc-ch-r');
         right.innerHTML = '';

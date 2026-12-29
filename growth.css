@@ -620,3 +620,34 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
 .yt-sub>.aq-soc-row{display:flex!important;flex:1 1 100%!important;order:99!important;gap:8px!important;justify-content:center!important;align-items:center!important;width:100%!important;min-width:182px!important;min-height:38px!important;margin:8px auto 2px!important;box-sizing:border-box!important;overflow:visible!important;visibility:visible!important;opacity:1!important;transform:none!important}
 .yt-sub>.aq-soc-row>a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.55)!important;transform:none!important;text-decoration:none!important;overflow:visible!important}
 .yt-sub>.aq-soc-row>a>svg{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 32px!important;display:block!important;transform:none!important;overflow:visible!important}
+
+/* 2026-12-29 fixes: CSP-safe external rules (no JS-injected <style>) */
+body[data-tier="pro"] #m2HdrUpgrade,body[data-tier="ultra"] #m2HdrUpgrade,body[data-tier="pro"] #aqTrialFab,body[data-tier="ultra"] #aqTrialFab{display:none!important}
+body[data-tier="ultra"] .m2-pro-pill{border-color:#a855f7!important;color:#c084fc!important}
+body[data-tier="pro"] .m2-pro-pill{border-color:#f0b93a!important;color:#f0b93a!important}
+.aq-email-cap{position:static;max-width:340px;margin:16px 12px;background:#070d1f;color:#fff;border:1px solid #f0b93a;border-radius:14px;padding:14px;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.aq-email-x{float:right;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+.aq-email-h{font-weight:700;margin-bottom:8px}
+.aq-email-in{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #444;background:#050a18;color:#fff}
+.aq-email-lab{display:block;margin:10px 0;font-size:12px;line-height:1.4;color:#ccc}
+.aq-email-link{color:#f0b93a}
+.aq-email-btn{width:100%;padding:11px;border:0;border-radius:8px;background:#f0b93a;color:#000;font-weight:700;cursor:pointer}
+.aq-email-msg{margin-top:8px;font-size:12px;color:#f0b93a}
+.aq-email-opt{display:block;margin-top:10px;font-size:12px;color:#aaa}
+.aq-sv-bar{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.aq-sv-pill{padding:8px 18px;border-radius:999px;border:1px solid #f0b93a;background:#f0b93a;color:#000;font-weight:700;cursor:pointer}
+.aq-sv-pill.aq-sv-off{background:transparent;color:#f0b93a}
+.aq-sv-panel{display:grid;gap:16px;margin:0 0 18px}
+.aq-sv-panel.aq-sv-closed{display:none}
+/* Assistant: Ultra only, fail-closed before tier loads, never on Markets top */
+#aqaBtn{display:none!important}
+body[data-tier="ultra"]:not([data-tab="markets"]):not(.aqa-open) #aqaBtn{display:inline-flex!important}
+/* Options Flow ticker control: in-flow, shrinks, never overlays spot/timeframes */
+#view-flow .aq-of2-ctrl{position:relative;z-index:1}
+#view-flow .aq-of2-tkgrp{flex:1 1 220px;min-width:0}
+#view-flow .aq-of2-tksel{flex:1 1 auto;min-width:0;width:100%}
+#view-flow .aq-of2-spot{flex:none}
+#view-flow #fTape{display:none!important}
+/* Community card avatar (photo/icon moved from original header) */
+.pc-community-card .cm-av.pc-avatar{width:36px;height:36px;flex:none;overflow:hidden}
+.pc-community-card .cm-av.pc-avatar img{width:100%;height:100%;object-fit:cover;display:block}

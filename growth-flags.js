@@ -48,27 +48,28 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   try{if(window.firebase&&firebase.firestore){firebase.firestore().collection(coll).add(data).catch(function(){});}}catch(e){}}
  function el(t,a,x){var e=document.createElement(t);for(var k in a)e[k]=a[k];if(x)e.textContent=x;return e;}
  function card(title,btn,cb){
-  var d=el('div',{id:'aqEmailCap'});d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;max-width:340px;background:#070d1f;color:#fff;border:1px solid #f0b93a;border-radius:14px;padding:14px;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.5)';
-  var x=el('button',{type:'button'},'×');x.style.cssText='float:right;background:none;border:0;color:#fff;font-size:18px;cursor:pointer';
+  var d=el('div',{id:'aqEmailCap',className:'aq-email-cap'});
+  var x=el('button',{type:'button',className:'aq-email-x'},'×');
   x.onclick=function(){try{localStorage.setItem(K+'_dismissed','1');}catch(e){}d.remove();};
-  var h=el('div',{},title);h.style.cssText='font-weight:700;margin-bottom:8px';
-  var em=el('input',{type:'email',placeholder:'Email address',autocomplete:'email'});em.style.cssText='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #444;background:#050a18;color:#fff';
-  var lab=el('label',{});lab.style.cssText='display:block;margin:10px 0;font-size:12px;line-height:1.4;color:#ccc';
+  var h=el('div',{className:'aq-email-h'},title);
+  var em=el('input',{type:'email',placeholder:'Email address',autocomplete:'email',className:'aq-email-in'});
+  var lab=el('label',{className:'aq-email-lab'});
   var ck=el('input',{type:'checkbox'});lab.appendChild(ck);
   lab.appendChild(document.createTextNode(' I agree to marketing emails and to ApolloQLabs selling/sharing my email and usage information with partners for marketing, as described in the '));
-  var a=el('a',{href:'privacy.html'},'Privacy Policy');a.style.color='#f0b93a';lab.appendChild(a);
+  var a=el('a',{href:'privacy.html',className:'aq-email-link'},'Privacy Policy');lab.appendChild(a);
   lab.appendChild(document.createTextNode('. I can opt out anytime.'));
-  var b=el('button',{type:'button'},btn);b.style.cssText='width:100%;padding:11px;border:0;border-radius:8px;background:#f0b93a;color:#000;font-weight:700;cursor:pointer';
-  var msg=el('div',{});msg.style.cssText='margin-top:8px;font-size:12px;color:#f0b93a';
+  var b=el('button',{type:'button',className:'aq-email-btn'},btn);
+  var msg=el('div',{className:'aq-email-msg'});
   b.onclick=function(){var v=(em.value||'').trim();
    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){msg.textContent='Enter a valid email.';return;}
    if(btn!=='Opt out'&&!ck.checked){msg.textContent='Check the box to agree.';return;}
    cb(v);msg.textContent='Done. Thank you.';setTimeout(function(){d.remove();},1200);};
   var opt=el('a',{href:'?optout=1'},'Do Not Sell or Share My Personal Information');
-  opt.style.cssText='display:block;margin-top:10px;font-size:12px;color:#aaa';
-  d.append(x,h,em,lab,b,msg,opt);document.body.appendChild(d);
-  if(title==='Get ApolloQLabs updates')avoidCharts(d);
-  reserveSignupSpace(d);
+  opt.className='aq-email-opt';
+  d.append(x,h,em,lab,b,msg,opt);
+  /* In-flow at end of page wrap: never covers content (was fixed overlay). */
+  var wrap=document.querySelector('body > .wrap');
+  if(wrap)wrap.appendChild(d);else document.body.appendChild(d);
  }
 
  function reserveSignupSpace(d){
@@ -217,14 +218,12 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   if(panel&&document.contains(panel))return true;
   host=tradeHost();if(!host)return false;
   var bar=document.createElement('div');bar.id='aq-sv-bar';
-  bar.style.cssText='display:flex;gap:8px;margin:14px 0;flex-wrap:wrap';
+  bar.className='aq-sv-bar';
   pill=document.createElement('button');pill.type='button';pill.textContent='Strategy Validation';
-  pill.style.cssText='padding:8px 18px;border-radius:999px;border:1px solid #f0b93a;background:#f0b93a;color:#000;font-weight:700;cursor:pointer';
+  pill.className='aq-sv-pill';pill.setAttribute('aria-expanded','true');
   panel=document.createElement('div');panel.id='aq-sv-panel';
-  panel.style.cssText='display:grid;gap:16px;margin:0 0 18px';
-  pill.onclick=function(){var open=panel.style.display!=='none';
-   panel.style.display=open?'none':'grid';
-   pill.style.background=open?'transparent':'#f0b93a';pill.style.color=open?'#f0b93a':'#000';};
+  panel.className='aq-sv-panel';
+  pill.onclick=function(){var closed=panel.classList.toggle('aq-sv-closed');pill.classList.toggle('aq-sv-off',closed);pill.setAttribute('aria-expanded',closed?'false':'true');};
   bar.appendChild(pill);host.insertBefore(panel,host.firstChild);host.insertBefore(bar,panel);
   return true;}
  function cardFor(badge){
@@ -250,11 +249,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 
 /* Paid tiers: hide Upgrade/Try Pro everywhere; acct avatar fallback (2026-12-28). */
 (function(){'use strict';
- var s=document.createElement('style');
- s.textContent='body[data-tier="pro"] #m2HdrUpgrade,body[data-tier="ultra"] #m2HdrUpgrade,body[data-tier="pro"] #aqTrialFab,body[data-tier="ultra"] #aqTrialFab{display:none!important}'
- +'body[data-tier="ultra"] .m2-pro-pill{border-color:#a855f7!important;color:#c084fc!important}'
- +'body[data-tier="pro"] .m2-pro-pill{border-color:#f0b93a!important;color:#f0b93a!important}';
- (document.head||document.documentElement).appendChild(s);
+ /* Tier rules in growth.css (CSP blocks JS-injected <style>). */
  function fixAcct(){var b=document.getElementById('acctBtn');if(!b)return;
   if(b.querySelector('img')||b.textContent.trim())return;
   var em='';try{var st=JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');em=(st&&st.e)||'';}catch(e){}
@@ -270,13 +265,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   ['Instagram @apolloqlabs','https://www.instagram.com/apolloqlabs/','#e1306c','M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0-2A5.8 5.8 0 1 1 12 17.8 5.8 5.8 0 0 1 12 6.2zM17.8 5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5z'],
   ['Facebook ApolloqLabs 2.0','https://www.facebook.com/100063698126304','#1877f2','M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9c0-.6.4-1 1-1z']
  ];
- var s=document.createElement('style');
- s.textContent='.yt-sub{overflow:visible!important}'
- +'.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:38px!important;flex:1 1 100%!important;min-width:182px!important;zoom:1!important;overflow:visible!important;visibility:visible!important;opacity:1!important;clear:both!important;float:none!important;position:static!important;transform:none!important;box-sizing:border-box!important;text-align:center!important}'
- +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.45)!important;transform:none!important;zoom:1!important;flex-shrink:0!important;text-decoration:none;overflow:visible!important}'
- +'.aq-soc-row a:active{transform:scale(.96)}'
- +'.aq-soc-row svg{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 32px!important;transform:none!important;zoom:1!important;display:block!important;overflow:visible!important}';
- (document.head||document.documentElement).appendChild(s);
+ /* Social row rules in growth.css (CSP blocks JS-injected <style>). */
  function row(){var d=document.createElement('div');d.className='aq-soc-row';d.setAttribute('aria-label','ApolloQLabs social channels');
   LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
    a.innerHTML='<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
@@ -298,4 +287,40 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    if(!rows.length)host.appendChild(row());});}
  scan();setInterval(scan,1500);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);
+})();
+
+/* LiveTrack scorecard sync: bundled data can lag track-record/ledger.jsonl.
+   Recompute headline numbers from scorecard.json positions (open risk only)
+   and patch the rendered card so it matches the public ledger. */
+(function(){'use strict';
+ function money(v){var n=Math.round(Math.abs(v));return (v<0?'-$':'+$')+n.toLocaleString('en-US');}
+ function agg(ps,g){var a={entered:0,open:0,settled:0,wins:0,total:0,fin:0,op:0,risk:0};
+  ps.forEach(function(p){if(p.group!==g)return;a.entered++;a.total+=+p.per1000||0;
+   if(p.status==='settled'){a.settled++;a.fin+=+p.per1000||0;if(p.won||p.pl>0)a.wins++;}
+   else{a.open++;a.op+=+p.per1000||0;a.risk+=+p.risk||0;}});return a;}
+ function patch(D){
+  var card=document.getElementById('liveTrack');if(!card||!D||!D.positions)return false;
+  var P=agg(D.positions,'pick'),X=agg(D.positions,'avoid');
+  card.querySelectorAll('.ltr-kpis .edg-kpi').forEach(function(k){
+   var lab=(k.querySelector('.k')||{}).textContent||'',v=k.querySelector('.v'),sub=k.querySelector('.s');
+   if(!v)return;
+   if(/Picks per/.test(lab)){v.textContent=money(P.total);if(sub)sub.textContent='finished '+money(P.fin)+' \u00b7 open '+money(P.op);}
+   else if(/Win rate/.test(lab)&&P.settled){v.textContent=Math.round(P.wins/P.settled*100)+'%';if(sub)sub.textContent=P.wins+' of '+P.settled+' finished';}
+   else if(/Avoid group/.test(lab)){v.textContent=money(X.total);if(sub)sub.textContent=X.settled?('won '+X.wins+' of '+X.settled):(X.entered+' trades, none finished');}
+   else if(/Open Trades/.test(lab)){v.textContent=String(P.open+X.open);if(sub)sub.textContent='$'+Math.round(P.risk+X.risk).toLocaleString('en-US')+' at risk on paper';}
+   else if(/Next settlement/.test(lab)&&sub){sub.textContent=(P.settled+X.settled)+' finished so far';}
+  });
+  var asof=card.querySelector('.ltr-asof');
+  if(asof&&D.chain){var code=asof.querySelector('code');
+   if(code)code.textContent=String(D.chain.head||'').slice(0,10)+'\u2026'+String(D.chain.head||'').slice(-6);
+   var spans=asof.querySelectorAll('span');
+   if(spans[0])spans[0].textContent='Rule version '+D.ruleVersion+' \u00b7 '+(D.days||[]).length+' trading days logged \u00b7 '+(P.entered+X.entered)+' trades';}
+  card.setAttribute('data-aq-ltr-synced',String((D.chain&&D.chain.rows)||''));
+  return true;}
+ var tries=0;
+ function run(){tries++;
+  if(!document.getElementById('liveTrack')){if(tries<20)setTimeout(run,1000);return;}
+  fetch('track-record/scorecard.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
+   .then(function(D){if(!patch(D)&&tries<20)setTimeout(run,1000);}).catch(function(){});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
