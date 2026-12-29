@@ -99,9 +99,20 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   function update(){
    queued=false;
    if(!d.isConnected){stop();return;}
-   var hide=false;
-   if(narrow.matches){
-    var modals=document.querySelectorAll('.dk-ov');
+   var hide=false,trial=d.id==='aqTrialFab';
+   var tab=document.body.getAttribute('data-tab')||'';
+   var otherArea=tab==='watch'||tab==='sim'||tab==='games'||/\/(games)\//.test(location.pathname);
+   if(d.id==='aqEmailCap'){
+    var bottom='12px';
+    var nav=document.getElementById('aqNav');
+    if(narrow.matches&&!otherArea&&visible(nav)){
+     var nr=nav.getBoundingClientRect();
+     if(nr.height>0&&nr.bottom>=window.innerHeight-4)bottom=Math.ceil(window.innerHeight-nr.top+8)+'px';
+    }
+    if(d.style.bottom!==bottom)d.style.bottom=bottom;
+   }
+   if(narrow.matches&&!(trial&&otherArea)){
+    var modals=document.querySelectorAll(trial?'.dk-ov,dialog[open]':'.dk-ov');
     for(var i=0;i<modals.length;i++){if(visible(modals[i])){hide=true;break;}}
     if(!hide){
      var charts=document.querySelectorAll(chartSel);
@@ -109,6 +120,12 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
       var c=charts[j];
       if(c.closest('#fTape,#aqEmailCap'))continue;
       if(overlaps(d,c)&&visible(c)){hide=true;break;}
+     }
+     if(trial&&!hide){
+      var footer=document.getElementById('m2FootToggle');
+      if(footer&&overlaps(d,footer)&&visible(footer))hide=true;
+      var signup=document.getElementById('aqEmailCap');
+      if(signup&&signup.checkVisibility({checkVisibilityCSS:true})&&overlaps(d,signup))hide=true;
      }
     }
    }
@@ -131,6 +148,12 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   timer=setInterval(update,700);
   update();
  }
+ function watchTrial(){
+  var b=document.getElementById('aqTrialFab');
+  if(b)avoidCharts(b);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(watchTrial,0);});
+ else setTimeout(watchTrial,0);
  function init(){
   if(/[?&]optout=1/.test(location.search)){card('Do Not Sell or Share','Opt out',function(v){
     try{localStorage.setItem(OK,'1');}catch(e){}

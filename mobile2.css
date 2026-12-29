@@ -2475,3 +2475,12 @@
     max-height: 48px !important;
   }
 }
+
+/* Keep the phone signup popup above the bottom navigation and scrollable on short screens. */
+@media (max-width: 768px) {
+  html body:not([data-tab="watch"]):not([data-tab="sim"]):not([data-tab="games"]) #aqEmailCap {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto;
+  }
+}
