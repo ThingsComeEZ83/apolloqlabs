@@ -115,3 +115,71 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   try{new MutationObserver(function(){scan();}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Risked detail layer (2026-12-28, Joe): fill empty space, cast portraits, standings, intel, animation. Gameplay untouched. */
+(function(){'use strict';
+ var CAST=[['Joe','arcade/assets/joe.webp'],['Jen','arcade/assets/jen.webp'],['Joey','arcade/assets/joey.webp'],['Jupiter','arcade/assets/jupiter.webp'],['AI Ultra','arcade/assets/card-hologram-joe.webp'],['Apollo Family','arcade/assets/card-cover-cast.webp']];
+ var css='#aq-rk-strip{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;margin-top:10px}'
+ +'@media(max-width:900px){#aq-rk-strip{grid-template-columns:1fr}}'
+ +'.aq-rk-card{background:linear-gradient(160deg,#0b152e,#070d1f);border:1px solid rgba(240,185,58,.35);border-radius:14px;padding:10px 12px;color:#e2e8f0;overflow:hidden}'
+ +'.aq-rk-h{font-size:11px;letter-spacing:.14em;color:#f0b93a;font-weight:800;margin-bottom:8px}'
+ +'.aq-rk-cast{display:flex;gap:8px;flex-wrap:wrap}'
+ +'.aq-rk-face{width:74px;text-align:center;animation:aqRkBob 2.6s ease-in-out infinite}'
+ +'.aq-rk-face img{width:74px;height:74px;object-fit:cover;border-radius:12px;border:2px solid rgba(240,185,58,.5);display:block}'
+ +'.aq-rk-face.active img{border-color:#f0b93a;box-shadow:0 0 18px rgba(240,185,58,.75)}'
+ +'.aq-rk-face b{display:block;font-size:11px;margin-top:4px}.aq-rk-face span{font-size:10px;color:#94a3b8}'
+ +'@keyframes aqRkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'
+ +'.aq-rk-bar{height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin:3px 0 8px}'
+ +'.aq-rk-fill{height:100%;background:linear-gradient(90deg,#14b8a6,#f0b93a);border-radius:99px;transition:width .8s ease}'
+ +'.aq-rk-row{display:flex;justify-content:space-between;font-size:12px}'
+ +'.aq-rk-tick{white-space:nowrap;overflow:hidden;color:#fde68a;font-size:12px}'
+ +'.aq-rk-tick div{display:inline-block;padding-left:100%;animation:aqRkTick 22s linear infinite}'
+ +'@keyframes aqRkTick{to{transform:translateX(-100%)}}'
+ +'.rk-p-row .aq-rk-port{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid rgba(240,185,58,.45);margin-right:8px;flex:none}'
+ +'.rk-p-row.active .aq-rk-port{border-color:#f0b93a;box-shadow:0 0 14px rgba(240,185,58,.8);animation:aqRkBob 1.6s ease-in-out infinite}'
+ +'@media(prefers-reduced-motion:reduce){.aq-rk-face,.aq-rk-tick div,.rk-p-row.active .aq-rk-port{animation:none}}';
+ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+ function players(root){
+  return [].slice.call(root.querySelectorAll('.rk-p-row')).map(function(r,i){
+   var name=(r.querySelector('.rk-p-name')||{}).textContent||('Desk '+(i+1));
+   var meta=(r.querySelector('.rk-p-meta')||{}).textContent||'';
+   var nums=meta.match(/\d+/g)||[];
+   return {row:r,name:name.replace(/\s+/g,' ').trim(),meta:meta.trim(),terr:+nums[0]||0,troops:+nums[1]||0,active:r.classList.contains('active'),cast:CAST[i%CAST.length]};
+  });
+ }
+ function enhance(){
+  var root=document.getElementById('rkRoot');if(!root)return;
+  if(!document.getElementById('aq-rk-css')){var st=document.createElement('style');st.id='aq-rk-css';st.textContent=css;document.head.appendChild(st);}
+  var ps=players(root);if(!ps.length)return;
+  ps.forEach(function(p){
+   if(!p.row.querySelector('.aq-rk-port')){
+    var img=document.createElement('img');img.className='aq-rk-port';img.src=p.cast[1];img.alt=p.cast[0];img.loading='lazy';
+    p.row.insertBefore(img,p.row.firstChild);
+   }
+  });
+  var col=root.querySelector('.rk-board-col');if(!col)return;
+  var strip=document.getElementById('aq-rk-strip');
+  if(!strip){strip=document.createElement('div');strip.id='aq-rk-strip';col.appendChild(strip);}
+  var max=Math.max.apply(null,ps.map(function(p){return p.troops;} ).concat([1]));
+  var leader=ps.slice().sort(function(a,b){return b.troops-a.troops;})[0];
+  var hover=((root.querySelector('#rkHoverBar')||{}).textContent||'').trim();
+  var phase=((root.querySelector('#rkPhasePrompt')||{}).textContent||'').trim();
+  var sig=ps.map(function(p){return p.name+p.meta+(p.active?'*':'');}).join('|')+hover+phase;
+  if(strip.dataset.sig===sig)return;strip.dataset.sig=sig;
+  strip.innerHTML=
+   '<div class="aq-rk-card"><div class="aq-rk-h">DESK CHIEFS</div><div class="aq-rk-cast">'
+   +ps.map(function(p,i){return '<div class="aq-rk-face'+(p.active?' active':'')+'" style="animation-delay:'+(i*0.25)+'s"><img src="'+p.cast[1]+'" alt="'+p.cast[0]+'"><b>'+p.cast[0]+'</b><span>'+esc(p.name)+'</span></div>';}).join('')
+   +'</div></div>'
+   +'<div class="aq-rk-card"><div class="aq-rk-h">POWER STANDINGS</div>'
+   +ps.map(function(p){return '<div class="aq-rk-row"><span>'+esc(p.name)+'</span><b>'+p.troops+' contracts · '+p.terr+' markets</b></div><div class="aq-rk-bar"><div class="aq-rk-fill" style="width:'+Math.round(p.troops/max*100)+'%"></div></div>';}).join('')
+   +'</div>'
+   +'<div class="aq-rk-card"><div class="aq-rk-h">WAR ROOM INTEL</div>'
+   +'<div class="aq-rk-row"><span>Leader</span><b>'+esc(leader.name)+'</b></div>'
+   +'<p style="font-size:12px;color:#cbd5e1;margin:8px 0">'+esc(phase)+'</p>'
+   +'<p style="font-size:12px;color:#94a3b8;margin:0 0 8px">'+esc(hover)+'</p>'
+   +'<div class="aq-rk-tick"><div>Hold a full bloc for bonus contracts · Attack with 3 dice for best probability · Trade card sets before rivals do · Fortify borders, never interiors · Jupiter guards the yard</div></div>'
+   +'</div>';
+ }
+ function init(){enhance();setInterval(enhance,1200);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
