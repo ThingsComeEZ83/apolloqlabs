@@ -210,13 +210,13 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 /* Risked detail layer (2026-12-28, Joe): fill empty space, cast portraits, standings, intel, animation. Gameplay untouched. */
 (function(){'use strict';
  var CAST=[['Joe','arcade/assets/joe.webp'],['Jen','arcade/assets/jen.webp'],['Joey','arcade/assets/joey.webp'],['Jupiter','arcade/assets/jupiter.webp'],['AI Ultra','arcade/assets/card-hologram-joe.webp'],['Apollo Family','arcade/assets/card-cover-cast.webp']];
- var css='#aq-rk-strip{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;margin-top:10px}'
+ var css='#aq-rk-strip{display:grid!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;clear:both!important;grid-template-columns:1.5fr 1fr 1fr;gap:10px;margin-top:10px}'
  +'@media(max-width:900px){#aq-rk-strip{grid-template-columns:1fr}}'
  +'.aq-rk-card{background:linear-gradient(160deg,#0b152e,#070d1f);border:1px solid rgba(240,185,58,.35);border-radius:14px;padding:10px 12px;color:#e2e8f0;overflow:hidden}'
  +'.aq-rk-h{font-size:11px;letter-spacing:.14em;color:#f0b93a;font-weight:800;margin-bottom:8px}'
  +'.aq-rk-cast{display:flex;gap:8px;flex-wrap:wrap}'
- +'.aq-rk-face{width:74px;text-align:center;animation:aqRkBob 2.6s ease-in-out infinite}'
- +'.aq-rk-face img{width:74px;height:74px;object-fit:cover;border-radius:12px;border:2px solid rgba(240,185,58,.5);display:block}'
+ +'.aq-rk-face{width:74px!important;max-width:74px!important;flex:0 0 74px!important;overflow:hidden!important;text-align:center;animation:aqRkBob 2.6s ease-in-out infinite}'
+ +'.aq-rk-face img{width:74px!important;height:74px!important;max-width:74px!important;max-height:74px!important;min-width:0!important;min-height:0!important;object-fit:cover;border-radius:12px;border:2px solid rgba(240,185,58,.5);display:block}'
  +'.aq-rk-face.active img{border-color:#f0b93a;box-shadow:0 0 18px rgba(240,185,58,.75)}'
  +'.aq-rk-face b{display:block;font-size:11px;margin-top:4px}.aq-rk-face span{font-size:10px;color:#94a3b8}'
  +'@keyframes aqRkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'
@@ -226,7 +226,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  +'.aq-rk-tick{white-space:nowrap;overflow:hidden;color:#fde68a;font-size:12px}'
  +'.aq-rk-tick div{display:inline-block;padding-left:100%;animation:aqRkTick 22s linear infinite}'
  +'@keyframes aqRkTick{to{transform:translateX(-100%)}}'
- +'.rk-p-row .aq-rk-port{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid rgba(240,185,58,.45);margin-right:8px;flex:none}'
+ +'.rk-p-row .aq-rk-port{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;min-width:0!important;min-height:0!important;object-fit:cover;border-radius:10px;border:2px solid rgba(240,185,58,.45);margin-right:8px;flex:none}'
  +'.rk-p-row.active .aq-rk-port{border-color:#f0b93a;box-shadow:0 0 14px rgba(240,185,58,.8);animation:aqRkBob 1.6s ease-in-out infinite}'
  +'@media(prefers-reduced-motion:reduce){.aq-rk-face,.aq-rk-tick div,.rk-p-row.active .aq-rk-port{animation:none}}';
  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
@@ -244,7 +244,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   var ps=players(root);if(!ps.length)return;
   ps.forEach(function(p){
    if(!p.row.querySelector('.aq-rk-port')){
-    var img=document.createElement('img');img.className='aq-rk-port';img.src=p.cast[1];img.alt=p.cast[0];img.loading='lazy';
+    var img=document.createElement('img');img.className='aq-rk-port';img.src=p.cast[1];img.alt=p.cast[0];img.loading='lazy';img.width=44;img.height=44;img.style.cssText='width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;object-fit:cover!important;border-radius:10px;flex:none!important';
     p.row.insertBefore(img,p.row.firstChild);
    }
   });
