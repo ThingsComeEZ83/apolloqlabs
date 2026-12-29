@@ -279,7 +279,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  (document.head||document.documentElement).appendChild(s);
  function row(){var d=document.createElement('div');d.className='aq-soc-row';d.setAttribute('aria-label','ApolloQLabs social channels');
   LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
-   a.setAttribute('style','width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important;display:flex!important;align-items:center!important;justify-content:center!important;max-width:38px!important;max-height:38px!important;transform:none!important;zoom:1!important;overflow:visible!important');a.innerHTML='<svg width="32" height="32" style="width:32px!important;height:32px!important;flex:0 0 32px!important;transform:none!important;display:block!important" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
+   a.innerHTML='<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
   return d;}
  function scan(){
   var hosts=[];

@@ -1,6 +1,6 @@
-/* ApolloQLabs service worker (build 0.9.0-202612291045). */
+/* ApolloQLabs service worker (build 0.9.0-202612291048). */
 'use strict';
-var BUILD = '0.9.0-202612291045';
+var BUILD = '0.9.0-202612291048';
 var CACHE = 'aq-shell-' + BUILD;
 var SHELL = ['./', './growth-flags.js?v=' + BUILD, './mobile2.css?v=' + BUILD, './mobile2.js?v=' + BUILD, './practice2.css?v=' + BUILD, './practice2.js?v=' + BUILD, './games/arcade3d.html?v=' + BUILD, './games/tycoon.html?v=' + BUILD, './manifest.webmanifest?v=' + BUILD, './icon-192.png?v=' + BUILD, './icon-512.png?v=' + BUILD, './apple-touch-icon.png?v=' + BUILD, './favicon.ico?v=' + BUILD, './fonts/roboto-var-latin.woff2', './arcade/arcade-app.css?v=' + BUILD, './arcade/arcade-app.js?v=' + BUILD, './arcade/theta-td.js?v=' + BUILD, './arcade/debtris.js?v=' + BUILD, './arcade/candle-runner.js?v=' + BUILD, './arcade/risk-map.js?v=' + BUILD, './arcade/risk-engine.js?v=' + BUILD, './arcade/risk-render.js?v=' + BUILD, './arcade/risk-game.js?v=' + BUILD, './arcade/assets/risk-world-terrain.webp?v=' + BUILD, './brand/png/emblem-header-96.png?v=' + BUILD, './arcade/assets/joey.webp', './arcade/assets/card-family-surprise.webp', './arcade/assets/jupiter-comic.webp', './brand/store/nft-genesis-001.webp'];
 var PRE = ["./lazy/data.c133bce34a4f.js", "./lazy/app.3b2df0111029.js", "./lazy/charts.c1c4cb62d743.js", "./lazy/symbols.e32f0a3b545d.js", "./lazy/investors.5e8d4a82dfa1.js"];
@@ -54,7 +54,7 @@ self.addEventListener('fetch', function (e) {
   }
   if (/\/lazy\/[a-z]+\.[0-9a-f]{12}\.js$/.test(path)) { e.respondWith(cacheFirst(req)); return; }
   if (SECF.test(path) && new URL(req.url).searchParams.get('v') === BUILD) { e.respondWith(cacheFirst(req)); return; }
-  if (/\/(growth-flags|mobile2|practice2)\.(js|css)$/.test(path)) { e.respondWith(networkFirst(req)); return; }
+  if (/\/(growth-flags|growth|mobile2|practice2)\.(js|css)$/.test(path)) { e.respondWith(networkFirst(req)); return; }
   if (DATA.test(path) || /\.(png|ico|webmanifest)$/.test(path)) { e.respondWith(networkFirst(req)); return; }
 });
 self.addEventListener('notificationclick', function (e) {

@@ -614,3 +614,9 @@ html[data-aq-cosmetic="midnight-bullion"] .aqa-top {
     line-height: 1.15;
   }
 }
+
+/* Social icon row under Subscribe (CSP: external stylesheet only, no inline) */
+.yt-sub{overflow:visible!important}
+.yt-sub>.aq-soc-row{display:flex!important;flex:1 1 100%!important;order:99!important;gap:8px!important;justify-content:center!important;align-items:center!important;width:100%!important;min-width:182px!important;min-height:38px!important;margin:8px auto 2px!important;box-sizing:border-box!important;overflow:visible!important;visibility:visible!important;opacity:1!important;transform:none!important}
+.yt-sub>.aq-soc-row>a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.55)!important;transform:none!important;text-decoration:none!important;overflow:visible!important}
+.yt-sub>.aq-soc-row>a>svg{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important;flex:0 0 32px!important;display:block!important;transform:none!important;overflow:visible!important}
