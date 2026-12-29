@@ -649,9 +649,9 @@
       var wrap = mount.querySelector('#dbBoardWrap');
       if (!wrap) return;
       var isPhone = window.innerWidth <= 640;
-      var maxH = isPhone ? Math.min(window.innerHeight * 0.48, 400) : Math.min(window.innerHeight * 0.62, 540);
-      var maxW = isPhone ? Math.min(window.innerWidth - 156, 220) : 280;
-      cell = Math.max(16, Math.min(Math.floor(maxH / ROWS), Math.floor(maxW / COLS), 27));
+      var maxH = isPhone ? Math.min(window.innerHeight * 0.52, 440) : Math.min(window.innerHeight * 0.66, 600);
+      var mountW = mount.clientWidth || window.innerWidth; var maxW = isPhone ? Math.min(mountW - 148, 240) : Math.min(mountW - 216, 300);
+      cell = Math.max(14, Math.min(Math.floor(maxH / ROWS), Math.floor(maxW / COLS), 30));
       bw = cell * COLS;
       bh = cell * ROWS;
       dpr = Math.min(window.devicePixelRatio || 1, 2);

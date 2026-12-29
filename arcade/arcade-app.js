@@ -3144,7 +3144,7 @@
 
     function openBoosterPack() {
       if (!Store.spendCoins(60)) {
-        T.lastPack = { error: 'Need 60 Coins to open a Gold Booster Pack. Win matches or answer Battleships questions!' };
+        T.lastPack = { error: 'Need 60 Coins to open a Gold Booster Pack. Win matches to earn coins!' };
         render();
         return;
       }
@@ -3406,7 +3406,7 @@
   // =========================================================================
   // IN-APP ARCADE SHELL (MOUNTED INSIDE APOLLOQLABS)
   // =========================================================================
-  var overlay = null, activeGame = 'battleships', activeCtrl = null, drawerOpen = false;
+  var overlay = null, activeGame = 'lobby', activeCtrl = null, drawerOpen = false;
   var fxEngine = createFXEngine();
 
 
@@ -4596,16 +4596,6 @@
       scoreLabel: 'Best Score'
     },
     {
-      key: 'battleships',
-      title: 'Question-Powered Battleships',
-      genre: 'NAVAL TACTICS',
-      badge: '10×10 Radar · Q&A',
-      desc: 'Arm cannons with options mastery, sweep enemy waters with live radar, and sink the rival fleet.',
-      art: 'canvas:battleships',
-      accent: '#22d3ee',
-      scoreLabel: 'Best Score'
-    },
-    {
       key: 'worldcorp',
       title: 'RISK: Options War Room',
       genre: 'CLASSIC TABLETOP RISK',
@@ -4875,7 +4865,6 @@
         '<button type="button" class="aqa-tab' + (activeGame === 'candlerunner' ? ' active' : '') + '" data-game="candlerunner">Jupiter&#39;s Candlestick Runner</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'debtris' ? ' active' : '') + '" data-game="debtris">Debtris</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'financialcrush' ? ' active' : '') + '" data-game="financialcrush">Financial Crush</button>' +
-        '<button type="button" class="aqa-tab' + (activeGame === 'battleships' ? ' active' : '') + '" data-game="battleships">Question-Powered Battleships</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'worldcorp' ? ' active' : '') + '" data-game="worldcorp">RISK: Options War Room</button>' +
         '<button type="button" class="aqa-tab' + (activeGame === 'tcg' ? ' active' : '') + '" data-game="tcg">Apollo Family TCG</button>' +
       '</nav>' +
@@ -4949,7 +4938,6 @@
       mount = inner;
     }
     if (activeGame === 'worldcorp') activeCtrl = mountExternalGame('worldcorp', ['arcade/risk-map.js', 'arcade/risk-engine.js', 'arcade/risk-render.js', 'arcade/risk-game.js'], mount);
-    else if (activeGame === 'battleships') activeCtrl = createBattleships(mount, fxEngine);
     else if (activeGame === 'financialcrush') activeCtrl = createFinancialCrush(mount, fxEngine);
     else if (activeGame === 'debtris') activeCtrl = mountExternalGame('debtris', 'arcade/debtris.js', mount);
     else if (activeGame === 'thetatd') activeCtrl = mountExternalGame('thetatd', 'arcade/theta-td.js', mount);
@@ -5012,7 +5000,7 @@
   });
 
   function openArcade(gameKey) {
-    if (gameKey && ['lobby', 'worldcorp', 'battleships', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
+    if (gameKey && ['lobby', 'worldcorp', 'tcg', 'financialcrush', 'debtris', 'thetatd', 'candlerunner'].indexOf(gameKey) >= 0) activeGame = gameKey;
     else activeGame = 'lobby';
     buildOverlay();
     overlay.classList.add('open');

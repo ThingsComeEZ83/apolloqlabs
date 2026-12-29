@@ -4514,3 +4514,66 @@
   .rk-win-modal.is-win .rk-m-ft { margin-top: 2px; }
   .rk-win-modal.is-win .rk-m-ft .aqa-gbtn { padding: 8px 20px; }
 }
+
+/* ===== 2026-12-28 games overlay fix: FAB/wedge, TCG, Debtris ===== */
+body:has(#aqArcadeOverlay.open) #aqTrialFab,
+body:has(#aqArcadeOverlay.open) #aqEmailCap,
+body:has(#aqArcadeOverlay.open) header.top,
+body:has(#aqArcadeOverlay.open) #aqNav { display: none !important; }
+#aqArcadeOverlay { isolation: isolate; }
+#aqArcadeOverlay .aqa-main { overflow-x: hidden !important; }
+#aqArcadeOverlay .aqa-container, #aqArcadeOverlay .aqa-container > div { min-width: 0; max-width: 100%; }
+.aqa-aiultra-chip { position: relative; z-index: 1; flex-wrap: wrap; overflow: hidden; box-sizing: border-box; }
+.aqa-aiultra-chip > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.aqa-aiultra-av { width: 28px !important; height: 28px !important; flex: 0 0 28px !important; }
+.aqa-aiultra-av img { width: 100% !important; height: 100% !important; max-width: 100% !important; object-fit: cover !important; display: block !important; }
+/* TCG containment */
+.aqa-tcg-nav, .aqa-tcg-toolbar, .aqa-tcg-mat, .aqa-tcg-hand { width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.aqa-tcg-nav .aqa-gbtn, .aqa-tcg-tacts .aqa-gbtn { min-width: 0; white-space: normal; }
+.aqa-tcg-coins { margin-left: 0; }
+.aqa-tcg-mat > .aqa-fx-canvas { z-index: 0 !important; pointer-events: none !important; }
+.aqa-mat-half, .aqa-mat-divider { position: relative; z-index: 1; min-width: 0; }
+.aqa-mat-half { grid-template-columns: 92px minmax(0,1fr) 78px; gap: 8px; }
+.aqa-mat-center, .aqa-mat-active, .aqa-mat-bench, .aqa-bench-slot { min-width: 0; max-width: 100%; }
+.aqa-mat-bench { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.aqa-prize-card { width: 48px; max-width: 100%; }
+.aqa-pile { width: 68px; max-width: 100%; }
+.aqa-tcg-card { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; isolation: isolate; }
+.aqa-tcg-holo { z-index: 1; opacity: .35; pointer-events: none; }
+.aqa-pk-head, .aqa-pk-art, .aqa-pk-moves, .aqa-pk-foot, .aqa-hp-bar { position: relative; z-index: 2; min-width: 0; }
+.aqa-pk-art { height: clamp(72px, 18vw, 122px); }
+.aqa-tcg-card.mini .aqa-pk-art { height: clamp(44px, 11vw, 64px); }
+.aqa-pk-art img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: 100% !important; object-fit: cover !important; display: block !important; }
+.aqa-pk-mv { min-width: 0; } .aqa-pk-mv-l { overflow: hidden; } .aqa-pk-mv-l strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) {
+  .aqa-mat-half { grid-template-columns: 58px minmax(0,1fr) 54px; gap: 5px; }
+  .aqa-tcg-mat { padding: 7px; overflow-y: auto !important; }
+  .aqa-prize-card { width: 40px; height: 28px; }
+  .aqa-pile { width: 52px; height: 44px; }
+  .aqa-tcg-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+  .aqa-tcg-nav { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .aqa-tcg-coins { align-self: center; }
+}
+/* Debtris optimized screen */
+.aqa-db-wrap { width: 100%; max-width: 860px; min-width: 0; box-sizing: border-box; }
+.aqa-db-stage { width: 100%; min-width: 0; }
+.aqa-db-rail { flex: 0 1 98px; min-width: 62px; }
+.aqa-db-board-wrap { flex: 1 1 auto; min-width: 0; }
+.aqa-db-board { max-width: 100%; }
+.aqa-db-overlay { overflow-y: auto; }
+.aqa-db-card { max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+.aqa-db-controls { position: sticky; bottom: 4px; z-index: 6; padding: 4px; border-radius: 14px; background: rgba(5,10,24,.92); backdrop-filter: blur(8px); }
+.aqa-db-ctl { min-width: 0; }
+@media (max-width: 760px) {
+  .aqa-db-wrap { gap: 5px; }
+  .aqa-db-hud { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; padding: 5px; }
+  .aqa-db-stat { padding: 3px 5px; } .aqa-db-stat b { font-size: 12px; } .aqa-db-stat span { font-size: 8px; }
+  .aqa-db-hud-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+  .aqa-db-hud-acts .aqa-gbtn { min-height: 38px; }
+  .aqa-db-stage { gap: 5px; }
+  .aqa-db-rail { width: 62px; flex: 0 0 62px; gap: 4px; }
+  .aqa-db-panel { padding: 4px 2px; }
+  .aqa-db-controls { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 4px; bottom: 2px; }
+  .aqa-db-ctl { min-height: 48px; padding: 2px 0; }
+  .aqa-db-ticker { display: none; }
+}
