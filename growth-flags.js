@@ -257,3 +257,29 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   b.textContent=em?em.charAt(0).toUpperCase():'👤';}
  setInterval(fixAcct,1000);fixAcct();
 })();
+
+/* Social icon row beside every Subscribe on YouTube (Joe 2026-12-28): compact, same space. */
+(function(){'use strict';
+ var LINKS=[
+  ['YouTube @ApolloQLabs','https://www.youtube.com/@ApolloQLabs?sub_confirmation=1','#ff0033','M10 8.5v7l6-3.5z'],
+  ['TikTok @joeapollo1','https://www.tiktok.com/@joeapollo1','#25f4ee','M16.5 3c.4 2.3 1.9 3.8 4.2 4v3c-1.6 0-3-.5-4.2-1.3v6.5a5.4 5.4 0 1 1-5.4-5.4c.3 0 .7 0 1 .1v3.1a2.3 2.3 0 1 0 1.4 2.2V3h3z'],
+  ['Instagram @apolloqlabs','https://www.instagram.com/apolloqlabs/','#e1306c','M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0-2A5.8 5.8 0 1 1 12 17.8 5.8 5.8 0 0 1 12 6.2zM17.8 5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5z'],
+  ['Facebook ApolloqLabs 2.0','https://www.facebook.com/100063698126304','#1877f2','M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9c0-.6.4-1 1-1z']
+ ];
+ var s=document.createElement('style');
+ s.textContent='.aq-soc-row{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px auto 2px;max-width:320px}'
+ +'.aq-soc-row a{flex:1;display:flex;align-items:center;justify-content:center;height:38px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none}'
+ +'.aq-soc-row a:active{transform:scale(.96)}'
+ +'.aq-soc-row svg{width:20px;height:20px;display:block}';
+ (document.head||document.documentElement).appendChild(s);
+ function row(){var d=document.createElement('div');d.className='aq-soc-row';d.setAttribute('aria-label','ApolloQLabs social channels');
+  LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
+   a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
+  return d;}
+ function scan(){document.querySelectorAll('a[href*="youtube.com/@ApolloQLabs"]').forEach(function(a){
+   if(!/subscribe/i.test(a.textContent||''))return;
+   if(a.dataset.aqSoc)return;a.dataset.aqSoc='1';
+   var host=a.parentElement||a;host.insertAdjacentElement('afterend',row());});}
+ scan();setInterval(scan,1500);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);
+})();
