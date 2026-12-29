@@ -670,7 +670,8 @@
     handleDeepLinks();
   }
 
-  window.AQGrowth = {
+  // Share one API with aq-growth.js, regardless of script load order.
+  window.AQGrowth = Object.assign(window.AQGrowth || {}, {
     $: $, el: el, btn: btn, tier: tier, isPro: isPro, isUltra: isUltra, uid: uid,
     ctToday: ctToday, fmtCtStamp: fmtCtStamp, fmtShortDate: fmtShortDate, fetchJson: fetchJson, fetchText: fetchText,
     openModal: openModal, closeModal: closeModal, openProPreview: openProPreview,
@@ -678,7 +679,7 @@
     openLearnLesson: openLearnLesson, openSimWithPrefill: openSimWithPrefill,
     applyTicker: applyTicker, dataStamps: function () { return DATA_STAMPS; },
     refKey: REF_KEY
-  };
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

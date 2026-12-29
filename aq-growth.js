@@ -13,10 +13,11 @@ function grant(days,src){var until=Date.now()+days*864e5;localStorage.setItem('a
 function active(){return +localStorage.getItem('aq_pro_until')>Date.now();}
 if(active()&&document.body)document.body.setAttribute('data-tier','pro');
 track('visit');
-window.AQGrowth={track:track,grant:grant,active:active,
+/* Share one API with growth-core.js, regardless of script load order. */
+window.AQGrowth=Object.assign(window.AQGrowth||{},{track:track,grant:grant,active:active,
  trial:function(){if(localStorage.getItem('aq_trial_used'))return false;localStorage.setItem('aq_trial_used','1');grant(7,'trial');return true;},
  referralLink:function(){return location.origin+location.pathname+'?ref='+(uid()||'guest')+'&utm_source=referral&utm_campaign=invite';},
- earn:function(days){grant(Math.min(3,Math.max(1,days|0)),'earn');}};
+ earn:function(days){grant(Math.min(3,Math.max(1,days|0)),'earn');}});
 document.addEventListener('DOMContentLoaded',function(){
  var b=document.createElement('button');b.textContent=active()?'Pro active':'Try Pro free 7 days';
  b.style.cssText='position:fixed;right:12px;bottom:76px;z-index:9999;background:#0b1226;color:#f5c451;border:1px solid #f5c451;border-radius:999px;padding:10px 14px;font-weight:700';
