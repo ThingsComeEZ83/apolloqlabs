@@ -265,20 +265,21 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 /* Social icon row beside every Subscribe on YouTube (Joe 2026-12-28): compact, same space. */
 (function(){'use strict';
  var LINKS=[
-  ['YouTube @ApolloQLabs','https://www.youtube.com/@ApolloQLabs?sub_confirmation=1','#ff0033','M10 8.5v7l6-3.5z'],
+  ['YouTube @ApolloQLabs','https://www.youtube.com/@ApolloQLabs?sub_confirmation=1','#ff0033','M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .6 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 23.4 12 31 31 0 0 0 23 7.2zM9.8 15.5v-7l6 3.5z'],
   ['TikTok @apolloqlabs','https://www.tiktok.com/@apolloqlabs','#25f4ee','M16.5 3c.4 2.3 1.9 3.8 4.2 4v3c-1.6 0-3-.5-4.2-1.3v6.5a5.4 5.4 0 1 1-5.4-5.4c.3 0 .7 0 1 .1v3.1a2.3 2.3 0 1 0 1.4 2.2V3h3z'],
   ['Instagram @apolloqlabs','https://www.instagram.com/apolloqlabs/','#e1306c','M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0-2A5.8 5.8 0 1 1 12 17.8 5.8 5.8 0 0 1 12 6.2zM17.8 5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5z'],
   ['Facebook ApolloqLabs 2.0','https://www.facebook.com/100063698126304','#1877f2','M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9c0-.6.4-1 1-1z']
  ];
  var s=document.createElement('style');
- s.textContent='.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:38px!important;flex:1 1 100%!important;visibility:visible!important;opacity:1!important;clear:both!important;float:none!important;position:static!important;transform:none!important;box-sizing:border-box!important;text-align:center!important}'
- +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none;overflow:hidden!important}'
+ s.textContent='.yt-sub{overflow:visible!important}'
+ +'.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:38px!important;flex:0 0 auto!important;overflow:visible!important;visibility:visible!important;opacity:1!important;clear:both!important;float:none!important;position:static!important;transform:none!important;box-sizing:border-box!important;text-align:center!important}'
+ +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px;background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.28)!important;text-decoration:none;overflow:visible!important}'
  +'.aq-soc-row a:active{transform:scale(.96)}'
- +'.aq-soc-row svg{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;flex:0 0 20px!important;display:block!important}';
+ +'.aq-soc-row svg{width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;min-height:24px!important;max-height:24px!important;flex:0 0 24px!important;display:block!important;overflow:visible!important}';
  (document.head||document.documentElement).appendChild(s);
  function row(){var d=document.createElement('div');d.className='aq-soc-row';d.setAttribute('aria-label','ApolloQLabs social channels');
   LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
-   a.setAttribute('style','width:38px;height:38px;flex:0 0 38px');a.innerHTML='<svg width="20" height="20" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
+   a.setAttribute('style','width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important');a.innerHTML='<svg width="24" height="24" style="width:24px!important;height:24px!important;flex:0 0 24px!important;display:block!important" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
   return d;}
  function scan(){
   var hosts=[];
