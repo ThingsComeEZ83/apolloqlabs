@@ -101,7 +101,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    if(!d.isConnected){stop();return;}
    var hide=false,trial=d.id==='aqTrialFab';
    var tab=document.body.getAttribute('data-tab')||'';
-   var otherArea=tab==='watch'||tab==='sim'||tab==='games'||/\/(games)\//.test(location.pathname);
+   var otherArea=tab==='games'||/\/(games)\//.test(location.pathname);
    if(d.id==='aqEmailCap'){
     var bottom='12px';
     var nav=document.getElementById('aqNav');
