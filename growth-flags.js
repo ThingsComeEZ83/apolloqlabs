@@ -64,8 +64,42 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   opt.style.cssText='display:block;margin-top:10px;font-size:12px;color:#aaa';
   d.append(x,h,em,lab,b,msg,opt);document.body.appendChild(d);
   if(title==='Get ApolloQLabs updates')avoidCharts(d);
+  reserveSignupSpace(d);
  }
 
+ function reserveSignupSpace(d){
+  var spacer=document.createElement('div');
+  spacer.id='aqEmailSpace';spacer.setAttribute('aria-hidden','true');
+  spacer.style.cssText='display:block;clear:both;flex:none;margin:0;padding:0;border:0;pointer-events:none;height:0';
+  var wrap=document.querySelector('body > .wrap');
+  if(wrap)wrap.insertAdjacentElement('afterend',spacer);
+  else document.body.insertBefore(spacer,d);
+  var root=document.documentElement;
+  var oldPad=root.style.getPropertyValue('scroll-padding-bottom'),oldPriority=root.style.getPropertyPriority('scroll-padding-bottom');
+  var timer=null,observer=null;
+  function sync(){
+   if(!d.isConnected){
+    spacer.remove();
+    if(oldPad)root.style.setProperty('scroll-padding-bottom',oldPad,oldPriority);
+    else root.style.removeProperty('scroll-padding-bottom');
+    if(timer)clearInterval(timer);
+    if(observer)observer.disconnect();
+    window.removeEventListener('resize',sync);
+    return;
+   }
+   var rect=d.getBoundingClientRect();
+   if(!rect.height)return;
+   var h=Math.max(0,Math.ceil(window.innerHeight-rect.top+8))+'px';
+   if(spacer.style.height!==h)spacer.style.height=h;
+   if(root.style.getPropertyValue('scroll-padding-bottom')!==h)root.style.setProperty('scroll-padding-bottom',h,'important');
+  }
+  observer=new MutationObserver(function(){sync();});
+  observer.observe(document.body,{childList:true});
+  observer.observe(d,{attributes:true,attributeFilter:['style'],childList:true,subtree:true,characterData:true});
+  window.addEventListener('resize',sync);
+  timer=setInterval(sync,700);
+  sync();
+ }
  var narrow=window.matchMedia('(max-width:768px)');
  var chartSel='canvas,.chartwrap,.dk-cvw,.ltr-plot,.tvw,.ms-tile,svg[role="img"],#dkModal input[type="range"],#view-dash .sl input[type="range"]';
  function visible(e){
@@ -101,7 +135,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    if(!d.isConnected){stop();return;}
    var hide=false,trial=d.id==='aqTrialFab';
    var tab=document.body.getAttribute('data-tab')||'';
-   var otherArea=tab==='watch'||tab==='sim'||tab==='games'||/\/(games)\//.test(location.pathname);
+   var otherArea=tab==='games'||/\/(games)\//.test(location.pathname);
    if(d.id==='aqEmailCap'){
     var bottom='12px';
     var nav=document.getElementById('aqNav');
