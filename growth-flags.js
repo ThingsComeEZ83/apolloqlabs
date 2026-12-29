@@ -62,7 +62,75 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    cb(v);msg.textContent='Done. Thank you.';setTimeout(function(){d.remove();},1200);};
   var opt=el('a',{href:'?optout=1'},'Do Not Sell or Share My Personal Information');
   opt.style.cssText='display:block;margin-top:10px;font-size:12px;color:#aaa';
-  d.append(x,h,em,lab,b,msg,opt);document.body.appendChild(d);}
+  d.append(x,h,em,lab,b,msg,opt);document.body.appendChild(d);
+  if(title==='Get ApolloQLabs updates')avoidCharts(d);
+ }
+
+ var narrow=window.matchMedia('(max-width:768px)');
+ var chartSel='canvas,.chartwrap,.dk-cvw,.ltr-plot,.tvw,.ms-tile,svg[role="img"],#dkModal input[type="range"],#view-dash .sl input[type="range"]';
+ function visible(e){
+  if(!e||!e.isConnected)return false;
+  if(e.checkVisibility)return e.checkVisibility({checkVisibilityCSS:true});
+  return !!e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+ }
+ function overlaps(d,e){
+  var a=d.getBoundingClientRect(),r=e.getBoundingClientRect();
+  var l=Math.max(0,r.left),t=Math.max(0,r.top),rt=Math.min(window.innerWidth,r.right),bt=Math.min(window.innerHeight,r.bottom);
+  if(r.width<80||r.height<24)return false;
+  if(l>=a.right||rt<=a.left||t>=a.bottom||bt<=a.top)return false;
+  for(var p=e.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
+   var s=getComputedStyle(p);
+   if(/(auto|scroll|hidden|clip)/.test(s.overflowX+' '+s.overflowY)){
+    var q=p.getBoundingClientRect();
+    if(/(auto|scroll|hidden|clip)/.test(s.overflowX)){l=Math.max(l,q.left);rt=Math.min(rt,q.right);}
+    if(/(auto|scroll|hidden|clip)/.test(s.overflowY)){t=Math.max(t,q.top);bt=Math.min(bt,q.bottom);}
+   }
+  }
+  return rt>l&&bt>t&&l<a.right&&rt>a.left&&t<a.bottom&&bt>a.top;
+ }
+ function avoidCharts(d){
+  var queued=false,timer=null;
+  function stop(){
+   obs.disconnect();
+   window.removeEventListener('scroll',schedule,true);
+   window.removeEventListener('resize',schedule);
+   if(timer)clearInterval(timer);
+  }
+  function update(){
+   queued=false;
+   if(!d.isConnected){stop();return;}
+   var hide=false;
+   if(narrow.matches){
+    var modals=document.querySelectorAll('.dk-ov');
+    for(var i=0;i<modals.length;i++){if(visible(modals[i])){hide=true;break;}}
+    if(!hide){
+     var charts=document.querySelectorAll(chartSel);
+     for(var j=0;j<charts.length;j++){
+      var c=charts[j];
+      if(c.closest('#fTape,#aqEmailCap'))continue;
+      if(overlaps(d,c)&&visible(c)){hide=true;break;}
+     }
+    }
+   }
+   d.style.visibility=hide?'hidden':'';
+   d.style.pointerEvents=hide?'none':'';
+   d.inert=hide;
+  }
+  function schedule(e){
+   if(!queued){queued=true;requestAnimationFrame(update);}
+  }
+  var obs=new MutationObserver(function(records){
+   for(var i=0;i<records.length;i++){
+    if(!d.contains(records[i].target)){schedule();return;}
+   }
+  });
+  obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','open','style']});
+  window.addEventListener('scroll',schedule,true);
+  window.addEventListener('resize',schedule);
+  document.addEventListener('transitionend',function tr(){if(!d.isConnected){document.removeEventListener('transitionend',tr);return;}schedule();});
+  timer=setInterval(update,700);
+  update();
+ }
  function init(){
   if(/[?&]optout=1/.test(location.search)){card('Do Not Sell or Share','Opt out',function(v){
     try{localStorage.setItem(OK,'1');}catch(e){}

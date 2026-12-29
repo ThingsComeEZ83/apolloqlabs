@@ -2460,3 +2460,18 @@
   html body #m2MarketsHome #m2MkHdr .m2-eyebrow { display: none !important; }
   html body #m2MarketsHome #m2MkHdr .m2-h1 { font-size: 17px !important; line-height: 1.2 !important; }
 }
+
+/* The regular single-line TradingView tape avoids overlapping quotes on phones. */
+@media (max-width: 768px) {
+  html body #view-markets > #fTape.card.tape {
+    min-height: 50px !important;
+    height: 50px !important;
+    max-height: 50px !important;
+  }
+  html body #view-markets > #fTape.card.tape .tvw,
+  html body #view-markets > #fTape.card.tape .tvf {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+  }
+}
