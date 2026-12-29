@@ -271,8 +271,8 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   ['Facebook ApolloqLabs 2.0','https://www.facebook.com/100063698126304','#1877f2','M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.5l.5-3.5h-3V9c0-.6.4-1 1-1z']
  ];
  var s=document.createElement('style');
- s.textContent='.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:176px!important;max-width:176px!important;height:38px!important}'
- +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none;overflow:hidden!important}'
+ s.textContent='.aq-soc-row{display:flex!important;gap:8px!important;justify-content:center!important;align-items:center!important;margin:8px auto 2px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:38px!important;flex:none!important;clear:both!important;float:none!important;position:static!important;transform:none!important;box-sizing:border-box!important;text-align:center!important}'
+ +'.aq-soc-row a{flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-decoration:none;overflow:hidden!important}'
  +'.aq-soc-row a:active{transform:scale(.96)}'
  +'.aq-soc-row svg{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;min-height:20px!important;max-height:20px!important;flex:0 0 20px!important;display:block!important}';
  (document.head||document.documentElement).appendChild(s);
@@ -280,10 +280,18 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   LINKS.forEach(function(L){var a=document.createElement('a');a.href=L[1];a.target='_blank';a.rel='noopener';a.title=L[0];a.setAttribute('aria-label',L[0]);
    a.setAttribute('style','width:38px;height:38px;flex:0 0 38px');a.innerHTML='<svg width="20" height="20" style="width:20px;height:20px" viewBox="0 0 24 24" aria-hidden="true"><path fill="'+L[2]+'" d="'+L[3]+'"/></svg>';d.appendChild(a);});
   return d;}
- function scan(){document.querySelectorAll('a[href*="youtube.com/@ApolloQLabs"]').forEach(function(a){
+ function scan(){
+  /* Remove stray/duplicate rows (e.g. from the plain inline footer link). */
+  document.querySelectorAll('.aq-soc-row').forEach(function(r){
+   var prev=r.previousElementSibling;
+   if(!prev||!prev.classList||!prev.classList.contains('yt-sub'))r.remove();});
+  /* Only the Subscribe button gets a row; the inline footer text link must not. */
+  document.querySelectorAll('a.yt-sub-btn[href*="youtube.com/@ApolloQLabs"]').forEach(function(a){
    if(!/subscribe/i.test(a.textContent||''))return;
-   if(a.dataset.aqSoc)return;a.dataset.aqSoc='1';
-   var host=a.parentElement||a;host.insertAdjacentElement('afterend',row());});}
+   var host=(a.closest&&a.closest('.yt-sub'))||a.parentElement||a;
+   var next=host.nextElementSibling;
+   if(next&&next.classList&&next.classList.contains('aq-soc-row'))return;
+   host.insertAdjacentElement('afterend',row());});}
  scan();setInterval(scan,1500);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);
 })();
