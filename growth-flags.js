@@ -101,7 +101,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
    if(!d.isConnected){stop();return;}
    var hide=false,trial=d.id==='aqTrialFab';
    var tab=document.body.getAttribute('data-tab')||'';
-   var otherArea=tab==='games'||/\/(games)\//.test(location.pathname);
+   var otherArea=tab==='watch'||tab==='sim'||tab==='games'||/\/(games)\//.test(location.pathname);
    if(d.id==='aqEmailCap'){
     var bottom='12px';
     var nav=document.getElementById('aqNav');
@@ -208,4 +208,4 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 })();
 
 /* Risked portrait layer removed 2026-12-28 (Joe): giant portraits broke board. Cleanup any stale nodes. */
-(function(){'use strict';function clean(){['aq-rk-strip','aq-rk-css'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});document.querySelectorAll('.aq-rk-port,.aq-rk-face').forEach(function(e){e.remove();});}clean();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);setTimeout(clean,500);setTimeout(clean,2000);})();
+(function(){'use strict';function clean(){['aq-rk-strip','aq-rk-css'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});document.querySelectorAll('.aq-rk-port,.aq-rk-face').forEach(function(e){e.remove();});}clean();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);var n=0,t=setInterval(function(){clean();if(++n>40)clearInterval(t);},500);})();
