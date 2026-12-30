@@ -708,3 +708,18 @@ body[data-tier="ultra"]:not([data-tab="markets"]):not(.aqa-open) #aqaBtn{display
 .aq-hero-stat-v{display:block;color:#fff;font-size:16px;margin-top:2px;white-space:nowrap}
 .aq-hero-stat-v.up{color:#2dd4bf}.aq-hero-stat-v.down{color:#fb7185}
 @media(max-width:760px){.aq-hero-demo{grid-template-columns:1fr;padding:16px}.aq-hero-title{font-size:23px}.aq-hero-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* Hero phone fix (2026-12-29): visible in mobile Markets home, no overlaps/clipping */
+@media(max-width:768px){
+ .aq-hero-demo{grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;margin:8px 0;padding:16px}
+ .aq-hero-copy,.aq-hero-panel{min-width:0;max-width:100%}
+ .aq-hero-title{font-size:23px;overflow-wrap:anywhere}
+ .aq-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body #view-markets[data-m2-mk="home"]>#fTape{display:block!important;visibility:visible!important;opacity:1!important;margin:0 0 6px!important}
+ html body:has(#aqHeroDemo) #aqTrialFab{display:none!important}
+ html body #m2MarketsHome #m2TickerRow{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important}
+ html body #m2MarketsHome .m2-tk-pill{min-width:0!important;box-sizing:border-box}
+ html body #m2MarketsHome .m2-swipe-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important}
+ html body #m2MarketsHome .m2-idx-card{flex:none!important;width:auto!important;min-width:0!important;box-sizing:border-box}
+ html body #m2MarketsHome .m2-idx-name,html body #m2MarketsHome .m2-idx-px,html body #m2MarketsHome .m2-idx-chg{white-space:normal!important;overflow-wrap:anywhere}
+}

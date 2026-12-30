@@ -376,11 +376,20 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  function scan(){
   var existing=document.getElementById('aqHeroDemo');
   if(!allowed()){if(existing)existing.remove();return;}
-  if(existing)return;
-  var wrap=document.querySelector('body > .wrap');if(!wrap)return;
-  wrap.insertBefore(build(),wrap.firstChild);
+  var mobile=window.matchMedia&&window.matchMedia('(max-width:768px)').matches;
+  var home=document.getElementById('m2MarketsHome');
+  var host,anchor=null;
+  if(mobile&&home){host=home;anchor=document.getElementById('m2TickerRow');}
+  else host=document.querySelector('body > .wrap');
+  if(!host)return;
+  var node=existing||build();
+  var placed=anchor&&anchor.parentNode===host?node.previousElementSibling===anchor:host.firstChild===node;
+  if(node.parentNode!==host||!placed){
+   if(anchor&&anchor.parentNode===host)host.insertBefore(node,anchor.nextSibling);
+   else host.insertBefore(node,host.firstChild);
+  }
  }
  scan();setInterval(scan,1200);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);
- window.addEventListener('hashchange',scan);
+ window.addEventListener('hashchange',scan);window.addEventListener('resize',scan);
 })();
