@@ -330,14 +330,14 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 /* Hero demo (2026-12-29, Joe): first-join live Practice demo, in-flow top of
    Markets, dismissible, never covers content, no real/practice trades touched. */
 (function(){'use strict';
- var K='aq_hero_demo_dismissed',state={type:'call',spot:105,strike:100,prem:3};
+ var K='aq_hero_demo_dismissed',gone=false,state={type:'call',spot:105,strike:100,prem:3};
  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
  function money(v){return (v<0?'-$':'+$')+Math.abs(Math.round(v)).toLocaleString('en-US');}
  function pl(spot){var intrinsic=state.type==='call'?Math.max(0,spot-state.strike):Math.max(0,state.strike-spot);return (intrinsic-state.prem)*100;}
  function build(){
   var d=el('section','aq-hero-demo');d.id='aqHeroDemo';d.setAttribute('aria-label','Live Practice demo');
   var x=el('button','aq-hero-x','×');x.type='button';x.setAttribute('aria-label','Dismiss demo');
-  x.onclick=function(){try{localStorage.setItem(K,'1');}catch(e){}d.remove();};
+  x.onclick=function(){gone=true;try{localStorage.setItem(K,'1');}catch(e){}d.remove();};
   var left=el('div','aq-hero-copy');
   left.append(el('div','aq-hero-kicker','LIVE PRACTICE DEMO'),
    el('h2','aq-hero-title','Try a trade. Risk nothing.'),
@@ -369,6 +369,7 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  function allowed(){
   var tab=document.body.getAttribute('data-tab')||'';
   var hash=(location.hash||'').replace('#','');
+  if(gone)return false;
   if(/[?&]hero=1/.test(location.search))return true;
   try{if(localStorage.getItem(K))return false;}catch(e){}
   return (!tab||tab==='markets'||tab==='dash'||tab==='dashboard')&&(!hash||hash==='markets'||hash==='dash');

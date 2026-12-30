@@ -723,3 +723,14 @@ body[data-tier="ultra"]:not([data-tab="markets"]):not(.aqa-open) #aqaBtn{display
  html body #m2MarketsHome .m2-idx-card{flex:none!important;width:auto!important;min-width:0!important;box-sizing:border-box}
  html body #m2MarketsHome .m2-idx-name,html body #m2MarketsHome .m2-idx-px,html body #m2MarketsHome .m2-idx-chg{white-space:normal!important;overflow-wrap:anywhere}
 }
+
+/* 2026-12-29: hero dismiss tap target + phone header no-overlap */
+.aq-hero-x{z-index:5;width:44px;height:44px;top:2px;right:2px;display:flex;align-items:center;justify-content:center}
+@media(max-width:768px){
+ html body header.top .topin{min-width:0!important;overflow:hidden!important}
+ html body header.top nav.tabs,html body header.top .tabs{display:none!important}
+ html body header.top .brand{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important}
+ html body header.top .brand-name{overflow:hidden!important;text-overflow:ellipsis!important}
+ html body header.top .hdr-right{flex:0 0 auto!important;min-width:0!important}
+ html body header.top .m2-hdr-upgrade{flex:0 0 auto!important}
+}
