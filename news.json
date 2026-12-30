@@ -1,6 +1,14 @@
 {
- "built": "2026-12-30T18:03:09Z",
+ "built": "2026-12-30T23:31:53Z",
  "items": [
+  {
+   "t": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+   "src": "Federal Reserve",
+   "kind": "press releases",
+   "at": "2026-12-30T19:00:00Z",
+   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
   {
    "t": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm",
@@ -162,16 +170,16 @@
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
-   "t": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
+   "t": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-25T20:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
-   "t": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
+   "t": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-25T20:00:00Z",
@@ -255,14 +263,6 @@
    "src": "Federal Reserve",
    "kind": "press releases",
    "at": "2026-11-13T21:15:00Z",
-   "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Federal Reserve Board announces pricing, effective January 1, 2027, for payment services the Federal Reserve Banks provide to banks and credit unions, and changes to streamline and adjust their check services",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261112a.htm",
-   "src": "Federal Reserve",
-   "kind": "press releases",
-   "at": "2026-11-12T18:30:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
   },
   {
