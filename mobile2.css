@@ -2620,3 +2620,11 @@ body[data-tier="pro"] header #acctBtn{border-color:#f0b93a!important;box-shadow:
     transform: rotate(45deg) !important;
   }
 }
+
+/* Trade sets its own body overflow, which otherwise overrides the sticky-header fix. */
+@media (max-width: 768px) {
+  html body[data-tab="dash"] {
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+  }
+}
