@@ -2468,6 +2468,8 @@
 /* The regular single-line TradingView tape avoids overlapping quotes on phones. */
 @media (max-width: 768px) {
   html body #view-markets > #fTape.card.tape {
+    top: var(--aq-hdr, 61px) !important;
+    background: #070d1f !important;
     min-height: 50px !important;
     height: 50px !important;
     max-height: 50px !important;
