@@ -1,25 +1,744 @@
-rules_version='2';
-// Tier policy 2026-12-28: everyone Free, Joe Ultra, Josh Pro (client growth-flags.js, Firebase Auth identity).
-// TODO: add Josh Firebase UID/email in growth-flags.js JOSH_UIDS/JOSH_EMAILS. Entitlements below only trial/referral/earn, capped <8d.
-service cloud.firestore{match /databases/{db}/documents{
- match /users/{uid}/entitlements/{doc}{
-  allow read: if request.auth!=null && request.auth.uid==uid;
-  allow write: if request.auth!=null && request.auth.uid==uid
-   && request.resource.data.source in ['trial','referral','earn']
-   && request.resource.data.expiresAt < request.time + duration.value(8,'d');
- }
- match /growthEvents/{id}{
-  allow create: if request.auth!=null && request.resource.data.uid==request.auth.uid;
-  allow read,update,delete: if false;
- }
- match /emailLeads/{id}{
-  allow create: if request.resource.data.email is string && request.resource.data.email.size()<254
-   && request.resource.data.consentSaleShare==true;
-  allow read,update,delete: if false;
- }
- match /privacyOptOuts/{id}{
-  allow create: if request.resource.data.email is string && request.resource.data.email.size()<254
-   && request.resource.data.optOut==true;
-  allow read,update,delete: if false;
- }
-}}
+rules_version = '2';
+// ApolloQLabs optional accounts. Deploy with: firebase deploy --only firestore:rules
+// Admin rights come ONLY from users/{uid}.role == 'admin'. No client can write that field (create forces 'user' and
+// nobody can change role from a client); the site owner sets it once, by hand, in the Firebase console. A custom
+// "admin" claim in a token is deliberately ignored. Nothing the browser says about itself is trusted.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function isAdmin() {
+      return signedIn() && exists(userPath(request.auth.uid)) && get(userPath(request.auth.uid)).data.role == 'admin';
+    }
+    // Signed in, has a profile, and an admin has not disabled it.
+    function active() {
+      return signedIn() && exists(userPath(request.auth.uid)) && get(userPath(request.auth.uid)).data.disabled == false;
+    }
+    function verified() { return request.auth.token.get('email_verified', false) == true || isAdmin(); }
+    function shortStr(v, n) { return v is string && v.size() <= n; }
+
+    // ---- profiles ----
+    match /users/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      // Self-registration: always role 'user', never disabled, email must match the signed-in token.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['email', 'role', 'disabled', 'createdAt', 'lastSignIn', 'simResetAt'])
+        && request.resource.data.keys().hasAll(['email', 'role', 'disabled'])
+        && request.resource.data.role == 'user'
+        && request.resource.data.disabled == false
+        && request.resource.data.email == request.auth.token.email
+        && (!('simResetAt' in request.resource.data) || request.resource.data.simResetAt == '')
+        && (!('createdAt' in request.resource.data) || shortStr(request.resource.data.createdAt, 40))
+        && (!('lastSignIn' in request.resource.data) || shortStr(request.resource.data.lastSignIn, 40));
+      // A user may only touch lastSignIn. An admin may only toggle disabled (never on an admin) and stamp simResetAt.
+      allow update: if (
+          isSelf(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSignIn'])
+          && shortStr(request.resource.data.lastSignIn, 40)
+        ) || (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['disabled', 'simResetAt'])
+          && request.resource.data.disabled is bool
+          && (resource.data.role != 'admin' || request.resource.data.disabled == resource.data.disabled)
+          && (!('simResetAt' in request.resource.data) || shortStr(request.resource.data.simResetAt, 40))
+        ) || (
+          isSelf(uid) && active()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['practiceBadges'])
+          && request.resource.data.practiceBadges is map
+          && request.resource.data.practiceBadges.keys().hasOnly(['earned', 'masterAt', 'updatedAt'])
+          && (!('earned' in request.resource.data.practiceBadges) || (
+            request.resource.data.practiceBadges.earned is map
+            && request.resource.data.practiceBadges.earned.keys().hasOnly([
+              'risk_dominator', 'risk_blitz', 'risk_hard', 'risk_capital', 'starter_challenger', 'ambassador'
+            ])
+          ))
+          && (!('masterAt' in request.resource.data.practiceBadges) || shortStr(request.resource.data.practiceBadges.masterAt, 40))
+          && (!('updatedAt' in request.resource.data.practiceBadges) || shortStr(request.resource.data.practiceBadges.updatedAt, 40))
+        );
+      // Self-service account deletion (App Store 5.1.1(v)): an active, non-admin member may delete their own profile.
+      allow delete: if isSelf(uid) && active() && resource.data.role != 'admin';
+    }
+
+    // ---- Profile picture: a built-in icon id or the member's own cropped photo as a small data URL (no Firebase Storage).
+    // Owner-only: nobody else, administrators included, can read or list it. ----
+    match /avatars/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) && active()
+        && request.resource.data.keys().hasOnly(['kind', 'icon', 'img', 'updatedAt'])
+        && request.resource.data.kind in ['icon', 'photo']
+        && shortStr(request.resource.data.icon, 24)
+        && request.resource.data.img is string && request.resource.data.img.size() <= 180000
+        && (request.resource.data.kind == 'icon' ? request.resource.data.img == '' : request.resource.data.img.matches('^data:image/(webp|jpeg);base64,[A-Za-z0-9+/]+=*$'))
+        && shortStr(request.resource.data.updatedAt, 40);
+      allow delete: if isSelf(uid);
+    }
+
+    // ---- Simulator practice account (fake money), one per user ----
+    // Only the owner can read it. An admin can delete it (to reset a member's progress) but never read or list it.
+    match /simAccounts/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) && active()
+        && request.resource.data.keys().hasOnly(['json', 'accountId', 'updatedAt'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 900000
+        && shortStr(request.resource.data.accountId, 40)
+        && shortStr(request.resource.data.updatedAt, 40);
+      allow delete: if isAdmin() || (isSelf(uid) && active());
+    }
+
+    // ---- Members-only Journal: each member (including the admin) reads and writes ONLY their own doc. Nobody else,
+    // administrators included, can read, list or write it. Writes also need an active (not disabled) account. ----
+    match /journals/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == userId && active()
+        && request.resource.data.keys().hasOnly(['json', 'trades', 'entries', 'updatedAt'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 900000
+        && request.resource.data.trades is int && request.resource.data.trades >= 0
+        && request.resource.data.entries is int && request.resource.data.entries >= 0
+        && shortStr(request.resource.data.updatedAt, 40);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // ---- Simulator completion: needs an active, email-verified account and all 6 challenges ----
+    match /completions/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSelf(uid) && active() && verified()
+        && request.resource.data.keys().hasOnly(['email', 'accountId', 'completedAt', 'challenges'])
+        && request.resource.data.email == request.auth.token.email
+        && shortStr(request.resource.data.accountId, 40)
+        && shortStr(request.resource.data.completedAt, 40)
+        && request.resource.data.challenges is map
+        && request.resource.data.challenges.keys().hasOnly(['first', 'spread', 'half', 'crush', 'journal', 'size'])
+        && request.resource.data.challenges.first == true
+        && request.resource.data.challenges.spread == true
+        && request.resource.data.challenges.half == true
+        && request.resource.data.challenges.crush == true
+        && request.resource.data.challenges.journal == true
+        && request.resource.data.challenges.size == true;
+      allow update: if false;
+      allow delete: if isAdmin() || (isSelf(uid) && active());
+    }
+
+    // ---- Community trades: a sanitized public copy of each member's Simulator practice trades ----
+    // Any signed-in member can read visible trades. Only the owner writes their own copy (never the hidden flag);
+    // only the admin can hide / unhide. The copy holds no email, Journal note, balance or other private data.
+    function isNum(v) { return v is int || v is float; }
+    function optNum(d, k) { return !(k in d) || d[k] == null || isNum(d[k]); }
+    function tradeShape(d) {
+      return d.keys().hasOnly(['uid', 'name', 'icon', 'posId', 'ticker', 'strategy', 'legs', 'openedAt', 'closedAt', 'entry', 'exit', 'pnl', 'pnlPct', 'status', 'note', 'hidden', 'hiddenAt', 'createdAt', 'updatedAt', 'source'])
+        && d.keys().hasAll(['uid', 'name', 'posId', 'ticker', 'strategy', 'legs', 'openedAt', 'status', 'pnl', 'hidden'])
+        && shortStr(d.name, 30) && d.name.size() >= 2 && !d.name.matches('.*@.*')
+        && shortStr(d.get('icon', ''), 24) && shortStr(d.posId, 60) && shortStr(d.ticker, 12) && shortStr(d.strategy, 24)
+        && d.legs is list && d.legs.size() <= 8
+        && shortStr(d.openedAt, 40) && shortStr(d.get('closedAt', ''), 40)
+        && optNum(d, 'entry') && optNum(d, 'exit') && isNum(d.pnl) && optNum(d, 'pnlPct')
+        && d.status in ['open', 'closed', 'expired']
+        && shortStr(d.get('note', ''), 280) && d.hidden is bool && shortStr(d.get('hiddenAt', ''), 40)
+        && shortStr(d.get('createdAt', ''), 40) && shortStr(d.get('updatedAt', ''), 40)
+        && (!('source' in d) || d.source in ['sim', 'journal']);
+    }
+    match /publicTrades/{tradeId} {
+      // list: every query the app runs must be provable from its own where clause, because Firestore checks a list
+      // against the query, not against each document (rules are not filters):
+      //   members  where hidden == false      -> matches "resource.data.hidden == false"
+      //   owners   where uid == <me>          -> matches "resource.data.uid == request.auth.uid"
+      //   admin    any query, incl. hidden == true or no filter -> isAdmin(), checked FIRST so nothing before it can fail the rule
+      // Keep list plain (no helper functions or get() on resource.data). A single-document get is checked per document, so it
+      // may treat an older trade that has no hidden field as visible.
+      allow get: if signedIn() && (isAdmin() || resource.data.get('hidden', false) == false || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && (isAdmin() || resource.data.hidden == false || resource.data.uid == request.auth.uid);
+      allow create: if active()
+        && request.resource.data.uid == request.auth.uid
+        && tradeId == request.auth.uid + '_' + request.resource.data.posId
+        && request.resource.data.hidden == false && request.resource.data.get('hiddenAt', '') == ''
+        && tradeShape(request.resource.data);
+      allow update: if (
+          active() && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid && request.resource.data.posId == resource.data.posId
+          && request.resource.data.hidden == resource.data.get('hidden', false)
+          && request.resource.data.get('hiddenAt', '') == resource.data.get('hiddenAt', '')
+          && tradeShape(request.resource.data)
+        ) || (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt'])
+          && request.resource.data.hidden is bool && shortStr(request.resource.data.get('hiddenAt', ''), 40)
+        );
+      allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+    // Community name, icon and optional profile photo shown on shared trades and member records (never the email).
+    // Readable by signed-in members; only the owner writes it, with only these fields. photoURL is optional: '' or the
+    // member's own cropped photo as a small WebP/JPEG data URL (same limits as avatars/{uid}); no outside links.
+    // $5K challenge leaderboard: one small summary doc per member per month (c5kBoard/<YYYY-MM>/rows/<uid>). Readable by
+    // anyone (guests see the board) with at most 10 docs per query (the app asks for 10). Only the owner writes their own
+    // row, only these fields, numbers in range. sc is the ranking key: the score when ranked, -1 while still qualifying.
+    match /c5kBoard/{month}/rows/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
+      allow create, update: if isSelf(uid) && active() && month.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+        && request.resource.data.keys().hasOnly(['month', 'name', 'icon', 'n', 'score', 'sc', 'avg', 'spread', 'dd', 'winRate', 'conf', 'updatedAt'])
+        && request.resource.data.month == month
+        && shortStr(request.resource.data.name, 30) && request.resource.data.name.size() >= 2 && !request.resource.data.name.matches('.*@.*')
+        && shortStr(request.resource.data.get('icon', ''), 24)
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 2000
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 100
+        && request.resource.data.sc is int && request.resource.data.sc >= -1 && request.resource.data.sc <= 100
+        && (request.resource.data.sc == -1 || (request.resource.data.sc == request.resource.data.score && request.resource.data.n >= 5))
+        && request.resource.data.avg is number && request.resource.data.spread is number && request.resource.data.dd is number
+        && request.resource.data.winRate is number && request.resource.data.conf is number
+        && shortStr(request.resource.data.get('updatedAt', ''), 40);
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+    match /publicProfiles/{uid} {
+      allow get, list: if signedIn();
+      allow create, update: if isSelf(uid) && active()
+        && request.resource.data.keys().hasOnly(['name', 'icon', 'share', 'updatedAt', 'lastActive', 'photoURL', 'joinedAt', 'streak', 'streakDay'])
+        && (!('photoURL' in request.resource.data) || request.resource.data.photoURL == ''
+          || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 180000
+            && request.resource.data.photoURL.matches('^data:image/(webp|jpeg);base64,[A-Za-z0-9+/]+=*$')))
+        && shortStr(request.resource.data.name, 30) && request.resource.data.name.size() >= 2 && !request.resource.data.name.matches('.*@.*')
+        && shortStr(request.resource.data.get('icon', ''), 24)
+        && request.resource.data.share is bool
+        && shortStr(request.resource.data.get('updatedAt', ''), 40) && shortStr(request.resource.data.get('lastActive', ''), 40)
+        && shortStr(request.resource.data.get('joinedAt', ''), 40)
+        // Daily lesson streak shown on the member chips: whole days (0 to 3650) plus the Central-time date it was written. Both or neither.
+        && (!('streak' in request.resource.data) || (request.resource.data.streak is int && request.resource.data.streak >= 0 && request.resource.data.streak <= 3650
+          && 'streakDay' in request.resource.data && request.resource.data.streakDay is string && request.resource.data.streakDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('streakDay' in request.resource.data) || 'streak' in request.resource.data);
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+    // Reactions on shared trades: one doc per member per trade, id = tradeId + '__' + uid. Signed-in members can read them;
+    // a member writes only their own doc, with one of six reaction types, and only on a trade that exists and is not hidden.
+    // Counts are worked out from these docs, so nobody can inflate them (there is no counter field to forge).
+    function tradePath(tid) { return /databases/$(database)/documents/publicTrades/$(tid); }
+    match /reactions/{rid} {
+      allow get, list: if signedIn();
+      allow create, update: if active()
+        && request.resource.data.keys().hasOnly(['tradeId', 'uid', 'type', 'at'])
+        && request.resource.data.keys().hasAll(['tradeId', 'uid', 'type'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.tradeId, 200)
+        && rid == request.resource.data.tradeId + '__' + request.auth.uid
+        && request.resource.data.type in ['like', 'love', 'fire', 'wow', 'haha', 'rocket']
+        && shortStr(request.resource.data.get('at', ''), 40)
+        && exists(tradePath(request.resource.data.tradeId))
+        && get(tradePath(request.resource.data.tradeId)).data.get('hidden', false) == false
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+    // Extra facts about a member's own shared Simulator trade, used for the odds on the trade detail view: stock price at open
+    // (and close), implied volatility at open, interest rate and days to expiration. Numbers only. Readable by signed-in members
+    // while the trade itself is visible; only the trade's owner writes it.
+    function optPos(d, k, hi) { return !(k in d) || (isNum(d[k]) && d[k] > 0 && d[k] < hi); }
+    match /tradeStats/{tradeId} {
+      allow get: if signedIn() && exists(tradePath(tradeId))
+        && (get(tradePath(tradeId)).data.get('hidden', false) == false || get(tradePath(tradeId)).data.uid == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow create, update: if active()
+        && request.resource.data.uid == request.auth.uid
+        && tradeId.matches(request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['uid', 'S0', 'S1', 'iv0', 'r', 'dte0', 'updatedAt'])
+        && optPos(request.resource.data, 'S0', 10000000) && optPos(request.resource.data, 'S1', 10000000)
+        && optPos(request.resource.data, 'iv0', 1000) && optPos(request.resource.data, 'r', 100) && optPos(request.resource.data, 'dte0', 4000)
+        && shortStr(request.resource.data.get('updatedAt', ''), 40);
+      allow delete: if (signedIn() && resource.data.get('uid', '') == request.auth.uid) || isAdmin();
+    }
+    // Change log of shared trades (opened, closed, edited, note changed, removed, hidden). Write-once; only the admin reads it.
+    match /tradeLog/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'tradeId', 'action', 'at', 'snap'])
+        && request.resource.data.by == request.auth.uid
+        && shortStr(request.resource.data.uid, 128) && shortStr(request.resource.data.tradeId, 200)
+        && shortStr(request.resource.data.at, 40) && shortStr(request.resource.data.snap, 6000)
+        && (
+          (active() && request.resource.data.uid == request.auth.uid
+            && request.resource.data.tradeId.matches(request.auth.uid + '_.*')
+            && request.resource.data.action in ['open', 'publish', 'close', 'edit', 'note', 'remove'])
+          || (isAdmin() && request.resource.data.action in ['hide', 'unhide'])
+        );
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---- public site content, edited by the admin ----
+    match /site/announcement {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['text', 'level', 'active', 'updatedAt', 'updatedBy'])
+        && shortStr(request.resource.data.text, 500)
+        && request.resource.data.level in ['info', 'warn']
+        && request.resource.data.active is bool;
+      allow delete: if isAdmin();
+    }
+    match /site/sponsors {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['creatives', 'updatedAt', 'updatedBy'])
+        && request.resource.data.creatives is list
+        && request.resource.data.creatives.size() <= 30;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Charts tab: each member's watchlists, one doc per user. Only the owner can read or write it. ----
+    // Up to 10 lists (fields l0..l9), each "List name|SYM,SYM,..." with up to 100 valid ticker symbols.
+    function optList(d, k) {
+      return !(k in d) || (d[k] is string && d[k].size() <= 1200
+        && d[k].matches('^[A-Za-z0-9 &()._-]{1,40}[|]([A-Z][A-Z0-9.]{0,9}(,[A-Z][A-Z0-9.]{0,9}){0,99})?$'));
+    }
+    function watchlistShape(d) {
+      return optList(d, 'l0') && optList(d, 'l1') && optList(d, 'l2') && optList(d, 'l3') && optList(d, 'l4')
+        && optList(d, 'l5') && optList(d, 'l6') && optList(d, 'l7') && optList(d, 'l8') && optList(d, 'l9');
+    }
+    match /watchlists/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) && active()
+        && request.resource.data.keys().hasOnly(['l0', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'active', 'updatedAt'])
+        && request.resource.data.active is int && request.resource.data.active >= 0 && request.resource.data.active <= 9
+        && shortStr(request.resource.data.updatedAt, 40)
+        && watchlistShape(request.resource.data);
+      allow delete: if isSelf(uid);
+    }
+
+    // ---- Charts tab: each member's saved chart layouts, one doc per user. Only the owner can read or write it. ----
+    // Up to 25 layouts (fields s0..s24), each a compact JSON string of at most 16,000 characters that starts {"v":1, and
+    // ends with }. The app writes the rest in a fixed order and caps drawings at 40 per chart. Firestore stops a request after
+    // 1,000 evaluated expressions and 25 slots are checked, so this per-slot check is kept as small as it can be: do not add
+    // more conditions here (an earlier, longer version refused documents with 20 or more layouts).
+    function optLayout(d, k) {
+      return !(k in d) || (d[k] is string && d[k].size() <= 16000 && d[k].matches('(?s)[{]"v":1,.*[}]'));
+    }
+    function layoutsShape(d) {
+      return optLayout(d, 's0') && optLayout(d, 's1') && optLayout(d, 's2') && optLayout(d, 's3') && optLayout(d, 's4')
+        && optLayout(d, 's5') && optLayout(d, 's6') && optLayout(d, 's7') && optLayout(d, 's8') && optLayout(d, 's9')
+        && optLayout(d, 's10') && optLayout(d, 's11') && optLayout(d, 's12') && optLayout(d, 's13') && optLayout(d, 's14')
+        && optLayout(d, 's15') && optLayout(d, 's16') && optLayout(d, 's17') && optLayout(d, 's18') && optLayout(d, 's19')
+        && optLayout(d, 's20') && optLayout(d, 's21') && optLayout(d, 's22') && optLayout(d, 's23') && optLayout(d, 's24');
+    }
+    match /chartLayouts/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create, update: if isSelf(uid) && active()
+        && request.resource.data.keys().hasOnly(['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12',
+            's13', 's14', 's15', 's16', 's17', 's18', 's19', 's20', 's21', 's22', 's23', 's24', 'last', 'updatedAt'])
+        && shortStr(request.resource.data.last, 24)
+        && shortStr(request.resource.data.updatedAt, 40)
+        && layoutsShape(request.resource.data);
+      allow delete: if isSelf(uid);
+    }
+
+    // ---- Site-wide chat (one room: chat/main/messages). Signed-in members read; active, un-muted members post their own messages. ----
+    // Reads: at most 50 per query (the app asks for the newest 50, then only newer ones, while the panel is open).
+    // Posting: the message and chatMeta/{uid} are written in ONE commit, both stamped with server time. chatMeta.lastPost must
+    // be at least 5 s after the previous one, and chatMeta.lastMsg must name this message, so one commit carries one message
+    // and a member can post about once every 5 seconds. Nobody edits a message; the author or an admin deletes it.
+    function chatMetaPath(uid) { return /databases/$(database)/documents/chatMeta/$(uid); }
+    function chatMutePath(uid) { return /databases/$(database)/documents/chatMutes/$(uid); }
+    function profPath(uid) { return /databases/$(database)/documents/publicProfiles/$(uid); }
+    match /chat/{room}/messages/{msgId} {
+      allow get: if signedIn() && room == 'main';
+      allow list: if signedIn() && room == 'main' && request.query.limit <= 50;
+      allow create: if room == 'main' && active()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'icon', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'icon', 'text', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.name, 30) && request.resource.data.name.size() >= 2 && !request.resource.data.name.matches('.*@.*')
+        && (!exists(profPath(request.auth.uid)) || get(profPath(request.auth.uid)).data.name == request.resource.data.name)
+        && shortStr(request.resource.data.icon, 24)
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+        && request.resource.data.text.matches('(?s).*\\S.*')
+        && request.resource.data.createdAt == request.time
+        && !exists(chatMutePath(request.auth.uid))
+        && getAfter(chatMetaPath(request.auth.uid)).data.lastPost == request.time
+        && getAfter(chatMetaPath(request.auth.uid)).data.lastMsg == msgId;
+      allow update: if false;
+      allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+    // Each member's last post time (the 5-second limit). Only the owner reads or writes it; it can never be deleted to reset the clock.
+    match /chatMeta/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create: if isSelf(uid) && active() && !exists(chatMutePath(uid))
+        && request.resource.data.keys().hasOnly(['lastPost', 'lastMsg'])
+        && request.resource.data.lastPost == request.time && shortStr(request.resource.data.lastMsg, 40);
+      allow update: if isSelf(uid) && active() && !exists(chatMutePath(uid))
+        && request.resource.data.keys().hasOnly(['lastPost', 'lastMsg'])
+        && request.resource.data.lastPost == request.time && shortStr(request.resource.data.lastMsg, 40)
+        && request.time > resource.data.lastPost + duration.value(5, 's');
+      allow delete: if false;
+    }
+    // Muted members (posting paused by an admin). A member may read only their own mute; only admins write, and never on an admin.
+    match /chatMutes/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && uid != request.auth.uid
+        && (!exists(userPath(uid)) || get(userPath(uid)).data.role != 'admin')
+        && request.resource.data.keys().hasOnly(['by', 'at', 'reason'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && shortStr(request.resource.data.reason, 200);
+      allow delete: if isAdmin();
+    }
+    // Reports on chat messages: one per member per message (id = msgId + '__' + uid), copying the message as it is now. Only admins read them.
+    function chatMsgPath(mid) { return /databases/$(database)/documents/chat/main/messages/$(mid); }
+    match /chatReports/{rid} {
+      allow get, list: if isAdmin();
+      allow create: if active()
+        && rid == request.resource.data.msgId + '__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['msgId', 'msgUid', 'name', 'text', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && shortStr(request.resource.data.msgId, 40) && shortStr(request.resource.data.name, 30)
+        && request.resource.data.msgUid != request.auth.uid
+        && exists(chatMsgPath(request.resource.data.msgId))
+        && get(chatMsgPath(request.resource.data.msgId)).data.uid == request.resource.data.msgUid
+        && get(chatMsgPath(request.resource.data.msgId)).data.text == request.resource.data.text;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Community board (Reddit-style): boardPosts/{pid} with replies/{rid} (up to 3 levels: depth 0, 1, 2), one vote per
+    // member per post (boardVotes/{pid}__{uid}), one like per member per reply (boardLikes/{rid}__{uid}), reports, warnings and
+    // bans. Spark plan, no Cloud Functions: every counter moves only in the same commit as the vote, like or reply that causes
+    // it, and these rules check both sides. Posting needs an active account and no live ban; boardMeta/{uid} enforces 60 s
+    // between posts and 10 s between replies. Text with links or slurs is refused here too (the page also masks swear words).
+    function bPost(pid) { return /databases/$(database)/documents/boardPosts/$(pid); }
+    function bReply(pid, rid) { return /databases/$(database)/documents/boardPosts/$(pid)/replies/$(rid); }
+    function bVote(vid) { return /databases/$(database)/documents/boardVotes/$(vid); }
+    function bLike(lid) { return /databases/$(database)/documents/boardLikes/$(lid); }
+    function bMeta(uid) { return /databases/$(database)/documents/boardMeta/$(uid); }
+    function bBan(uid) { return /databases/$(database)/documents/boardBans/$(uid); }
+    function notBanned() {
+      return !exists(bBan(request.auth.uid))
+        || (get(bBan(request.auth.uid)).data.perm == false && get(bBan(request.auth.uid)).data.until < request.time);
+    }
+    function canPost() { return active() && notBanned(); }
+    function bClean(s) {
+      return s is string
+        && !s.matches('(?is).*(https?://|ftp://|www\\.).*')
+        && !s.matches('(?is).*\\b[a-z0-9-]{2,}\\.(com|net|org|io|co|ly|gg|xyz|app|me|info|biz|ru|cn|link|site|online|top|tk|us|tv)\\b.*')
+        && !s.lower().matches('(?s)(.*[^a-z])?(nigger|nigga|kike|spic|chink|wetback|faggot|fag|retard|retarded|tranny|coon|gook)s?([^a-z].*)?');
+    }
+    function bName(n) {
+      return shortStr(n, 30) && n.size() >= 2 && !n.matches('.*@.*')
+        && (!exists(profPath(request.auth.uid)) || get(profPath(request.auth.uid)).data.name == n);
+    }
+    function bGif(g) { return g is string && g.matches('^[a-z-]{0,30}$'); }
+    function bVoteV(vid, after) { return after ? (existsAfter(bVote(vid)) ? getAfter(bVote(vid)).data.v : 0) : (exists(bVote(vid)) ? get(bVote(vid)).data.v : 0); }
+    // The post's up/down/score after this commit equal the counts before it, moved by exactly this one vote change.
+    function bCounts(pid, before, after) {
+      return getAfter(bPost(pid)).data.up == get(bPost(pid)).data.up + (after == 1 ? 1 : 0) - (before == 1 ? 1 : 0)
+        && getAfter(bPost(pid)).data.down == get(bPost(pid)).data.down + (after == -1 ? 1 : 0) - (before == -1 ? 1 : 0)
+        && getAfter(bPost(pid)).data.score == getAfter(bPost(pid)).data.up - getAfter(bPost(pid)).data.down;
+    }
+    function bRemoval(isReply) {
+      return request.resource.data.removed == true
+        && ((isSelf(resource.data.uid) && request.resource.data.removedBy == 'author') || (isAdmin() && request.resource.data.removedBy == 'mod'))
+        && request.resource.data.gif == ''
+        && (isReply
+          ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'gif', 'removed', 'removedBy']) && request.resource.data.text == ''
+          : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'gif', 'removed', 'removedBy']) && request.resource.data.title == '[removed]' && request.resource.data.body == '');
+    }
+
+    match /boardPosts/{pid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 50;
+      allow create: if canPost() && pid.size() <= 40
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'icon', 'title', 'body', 'flair', 'gif', 'up', 'down', 'score', 'replies', 'removed', 'removedBy', 'lastReply', 'createdAt', 'activeAt'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'icon', 'title', 'body', 'flair', 'gif', 'up', 'down', 'score', 'replies', 'removed', 'removedBy', 'lastReply', 'createdAt', 'activeAt'])
+        && request.resource.data.uid == request.auth.uid
+        && bName(request.resource.data.name) && shortStr(request.resource.data.icon, 24)
+        && shortStr(request.resource.data.title, 120) && request.resource.data.title.size() >= 6 && request.resource.data.title.matches('(?s).*\\S.*') && bClean(request.resource.data.title)
+        && shortStr(request.resource.data.body, 4000) && bClean(request.resource.data.body)
+        && request.resource.data.flair in ['question', 'strategy', 'idea', 'winloss']
+        && bGif(request.resource.data.gif)
+        && request.resource.data.up == 0 && request.resource.data.down == 0 && request.resource.data.score == 0 && request.resource.data.replies == 0
+        && request.resource.data.removed == false && request.resource.data.removedBy == '' && request.resource.data.lastReply == ''
+        && request.resource.data.createdAt == request.time && request.resource.data.activeAt == request.time
+        && getAfter(bMeta(request.auth.uid)).data.lastPost == request.time
+        && getAfter(bMeta(request.auth.uid)).data.lastId == pid;
+      allow update: if (
+          // a new reply bumps the reply count by one, naming that reply, which must be created in this same commit
+          canPost() && resource.data.removed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'lastReply', 'activeAt'])
+          && request.resource.data.replies == resource.data.replies + 1 && request.resource.data.activeAt == request.time
+          && shortStr(request.resource.data.lastReply, 40) && request.resource.data.lastReply.size() > 0
+          && !exists(bReply(pid, request.resource.data.lastReply)) && existsAfter(bReply(pid, request.resource.data.lastReply))
+        ) || (
+          // my vote on this post changed in this same commit, and the counters moved by exactly that change
+          active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['up', 'down', 'score'])
+          && bVoteV(pid + '__' + request.auth.uid, false) != bVoteV(pid + '__' + request.auth.uid, true)
+          && bCounts(pid, bVoteV(pid + '__' + request.auth.uid, false), bVoteV(pid + '__' + request.auth.uid, true))
+        ) || bRemoval(false);
+      allow delete: if false;
+
+      match /replies/{rid} {
+        allow get: if signedIn();
+        allow list: if signedIn() && request.query.limit <= 50;
+        allow create: if canPost() && rid.size() <= 40
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'icon', 'text', 'gif', 'parent', 'depth', 'likes', 'removed', 'removedBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['uid', 'name', 'icon', 'text', 'gif', 'parent', 'depth', 'likes', 'removed', 'removedBy', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && bName(request.resource.data.name) && shortStr(request.resource.data.icon, 24)
+          && shortStr(request.resource.data.text, 2000) && bClean(request.resource.data.text) && bGif(request.resource.data.gif)
+          && (request.resource.data.text.matches('(?s).*\\S.*') || request.resource.data.gif.size() > 0)
+          && request.resource.data.depth is int
+          && ((request.resource.data.parent == '' && request.resource.data.depth == 0)
+            || (shortStr(request.resource.data.parent, 40) && request.resource.data.parent.size() > 0
+              && exists(bReply(pid, request.resource.data.parent))
+              && request.resource.data.depth == get(bReply(pid, request.resource.data.parent)).data.depth + 1
+              && request.resource.data.depth <= 2))
+          && request.resource.data.likes == 0 && request.resource.data.removed == false && request.resource.data.removedBy == ''
+          && request.resource.data.createdAt == request.time
+          && exists(bPost(pid)) && get(bPost(pid)).data.removed == false
+          && getAfter(bPost(pid)).data.lastReply == rid
+          && getAfter(bMeta(request.auth.uid)).data.lastReply == request.time
+          && getAfter(bMeta(request.auth.uid)).data.lastId == rid;
+        allow update: if (
+            active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+            && exists(bLike(rid + '__' + request.auth.uid)) != existsAfter(bLike(rid + '__' + request.auth.uid))
+            && request.resource.data.likes == resource.data.likes + (existsAfter(bLike(rid + '__' + request.auth.uid)) ? 1 : -1)
+          ) || bRemoval(true);
+        allow delete: if false;
+      }
+    }
+    // One vote per member per post. Only the owner reads it. Each change must move the post's counters in the same commit.
+    match /boardVotes/{vid} {
+      allow get: if signedIn() && vid.matches('^.+__' + request.auth.uid + '$');
+      allow list: if false;
+      allow create: if active() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['postId', 'uid', 'v']) && request.resource.data.keys().hasAll(['postId', 'uid', 'v'])
+        && shortStr(request.resource.data.postId, 40) && vid == request.resource.data.postId + '__' + request.auth.uid
+        && request.resource.data.v in [1, -1]
+        && exists(bPost(request.resource.data.postId))
+        && bCounts(request.resource.data.postId, 0, request.resource.data.v);
+      allow update: if active() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v']) && request.resource.data.v in [1, -1]
+        && bCounts(resource.data.postId, resource.data.v, request.resource.data.v);
+      allow delete: if active() && resource.data.uid == request.auth.uid
+        && bCounts(resource.data.postId, resource.data.v, 0);
+    }
+    // One like per member per reply; the reply's like count moves by one in the same commit.
+    match /boardLikes/{lid} {
+      allow get: if signedIn() && lid.matches('^.+__' + request.auth.uid + '$');
+      allow list: if false;
+      allow create: if active() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['postId', 'rid', 'uid']) && request.resource.data.keys().hasAll(['postId', 'rid', 'uid'])
+        && shortStr(request.resource.data.postId, 40) && shortStr(request.resource.data.rid, 40)
+        && lid == request.resource.data.rid + '__' + request.auth.uid
+        && exists(bReply(request.resource.data.postId, request.resource.data.rid))
+        && getAfter(bReply(request.resource.data.postId, request.resource.data.rid)).data.likes == get(bReply(request.resource.data.postId, request.resource.data.rid)).data.likes + 1;
+      allow update: if false;
+      allow delete: if active() && resource.data.uid == request.auth.uid
+        && getAfter(bReply(resource.data.postId, resource.data.rid)).data.likes == get(bReply(resource.data.postId, resource.data.rid)).data.likes - 1;
+    }
+    // Each member's last post and reply times (60 s and 10 s apart). Owner only; never deleted, so the clock cannot be reset.
+    match /boardMeta/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create: if isSelf(uid) && canPost()
+        && request.resource.data.keys().hasOnly(['lastPost', 'lastReply', 'lastId']) && shortStr(request.resource.data.lastId, 40)
+        && ((request.resource.data.get('lastPost', null) == request.time && !('lastReply' in request.resource.data))
+          || (request.resource.data.get('lastReply', null) == request.time && !('lastPost' in request.resource.data)));
+      allow update: if isSelf(uid) && canPost()
+        && request.resource.data.keys().hasOnly(['lastPost', 'lastReply', 'lastId']) && shortStr(request.resource.data.lastId, 40)
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPost', 'lastId']) && request.resource.data.get('lastPost', null) == request.time
+            && (!('lastPost' in resource.data) || request.time > resource.data.lastPost + duration.value(60, 's')))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReply', 'lastId']) && request.resource.data.get('lastReply', null) == request.time
+            && (!('lastReply' in resource.data) || request.time > resource.data.lastReply + duration.value(10, 's'))));
+      allow delete: if false;
+    }
+    // Board bans (24 hours, 7 days or for good). Admins write them, never on an admin; a member can read only their own.
+    match /boardBans/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && uid != request.auth.uid
+        && (!exists(userPath(uid)) || get(userPath(uid)).data.role != 'admin')
+        && request.resource.data.keys().hasOnly(['by', 'perm', 'until', 'reason', 'at']) && request.resource.data.keys().hasAll(['by', 'perm', 'until', 'reason', 'at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.perm is bool && request.resource.data.until is timestamp
+        && (request.resource.data.perm == true || (request.resource.data.until > request.time && request.resource.data.until <= request.time + duration.value(8, 'd')))
+        && shortStr(request.resource.data.reason, 200);
+      allow delete: if isAdmin();
+    }
+    // Moderator warnings. Admins write; the warned member reads their own and may only mark them seen.
+    match /boardWarnings/{wid} {
+      allow get: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && request.query.limit <= 10 && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() && wid.size() <= 40
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'reason', 'seen', 'at']) && request.resource.data.keys().hasAll(['uid', 'by', 'reason', 'seen', 'at'])
+        && shortStr(request.resource.data.uid, 128) && request.resource.data.uid != request.auth.uid
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.seen == false && shortStr(request.resource.data.reason, 300);
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']) && request.resource.data.seen == true;
+      allow delete: if isAdmin();
+    }
+    // Reports on posts and replies: one per member per item, copying what it says now. Only admins read them.
+    match /boardReports/{rep} {
+      allow get, list: if isAdmin();
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['kind', 'postId', 'rid', 'targetUid', 'name', 'snippet', 'reason', 'by', 'at'])
+        && request.resource.data.keys().hasAll(['kind', 'postId', 'rid', 'targetUid', 'name', 'snippet', 'reason', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.reason in ['rude', 'spam', 'advice', 'private', 'other']
+        && shortStr(request.resource.data.snippet, 300) && shortStr(request.resource.data.name, 30)
+        && shortStr(request.resource.data.postId, 40) && shortStr(request.resource.data.rid, 40)
+        && request.resource.data.targetUid is string && request.resource.data.targetUid != request.auth.uid
+        && ((request.resource.data.kind == 'post' && request.resource.data.rid == ''
+            && rep == 'p_' + request.resource.data.postId + '__' + request.auth.uid
+            && exists(bPost(request.resource.data.postId)) && get(bPost(request.resource.data.postId)).data.uid == request.resource.data.targetUid)
+          || (request.resource.data.kind == 'reply'
+            && rep == 'r_' + request.resource.data.rid + '__' + request.auth.uid
+            && exists(bReply(request.resource.data.postId, request.resource.data.rid))
+            && get(bReply(request.resource.data.postId, request.resource.data.rid)).data.uid == request.resource.data.targetUid));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---- NB-108: private Admins chat (the two admin accounts only). adminChat/main/messages/{msgId}.
+    // Only admins (users/{uid}.role == 'admin') read or post. No edits. The author or an admin may delete.
+    match /adminChat/{room}/messages/{msgId} {
+      allow get: if isAdmin() && room == 'main';
+      allow list: if isAdmin() && room == 'main' && request.query.limit <= 50;
+      allow create: if isAdmin() && room == 'main'
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'kind', 'createdAt', 'store', 'path', 'mediaType', 'mediaSize', 'mediaName'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'kind', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.name, 30)
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && request.resource.data.kind in ['text', 'image', 'video']
+        && (request.resource.data.kind != 'text' || request.resource.data.text.matches('(?s).*\\S.*'))
+        && (request.resource.data.kind == 'text' || (request.resource.data.store in ['firestore', 'storage']
+             && shortStr(request.resource.data.path, 200) && request.resource.data.path.matches('^[A-Za-z0-9_/.-]+$')
+             && request.resource.data.mediaType.matches('^(image/(jpeg|png|webp|gif)|video/(mp4|webm|quicktime))$')
+             && request.resource.data.mediaSize is int && request.resource.data.mediaSize > 0
+             && request.resource.data.mediaSize <= (request.resource.data.kind == 'image' ? 8388608 : 52428800)
+             && shortStr(request.resource.data.get('mediaName', ''), 120)))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && room == 'main';
+    }
+    // Attachment pieces (fallback while Firebase Storage is not set up): adminChat/main/files/{fileId} plus chunks/{nnnn}.
+    // Each chunk holds at most 900,000 base64 characters. Admins only; never listed across files.
+    match /adminChat/{room}/files/{fileId} {
+      allow get: if isAdmin() && room == 'main';
+      allow list: if false;
+      allow create: if isAdmin() && room == 'main'
+        && request.resource.data.keys().hasOnly(['uid', 'kind', 'type', 'size', 'name', 'chunks', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['image', 'video']
+        && request.resource.data.type.matches('^(image/(jpeg|png|webp|gif)|video/(mp4|webm|quicktime))$')
+        && request.resource.data.size is int && request.resource.data.size > 0
+        && request.resource.data.size <= (request.resource.data.kind == 'image' ? 8388608 : 52428800)
+        && shortStr(request.resource.data.name, 120)
+        && request.resource.data.chunks is int && request.resource.data.chunks >= 1 && request.resource.data.chunks <= 120
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && room == 'main';
+      match /chunks/{chunkId} {
+        allow get: if isAdmin() && room == 'main';
+        allow list: if isAdmin() && room == 'main' && request.query.limit <= 200;
+        allow create: if isAdmin() && room == 'main' && chunkId.matches('^[0-9]{4}$')
+          && request.resource.data.keys().hasOnly(['i', 'data'])
+          && request.resource.data.i is int && request.resource.data.i >= 0
+          && request.resource.data.data is string && request.resource.data.data.size() <= 900000;
+        allow update: if false;
+        allow delete: if isAdmin() && room == 'main';
+      }
+    }
+
+    // Everything else (course progress, settings and API keys, which are never uploaded) is denied.
+
+    // ---- Growth Release: Beginner Options Guide email signups (signed-out safe, SHA-256 emailKey bound) ----
+    match /guideSignups/{emailKey} {
+      allow get, list: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['uid', 'email', 'source', 'consent', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'email', 'source', 'consent', 'createdAt'])
+        && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 5
+        && request.resource.data.email.size() <= 160
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && emailKey == hashing.sha256(request.resource.data.email.lower()).toHexString().lower()
+        && request.resource.data.source == 'beginner-options-guide'
+        && request.resource.data.consent == true
+        && shortStr(request.resource.data.createdAt, 40);
+      allow update, delete: if false;
+    }
+
+    // ---- Growth Release: Referral join tracking (1 doc per referred user, create-only, anti-self-referral) ----
+    match /referrals/{refereeUid} {
+      allow get: if isSelf(refereeUid) || isAdmin()
+        || (active() && resource.data.referrerCode == ('aq-' + request.auth.uid[0:8]));
+      allow list: if isAdmin()
+        || (active() && resource.data.referrerCode == ('aq-' + request.auth.uid[0:8]));
+      allow create: if isSelf(refereeUid) && active()
+        && request.resource.data.keys().hasOnly(['referrerCode', 'refereeUid', 'refereeCreatedAt', 'createdAt'])
+        && request.resource.data.keys().hasAll(['referrerCode', 'refereeUid', 'refereeCreatedAt', 'createdAt'])
+        && request.resource.data.refereeUid == request.auth.uid
+        && request.resource.data.referrerCode is string
+        && request.resource.data.referrerCode.matches('^aq-[A-Za-z0-9_-]{4,16}$')
+        && request.resource.data.referrerCode != ('aq-' + request.auth.uid[0:8])
+        && request.resource.data.refereeCreatedAt == get(userPath(request.auth.uid)).data.createdAt
+        && shortStr(request.resource.data.createdAt, 40);
+      allow update, delete: if false;
+    }
+
+    // ---- Growth: trial / referral / earn Pro. users/{uid}/entitlements/pro is written by the site (aq-growth.js).
+    // A member can hold Pro this way for at most 8 days in total: the doc is create-only (no update, no delete), so it
+    // cannot be renewed or reset from the browser. Only the owner reads it; only an admin can remove it. ----
+    match /users/{uid}/entitlements/{doc} {
+      allow read: if isSelf(uid);
+      allow create: if isSelf(uid) && doc == 'pro' && active()
+        && request.resource.data.keys().hasOnly(['source', 'expiresAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['source', 'expiresAt'])
+        && request.resource.data.source in ['trial', 'referral', 'earn']
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+    // Growth event log (aq-growth.js track): signed-in members add their own small event rows. Nobody reads them from a client.
+    match /growthEvents/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'event', 'at', 'source', 'campaign', 'ref'])
+        && request.resource.data.uid == request.auth.uid
+        && shortStr(request.resource.data.get('event', ''), 80)
+        && shortStr(request.resource.data.get('at', ''), 40)
+        && shortStr(request.resource.data.get('source', ''), 200)
+        && shortStr(request.resource.data.get('campaign', ''), 200)
+        && shortStr(request.resource.data.get('ref', ''), 200);
+      allow read, update, delete: if false;
+    }
+    // Email capture (growth-flags.js), signed-out allowed. Create-only, known fields only, bounded sizes.
+    match /emailLeads/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'consentMarketing', 'consentSaleShare', 'source', 'ref', 'ts'])
+        && request.resource.data.email is string && request.resource.data.email.size() >= 5 && request.resource.data.email.size() < 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && request.resource.data.consentSaleShare == true
+        && (!('consentMarketing' in request.resource.data) || request.resource.data.consentMarketing is bool)
+        && shortStr(request.resource.data.get('source', ''), 200)
+        && shortStr(request.resource.data.get('ref', ''), 200)
+        && shortStr(request.resource.data.get('ts', ''), 40);
+      allow read, update, delete: if false;
+    }
+    match /privacyOptOuts/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'optOut', 'source', 'ts'])
+        && request.resource.data.email is string && request.resource.data.email.size() >= 5 && request.resource.data.email.size() < 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && request.resource.data.optOut == true
+        && shortStr(request.resource.data.get('source', ''), 200)
+        && shortStr(request.resource.data.get('ts', ''), 40);
+      allow read, update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
