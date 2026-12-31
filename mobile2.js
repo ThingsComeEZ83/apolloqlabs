@@ -1551,6 +1551,28 @@
     timer = setTimeout(function () { timer = null; runAll(); }, 180);
   });
   mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  /* Phone Trade view is split into Overview / Inputs & Legs / Summary & Risk. The guided first trade points at
+     the Ticker box (Inputs & Legs) or the risk numbers and exit plan (Summary & Risk); when that part is on a
+     hidden segment the guide says "This step is on another screen" and Show me cannot reveal it. Open the segment
+     that holds the current step's target. Runs only while the guide shows that note, so manual segment choices stick. */
+  var guideSegBusy = false;
+  function guideRevealSegment() {
+    if (guideSegBusy || !mq.matches || !document.querySelector('#aqGuide .aqg-lost')) return;
+    if (document.body.getAttribute('data-tab') !== 'dash' || !window.AQGuide || typeof window.AQGuide.step !== 'function') return;
+    var view = document.getElementById('view-dash');
+    if (!view) return;
+    var step = window.AQGuide.step(), want = null;
+    if (step === 0 || step === 2) want = 'inputs';
+    else if (step === 3 || step === 4 || step === 5) want = 'summary';
+    if (!want || view.getAttribute('data-m2-dash') === want) return;
+    guideSegBusy = true;
+    try {
+      var b = document.querySelector('#m2DashSeg [data-val="' + want + '"]');
+      if (b) b.click(); else view.setAttribute('data-m2-dash', want);
+    } finally { setTimeout(function () { guideSegBusy = false; }, 300); }
+  }
+  setInterval(guideRevealSegment, 400);
+
   setTimeout(runAll, 600);
   setTimeout(runAll, 1800);
 })();

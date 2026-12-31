@@ -263,7 +263,12 @@
     var targetTab = p.tab || p.view || '';
     if (targetTab) {
       setTimeout(function () {
-        if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab(targetTab === 'practice' ? 'sim' : targetTab);
+        if (window.AQApp && window.AQApp.showTab) {
+          var dt = String(targetTab).toLowerCase();
+          if (dt === 'practice' || dt === 'simulator' || dt === 'journal') dt = 'sim';
+          else if (dt === 'dashboard') dt = 'dash';
+          window.AQApp.showTab(dt);
+        }
         if (p.ticker) setTimeout(function () { applyTicker(p.ticker); }, 200);
       }, 150);
     } else if (p.ticker && !p.strategy) {

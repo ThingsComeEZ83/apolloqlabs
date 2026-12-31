@@ -39,6 +39,9 @@
   body {
     padding-bottom: 80px !important;
     padding-top: 0 !important;
+    /* overflow-x hidden on body makes body a scroll container and breaks position:sticky (header, Learn lesson bar). html still clips sideways overflow. */
+    overflow-x: visible !important;
+    overflow-y: visible !important;
   }
   body.aq-has-sub {
     padding-top: 0 !important;
@@ -2276,6 +2279,7 @@
   html body .m2-trade-sec-btn,
   html body .m2-back-pill,
   html body #m2InvAboutBtn,
+  html body #m2FinderIntroBtn,
   html body #m2InvMore {
     box-sizing: border-box !important;
     min-width: 44px !important;
