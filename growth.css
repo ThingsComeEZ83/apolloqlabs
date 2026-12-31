@@ -704,3 +704,62 @@ body[data-tier="ultra"]:not([data-tab="markets"]):not(.aqa-open) #aqaBtn{display
  html body header.top .hdr-right{flex:0 0 auto!important;min-width:0!important}
  html body header.top .m2-hdr-upgrade{flex:0 0 auto!important}
 }
+
+/* Desktop Dashboard (100vh flex): keep in-flow signup bar compact so Dashboard fills 1080p cleanly. */
+@media (min-width: 1200px) {
+  body[data-tab="dash"] .aq-email-cap {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    max-width: none;
+    width: 100%;
+    margin: 4px 0 0;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-h {
+    margin: 0;
+    white-space: nowrap;
+    flex: none;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-in {
+    width: 190px;
+    flex: 0 0 190px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-lab {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-btn {
+    width: auto;
+    flex: none;
+    padding: 7px 14px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-msg {
+    margin: 0;
+    white-space: nowrap;
+    flex: none;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-opt {
+    margin: 0;
+    white-space: nowrap;
+    flex: none;
+    font-size: 11px;
+  }
+  body[data-tab="dash"] .aq-email-cap .aq-email-x {
+    float: none;
+    order: 99;
+    flex: none;
+    margin-left: 2px;
+    line-height: 1;
+  }
+}

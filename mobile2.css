@@ -2564,3 +2564,55 @@ body[data-tier="pro"] .m2-pro-pill,body[data-tier="pro"] [data-tier-lock]{border
 body[data-tier="ultra"] .m2-pro-pill,body[data-tier="ultra"] [data-tier-lock]{border-color:#a855f7!important;color:#c084fc!important}
 body[data-tier="ultra"] header #acctBtn{border-color:#a855f7!important;color:#c084fc!important;box-shadow:0 0 0 2px rgba(168,85,247,.35)!important}
 body[data-tier="pro"] header #acctBtn{border-color:#f0b93a!important;box-shadow:0 0 0 2px rgba(240,185,58,.3)!important}
+
+/* Phone signup popup consent checkbox: 44x44 touch target with clean centered 18x18 visual box. */
+@media (max-width: 768px) {
+  html body #aqEmailCap label {
+    display: block !important;
+    position: relative !important;
+    padding-left: 30px !important;
+    min-height: 24px !important;
+  }
+  html body #aqEmailCap input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: absolute !important;
+    left: -12px !important;
+    top: -11px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 13px !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: 0 !important;
+    cursor: pointer !important;
+  }
+  html body #aqEmailCap input[type="checkbox"]::before {
+    content: "" !important;
+    display: block !important;
+    width: 18px !important;
+    height: 18px !important;
+    border: 2px solid #94a3b8 !important;
+    border-radius: 4px !important;
+    background: #050a18 !important;
+    box-sizing: border-box !important;
+  }
+  html body #aqEmailCap input[type="checkbox"]:checked::before {
+    border-color: #f0b93a !important;
+    background: #f0b93a !important;
+  }
+  html body #aqEmailCap input[type="checkbox"]:checked::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 19px !important;
+    top: 15px !important;
+    width: 5px !important;
+    height: 10px !important;
+    border: solid #050a18 !important;
+    border-width: 0 2.5px 2.5px 0 !important;
+    transform: rotate(45deg) !important;
+  }
+}

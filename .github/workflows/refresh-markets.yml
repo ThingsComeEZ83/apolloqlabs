@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 jobs:
   markets:
     runs-on: ubuntu-latest
@@ -38,3 +39,29 @@ jobs:
             git commit -m "Refresh market summary strip and Market Mood data"
             git push
           fi
+      - name: Backup trigger for delayed options flow when stale during market hours
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, pathlib, subprocess, sys
+          now = datetime.datetime.now(datetime.timezone.utc)
+          if now.weekday() > 4 or not (14 <= now.hour <= 21):
+              print("Outside weekday market hours; skipping flow backup check.")
+              sys.exit(0)
+          p = pathlib.Path("flow.json")
+          age_min = 9999.0
+          if p.exists():
+              try:
+                  d = json.loads(p.read_text())
+                  ts = d.get("fetchedAt") or d.get("asOf")
+                  if ts:
+                      dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+                      age_min = (now - dt).total_seconds() / 60.0
+              except Exception as e:
+                  print("Could not parse flow.json timestamp:", e)
+          print(f"flow.json age: {age_min:.1f} min")
+          if age_min > 45:
+              print("Dispatching refresh-flow.yml backup run...")
+              subprocess.run(["gh", "workflow", "run", "refresh-flow.yml"], check=False)
+          PY
