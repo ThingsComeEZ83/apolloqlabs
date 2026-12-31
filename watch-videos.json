@@ -1,7 +1,63 @@
 {
   "youtube": {
-    "videos": [],
+    "videos": [
+      {
+        "id": "NpgD05mmF8E",
+        "title": "NVDA Touched This Line Three Times",
+        "url": "https://www.youtube.com/watch?v=NpgD05mmF8E",
+        "embedUrl": "https://www.youtube.com/embed/NpgD05mmF8E",
+        "thumbnail": "https://i.ytimg.com/vi/NpgD05mmF8E/hqdefault.jpg",
+        "publishedAt": "2026-12-29T08:00:25-06:00",
+        "durationSeconds": 44,
+        "duration": "0:44",
+        "type": "video"
+      }
+    ],
     "shorts": [
+      {
+        "id": "UiO2d6ECT0E",
+        "title": "GOOGL's Bull Flag Failed Days After Breakout",
+        "url": "https://www.youtube.com/shorts/UiO2d6ECT0E",
+        "embedUrl": "https://www.youtube.com/embed/UiO2d6ECT0E",
+        "thumbnail": "https://i.ytimg.com/vi/UiO2d6ECT0E/hqdefault.jpg",
+        "publishedAt": "2026-12-29T17:00:37-06:00",
+        "durationSeconds": 50,
+        "duration": "0:50",
+        "type": "short"
+      },
+      {
+        "id": "STidqzXDiew",
+        "title": "Short Options: Assignment Can Come Early",
+        "url": "https://www.youtube.com/shorts/STidqzXDiew",
+        "embedUrl": "https://www.youtube.com/embed/STidqzXDiew",
+        "thumbnail": "https://i.ytimg.com/vi/STidqzXDiew/hqdefault.jpg",
+        "publishedAt": "2026-12-29T16:00:08-06:00",
+        "durationSeconds": 17,
+        "duration": "0:17",
+        "type": "short"
+      },
+      {
+        "id": "YZYUeeivejg",
+        "title": "GOOGL's Inverse Head-and-Shoulders Hit Target",
+        "url": "https://www.youtube.com/shorts/YZYUeeivejg",
+        "embedUrl": "https://www.youtube.com/embed/YZYUeeivejg",
+        "thumbnail": "https://i.ytimg.com/vi/YZYUeeivejg/hqdefault.jpg",
+        "publishedAt": "2026-12-29T08:00:15-06:00",
+        "durationSeconds": 49,
+        "duration": "0:49",
+        "type": "short"
+      },
+      {
+        "id": "rICRenWkNzo",
+        "title": "Covered Calls Aren't Free Income",
+        "url": "https://www.youtube.com/shorts/rICRenWkNzo",
+        "embedUrl": "https://www.youtube.com/embed/rICRenWkNzo",
+        "thumbnail": "https://i.ytimg.com/vi/rICRenWkNzo/hqdefault.jpg",
+        "publishedAt": "2026-12-28T16:00:08-06:00",
+        "durationSeconds": 14,
+        "duration": "0:14",
+        "type": "short"
+      },
       {
         "id": "rhOMbdYLxrM",
         "title": "IV Crush: Right Direction, Still Lost",
@@ -403,17 +459,21 @@
     "youtube:KsZrx7sF2ZU",
     "youtube:L8ckc3jzudg",
     "youtube:MLi0XsVnoyI",
+    "youtube:NpgD05mmF8E",
     "youtube:OwCPs-Q3Y7g",
     "youtube:PIzkj4CA81s",
     "youtube:Q65kabsWMH4",
     "youtube:QCWRsiagddM",
     "youtube:RF0MrH_eLLw",
     "youtube:RnAGYYMTDPw",
+    "youtube:STidqzXDiew",
     "youtube:SnPjypsqyFQ",
     "youtube:T6thQA9z9eo",
+    "youtube:UiO2d6ECT0E",
     "youtube:VgkM7s7apUo",
     "youtube:W5OhfJlYhHw",
     "youtube:XuIaDlQIzso",
+    "youtube:YZYUeeivejg",
     "youtube:Z-V6dbOBHXQ",
     "youtube:ZIjcgH6ta0c",
     "youtube:ZO_zzUpy9EQ",
@@ -437,6 +497,7 @@
     "youtube:pYJpsnlJZpM",
     "youtube:pnbNk087HNg",
     "youtube:qsGqQb8cti4",
+    "youtube:rICRenWkNzo",
     "youtube:rhOMbdYLxrM",
     "youtube:s83jE5QHd7E",
     "youtube:s9zmEuMAS1g",
