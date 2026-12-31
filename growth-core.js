@@ -8,6 +8,7 @@
   var BRIEF_ALERT_KEY = 'apolloqlabs.briefAlertDate.v1';
   var DATA_STAMPS = {};
   var STAMPS_PROMISE = null;
+  var SECTORS_WANTED = false;
   var MODAL_EL = null;
 
   function $(id) { return document.getElementById(id); }
@@ -311,7 +312,11 @@
 
   function loadDataStamps() {
     if (STAMPS_PROMISE) return STAMPS_PROMISE;
+    // Phone Markets swipe cards do not show sector data. Keep sectors.json off the phone's first load;
+    // desktop still requests it with the other stamps. The phone loads it when the Daily Brief opens.
+    var phone = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
     STAMPS_PROMISE = Promise.all(DATA_SOURCES.map(function (src) {
+      if (phone && src.key === 'sectors' && !SECTORS_WANTED) return Promise.resolve();
       return fetchJson(src.url).then(function (j) {
         var raw = '';
         for (var i = 0; i < src.field.length; i++) {
@@ -533,7 +538,21 @@
   }
 
   function openDailyBrief() {
-    loadBrief().then(function (b) {
+    var phone = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    if (phone && !SECTORS_WANTED) {
+      SECTORS_WANTED = true;
+      var sec = DATA_SOURCES.filter(function (s) { return s.key === 'sectors'; })[0];
+      var sectorLoad = sec ? fetchJson(sec.url).then(function (j) {
+        var raw = '';
+        for (var i = 0; i < sec.field.length; i++) { if (j && j[sec.field[i]]) { raw = j[sec.field[i]]; break; } }
+        DATA_STAMPS.sectors = { raw: raw, fmt: fmtCtStamp(raw), data: j };
+      }).catch(function () { DATA_STAMPS.sectors = { raw: '', fmt: '', data: null }; }) : Promise.resolve();
+      sectorLoad.then(function () { loadBrief().then(showDailyBrief); });
+      return;
+    }
+    loadBrief().then(showDailyBrief);
+  }
+  function showDailyBrief(b) {
       openModal('Daily Market Brief — ' + b.date, function (body) {
         body.appendChild(el('p', 'aqg-card-sub', b.summary + ' Educational information only, not financial advice.'));
         var chips = el('div', 'aqg-chips');
@@ -576,7 +595,6 @@
         }
         body.appendChild(proBox);
       });
-    });
   }
 
   /* Mount #aqgBriefBar cleanly BELOW sticky #fTape (never clipped at the top of Markets) */

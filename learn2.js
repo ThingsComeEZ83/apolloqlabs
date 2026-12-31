@@ -594,7 +594,12 @@
         var before = mods.length;
         discover();
         if (mods.length !== before) render();
-        if (current && moved && moved.node.parentNode !== host && drawer.classList.contains('open')) { host.appendChild(moved.node); }
+        if (current && moved && moved.node.parentNode !== host && drawer.classList.contains('open')) {
+          // The Learn hub repaints by replacing #aqLearnHub; follow the replacement instead of putting the detached old copy back.
+          var repl = moved.node.id ? document.getElementById(moved.node.id) : null;
+          if (!moved.node.isConnected && repl && repl !== moved.node) { moved.node = repl; current.node = repl; var mm = mods.filter(function (x) { return x.id === current.id; })[0]; if (mm) mm.node = repl; }
+          if (moved.node.parentNode !== host) host.appendChild(moved.node);
+        }
       }, 60);
     }).observe(view, { childList: true, subtree: true });
     window.addEventListener('storage', function (e) { if (e.key === KEY) { S = load(); render(); } });

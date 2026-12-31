@@ -2639,3 +2639,8 @@ body[data-tier="pro"] header #acctBtn{border-color:#f0b93a!important;box-shadow:
     min-height: 44px !important;
   }
 }
+
+/* Phone Practice hid the empty-account box, which also hid the guided first trade prompt and its hide button. */
+@media (max-width: 768px) {
+  #view-sim #pcEmptyBox.pc-empty { display: flex !important; }
+}
