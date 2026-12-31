@@ -1,30 +1,122 @@
 /* ApolloQLabs feature flags. Set to true to enable the live Fake News Checker. */
 window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
 
-/* Tier enforcement (2026-12-28, Joe): everyone Free, Joe Ultra, Josh Pro.
+/* Shared loader for the growth features. The main app keeps its own REST sign-in session,
+   so member requests use that session's token; public writes use the Firestore compat SDK. */
+(function(){'use strict';
+ var base='https://www.gstatic.com/firebasejs/10.14.1/';
+ var cfg={};
+ try{var el=document.getElementById('fbCfg');if(el)cfg=JSON.parse(el.textContent||'{}');}catch(e){}
+ function load(name){return new Promise(function(resolve,reject){
+   var sc=document.createElement('script');sc.src=base+name;sc.async=false;
+   sc.onload=resolve;sc.onerror=function(){reject(new Error('Firebase could not be loaded'));};
+   document.head.appendChild(sc);
+ });}
+ var ready;
+ if(!cfg.projectId){ready=Promise.reject(new Error('Firebase is not configured'));}
+ else{
+   var start=window.firebase&&window.firebase.initializeApp?Promise.resolve():load('firebase-app-compat.js');
+   ready=start.then(function(){
+     if(!window.firebase.apps.length)window.firebase.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain||(cfg.projectId+'.firebaseapp.com'),projectId:cfg.projectId,appId:cfg.appId||undefined});
+     return window.firebase.firestore?null:load('firebase-firestore-compat.js');
+   }).then(function(){return window.firebase.firestore();});
+ }
+ ready.catch(function(){});
+ function cut(v,n){return String(v==null?'':v).slice(0,n);}
+ /* Fact-check has no main app bundle; restore only the existing signed-in session there. */
+ var factAuth=null;
+ function factSession(){try{return JSON.parse(localStorage.getItem('apolloqlabs.auth.v1')||'null');}catch(e){return null;}}
+ function account(){
+   var A=window.AQAuth;
+   if(A&&typeof A.uid==='function')return String(A.uid()||'');
+   if(!A&&cfg.projectId){var st=factSession();if(st&&st.u&&st.r)return String(st.u);}
+   return '';
+ }
+ function sdkMatches(uid){
+   try{return !!(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.uid===uid);}catch(e){return false;}
+ }
+ function token(uid){
+   var A=window.AQAuth;
+   if(A&&typeof A.idToken==='function')return A.idToken().then(function(t){if(account()!==uid)throw new Error('Account changed');return t;});
+   if(factAuth&&factAuth.uid===uid&&factAuth.exp>Date.now()+60000)return Promise.resolve(factAuth.token);
+   var st=factSession();
+   if(!st||st.u!==uid||!st.r)return Promise.reject(new Error('Not signed in'));
+   if(factAuth&&factAuth.uid===uid&&factAuth.pending)return factAuth.pending;
+   var pending=fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(cfg.apiKey),{method:'POST',referrerPolicy:'strict-origin',credentials:'omit',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(st.r)})
+    .then(function(r){if(!r.ok)throw new Error('Not signed in');return r.json();})
+    .then(function(j){factAuth={uid:uid,token:j.id_token,exp:Date.now()+Number(j.expires_in||3600)*1000};return j.id_token;});
+   factAuth={uid:uid,pending:pending};
+   pending.catch(function(){if(factAuth&&factAuth.pending===pending)factAuth=null;});
+   return pending;
+ }
+ function encode(d){var f={};Object.keys(d).forEach(function(k){var v=d[k];
+   f[k]=v instanceof Date?{timestampValue:v.toISOString()}:{stringValue:String(v)};
+ });return f;}
+ function rest(uid,method,path,body){
+   return token(uid).then(function(t){
+     return fetch('https://firestore.googleapis.com/v1/projects/'+cfg.projectId+'/databases/(default)/documents'+path,{method:method,referrerPolicy:'strict-origin',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:body?JSON.stringify(body):undefined});
+   }).then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+     if(!r.ok){var e=new Error('Firestore request failed');e.status=r.status;e.code=j.error&&j.error.status||'';throw e;}return j;
+   });});
+ }
+ function millis(e){return e&&e.toMillis?e.toMillis():(typeof e==='number'?e:Date.parse(e||''));}
+ function listEntitlements(uid){
+   if(!window.AQAuth&&sdkMatches(uid))return ready.then(function(db){return db.collection('users').doc(uid).collection('entitlements').get();}).then(function(qs){var out=[];qs.forEach(function(d){out.push(d.data()||{});});return out;});
+   return rest(uid,'GET','/users/'+encodeURIComponent(uid)+'/entitlements').then(function(j){
+     return (j.documents||[]).map(function(d){var f=d.fields||{};return{source:f.source&&f.source.stringValue,expiresAt:f.expiresAt&&f.expiresAt.timestampValue};});
+   });
+ }
+ function createEntitlement(uid,data){
+   return rest(uid,'POST',':commit',{writes:[{update:{name:'projects/'+cfg.projectId+'/databases/(default)/documents/users/'+uid+'/entitlements/pro',fields:encode(data)},currentDocument:{exists:false}}]});
+ }
+ function add(coll,data){
+   if(coll==='growthEvents')return rest(data.uid,'POST','/growthEvents',{fields:encode(data)});
+   return ready.then(function(db){return db.collection(coll).add(data);});
+ }
+ function settled(){
+   return new Promise(function(resolve){
+     var n=0;
+     (function check(){
+       var A=window.AQAuth;
+       if(A&&typeof A.isBooting==='function'&&A.isBooting()&&n++<60){setTimeout(check,250);return;}
+       resolve();
+     })();
+   });
+ }
+ window.AQGrowthCloud={ready:ready,cut:cut,account:account,settled:settled,listEntitlements:listEntitlements,createEntitlement:createEntitlement,add:add,millis:millis};
+})();
+
+/* Tier enforcement (2026-12-28, Joe): everyone Free, Joe Ultra.
    No ?tier / localStorage bypass. Identity only from Firebase Auth.
-   CONFIG: add Josh's Firebase UID/email below when known (placeholder).
    Trial/referral/earn Pro only from Firestore users/{uid}/entitlements (expiresAt, rules-capped <8d).
    localStorage (auth snapshot, aq_pro_until) is never trusted for identity or tier. */
 (function(){'use strict';
  var OWNER_EMAILS=['joseph.apollo@gmail.com'],OWNER_UIDS=['NJ8EjAUZiwbRpqY283oG0aCLJ1c2'];
- var JOSH_EMAILS=[/* TODO Josh Novak email */],JOSH_UIDS=[/* TODO Josh Novak Firebase UID */];
  var TIER_KEYS=['aq_pro_until','tier','aq_tier','apollo_tier','aq_plan','plan','aq_subscription_tier','subscription_tier','user_tier','aq_user_tier','membership_tier','aq_membership','aqTier','tierOverride','aq_tier_override'];
  try{var u=new URL(location.href);if(u.searchParams.has('tier')){u.searchParams.delete('tier');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}
  function clean(){TIER_KEYS.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}try{sessionStorage.removeItem(k);}catch(e){}});}
  clean();
  try{var _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(TIER_KEYS.indexOf(String(k))>-1)return;return _set.call(this,k,v);};}catch(e){}
  var _entExp=0,_entUid='';
- function trialPro(){return _entExp>Date.now();}
- function refreshEnt(){var usr=user(),uid=usr&&usr.uid?String(usr.uid):'';
-  if(!uid){_entExp=0;_entUid='';return;}
-  try{if(window.firebase&&firebase.firestore){firebase.firestore().collection('users').doc(uid).collection('entitlements').get().then(function(qs){var m=0;qs.forEach(function(d){var x=d.data()||{},e=x.expiresAt;var t=e&&e.toMillis?e.toMillis():(typeof e==='number'?e:Date.parse(e||''));if(t>m)m=t;});_entExp=m;_entUid=uid;apply();}).catch(function(){});}}catch(e){}}
+ function trialPro(){var usr=user();return !!usr&&_entUid===String(usr.uid||'')&&_entExp>Date.now();}
+ var refreshSeq=0;
+ function refreshEnt(){var usr=user(),uid=usr&&usr.uid?String(usr.uid):'';var seq=++refreshSeq;
+  if(!uid){_entExp=0;_entUid='';return Promise.resolve();}
+  var C=window.AQGrowthCloud;
+  var read=C&&(C.account()===uid)?C.listEntitlements(uid):null;
+  if(!read&&window.firebase&&firebase.firestore){
+   try{read=firebase.firestore().collection('users').doc(uid).collection('entitlements').get().then(function(qs){var out=[];qs.forEach(function(d){out.push(d.data()||{});});return out;});}catch(e){}
+  }
+  if(!read)return Promise.resolve();
+  return read.then(function(rows){var nowUser=user();if(seq!==refreshSeq||!nowUser||String(nowUser.uid||'')!==uid)return;
+   var m=0;rows.forEach(function(x){var t=C.millis(x.expiresAt);if(t>m)m=t;});_entExp=m;_entUid=uid;apply();}).catch(function(){});}
+ window.AQRefreshEntitlements=refreshEnt;
  function user(){try{if(window.firebase&&firebase.auth&&firebase.auth().currentUser)return firebase.auth().currentUser;}catch(e){}
   try{var A=window.AQAuth;if(A&&typeof A.uid==='function'&&A.uid())return{uid:A.uid(),email:'',admin:typeof A.isAdmin==='function'&&A.isAdmin()};}catch(e){}
+  try{if(!window.AQAuth&&window.AQGrowthCloud.account())return{uid:window.AQGrowthCloud.account(),email:'',admin:false};}catch(e){}
   return null;}
  function effective(){var usr=user(),em=usr&&usr.email?String(usr.email).toLowerCase():'',uid=usr&&usr.uid?String(usr.uid):'';
   if(OWNER_EMAILS.indexOf(em)>-1||OWNER_UIDS.indexOf(uid)>-1||em.indexOf('thingscomeez83')>-1||(usr&&usr.admin))return 'ultra';
-  if(JOSH_EMAILS.indexOf(em)>-1||JOSH_UIDS.indexOf(uid)>-1)return 'pro';
   return trialPro()?'pro':'free';}
  function apply(){clean();var t=effective();
   /* App owns window.AQTier object {getTier,isAtLeast,setTier}; never overwrite with string (broke Watch gate). Sync via setTier, no persist. */
@@ -38,14 +130,17 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  var tries=0,iv=setInterval(function(){apply();tries++;
   try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(function(){refreshEnt();apply();});clearInterval(iv);}}catch(e){}
   if(tries>40)clearInterval(iv);},500);
- setInterval(apply,3000);setInterval(refreshEnt,60000);refreshEnt();
+ var seenUid=null;
+ function checkUser(){var usr=user(),uid=usr&&usr.uid?String(usr.uid):'';if(uid!==seenUid){seenUid=uid;_entExp=0;_entUid='';refreshEnt();}apply();}
+ setInterval(checkUser,3000);setInterval(function(){if(!document.hidden)refreshEnt();},60000);checkUser();
 })();
 
 /* Email capture + Do Not Sell/Share opt-out (2026-12-28). Consent-gated. */
 (function(){'use strict';
  var K='aq_email_capture_v1',OK='aq_do_not_sell_share';
  function store(coll,data){try{localStorage.setItem(K,JSON.stringify(data));}catch(e){}
-  try{if(window.firebase&&firebase.firestore){firebase.firestore().collection(coll).add(data).catch(function(){});}}catch(e){}}
+  try{var C=window.AQGrowthCloud;if(data.source)data.source=C.cut(data.source,200);if(data.ref)data.ref=C.cut(data.ref,200);
+   return C.add(coll,data);}catch(e){return Promise.reject(e);}}
  function el(t,a,x){var e=document.createElement(t);for(var k in a)e[k]=a[k];if(x)e.textContent=x;return e;}
  function card(title,btn,cb){
   var d=el('div',{id:'aqEmailCap',className:'aq-email-cap'});
@@ -63,7 +158,12 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
   b.onclick=function(){var v=(em.value||'').trim();
    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){msg.textContent='Enter a valid email.';return;}
    if(btn!=='Opt out'&&!ck.checked){msg.textContent='Check the box to agree.';return;}
-   cb(v);msg.textContent='Done. Thank you.';setTimeout(function(){d.remove();},1200);};
+   b.disabled=true;msg.textContent='Saving…';
+   Promise.resolve(cb(v)).then(function(){msg.textContent='Done. Thank you.';setTimeout(function(){d.remove();},1200);},function(){
+    b.disabled=false;
+    if(btn!=='Opt out'){try{localStorage.removeItem(K);}catch(e){}}
+    msg.textContent='Could not save. Please try again.';
+   });};
   var opt=el('a',{href:'?optout=1'},'Do Not Sell or Share My Personal Information');
   opt.className='aq-email-opt';
   d.append(x,h,em,lab,b,msg,opt);
@@ -198,11 +298,11 @@ window.AQ_LIVE_FAKE_NEWS_CHECKER = false;
  function init(){
   if(/[?&]optout=1/.test(location.search)){card('Do Not Sell or Share','Opt out',function(v){
     try{localStorage.setItem(OK,'1');}catch(e){}
-    store('privacyOptOuts',{email:v,optOut:true,source:'web',ts:new Date().toISOString()});});return;}
+    return store('privacyOptOuts',{email:v,optOut:true,source:'web',ts:new Date().toISOString()});});return;}
   try{if(localStorage.getItem(K)||localStorage.getItem(K+'_dismissed')||localStorage.getItem(OK))return;}catch(e){}
   setTimeout(function(){card('Get ApolloQLabs updates','Sign up',function(v){
     var q=new URLSearchParams(location.search);
-    store('emailLeads',{email:v,consentMarketing:true,consentSaleShare:true,source:q.get('utm_source')||'web',ref:q.get('ref')||'',ts:new Date().toISOString()});});},4000);}
+    return store('emailLeads',{email:v,consentMarketing:true,consentSaleShare:true,source:q.get('utm_source')||'web',ref:q.get('ref')||'',ts:new Date().toISOString()});});},4000);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
