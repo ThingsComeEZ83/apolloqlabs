@@ -2630,3 +2630,12 @@ body[data-tier="pro"] header #acctBtn{border-color:#f0b93a!important;box-shadow:
     overflow-y: visible !important;
   }
 }
+
+/* Phone Charts style buttons are tap targets: keep them at least 44px tall. */
+@media (max-width: 760px) {
+  html body #view-charts #ctRoot .ct-styles .ct-style,
+  html body #view-charts #ctRoot .ct-styles:has(.aq-style-lock) .ct-style {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}
