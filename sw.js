@@ -1,9 +1,9 @@
-/* ApolloQLabs service worker (build 0.9.0-202612311757). */
+/* ApolloQLabs service worker (build 0.9.0-202612312135). */
 'use strict';
-var BUILD = '0.9.0-202612311757';
+var BUILD = '0.9.0-202612312135';
 var CACHE = 'aq-shell-' + BUILD;
-var SHELL = ['./', './growth-flags.js?v=' + BUILD, './growth.css?v=' + BUILD, './growth-core.js?v=' + BUILD, './growth-learn.js?v=' + BUILD, './growth-practice.js?v=' + BUILD, './growth-tools.js?v=' + BUILD, './learn2.css?v=' + BUILD, './learn2.js?v=' + BUILD, './aq-growth.js?v=' + BUILD, './mobile2.css?v=' + BUILD, './mobile2.js?v=' + BUILD, './practice2.css?v=' + BUILD, './practice2.js?v=' + BUILD, './games/arcade3d.html?v=' + BUILD, './games/tycoon.html?v=' + BUILD, './games/ai-simulator.html?v=' + BUILD, './manifest.webmanifest?v=' + BUILD, './icon-192.png?v=' + BUILD, './icon-512.png?v=' + BUILD, './apple-touch-icon.png?v=' + BUILD, './favicon.ico?v=' + BUILD, './fonts/roboto-var-latin.woff2', './arcade/arcade-app.css?v=' + BUILD, './arcade/arcade-app.js?v=' + BUILD, './arcade/theta-td.js?v=' + BUILD, './arcade/debtris.js?v=' + BUILD, './arcade/candle-runner.js?v=' + BUILD, './arcade/risk-map.js?v=' + BUILD, './arcade/risk-engine.js?v=' + BUILD, './arcade/risk-render.js?v=' + BUILD, './arcade/risk-game.js?v=' + BUILD, './arcade/assets/risk-world-terrain.webp?v=' + BUILD, './brand/png/emblem-header-96.png?v=' + BUILD, './arcade/assets/joey.webp', './arcade/assets/card-family-surprise.webp', './arcade/assets/jupiter-comic.webp', './brand/store/nft-genesis-001.webp'];
-var PRE = ["./lazy/data.34fd4f58d9b2.js", "./lazy/app.794d6c35609a.js", "./lazy/charts.995176a37d99.js", "./lazy/symbols.e32f0a3b545d.js", "./lazy/investors.5e8d4a82dfa1.js"];
+var SHELL = ['./', './growth-flags.js?v=' + BUILD, './growth.css?v=' + BUILD, './growth-core.js?v=' + BUILD, './mobile2.css?v=' + BUILD, './mobile2.js?v=' + BUILD, './manifest.webmanifest?v=' + BUILD, './fonts/roboto-var-latin.woff2', './brand/png/emblem-header-96.png?v=' + BUILD];
+var PRE = ['./lazy/data.34fd4f58d9b2.js', './lazy/app.8f36f11cb055.js'];
 var SECF = /\/sec-filings\.json$/;
 var DATA = /\/(watch-videos|news|markets-strip|calendar|sectors|flow|dividends|vix|daily-report|expected-moves)\.json$/;
 var NEVER = /\/(videos|track-record)\/|\/__\/(auth|firebase)\//;
@@ -41,21 +41,32 @@ function networkFirst(req, fallbackKey) {
     return caches.open(CACHE).then(function (c) { return c.match(fallbackKey || req, { ignoreSearch: !!fallbackKey }); }).then(function (hit) { return hit || Response.error(); });
   });
 }
+function staleWhileRevalidate(req, cacheKey) {
+  return caches.open(CACHE).then(function (c) {
+    return c.match(cacheKey || req, { ignoreSearch: !!cacheKey }).then(function (hit) {
+      var net = fetch(req.mode === 'navigate' ? new Request(req, { cache: 'reload' }) : req)
+        .then(function (res) { return put(cacheKey || req, res); })
+        .catch(function () { return hit || Response.error(); });
+      return hit || net;
+    });
+  });
+}
 function cacheFirst(req) {
   return caches.open(CACHE).then(function (c) { return c.match(req); }).then(function (hit) { return hit || fetch(req).then(function (res) { return put(req, res); }); });
 }
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (!cacheable(req)) return;
-  var path = new URL(req.url).pathname;
+  var u = new URL(req.url);
+  var path = u.pathname;
   if (req.mode === 'navigate') {
     var root = new URL(SCOPE).pathname, isApp = path === root || path === root + 'index.html';
-    e.respondWith(isApp ? networkFirst(req, new Request(SCOPE)) : networkFirst(req)); return;
+    e.respondWith(isApp ? staleWhileRevalidate(req, new Request(SCOPE)) : networkFirst(req)); return;
   }
   if (/\/lazy\/[a-z]+\.[0-9a-f]{12}\.js$/.test(path)) { e.respondWith(cacheFirst(req)); return; }
-  if (SECF.test(path) && new URL(req.url).searchParams.get('v') === BUILD) { e.respondWith(cacheFirst(req)); return; }
-  if (/\/(growth|growth-flags|growth-core|growth-learn|growth-practice|growth-tools|aq-growth|mobile2|practice2)\.(js|css)$/.test(path)) { e.respondWith(networkFirst(req)); return; }
-  var ver = new URL(req.url).searchParams.get('v');
+  if (/\/assets\/media\/(aq-[0-9a-f]{10}|store-bot-aq)\.(jpg|webp|png)$/.test(path)) { e.respondWith(cacheFirst(req)); return; }
+  if (SECF.test(path) && u.searchParams.get('v') === BUILD) { e.respondWith(cacheFirst(req)); return; }
+  var ver = u.searchParams.get('v');
   if (ver === BUILD && /\.(js|css|html|png|webp|ico|woff2|webmanifest)$/.test(path)) { e.respondWith(cacheFirst(req)); return; }
   if (/\.(webp|woff2)$/.test(path)) { e.respondWith(cacheFirst(req)); return; }
   if (DATA.test(path) || /\.(png|ico|webmanifest)$/.test(path)) { e.respondWith(networkFirst(req)); return; }

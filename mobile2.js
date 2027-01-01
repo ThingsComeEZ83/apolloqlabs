@@ -256,10 +256,7 @@
     if (mkLoading || Date.now() - mkLoadedAt < 60000) return;
     mkLoading = true;
     mkLoadedAt = Date.now();
-    fetch('markets-strip.json', { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('Market data unavailable');
-      return r.json();
-    }).then(function (d) {
+    (window.__aqGetMarketsStrip ? window.__aqGetMarketsStrip() : fetch('markets-strip.json?t=' + Math.floor(Date.now() / 180000)).then(function (r) { if (!r.ok) throw new Error('Market data unavailable'); return r.json(); })).then(function (d) {
       if (!d || !Array.isArray(d.groups)) throw new Error('Invalid market data');
       mkData = d; mkLoadedSignature++;
     }).catch(function () {

@@ -71,7 +71,9 @@
   }
 
   function fetchJson(url) {
-    return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now()).then(function (r) {
+    if (url === 'markets-strip.json' && window.__aqGetMarketsStrip) return window.__aqGetMarketsStrip();
+    var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    return fetch(url + sep + 't=' + Math.floor(Date.now() / 180000)).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
@@ -310,22 +312,33 @@
     { key: 'sec-filings', url: 'sec-filings.json', field: ['asOf'] }
   ];
 
-  function loadDataStamps() {
-    if (STAMPS_PROMISE) return STAMPS_PROMISE;
-    // Phone Markets swipe cards do not show sector data. Keep sectors.json off the phone's first load;
-    // desktop still requests it with the other stamps. The phone loads it when the Daily Brief opens.
+  var PHONE_EAGER_KEYS = { 'markets-strip': 1, 'vix': 1, 'daily-report': 1 };
+  function fetchOneStamp(src) {
+    if (DATA_STAMPS[src.key] && DATA_STAMPS[src.key]._loaded) return Promise.resolve();
+    return fetchJson(src.url).then(function (j) {
+      var raw = '';
+      for (var i = 0; i < src.field.length; i++) {
+        if (j && j[src.field[i]]) { raw = j[src.field[i]]; break; }
+      }
+      DATA_STAMPS[src.key] = { raw: raw, fmt: fmtCtStamp(raw), data: j, _loaded: true };
+    }).catch(function () {
+      DATA_STAMPS[src.key] = { raw: '', fmt: '', data: null, _loaded: true };
+    });
+  }
+  function loadDataStamps(includeDeferred) {
     var phone = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    if (includeDeferred) {
+      return Promise.all(DATA_SOURCES.map(function (src) {
+        if (src.key === 'sec-filings') return Promise.resolve();
+        if (phone && src.key === 'sectors' && !SECTORS_WANTED) return Promise.resolve();
+        return fetchOneStamp(src);
+      }));
+    }
+    if (STAMPS_PROMISE) return STAMPS_PROMISE;
     STAMPS_PROMISE = Promise.all(DATA_SOURCES.map(function (src) {
-      if (phone && src.key === 'sectors' && !SECTORS_WANTED) return Promise.resolve();
-      return fetchJson(src.url).then(function (j) {
-        var raw = '';
-        for (var i = 0; i < src.field.length; i++) {
-          if (j && j[src.field[i]]) { raw = j[src.field[i]]; break; }
-        }
-        DATA_STAMPS[src.key] = { raw: raw, fmt: fmtCtStamp(raw), data: j };
-      }).catch(function () {
-        DATA_STAMPS[src.key] = { raw: '', fmt: '', data: null };
-      });
+      if (src.key === 'sec-filings') return Promise.resolve();
+      if (phone && !PHONE_EAGER_KEYS[src.key]) return Promise.resolve();
+      return fetchOneStamp(src);
     }));
     return STAMPS_PROMISE;
   }
@@ -541,13 +554,7 @@
     var phone = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
     if (phone && !SECTORS_WANTED) {
       SECTORS_WANTED = true;
-      var sec = DATA_SOURCES.filter(function (s) { return s.key === 'sectors'; })[0];
-      var sectorLoad = sec ? fetchJson(sec.url).then(function (j) {
-        var raw = '';
-        for (var i = 0; i < sec.field.length; i++) { if (j && j[sec.field[i]]) { raw = j[sec.field[i]]; break; } }
-        DATA_STAMPS.sectors = { raw: raw, fmt: fmtCtStamp(raw), data: j };
-      }).catch(function () { DATA_STAMPS.sectors = { raw: '', fmt: '', data: null }; }) : Promise.resolve();
-      sectorLoad.then(function () { loadBrief().then(showDailyBrief); });
+      loadDataStamps(true).then(function () { loadBrief().then(showDailyBrief); });
       return;
     }
     loadBrief().then(showDailyBrief);
