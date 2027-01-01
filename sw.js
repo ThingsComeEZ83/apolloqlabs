@@ -1,9 +1,9 @@
-/* ApolloQLabs service worker (build 0.9.0-202612312135). */
+/* ApolloQLabs service worker (build 0.9.0-202612312216). */
 'use strict';
-var BUILD = '0.9.0-202612312135';
+var BUILD = '0.9.0-202612312216';
 var CACHE = 'aq-shell-' + BUILD;
 var SHELL = ['./', './growth-flags.js?v=' + BUILD, './growth.css?v=' + BUILD, './growth-core.js?v=' + BUILD, './mobile2.css?v=' + BUILD, './mobile2.js?v=' + BUILD, './manifest.webmanifest?v=' + BUILD, './fonts/roboto-var-latin.woff2', './brand/png/emblem-header-96.png?v=' + BUILD];
-var PRE = ['./lazy/data.34fd4f58d9b2.js', './lazy/app.8f36f11cb055.js'];
+var PRE = ['./lazy/data.34fd4f58d9b2.js', './lazy/app.1826eb1bf93a.js'];
 var SECF = /\/sec-filings\.json$/;
 var DATA = /\/(watch-videos|news|markets-strip|calendar|sectors|flow|dividends|vix|daily-report|expected-moves)\.json$/;
 var NEVER = /\/(videos|track-record)\/|\/__\/(auth|firebase)\//;
