@@ -25,6 +25,368 @@
     { k: 0.05, label: '5% above' }
   ];
   var FALLBACK_PRICES = { SPY: 602, QQQ: 528, AAPL: 245, NVDA: 138, MSFT: 438, IWM: 224, TSLA: 410, AMD: 124, AMZN: 225, META: 605 };
+  var FALLBACK_IVS = { SPY: 18, QQQ: 22, AAPL: 26, NVDA: 48, MSFT: 24, IWM: 23, TSLA: 58, AMD: 45, AMZN: 30, META: 34 };
+  var BUILDER_TICKERS = ['SPY', 'QQQ', 'AAPL', 'NVDA', 'MSFT', 'IWM', 'TSLA', 'AMZN'];
+  var BUILDER_STRATS = [
+    { key: 'long_call', label: 'Long Call', hint: 'Stock goes up' },
+    { key: 'long_put', label: 'Long Put', hint: 'Stock goes down' },
+    { key: 'bull_call', label: 'Bull Call Spread', hint: 'Moderate up · lower cost' },
+    { key: 'bull_put', label: 'Bull Put Spread', hint: 'Stays above target' },
+    { key: 'csp', label: 'Cash-Secured Put', hint: 'Income or buy lower' },
+    { key: 'covered_call', label: 'Covered Call', hint: 'Income on 100 shares' },
+    { key: 'iron_condor', label: 'Iron Condor', hint: 'Stays in a range' }
+  ];
+  var GUIDE_KEY = 'apolloqlabs.practice2.guideDismissed';
+  var p2BuilderState = { ticker: 'SPY', strat: 'long_call', dte: 30, strikeShift: 0, qty: 1, showSignupPrompt: false, lastAction: '' };
+
+  function isGuestUser() {
+    try { return !(window.AQAuth && typeof window.AQAuth.isSignedIn === 'function' && window.AQAuth.isSignedIn()); } catch (_) { return true; }
+  }
+  function openAuthPrompt(mode) {
+    try {
+      if (window.AQAuth && typeof window.AQAuth.open === 'function') { window.AQAuth.open(mode || 'signup'); return; }
+    } catch (_) {}
+    var b = $('hdrSignIn') || document.querySelector('[data-auth="signup"], [data-auth="signin"]');
+    if (b) b.click();
+  }
+  function resolveBuilderSpotAndIv(tk) {
+    var sym = String(tk || 'SPY').toUpperCase().replace(/[^A-Z0-9.]/g, '').slice(0, 6) || 'SPY';
+    var S = null, iv = null, src = 'Practice model';
+    try {
+      var acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null;
+      if (acct && acct.prices && acct.prices[sym] && fin(Number(acct.prices[sym].price || acct.prices[sym].S))) {
+        S = Number(acct.prices[sym].price || acct.prices[sym].S);
+        src = acct.prices[sym].source || 'Delayed market';
+      }
+    } catch (_) {}
+    try {
+      if (!S && window.AQFlowData && window.AQFlowData.tickers && window.AQFlowData.tickers[sym]) {
+        var fd = window.AQFlowData.tickers[sym];
+        if (fin(Number(fd.spot || fd.price))) { S = Number(fd.spot || fd.price); src = '15m delayed'; }
+        if (fin(Number(fd.iv))) iv = Number(fd.iv);
+      }
+    } catch (_) {}
+    if (!S) S = FALLBACK_PRICES[sym] || 100;
+    if (!iv) iv = FALLBACK_IVS[sym] || 28;
+    return { ticker: sym, S: Math.round(S * 100) / 100, iv: Math.max(8, Math.min(180, iv)), source: src };
+  }
+  function roundOptStrike(px) {
+    if (px >= 200) return Math.round(px / 5) * 5;
+    if (px >= 50) return Math.round(px);
+    return Math.round(px * 2) / 2;
+  }
+  function bsPrem(type, S, K, dte, rPct, ivPct) {
+    var M = window.OptMath;
+    var T = Math.max(1, dte) / 365;
+    var r = (rPct || 4.5) / 100;
+    var vol = Math.max(5, ivPct || 25) / 100;
+    if (M && typeof M.bs === 'function') {
+      var res = M.bs(type, S, K, T, r, vol);
+      if (res && fin(res.price) && res.price > 0) return Math.max(0.05, Math.round(res.price * 100) / 100);
+    }
+    var intr = type === 'call' ? Math.max(0, S - K) : Math.max(0, K - S);
+    var tv = S * vol * Math.sqrt(T) * 0.4;
+    return Math.max(0.05, Math.round((intr + tv) * 100) / 100);
+  }
+  function buildBuilderOrder(st) {
+    var info = resolveBuilderSpotAndIv(st.ticker);
+    var S = info.S, iv = info.iv, dte = Number(st.dte) || 30, rPct = 4.5;
+    var qty = Math.max(1, Math.min(10, Math.round(Number(st.qty) || 1)));
+    var shift = Number(st.strikeShift) || 0;
+    var baseK = roundOptStrike(S * (1 + shift));
+    var step = S >= 200 ? 10 : S >= 50 ? 5 : 2;
+    var legs = [];
+    var stratMeta = BUILDER_STRATS.filter(function (x) { return x.key === st.strat; })[0] || BUILDER_STRATS[0];
+    if (st.strat === 'long_call') {
+      legs = [{ side: 'buy', type: 'call', strike: baseK, premium: bsPrem('call', S, baseK, dte, rPct, iv), qty: qty }];
+    } else if (st.strat === 'long_put') {
+      legs = [{ side: 'buy', type: 'put', strike: baseK, premium: bsPrem('put', S, baseK, dte, rPct, iv), qty: qty }];
+    } else if (st.strat === 'bull_call') {
+      var kHi = roundOptStrike(baseK + step);
+      legs = [
+        { side: 'buy', type: 'call', strike: baseK, premium: bsPrem('call', S, baseK, dte, rPct, iv), qty: qty },
+        { side: 'sell', type: 'call', strike: kHi, premium: bsPrem('call', S, kHi, dte, rPct, iv), qty: qty }
+      ];
+    } else if (st.strat === 'bull_put') {
+      var kShort = roundOptStrike(S * (1 + Math.min(shift, -0.03)));
+      var kLong = roundOptStrike(kShort - step);
+      legs = [
+        { side: 'sell', type: 'put', strike: kShort, premium: bsPrem('put', S, kShort, dte, rPct, iv), qty: qty },
+        { side: 'buy', type: 'put', strike: kLong, premium: bsPrem('put', S, kLong, dte, rPct, iv), qty: qty }
+      ];
+    } else if (st.strat === 'csp') {
+      var kCsp = roundOptStrike(S * (1 + Math.min(shift, -0.04)));
+      legs = [{ side: 'sell', type: 'put', strike: kCsp, premium: bsPrem('put', S, kCsp, dte, rPct, iv), qty: qty }];
+    } else if (st.strat === 'covered_call') {
+      var kCc = roundOptStrike(S * (1 + Math.max(shift, 0.04)));
+      legs = [
+        { side: 'buy', type: 'stock', strike: S, premium: S, qty: qty * 100 },
+        { side: 'sell', type: 'call', strike: kCc, premium: bsPrem('call', S, kCc, dte, rPct, iv), qty: qty }
+      ];
+    } else if (st.strat === 'iron_condor') {
+      var pShort = roundOptStrike(S * 0.95), pLong = roundOptStrike(pShort - step);
+      var cShort = roundOptStrike(S * 1.05), cLong = roundOptStrike(cShort + step);
+      legs = [
+        { side: 'buy', type: 'put', strike: pLong, premium: bsPrem('put', S, pLong, dte, rPct, iv), qty: qty },
+        { side: 'sell', type: 'put', strike: pShort, premium: bsPrem('put', S, pShort, dte, rPct, iv), qty: qty },
+        { side: 'sell', type: 'call', strike: cShort, premium: bsPrem('call', S, cShort, dte, rPct, iv), qty: qty },
+        { side: 'buy', type: 'call', strike: cLong, premium: bsPrem('call', S, cLong, dte, rPct, iv), qty: qty }
+      ];
+    }
+    var netDebit = 0;
+    legs.forEach(function (L) {
+      var mult = L.type === 'stock' ? 1 : 100;
+      netDebit += (L.side === 'buy' ? 1 : -1) * L.premium * L.qty * mult;
+    });
+    netDebit = Math.round(netDebit * 100) / 100;
+    var mockPos = {
+      ticker: info.ticker, preset: st.strat, name: stratMeta.label, S0: S, iv0: iv, ivMark: iv, r: rPct,
+      dteAtOpen: dte, expiry: null, entryNet: netDebit,
+      legs: legs.map(function (L) { return { side: L.side, type: L.type, strike: L.strike, qty: L.qty, entry: L.premium, quoted: L.premium }; })
+    };
+    var mockMark = { S: S, value: -netDebit, state: 'model' };
+    var an = computePositionAnalytics(mockPos, mockMark, 0, Math.abs(netDebit) || 1, dte);
+    var C = window.AQSimCore;
+    var acct = (window.AQSim && window.AQSim.account) ? window.AQSim.account() : null;
+    if (!acct && C && C.newAccount) acct = C.newAccount(100000, new Date().toISOString());
+    var order = {
+      ticker: info.ticker, S: S, iv: iv, r: rPct, dte: dte, preset: st.strat, name: stratMeta.label,
+      legs: legs, priceSource: info.source, pop: fin(an.pop) ? (an.pop > 1 ? an.pop / 100 : an.pop) : null
+    };
+    var pv = (C && C.preview && acct) ? C.preview(acct, order) : null;
+    return { info: info, order: order, mockPos: mockPos, an: an, pv: pv, stratMeta: stratMeta };
+  }
+  function buildBuilderPayoffSvg(mockPos, an) {
+    var W = 520, H = 148, padL = 42, padR = 14, padT = 14, padB = 24;
+    var rng = payoffRange(mockPos, an);
+    var lo = rng.lo, hi = rng.hi, N = 64, pts = [];
+    var minY = Infinity, maxY = -Infinity;
+    for (var i = 0; i <= N; i++) {
+      var px = lo + (hi - lo) * (i / N);
+      var y = evalExpirationPayoff(mockPos, px, Math.abs(mockPos.entryNet) || 1);
+      pts.push([px, y]);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (minY > 0) minY = -Math.max(50, maxY * 0.25);
+    if (maxY < 0) maxY = Math.max(50, Math.abs(minY) * 0.25);
+    var spanY = Math.max(1, maxY - minY);
+    function sx(px) { return padL + ((px - lo) / Math.max(0.01, hi - lo)) * (W - padL - padR); }
+    function sy(v) { return padT + (1 - (v - minY) / spanY) * (H - padT - padB); }
+    var zeroY = sy(0);
+    var spotX = sx(mockPos.S0);
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'p2-b-svg', role: 'img', 'aria-label': 'Expiration payoff curve for ' + mockPos.ticker });
+    svg.appendChild(svgEl('line', { x1: padL, y1: zeroY.toFixed(1), x2: W - padR, y2: zeroY.toFixed(1), stroke: 'rgba(255,255,255,0.22)', 'stroke-dasharray': '4,3', 'stroke-width': '1' }));
+    for (var j = 0; j < pts.length - 1; j++) {
+      var a = pts[j], b = pts[j + 1];
+      var col = (a[1] + b[1]) >= 0 ? '#22c55e' : '#ef4444';
+      svg.appendChild(svgEl('line', {
+        x1: sx(a[0]).toFixed(1), y1: sy(a[1]).toFixed(1),
+        x2: sx(b[0]).toFixed(1), y2: sy(b[1]).toFixed(1),
+        stroke: col, 'stroke-width': '2.5', 'stroke-linecap': 'round'
+      }));
+    }
+    svg.appendChild(svgEl('line', { x1: spotX.toFixed(1), y1: padT, x2: spotX.toFixed(1), y2: H - padB, stroke: '#f0b90b', 'stroke-dasharray': '3,3', 'stroke-width': '1.5' }));
+    var tNow = svgEl('text', { x: Math.min(W - 62, Math.max(padL + 4, spotX + 4)).toFixed(1), y: padT + 10, fill: '#f0b90b', 'font-size': '10', 'font-weight': '700' });
+    tNow.textContent = 'Now $' + mockPos.S0.toFixed(0);
+    svg.appendChild(tNow);
+    var tLo = svgEl('text', { x: padL, y: H - 6, fill: '#94a3b8', 'font-size': '10' });
+    tLo.textContent = '$' + lo.toFixed(0);
+    svg.appendChild(tLo);
+    var tHi = svgEl('text', { x: (W - padR - 28), y: H - 6, fill: '#94a3b8', 'font-size': '10' });
+    tHi.textContent = '$' + hi.toFixed(0);
+    svg.appendChild(tHi);
+    var tZero = svgEl('text', { x: 4, y: zeroY.toFixed(1), fill: '#94a3b8', 'font-size': '10', 'dominant-baseline': 'middle' });
+    tZero.textContent = '$0';
+    svg.appendChild(tZero);
+    return svg;
+  }
+  function placeBuilderTrade(st, isModal) {
+    var C = window.AQSimCore;
+    if (!C || typeof C.open !== 'function') {
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Simulator engine is still loading. Try again in a moment.');
+      return false;
+    }
+    var built = buildBuilderOrder(st);
+    var nowIso = new Date().toISOString();
+    var td = todayYmd();
+    var acct = null;
+    try { acct = window.AQSim && window.AQSim.account ? window.AQSim.account() : null; } catch (_) {}
+    if (!acct) {
+      try { var raw = localStorage.getItem(SIM_KEY); acct = raw ? JSON.parse(raw) : null; } catch (_) {}
+    }
+    if (!acct || !Array.isArray(acct.positions)) acct = C.newAccount(100000, nowIso);
+    var res = C.open(acct, built.order, nowIso, td);
+    if (!res || !res.ok) {
+      var msg = (res && res.errors && res.errors.length) ? res.errors[0] : 'Could not place trade. Check buying power or contracts.';
+      if (window.AQApp && window.AQApp.toast) window.AQApp.toast(msg);
+      return false;
+    }
+    try { localStorage.setItem(SIM_KEY, JSON.stringify(acct)); } catch (_) {}
+    try { if (window.AQAuth && typeof window.AQAuth.simChanged === 'function') window.AQAuth.simChanged(acct); } catch (_) {}
+    if (isGuestUser()) {
+      p2BuilderState.showSignupPrompt = true;
+      p2BuilderState.lastAction = 'placed';
+    }
+    if (isModal) closeOverlay();
+    try {
+      if (window.AQSim && typeof window.AQSim.reload === 'function') window.AQSim.reload();
+      if (window.AQSim && typeof window.AQSim.render === 'function') window.AQSim.render();
+      if (window.AQSim && typeof window.AQSim.refreshHeader === 'function') window.AQSim.refreshHeader();
+    } catch (_) {}
+    setTimeout(enhancePractice, 40);
+    if (window.AQApp && window.AQApp.toast) window.AQApp.toast('Fake-money trade placed: ' + built.info.ticker + ' ' + built.stratMeta.label);
+    return true;
+  }
+  function buildTradeBuilderNode(isModal) {
+    var wrap = el('div', { class: 'p2-builder' + (isModal ? ' p2-builder-modal' : ''), id: isModal ? 'p2BuilderModalBody' : 'p2InlineBuilder' });
+    function paint() {
+      wrap.innerHTML = '';
+      var built = buildBuilderOrder(p2BuilderState);
+      var an = built.an, pv = built.pv, info = built.info;
+      var popPct = fin(an.pop) ? (an.pop > 1 ? an.pop : an.pop * 100) : null;
+      var popTxt = fin(popPct) ? Math.round(popPct) + '%' : '—';
+      var maxProfVal = pv && pv.req ? pv.req.maxProfit : an.maxProfit;
+      var maxLossVal = pv && pv.req ? pv.req.maxLoss : an.maxLoss;
+      var maxProfTxt = (maxProfVal === Infinity || maxProfVal > 1e8 || (p2BuilderState.strat === 'long_call' && maxProfVal == null)) ? 'Unlimited' : (fin(maxProfVal) ? '+' + moneyShort(maxProfVal) : '—');
+      var maxLossTxt = (maxLossVal === Infinity || maxLossVal > 1e8) ? 'High' : (fin(maxLossVal) ? '−' + moneyShort(maxLossVal) : '—');
+      var costVal = pv ? Math.abs(pv.debit) + (pv.req ? pv.req.reserve : 0) : Math.abs(built.mockPos.entryNet);
+      var costLabel = pv && pv.debit < 0 ? 'Credit + Reserve' : 'Estimated Cost';
+      var costTxt = fin(costVal) ? moneyCompact(costVal) : '—';
+      var canAfford = !pv || pv.ok;
+
+      wrap.appendChild(el('div', { class: 'p2-b-head' },
+        el('div', null,
+          el('h3', { class: 'p2-b-title', text: isModal ? 'New Fake-Money Trade' : 'Place Your First Fake-Money Trade' }),
+          el('p', { class: 'p2-b-sub', text: 'Pick a stock and strategy below to see live payoff and probability before you practice.' })),
+        el('span', { class: 'p2-b-spot-pill', text: info.ticker + ' · $' + info.S.toFixed(2) })));
+
+      var tkRow = el('div', { class: 'p2-b-chips', role: 'group', 'aria-label': 'Pick a ticker' });
+      BUILDER_TICKERS.forEach(function (tk) {
+        tkRow.appendChild(el('button', {
+          type: 'button',
+          class: 'p2-b-chip' + (p2BuilderState.ticker === tk ? ' on' : ''),
+          text: tk,
+          onclick: function () { p2BuilderState.ticker = tk; paint(); }
+        }));
+      });
+      var tkInput = el('input', {
+        type: 'text', class: 'p2-b-input', value: p2BuilderState.ticker, maxlength: '6',
+        placeholder: 'Ticker…', 'aria-label': 'Custom stock ticker'
+      });
+      tkInput.addEventListener('change', function () {
+        var v = String(tkInput.value || '').toUpperCase().replace(/[^A-Z0-9.]/g, '').slice(0, 6);
+        if (v) { p2BuilderState.ticker = v; paint(); }
+      });
+      tkRow.appendChild(tkInput);
+      wrap.appendChild(el('div', { class: 'p2-b-step' },
+        el('div', { class: 'p2-b-label', text: '1. Pick a stock or ETF' }),
+        tkRow));
+
+      var stRow = el('div', { class: 'p2-b-strats', role: 'group', 'aria-label': 'Pick a strategy' });
+      BUILDER_STRATS.forEach(function (s) {
+        stRow.appendChild(el('button', {
+          type: 'button',
+          class: 'p2-b-strat' + (p2BuilderState.strat === s.key ? ' on' : ''),
+          onclick: function () { p2BuilderState.strat = s.key; paint(); }
+        }, el('strong', { text: s.label }), el('span', { text: s.hint })));
+      });
+      wrap.appendChild(el('div', { class: 'p2-b-step' },
+        el('div', { class: 'p2-b-label', text: '2. Pick a strategy' }),
+        stRow));
+
+      var expGrp = el('div', { class: 'p2-b-mini-grp' });
+      QUICK_EXPS.forEach(function (d) {
+        expGrp.appendChild(el('button', {
+          type: 'button', class: 'p2-b-mini' + (p2BuilderState.dte === d ? ' on' : ''), text: d + 'd',
+          onclick: function () { p2BuilderState.dte = d; paint(); }
+        }));
+      });
+      var strGrp = el('div', { class: 'p2-b-mini-grp' });
+      QUICK_STRIKES.forEach(function (sk) {
+        strGrp.appendChild(el('button', {
+          type: 'button', class: 'p2-b-mini' + (p2BuilderState.strikeShift === sk.k ? ' on' : ''), text: sk.label,
+          onclick: function () { p2BuilderState.strikeShift = sk.k; paint(); }
+        }));
+      });
+      var qtyGrp = el('div', { class: 'p2-b-qty' },
+        el('button', { type: 'button', class: 'p2-b-qbtn', 'aria-label': 'Decrease contracts', text: '−', onclick: function () { if (p2BuilderState.qty > 1) { p2BuilderState.qty--; paint(); } } }),
+        el('span', { class: 'p2-b-qval', text: p2BuilderState.qty + (p2BuilderState.qty === 1 ? ' contract' : ' contracts') }),
+        el('button', { type: 'button', class: 'p2-b-qbtn', 'aria-label': 'Increase contracts', text: '+', onclick: function () { if (p2BuilderState.qty < 10) { p2BuilderState.qty++; paint(); } } }));
+      wrap.appendChild(el('div', { class: 'p2-b-opts' },
+        el('div', null, el('div', { class: 'p2-b-opt-k', text: 'Expiration' }), expGrp),
+        el('div', null, el('div', { class: 'p2-b-opt-k', text: 'Strike' }), strGrp),
+        el('div', null, el('div', { class: 'p2-b-opt-k', text: 'Size' }), qtyGrp)));
+
+      var beTxt = (an.bes && an.bes.length) ? an.bes.map(function (b) { return '$' + b.toFixed(2); }).join(' / ') : '—';
+      wrap.appendChild(el('div', { class: 'p2-b-preview' },
+        el('div', { class: 'p2-b-prev-hd' },
+          el('span', { text: '3. Live Payoff & Probability' }),
+          el('span', { class: 'p2-b-be', text: 'Breakeven: ' + beTxt })),
+        buildBuilderPayoffSvg(built.mockPos, an),
+        el('div', { class: 'p2-b-metrics' },
+          el('div', { class: 'p2-b-m' }, el('span', { text: 'Probability of Profit' }), el('b', { class: 'gold', text: popTxt })),
+          el('div', { class: 'p2-b-m' }, el('span', { text: 'Max Profit' }), el('b', { class: 'pos', text: maxProfTxt })),
+          el('div', { class: 'p2-b-m' }, el('span', { text: 'Max Loss' }), el('b', { class: 'neg', text: maxLossTxt })),
+          el('div', { class: 'p2-b-m' }, el('span', { text: costLabel }), el('b', { text: costTxt })))));
+
+      var errTxt = (!canAfford && pv && pv.errors && pv.errors.length) ? pv.errors[0] : '';
+      wrap.appendChild(el('div', { class: 'p2-b-acts' },
+        errTxt ? el('div', { class: 'p2-b-err', text: errTxt }) : null,
+        el('button', {
+          type: 'button',
+          class: 'p2-btn-pri p2-b-submit',
+          id: isModal ? 'p2ModalPlaceBtn' : 'p2InlinePlaceBtn',
+          disabled: !canAfford ? 'disabled' : null,
+          text: 'Place Fake-Money Trade (' + info.ticker + ' ' + built.stratMeta.label + ')',
+          onclick: function () { placeBuilderTrade(p2BuilderState, isModal); }
+        }),
+        el('button', {
+          type: 'button',
+          class: 'p2-b-adv-link',
+          text: 'Need custom multi-leg strikes? Open Trade Tab →',
+          onclick: function () { if (isModal) closeOverlay(); if (window.AQApp && window.AQApp.showTab) window.AQApp.showTab('dash'); }
+        })));
+    }
+    paint();
+    return wrap;
+  }
+  function openTradeBuilderModal() {
+    var content = el('div', null,
+      el('div', { class: 'p2-sh-hd' },
+        el('h3', { class: 'p2-sh-title', text: 'Build a Fake-Money Trade' }),
+        el('button', { type: 'button', class: 'p2-sh-x', 'aria-label': 'Close', text: '×', onclick: closeOverlay })),
+      buildTradeBuilderNode(true));
+    openSheet(content, false, 'p2-builder-sheet');
+  }
+  function buildFirstVisitGuide() {
+    var dismissed = false;
+    try { dismissed = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
+    if (dismissed) return null;
+    return el('div', { class: 'p2-guide', id: 'p2FirstGuide', role: 'region', 'aria-label': 'Quick start guide' },
+      el('div', { class: 'p2-guide-body' },
+        el('strong', { class: 'p2-guide-k', text: 'How Practice works:' }),
+        el('span', { class: 'p2-guide-steps', text: '1. Pick a stock  →  2. Pick a strategy  →  3. Check payoff & probability  →  4. Place & track with $100k fake money' })),
+      el('button', {
+        type: 'button', class: 'p2-guide-ok', id: 'p2GuideDismiss', text: 'Got it',
+        onclick: function () {
+          try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+          var g = $('p2FirstGuide');
+          if (g) g.remove();
+        }
+      }));
+  }
+  function buildSignupNudgeBanner() {
+    if (!isGuestUser() || !p2BuilderState.showSignupPrompt) return null;
+    var msg = p2BuilderState.lastAction === 'closed'
+      ? 'Trade closed! Create a free account to save your realized P/L across devices and join the leaderboard.'
+      : 'Nice trade! Create a free account to save your practice portfolio across devices and join the leaderboard.';
+    return el('div', { class: 'p2-nudge', id: 'p2SignupNudge', role: 'status' },
+      el('div', { class: 'p2-nudge-txt', text: msg }),
+      el('div', { class: 'p2-nudge-acts' },
+        el('button', { type: 'button', class: 'p2-btn-pri p2-nudge-cta', text: 'Create Free Account', onclick: function () { openAuthPrompt('signup'); } }),
+        el('button', { type: 'button', class: 'p2-btn-sec p2-nudge-later', text: 'Maybe later', onclick: function () { p2BuilderState.showSignupPrompt = false; var n = $('p2SignupNudge'); if (n) n.remove(); } })));
+  }
 
   var enhancing = false;
   var activeOverlay = null;
@@ -1250,6 +1612,7 @@
               var bt = (btns[i].textContent || '').trim();
               if ((bt === 'Close position' || bt === 'Close Part') && btns[i].offsetParent !== null) {
                 stop();
+                if (isGuestUser()) { p2BuilderState.showSignupPrompt = true; p2BuilderState.lastAction = 'closed'; }
                 btns[i].click();
                 return;
               }
@@ -1385,9 +1748,7 @@
   }
 
   function openNewPaperTrade() {
-    var b = document.querySelector('#simTrades .sim-trades-hr .btn.pri');
-    if (b) { b.click(); return; }
-    if (window.AQApp && window.AQApp.showTab) { window.AQApp.showTab('dash'); window.scrollTo(0, 0); }
+    openTradeBuilderModal();
   }
 
   function openSettingsModal() {
@@ -1599,7 +1960,7 @@
     var C = window.AQSimCore;
     var positions = (acct && acct.positions) ? acct.positions : [];
     if (!positions.length && !perf.count) {
-      return '✨ Aki AI: Open your first paper trade from the Trade tab to unlock live payoff tracking and probability analytics.';
+      return '✨ Aki AI: Place your first fake-money trade right here to unlock live payoff tracking and probability analytics.';
     }
     var bestTarget = null;
     var worstDraw = null;
@@ -2939,17 +3300,15 @@ el('div', { class: 'p2-pc-acts' },
         el('div', { class: 'pc-bh' },
           el('span', { text: 'Performance Snapshot' }),
           el('span', { text: perf.count + ' CLOSED TRADES' })),
-        el('div', { class: 'pc-perf-row' },
+        perf.count > 0 ? el('div', { class: 'pc-perf-row' },
           ring,
           el('div', { class: 'pc-pkpis' },
             el('div', { class: 'pc-pk' }, el('span', { text: 'Profit Factor' }), el('b', { class: 'pc-pf-val', text: pfTxt })),
             el('div', { class: 'pc-pk' }, el('span', { text: 'Expectancy' }), el('b', { class: perf.expectancy != null ? toneClass(perf.expectancy) : '', text: perf.expectancy != null ? smoney(perf.expectancy) : '—' })),
-            el('div', { class: 'pc-pk' }, el('span', { text: 'Max DD' }), el('b', { class: perf.maxDd < -0.01 ? 'neg' : '', text: perf.maxDd < -0.01 ? smoney(perf.maxDd) : '$0' })),
-            el('div', { class: 'pc-pk' }, el('span', { text: 'Streak' }), el('b', { text: perf.streak })))),
-        el('a', { class: 'pc-mystats-btn', id: 'msLinkPractice', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, el('span', { class: 'pc-ms-desktop', text: '📊 Open Full My Stats Dashboard →' }), el('span', { class: 'pc-ms-mobile', text: '📊 My Stats →' })),
-        el('div', { class: 'pc-growth-row' },
-          el('button', { type: 'button', class: 'pc-grow-btn teal', text: '✨ AI Trade Review', onclick: function () { if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview(); } }),
-          el('button', { type: 'button', class: 'pc-grow-btn', text: '🏆 Share Scorecard', onclick: function () { if (window.AQGrowth && window.AQGrowth.openScorecardModal) window.AQGrowth.openScorecardModal(); } }))));
+            el('div', { class: 'pc-pk' }, el('span', { text: 'Max Drawdown' }), el('b', { class: perf.maxDd < -0.01 ? 'neg' : '', text: perf.maxDd < -0.01 ? smoney(perf.maxDd) : '$0' })),
+            el('div', { class: 'pc-pk' }, el('span', { text: 'Streak' }), el('b', { text: perf.streak }))))
+          : el('p', { class: 'pc-perf-empty', text: 'Close your first practice trade to unlock win rate and performance stats.' }),
+        el('a', { class: 'pc-mystats-btn', id: 'msLinkPractice', href: '#mystats', onclick: function (e) { e.preventDefault(); openMyStats(); } }, el('span', { class: 'pc-ms-desktop', text: '📊 Open My Stats →' }), el('span', { class: 'pc-ms-mobile', text: '📊 My Stats →' }))));
 
       // 1c. Challenge Trophy Case + Aki AI Insight
       var trophyGrid = el('div', { class: 'pc-trophies' });
@@ -2967,7 +3326,7 @@ el('div', { class: 'p2-pc-acts' },
       hub.appendChild(el('div', { class: 'pc-bcard purple-b', id: 'pcTrophyCard' },
         el('div', { class: 'pc-bh' },
           el('span', { text: 'Challenge Trophy Case' }),
-          el('button', { type: 'button', class: 'pc-bh-link', text: chalDone + '/' + chalTotal + ' · VAULT ' + vaultPct + '% →', onclick: function () { openChallengesHub(acct, st, commList, rank, userInfo); } })),
+          el('button', { type: 'button', class: 'pc-bh-link', text: chalDone + '/' + chalTotal + ' completed →', onclick: function () { openChallengesHub(acct, st, commList, rank, userInfo); } })),
         trophyGrid,
         el('div', { class: 'pc-growth-row' },
           el('button', { type: 'button', class: 'pc-grow-btn gold', text: _stG.earned ? '🎯 Starter ✓' : ('🎯 Starter (' + _stG.done + '/3)'), onclick: function () { if (window.AQGrowth && window.AQGrowth.openStarterChallenge) window.AQGrowth.openStarterChallenge(); } }),
@@ -3032,67 +3391,70 @@ el('div', { class: 'p2-pc-acts' },
           el('button', { type: 'button', class: 'pc-bh-link', text: 'View all' + (commList.length ? (' ' + commList.length) : '') + ' →', onclick: function () { switchPracticeSubView('comm'); } })),
         commListEl));
 
-      // 2. Desktop Top Toolbar
+      // 2. Desktop Top Toolbar (Clean 3-tab nav + 1 primary CTA + More menu)
+      var totalTrades = openPos.length + closedPos.length;
       var bar = $('pcBar');
       bar.innerHTML = '';
+      var moreMenu = el('details', { class: 'pc-more-wrap', id: 'pcMoreMenu' },
+        el('summary', { class: 'pc-tool-btn pc-more-btn', text: 'More ▾' }),
+        el('div', { class: 'pc-more-pop' },
+          el('button', { type: 'button', text: 'Compare Markets', onclick: function () { moreMenu.open = false; switchPracticeSubView('compare'); } }),
+          el('button', { type: 'button', text: 'My Stats', onclick: function () { moreMenu.open = false; openMyStats(); } }),
+          el('button', { type: 'button', text: 'AI Trade Review', onclick: function () { moreMenu.open = false; if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview(); } }),
+          el('button', { type: 'button', text: 'Share Scorecard', onclick: function () { moreMenu.open = false; if (window.AQGrowth && window.AQGrowth.openScorecardModal) window.AQGrowth.openScorecardModal(); } }),
+          el('button', { type: 'button', text: 'Core Principles', onclick: function () { moreMenu.open = false; openQuickPanel('core'); } }),
+          el('button', { type: 'button', text: 'Trade Checklist' + (revNum > 0 ? (' (' + revNum + ')') : ''), onclick: function () { moreMenu.open = false; openQuickPanel('review'); } }),
+          el('button', { type: 'button', text: 'Account Settings', onclick: function () { moreMenu.open = false; openSettingsModal(); } }),
+          el('button', { type: 'button', text: 'Show First-Visit Guide', onclick: function () { moreMenu.open = false; try { localStorage.removeItem(GUIDE_KEY); } catch (_) {} enhancePractice(); } })));
       var barL = el('div', { class: 'pc-bar-l' },
         el('div', { class: 'pc-seg', role: 'tablist', 'aria-label': 'Practice sections' },
           el('button', { type: 'button', class: 'pc-seg-btn' + (!isCommMode && !isCompareMode ? ' on-gold' : ''), text: 'My Practice (' + openPos.length + ')', onclick: function () { switchPracticeSubView('mine'); } }),
           el('button', { type: 'button', class: 'pc-seg-btn' + (isCommMode ? ' on-gold' : ''), text: 'Community Trades' + (commList.length ? (' (' + commList.length + ')') : ''), onclick: function () { switchPracticeSubView('comm'); } }),
           el('button', { type: 'button', class: 'pc-seg-btn', text: 'Challenges (' + chalDone + '/' + chalTotal + ')', onclick: function () { openChallengesHub(acct, st, commList, rank, userInfo); } })),
-        el('button', { type: 'button', class: 'pc-tool-btn' + (isCompareMode ? ' on pc-compare-active' : ''), 'aria-current': isCompareMode ? 'page' : null, text: 'Compare Markets', onclick: function () { switchPracticeSubView('compare'); } }),
-        el('button', { type: 'button', class: 'pc-tool-btn', text: 'Core Principles', onclick: function () { openQuickPanel('core'); } }),
-        el('button', { type: 'button', class: 'pc-tool-btn', onclick: function () { openQuickPanel('review'); } },
-          'What to Review ', revNum > 0 ? el('span', { class: 'pc-cnt-pill', text: String(revNum) }) : null),
-        el('button', { type: 'button', class: 'pc-tool-btn pc-new-trade', text: '+ New Paper Trade', onclick: openNewPaperTrade }),
-        el('button', { type: 'button', class: 'pc-tool-btn', text: 'Settings', onclick: openSettingsModal }));
-
+        moreMenu);
       var barR = el('div', { class: 'pc-bar-r' },
-        el('div', { class: 'pc-seg', role: 'group', 'aria-label': 'Trade status filter' },
+        (totalTrades > 0 || isCommMode) ? el('div', { class: 'pc-seg', role: 'group', 'aria-label': 'Trade status filter' },
           el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'open' ? ' on-blue' : ''), text: 'Open (' + openPos.length + ')', onclick: function () { practiceNavFilter('open'); } }),
           el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { practiceNavFilter('closed'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + (openPos.length + closedPos.length) + ')', onclick: function () { practiceNavFilter('all'); } })),
-        el('div', { class: 'pc-seg', id: 'pcViewSwitcher', role: 'group', 'aria-label': 'Card density view' },
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'standard' ? ' on-gold' : ''), 'aria-pressed': curD === 'standard' ? 'true' : 'false', 'data-view': 'standard', text: 'Standard (8)', onclick: function () { setDensity('standard'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'compact' ? ' on-gold' : ''), 'aria-pressed': curD === 'compact' ? 'true' : 'false', 'data-view': 'compact', text: 'Compact (12)', onclick: function () { setDensity('compact'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'ultra' ? ' on-gold' : ''), 'aria-pressed': curD === 'ultra' ? 'true' : 'false', 'data-view': 'ultra', text: 'Ultra (16)', onclick: function () { setDensity('ultra'); } })));
-
+          el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + totalTrades + ')', onclick: function () { practiceNavFilter('all'); } })) : null,
+        (totalTrades >= 2 && !isCommMode) ? el('div', { class: 'pc-seg', id: 'pcViewSwitcher', role: 'group', 'aria-label': 'Card layout' },
+          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'standard' ? ' on-gold' : ''), 'aria-pressed': curD === 'standard' ? 'true' : 'false', 'data-view': 'standard', text: 'Cards', onclick: function () { setDensity('standard'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn' + (curD !== 'standard' ? ' on-gold' : ''), 'aria-pressed': curD !== 'standard' ? 'true' : 'false', 'data-view': 'compact', text: 'Compact', onclick: function () { setDensity('compact'); } })) : null,
+        el('button', { type: 'button', class: 'p2-btn-pri pc-new-trade-pri', text: '+ New Fake-Money Trade', onclick: openNewPaperTrade }));
       bar.appendChild(barL);
       bar.appendChild(barR);
 
-      // 3. Mobile Controls
+      // 3. Mobile Controls (Clean 3-tab nav + primary CTA above the fold + More menu)
       var mobCtrl = $('pcMobCtrl');
       if (window.AQPracticeDock) window.AQPracticeDock.release();
       mobCtrl.innerHTML = '';
-      mobCtrl.appendChild(el('div', { class: 'pc-seg' },
-        el('button', { type: 'button', class: 'pc-seg-btn' + (!isCommMode && !isCompareMode ? ' on-gold' : ''), text: 'My Practice (' + openPos.length + ')', onclick: function () { switchPracticeSubView('mine'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn' + (isCommMode ? ' on-gold' : ''), text: 'Community' + (commList.length ? (' (' + commList.length + ')') : ''), onclick: function () { switchPracticeSubView('comm'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn', text: 'Challenges (' + chalDone + '/' + chalTotal + ')', onclick: function () { openChallengesHub(acct, st, commList, rank, userInfo); } })));
-
-
       var toolsDetails = el('details', { class: 'pc-mob-tools' },
-        el('summary', { text: 'Tools ▾' }),
+        el('summary', { text: 'More ▾' }),
         el('div', { class: 'pc-mob-menu' },
-          el('button', { type: 'button', text: '+ New Paper Trade', onclick: function () { toolsDetails.open = false; openNewPaperTrade(); } }),
-          el('button', { type: 'button', text: '✨ AI Trade Review', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview(); } }),
-          el('button', { type: 'button', text: '🏆 Share Scorecard', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openScorecardModal) window.AQGrowth.openScorecardModal(); } }),
-          el('button', { type: 'button', text: _stG.earned ? '🎯 Starter Challenge ✓' : ('🎯 Starter (' + _stG.done + '/3)'), onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openStarterChallenge) window.AQGrowth.openStarterChallenge(); } }),
-          el('button', { type: 'button', text: '⚡ Daily Challenge', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openDailyMarketChallenge) window.AQGrowth.openDailyMarketChallenge(); } }),
           el('button', { type: 'button', text: 'Compare Markets', onclick: function () { toolsDetails.open = false; switchPracticeSubView('compare'); } }),
+          el('button', { type: 'button', text: 'My Stats', onclick: function () { toolsDetails.open = false; openMyStats(); } }),
+          el('button', { type: 'button', text: 'AI Trade Review', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openAITradeReview) window.AQGrowth.openAITradeReview(); } }),
+          el('button', { type: 'button', text: 'Share Scorecard', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openScorecardModal) window.AQGrowth.openScorecardModal(); } }),
+          el('button', { type: 'button', text: 'Starter Challenge', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openStarterChallenge) window.AQGrowth.openStarterChallenge(); } }),
+          el('button', { type: 'button', text: 'Daily Challenge', onclick: function () { toolsDetails.open = false; if (window.AQGrowth && window.AQGrowth.openDailyMarketChallenge) window.AQGrowth.openDailyMarketChallenge(); } }),
           el('button', { type: 'button', text: 'Core Principles', onclick: function () { toolsDetails.open = false; openQuickPanel('core'); } }),
-          el('button', { type: 'button', text: 'What to Review (' + revNum + ')', onclick: function () { toolsDetails.open = false; openQuickPanel('review'); } }),
-          el('button', { type: 'button', text: 'Settings', onclick: function () { toolsDetails.open = false; openSettingsModal(); } })));
-
-      mobCtrl.appendChild(el('div', { class: 'pc-seg pc-mob-filter' },
-        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'open' ? ' on-blue' : ''), text: 'Open (' + openPos.length + ')', onclick: function () { practiceNavFilter('open'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { practiceNavFilter('closed'); } }),
-        el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + (openPos.length + closedPos.length) + ')', onclick: function () { practiceNavFilter('all'); } })));
-      mobCtrl.appendChild(el('div', { class: 'pc-mob-row pc-mob-tools-row' },
-        el('div', { class: 'pc-seg pc-mob-dens', id: 'pcMobViewSwitcher', role: 'group', 'aria-label': 'Card density view' },
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'standard' ? ' on-gold' : ''), 'aria-pressed': curD === 'standard' ? 'true' : 'false', 'data-view': 'standard', text: 'Standard', onclick: function () { setDensity('standard'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'compact' ? ' on-gold' : ''), 'aria-pressed': curD === 'compact' ? 'true' : 'false', 'data-view': 'compact', text: 'Compact', onclick: function () { setDensity('compact'); } }),
-          el('button', { type: 'button', class: 'pc-seg-btn' + (curD === 'ultra' ? ' on-gold' : ''), 'aria-pressed': curD === 'ultra' ? 'true' : 'false', 'data-view': 'ultra', text: 'Ultra', onclick: function () { setDensity('ultra'); } })),
+          el('button', { type: 'button', text: 'Account Settings', onclick: function () { toolsDetails.open = false; openSettingsModal(); } }),
+          el('button', { type: 'button', text: 'Show First-Visit Guide', onclick: function () { toolsDetails.open = false; try { localStorage.removeItem(GUIDE_KEY); } catch (_) {} enhancePractice(); } })));
+      mobCtrl.appendChild(el('div', { class: 'pc-mob-row' },
+        el('div', { class: 'pc-seg pc-mob-tabs', role: 'tablist', 'aria-label': 'Practice sections' },
+          el('button', { type: 'button', class: 'pc-seg-btn' + (!isCommMode && !isCompareMode ? ' on-gold' : ''), text: 'My Practice (' + openPos.length + ')', onclick: function () { switchPracticeSubView('mine'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn' + (isCommMode ? ' on-gold' : ''), text: 'Community', onclick: function () { switchPracticeSubView('comm'); } }),
+          el('button', { type: 'button', class: 'pc-seg-btn', text: 'Challenges (' + chalDone + '/' + chalTotal + ')', onclick: function () { openChallengesHub(acct, st, commList, rank, userInfo); } }))));
+      mobCtrl.appendChild(el('div', { class: 'pc-mob-row pc-mob-cta-row' },
+        el('button', { type: 'button', class: 'p2-btn-pri pc-mob-new-btn', text: '+ New Fake-Money Trade', onclick: openNewPaperTrade }),
         toolsDetails));
+      if (totalTrades > 0 || isCommMode) {
+        mobCtrl.appendChild(el('div', { class: 'pc-mob-row' },
+          el('div', { class: 'pc-seg pc-mob-filter', role: 'group', 'aria-label': 'Trade status filter' },
+            el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'open' ? ' on-blue' : ''), text: 'Open (' + openPos.length + ')', onclick: function () { practiceNavFilter('open'); } }),
+            el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'closed' ? ' on-blue' : ''), text: 'Closed (' + closedPos.length + ')', onclick: function () { practiceNavFilter('closed'); } }),
+            el('button', { type: 'button', class: 'pc-seg-btn' + (activeFilter === 'all' ? ' on-blue' : ''), text: 'All (' + totalTrades + ')', onclick: function () { practiceNavFilter('all'); } }))));
+      }
       mobCtrl.firstChild.parentNode.insertBefore(el('div', { class: 'pc-chat-slot', id: 'pcChatSlotSim' }), null);
       if (window.AQPracticeDock) setTimeout(window.AQPracticeDock.sync, 0);
 
@@ -3177,26 +3539,31 @@ el('div', { class: 'p2-pc-acts' },
         gridWrap.appendChild(cg);
       }
 
-      // Graceful Empty State
+      // First-Visit Guide & High-Intent Sign-Up Nudge
+      var oldGuide = $('p2FirstGuide'); if (oldGuide) oldGuide.remove();
+      var oldNudge = $('p2SignupNudge'); if (oldNudge) oldNudge.remove();
+      if (gridWrap && gridWrap.parentNode && !isCommMode && !isCompareMode) {
+        var guideNode = buildFirstVisitGuide();
+        if (guideNode) gridWrap.parentNode.insertBefore(guideNode, gridWrap);
+        var nudgeNode = buildSignupNudgeBanner();
+        if (nudgeNode) gridWrap.parentNode.insertBefore(nudgeNode, gridWrap);
+      }
+
+      // Beginner-First Inline Trade Builder (when 0 open trades) or Closed Empty State
       var showingCount = activeFilter === 'open' ? openPos.length : activeFilter === 'closed' ? closedPos.length : (openPos.length + closedPos.length);
-      if (showingCount === 0) {
-        var emp = el('div', { class: 'pc-empty', id: 'pcEmptyBox' },
-          el('h3', { text: activeFilter === 'closed' ? 'No closed practice trades yet' : 'Your Practice Account is ready (' + money(acct && fin(acct.start) ? acct.start : 100000).replace(/\.00$/, '') + ' fake money)' }),
-          el('p', { text: activeFilter === 'closed' ? 'Close an open position or let it expire to record your first finished trade and unlock full My Stats charts.' : 'Test options strategies with zero real-money risk. Follow three quick steps:' }),
-          activeFilter !== 'closed' ? el('ol', null,
-            el('li', { text: 'Open the Trade tab and pick any stock or ETF.' }),
-            el('li', { text: 'Choose a strategy and review its probability (POP) and payoff curve.' }),
-            el('li', { text: 'Click "Save paper trade" to track it live right here.' })) : null,
-          el('div', { class: 'pc-empty-acts' },
-            el('button', { type: 'button', class: 'p2-btn-pri', text: 'Go to Trade Tab →', onclick: function () { if (window.AQApp) window.AQApp.showTab('dash'); } }),
-            (activeFilter !== 'closed' && window.AQGuide && !(function () { try { var L = window.AQLearnStore && window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return !!(acct && ((acct.positions && acct.positions.length) || (acct.history && acct.history.length))); })())
-              ? el('button', { type: 'button', class: 'p2-btn-sec', id: 'pcGuideBtn', text: 'Walk Me Through My First Trade', title: 'A step-by-step guided practice trade', onclick: function () { window.AQGuide.resume(); } })
-              : null,
-            (activeFilter !== 'closed' && window.AQGuide && document.getElementById('simGuideHide') && !(function () { try { var L = window.AQLearnStore && window.AQLearnStore.get(); if (L && L.guide && (L.guide.status === 'done' || L.guide.hidden)) return true; } catch (_) {} return false; })())
-              ? el('button', { type: 'button', class: 'aqh-hide pc-guide-hide', 'aria-label': 'Hide the guided first trade prompt', title: 'Hide This', text: '×', onclick: function () { var x = document.getElementById('simGuideHide'); if (x) x.click(); } })
-              : null,
-            el('button', { type: 'button', class: 'p2-btn-sec', text: 'Open My Stats', onclick: openMyStats })));
-        gridWrap.appendChild(emp);
+      if (showingCount === 0 && !isCommMode && !isCompareMode) {
+        if (activeFilter === 'closed') {
+          var empClosed = el('div', { class: 'pc-empty', id: 'pcEmptyBox' },
+            el('h3', { text: 'No closed practice trades yet' }),
+            el('p', { text: 'Open a fake-money trade and close it to record realized P/L and unlock your performance stats.' }),
+            el('div', { class: 'pc-empty-acts' },
+              el('button', { type: 'button', class: 'p2-btn-pri', text: '+ New Fake-Money Trade', onclick: openNewPaperTrade })));
+          gridWrap.appendChild(empClosed);
+        } else {
+          var empBuilder = el('div', { class: 'pc-empty pc-empty-builder', id: 'pcEmptyBox' },
+            buildTradeBuilderNode(false));
+          gridWrap.appendChild(empBuilder);
+        }
       }
 
       // Keep #cmSpot-sim and #simCompare as direct children of #view-sim so AQSim.render() never wipes them.
