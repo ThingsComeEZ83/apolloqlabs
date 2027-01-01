@@ -27,5 +27,22 @@ jobs:
             echo "No options flow changes."
           else
             git commit -m "Refresh delayed options flow"
-            git push
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              if [ "$attempt" -gt 1 ]; then
+                sleep $(( (attempt - 1) * 2 + RANDOM % 3 ))
+                if ! git pull --rebase origin main; then
+                  echo "Could not rebase onto origin/main; stopping without force-pushing." >&2
+                  exit 1
+                fi
+              fi
+              if git push origin HEAD:main; then
+                pushed=true
+                break
+              fi
+            done
+            if [ "$pushed" != true ]; then
+              echo "Push failed after 5 attempts." >&2
+              exit 1
+            fi
           fi
