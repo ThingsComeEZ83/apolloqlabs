@@ -1,5 +1,5 @@
 {
- "built": "2026-12-31T19:28:31Z",
+ "built": "2026-12-31T23:20:38Z",
  "items": [
   {
    "t": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
@@ -8,6 +8,14 @@
    "kind": "press releases",
    "at": "2026-12-30T19:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+  },
+  {
+   "t": "Major Economic Indicators Latest Numbers",
+   "url": "https://www.bls.gov/bls/",
+   "src": "BLS",
+   "kind": "economic releases",
+   "at": "2026-12-30T15:02:04Z",
+   "home": "https://www.bls.gov/"
   },
   {
    "t": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
@@ -72,14 +80,6 @@
    "kind": "press releases",
    "at": "2026-12-17T16:00:00Z",
    "home": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
-  },
-  {
-   "t": "Major Economic Indicators Latest Numbers",
-   "url": "https://www.bls.gov/bls/",
-   "src": "BLS",
-   "kind": "economic releases",
-   "at": "2026-12-16T15:00:25Z",
-   "home": "https://www.bls.gov/"
   },
   {
    "t": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
